@@ -31,7 +31,7 @@ SPID=$!
 trap 'kill $SPID 2>/dev/null' EXIT
 for _ in $(seq 1 120); do curl -s "localhost:$PORT/policies" > /dev/null && break; sleep 1; done
 echo -e "$(date +%s.%N)\teval_start\t$tag\t$POL" >> "$LOG/timing.tsv"
-PYTHONUNBUFFERED=1 ~/IsaacLab/isaaclab.sh -p isaac_standin/standin_gen.py --headless --num_envs "$NENV" \
+PYTHONUNBUFFERED=1 timeout ${EVAL_TIMEOUT:-1200} ~/IsaacLab/isaaclab.sh -p isaac_standin/standin_gen.py --headless --num_envs "$NENV" \
   --bank_in "$BANK" --policy_url "http://127.0.0.1:$PORT" --policies "$POL" --max_steps "$MAXSTEPS" \
   --exec_n "$EXEC_N" --sparse_render "$SPARSE" --action_mode "$AMODE" --eval_json "$OUTJ" > "$LOG/eval_$tag.log" 2>&1
 rc=$?
