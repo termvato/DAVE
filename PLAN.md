@@ -40,6 +40,10 @@
 5. How many public and hidden tasks, repetitions per task, and what counts as "finished" and "precision".
 6. Is pre-written tooling allowed? May scripted or motion-planned demos be generated in the sim?
 7. Modal credit amount per team.
+8. Does the SIM /act use the repo's schema v2 (one wrist camera, task_id, joint deltas) or 3 cameras + goal image +
+   instruction? Does the sim pause while the policy infers? Is the 100 ms timeout applied in sim scoring?
+9. Physics dt, solver iterations, 2F-140 drive mode, renderer and rendering mode of the scorer.
+10. Episode length: 15 s (API.md) or 30 s (code, 26 Nov)?
 
 ## Timeline
 | when | what |
@@ -53,15 +57,19 @@
 | Sun 08:00-11:30 | Score, pick, submit. Keep the last two hourly slots (10:30, 11:30) for the final choice and one fallback. |
 | Sun 12:30 | Building ends. |
 
-## Order of experiments (one change per run)
-1. More and wider data, if the sim can generate it: scripted or planned demos across randomised positions, fixture
-   pose, cameras and lighting. Biggest lever for hidden tasks (inference).
-2. Goal-image conditioning that is actually used: check by swapping the goal image at eval; if behaviour does not
-   change, the model ignores it.
-3. Image augmentation matched to what varies: camera pose, lighting, materials (FLUX credits could re-texture frames;
-   only if cheap).
-4. Bigger model (pi0.5 action-expert fine-tune, not LoRA) only if the H100 /act budget allows and SmolVLA plateaus.
-5. Speed last: shorter chunks replanned less often, then trim pauses. 10 points per halving, only on finished tasks.
+## Order of experiments (rewritten 27 Nov after the research pass; evidence in research_training_20261127.md)
+1. Data: scripted privileged-state expert in the event sim, every part-to-slot pairing, 15-20 % recovery starts,
+   randomisation at least as wide as the evaluator (camera pose first), ~1000 successes per task, tele-op 10-30 % of
+   frames. Hidden tasks need coverage in data: pi0.5 drops to 0 % when only the target changes (LangGap).
+2. Model: pi0.5 FULL fine-tune (not LoRA, not expert-only), fp32 weights (do not pass the documented bf16 flag),
+   batch 32/H100, lr 2.5e-5 cosine over the real step count, 8-12k steps. SmolVLA with the fixed recipe is the fast
+   baseline and fallback (execute 10 actions, not 50; reset input features so the goal camera is used).
+3. Execution: receding horizon (no temporal ensembling), execute 10-16, re-plan 4-8 near contact, absolute joint
+   targets in the model converted to clipped deltas at the server, gripper hysteresis + dwell + empty-grasp retry.
+4. Goal image as the LAST image key, always present, future-frame relabelling + 20 % dropout; goal-swap self-test.
+5. Speed last: trim idle frames, 1.3x time compression away from contact. Never uniform 3x.
+Skip: LoRA, expert-only, temporal ensembling, Isaac Lab Mimic as main generator, Cosmos re-texturing, RL fine-tuning,
+GR00T N1.7 and FLUX 3 Action unless pi0.5 is blocked, checkpoint choice by loss.
 
 ## Rules we keep
 - Never spend a long run on a config that has not passed preflight.py and a 100-step loss check.
@@ -69,11 +77,23 @@
 - Every submission is logged: commit, checkpoint, local score, leaderboard score.
 - Test the offline load from a clean folder (`HF_HUB_OFFLINE=1`) before every submission.
 
-## Four tracks in parallel (Vato, 27 Nov)
-Four people means four runs at once, not one after another. After the shared baseline is submitted (by 13:30), each
-person owns one track that changes ONE thing against it; all four are scored with the same local script, episodes and
-seeds, because the leaderboard only takes one submission per team per hour. Which four changes: to be set by the
-research (see CLAUDE.md), from the "Order of experiments" list above. One shared run log and dataset store.
+## Four tracks in parallel (Vato, 27 Nov; set by the research pass, full table in research_training_20261127.md §5)
+Shared baseline B1 = SmolVLA, fixed recipe, cleaned provided data. Each track changes ONE thing against it, scored
+with the same script, held-out episodes and seeds (50+ episodes, paired seeds, Wilson intervals).
+| track | owner | Sat 14:00-21:00 | overnight | Sun morning |
+|---|---|---|---|---|
+| A model | P1 training lead | pi0.5 full FT, same data | pi0.5 on provided + scripted data | DAgger fine-tune at 10x lower lr if it helps |
+| B data | P2 sim/data lead | scripted expert, first 1-3k demos, B1 recipe on them | keep generating; one DAgger relabel round | real-arm readiness re-check |
+| C execution | P3 packaging lead (submits hourly) | inference knobs + retry rules on B1 | SmolVLA on merged data (fallback) | tune best checkpoint, 1.3x speed |
+| D goal + eval | P4 analysis lead | goal relabel/dropout + goal-swap test | score every checkpoint, sort failures | final scoring |
+High-upside bets: (1) scripted expert at scale + one DAgger round; (2) task-agnostic recovery layer (reopen, stall
+-> lift and retry, adaptive re-plan near contact). Branches if the sim is not runnable, if the sim has no goal image,
+or if scripted grasping fails: research_training_20261127.md §5.
+
+## Real-arm contract (organisers' public repo, read 27 Nov; research_orgrepo_20261127.md)
+One WRIST camera (640x480 JPEG, key "top"), joint state, gripper opening, EE pose, task_id ("hidden"); no instruction,
+no goal image. Reply joint deltas clipped to +-0.05 rad per 50 ms + gripper 0..1, or up to 16 steps. 100 ms /act
+timeout, 0.25 rad max command-vs-measured error, 600 steps (30 s) in a 45 s wall budget.
 
 ## Roles (team of four)
 - Training lead: runs, budget, logs.
