@@ -75,6 +75,9 @@ GR00T N1.7 and FLUX 3 Action unless pi0.5 is blocked, checkpoint choice by loss.
 - Never spend a long run on a config that has not passed preflight.py and a 100-step loss check.
 - Pick checkpoints by local success rate with intervals, not by loss.
 - Every submission is logged: commit, checkpoint, local score, leaderboard score.
+- Every run logs compute (device, GPU-hours, samples or episodes) in RUN_LOG.md, and scores 4-5 checkpoints along
+  training on the same initial states, so we have success vs GPU-hours per model and data mix. A small model whose
+  curve is flat (within its interval) has hit its ceiling: move that data to the bigger model, don't train it longer.
 - Test the offline load from a clean folder (`HF_HUB_OFFLINE=1`) before every submission.
 
 ## Four tracks in parallel (Vato, 27 Nov; set by the research pass, full table in research_training_20261127.md §5)

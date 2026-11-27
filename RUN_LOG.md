@@ -2,15 +2,19 @@
 
 Cap for Fri 27 Nov: 50 dollars of Vato's own money in total. Weekend cap: ask on Saturday.
 
-| date | what | where | est. cost ($) | running total ($) | result |
-|---|---|---|---|---|---|
-| 27 Nov (earlier) | modal_hello.py smoke test | Modal T4 | 0.05 | 0.05 | ran |
-| 27 Nov | modal_latency.py: SmolVLA + pi0.5 base inference timing, 4 images, H100 | Modal H100 x2, ~4 min | ~1 (est.; billing report lags a day) | ~1.05 | done, see below |
-| 27 Nov | other Modal app in the workspace, "accel-claims-a...", not this project, bills ~1.33/day every day since 20 Nov | Modal | 1.33 | ~2.40 | not touched; flagged to Vato |
-| 27 Nov evening | LIBERO pre-tests, SmolVLA only (A10G x10) | Modal | ~6.4 (upper est.) | ~8.8 | done: 50 -> 71 % with 10 actions/chunk |
-| 27 Nov evening | /act server + tester; Isaac stand-in | local | 0 | ~8.8 | done |
-| 27 Nov evening | training pipeline rehearsal: SmolVLA 1.5k steps H100, ACT short runs, offline-load checks | Modal | ~3.8 (est.) | ~12.6 | done; volume deleted, weights removed |
-| 27 Nov night | pi0.5 LIBERO smoke #1 (A10G ~12 min + image build); crashed: checkpoint ships compile_model=true | Modal | ~0.4 (est.) | ~13.0 | failed; fixed by compile off |
+Compute column (Vato, 27 Nov): device, GPU-hours and the work done, for every run, so we can plot progress against
+compute and see where small models hit a ceiling. Rows before 21:00 were backfilled from the agents' reports.
+
+| date | what | where | compute (device, GPU-h, work) | est. cost ($) | running total ($) | result |
+|---|---|---|---|---|---|---|
+| 27 Nov (earlier) | modal_hello.py smoke test | Modal T4 | T4, <0.01 GPU-h | 0.05 | 0.05 | ran |
+| 27 Nov | modal_latency.py: SmolVLA + pi0.5 base inference timing, 4 images, H100 | Modal | H100 x2 ~4 min, ~0.13 GPU-h | ~1 (est.; billing report lags a day) | ~1.05 | done, see below |
+| 27 Nov | other Modal app in the workspace, "accel-claims-a...", not this project, bills ~1.33/day every day since 20 Nov | Modal | n/a | 1.33 | ~2.40 | not touched; flagged to Vato |
+| 27 Nov evening | LIBERO pre-tests, SmolVLA only (A10G x10) | Modal | A10G ~4.8 GPU-h (upper), ~1,100 sim episodes; 100-ep condition = ~25 container-min | ~6.4 (upper est.) | ~8.8 | done: 50 -> 71 % with 10 actions/chunk |
+| 27 Nov evening | /act server + tester; Isaac stand-in | local | RTX 4070; stand-in ~7,000 3-cam episodes/h | 0 | ~8.8 | done |
+| 27 Nov evening | training pipeline rehearsal: SmolVLA 1.5k steps H100, ACT short runs, offline-load checks | Modal | H100 ~0.5 GPU-h (SmolVLA 1.5k steps b64 = 12.8 min, 0.45 s/step) + A10G ~0.55 GPU-h | ~3.8 (est.) | ~12.6 | done; volume deleted, weights removed |
+| 27 Nov night | pi0.5 LIBERO smoke #1; crashed: checkpoint ships compile_model=true | Modal | A10G ~0.2 GPU-h + image build | ~0.4 (est.) | ~13.0 | failed; fixed by compile off |
+| 27 Nov night | pi0.5 LIBERO smoke #2 (1 task, 2 eps x 2 conditions) | Modal | A10G 3.2 container-min (load 128 s, ~15-20 s/episode) | ~0.1 | ~13.1 | 4/4 success |
 
 Note 27 Nov: Vato closed the other Modal app ("accel-claims-a...") himself.
 
