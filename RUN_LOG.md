@@ -8,7 +8,9 @@ Cap for Fri 27 Nov: 50 dollars of Vato's own money in total. Weekend cap: ask on
 | 27 Nov | modal_latency.py: SmolVLA + pi0.5 base inference timing, 4 images, H100 | Modal H100 x2, ~4 min | ~1 (est.; billing report lags a day) | ~1.05 | done, see below |
 | 27 Nov | other Modal app in the workspace, "accel-claims-a...", not this project, bills ~1.33/day every day since 20 Nov | Modal | 1.33 | ~2.40 | not touched; flagged to Vato |
 
-| 27 Nov evening | rehearsal: LIBERO claim pre-tests (cap 10), /act server (cap 2), training pipeline (cap 15), Isaac stand-in (local, 0) | Modal + local | cap 27 | worst case ~29.4 | running; weights deleted after |
+| 27 Nov evening | LIBERO pre-tests, SmolVLA only (A10G x10) | Modal | ~6.4 (upper est.) | ~8.8 | done: 50 -> 71 % with 10 actions/chunk |
+| 27 Nov evening | /act server + tester; Isaac stand-in | local | 0 | ~8.8 | done |
+| 27 Nov evening | training pipeline rehearsal (cap 15) | Modal | pending | <= ~23.8 | running |
 
 Note 27 Nov: Vato closed the other Modal app ("accel-claims-a...") himself.
 
