@@ -80,6 +80,13 @@ GR00T N1.7 and FLUX 3 Action unless pi0.5 is blocked, checkpoint choice by loss.
   curve is flat (within its interval) has hit its ceiling: move that data to the bigger model, don't train it longer.
 - Test the offline load from a clean folder (`HF_HUB_OFFLINE=1`) before every submission.
 
+## Internal tournament (Vato, 27 Nov night)
+Four track agents train in parallel, our local scorer is the referee, only the best goes through, then knowledge is
+shared and the next round starts from the winner. Overnight 4 pi0.5 runs, scored as checkpoints land; the best is
+submitted. Rules: one scorer and bank for all, plus a sealed bank for final picks; 100+ paired episodes with McNemar;
+check the scorer against the leaderboard once on Saturday; each contestant differs in one big thing. Details:
+briefing_20261128.md §4.
+
 ## Four tracks in parallel (Vato, 27 Nov; set by the research pass, full table in research_training_20261127.md §5)
 Shared baseline B1 = SmolVLA, fixed recipe, cleaned provided data. Each track changes ONE thing against it, scored
 with the same script, held-out episodes and seeds (50+ episodes, paired seeds, Wilson intervals).
