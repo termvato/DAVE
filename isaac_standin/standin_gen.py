@@ -55,8 +55,41 @@ parser.add_argument("--save_max", type=int, default=1000000)
 parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--stats_json", type=str, default=None)
 parser.add_argument("--debug_env", type=int, default=-1, help="print per-step trace for this env index")
+# ---- data-mix rehearsal additions (27 Nov evening)
+parser.add_argument("--style", choices=["clean", "teleop"], default="clean",
+                    help="teleop = EMULATED tele-op: slower (speed_scale 0.6), 2x noise, random hesitation pauses; "
+                         "train on action_exec (what was executed), not the clean expert label")
+parser.add_argument("--speed_scale", type=float, default=None, help="multiplies all Cartesian speeds (teleop: 0.6)")
+parser.add_argument("--pause_prob", type=float, default=None, help="per-step chance to start a hold pause (teleop: 0.03)")
+parser.add_argument("--pause_len", type=str, default="4,12", help="pause length range in policy steps")
+parser.add_argument("--recovery_frac", type=float, default=0.0,
+                    help="share of envs with perturbed starts: arm displaced +-0.15 rad; half of them also with the "
+                         "part lying next to the fixture (as after a missed insert)")
+parser.add_argument("--ood_frac", type=float, default=0.0,
+                    help="share of envs whose part or fixture pose is sampled OUTSIDE the training range (eval bank)")
+parser.add_argument("--bank_out", type=str, default=None, help="write the sampled initial states (per batch) here")
+parser.add_argument("--bank_in", type=str, default=None, help="reset from this logged bank instead of sampling")
+parser.add_argument("--policy_url", type=str, default=None,
+                    help="EVAL mode: drive the envs with a batched policy server (policy_batch_server.py)")
+parser.add_argument("--policies", type=str, default="", help="eval: comma-separated policy names on the server")
+parser.add_argument("--exec_n", type=int, default=10, help="eval: actions executed per predicted chunk")
+parser.add_argument("--eval_json", type=str, default=None, help="eval: per-episode results file")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
+if args.style == "teleop":
+    args.speed_scale = 0.6 if args.speed_scale is None else args.speed_scale
+    args.pause_prob = 0.03 if args.pause_prob is None else args.pause_prob
+    args.noise, args.noise_fine = args.noise * 2, args.noise_fine * 2
+args.speed_scale = 1.0 if args.speed_scale is None else args.speed_scale
+args.pause_prob = 0.0 if args.pause_prob is None else args.pause_prob
+PAUSE_MIN, PAUSE_MAX = (int(x) for x in args.pause_len.split(","))
+if args.policy_url:
+    args.cameras = True
+if args.bank_in:
+    _bank = json.load(open(args.bank_in))
+    assert _bank["num_envs"] == args.num_envs, "eval must use the bank's num_envs (camera jitter is per env slot)"
+    args.seed = _bank["seed"]
+    args.num_batches = len(_bank["batches"])
 if args.cameras:
     args.enable_cameras = True
 app = AppLauncher(args).app
@@ -508,11 +541,12 @@ def expert(sm: SM):
 
     # cartesian target -> IK -> clipped joint delta
     des_q = down_quat(des_yaw)
-    cmd_p, cmd_q = limit_target(tcp_p, tcp_q, des_p, des_q, vmax)
+    sp = args.speed_scale
+    cmd_p, cmd_q = limit_target(tcp_p, tcp_q, des_p, des_q, vmax * sp, wmax=1.5 * sp, vxy_min=0.15 * sp)
     dq = ik_step(cmd_p, cmd_q)
     hold = (st == S_CLOSE) | (st == S_RELEASE) | (st == S_DONE) | (st == S_FAIL)
     dq = torch.where(hold.unsqueeze(-1), torch.zeros_like(dq), dq)
-    home_dq = HOME_Q[:6].unsqueeze(0) - qj[:, :6]
+    home_dq = (HOME_Q[:6].unsqueeze(0) - qj[:, :6]).clamp(-MAX_DQ * sp, MAX_DQ * sp)
     dq = torch.where((st == S_HOME).unsqueeze(-1), home_dq, dq)
     dq = dq.clamp(-MAX_DQ, MAX_DQ)
     arm_clean = qj[:, :6] + dq
@@ -590,46 +624,79 @@ def seated(eps_xy=None):
 
 
 # ---------------------------------------------------------------- randomisation / reset
-def set_lights():
+def set_lights(L):
     import omni.usd
     from pxr import Gf
     stage = omni.usd.get_context().get_stage()
     dome = stage.GetPrimAtPath("/World/dome")
     sun = stage.GetPrimAtPath("/World/sun")
-    dome.GetAttribute("inputs:intensity").Set(0.0 if args.cam_test else float(np.random.uniform(800, 2500)))
-    tint = np.random.uniform(0.75, 1.0, 3)
-    dome.GetAttribute("inputs:color").Set(Gf.Vec3f(*tint.tolist()))
-    sun.GetAttribute("inputs:intensity").Set(0.0 if args.cam_test else float(np.random.uniform(500, 3000)))
+    dome.GetAttribute("inputs:intensity").Set(0.0 if args.cam_test else L["dome"])
+    dome.GetAttribute("inputs:color").Set(Gf.Vec3f(*L["tint"]))
+    sun.GetAttribute("inputs:intensity").Set(0.0 if args.cam_test else L["sun"])
 
 
-def reset_batch():
+def sample_init():
+    """Sample one batch of initial states (env frame). Returns a JSON-able dict of per-env lists."""
+    U = lambda lo, hi: torch.empty(N, device=dev).uniform_(lo, hi)
+    dq0 = (torch.rand(N, 6, device=dev) - 0.5) * 0.06  # small start jitter
+    part_xy = torch.stack([U(-0.82, -0.60), U(-0.32, -0.12)], -1)
+    part_yaw = U(-math.pi, math.pi)
+    fix_xy = torch.stack([U(-0.82, -0.60), U(0.12, 0.32)], -1)
+    fix_yaw = U(-math.pi / 4, math.pi / 4)
+    kind = ["nominal"] * N
+    n_rec = int(round(args.recovery_frac * N))
+    n_ood = int(round(args.ood_frac * N))
+    perm = torch.randperm(N).tolist()
+    for j, i in enumerate(perm[:n_rec]):
+        dq0[i] = (torch.rand(6, device=dev) - 0.5) * 0.30  # arm displaced +-0.15 rad from home
+        kind[i] = "recovery_arm"
+        if j % 2 == 0:  # part lying next to the fixture, as after a missed insert
+            r, th = float(np.random.uniform(0.10, 0.14)), float(np.random.uniform(-math.pi, math.pi))
+            part_xy[i, 0] = fix_xy[i, 0] + r * math.cos(th)
+            part_xy[i, 1] = fix_xy[i, 1] + r * math.sin(th)
+            kind[i] = "recovery_part"
+    for j, i in enumerate(perm[n_rec:n_rec + n_ood]):
+        sgn = 1.0 if np.random.rand() < 0.5 else -1.0
+        if j % 2 == 0:  # part outside the training box: 1 to 7 cm beyond the x range
+            d = float(np.random.uniform(0.01, 0.07))
+            part_xy[i, 0] = -0.60 + d if sgn > 0 else -0.82 - d
+            kind[i] = "ood_part"
+        else:  # fixture yaw 50 to 65 deg (train: +-45) and 1 to 5 cm beyond the y range
+            fix_yaw[i] = sgn * math.radians(float(np.random.uniform(50, 65)))
+            fix_xy[i, 1] = 0.32 + float(np.random.uniform(0.01, 0.05))
+            kind[i] = "ood_fixture"
+    lights = dict(dome=float(np.random.uniform(800, 2500)), tint=np.random.uniform(0.75, 1.0, 3).tolist(),
+                  sun=float(np.random.uniform(500, 3000)))
+    return dict(dq0=dq0.tolist(), part_xy=part_xy.tolist(), part_yaw=part_yaw.tolist(), fix_xy=fix_xy.tolist(),
+                fix_yaw=fix_yaw.tolist(), kind=kind, lights=lights)
+
+
+def reset_batch(init=None):
+    init = init or sample_init()
+    T = lambda k: torch.tensor(init[k], device=dev, dtype=torch.float32)
     ids = torch.arange(N, device=dev)
     q0 = robot.data.default_joint_pos.clone()
     q0[:] = HOME_Q
-    q0[:, :6] += (torch.rand(N, 6, device=dev) - 0.5) * 0.06  # small start jitter
+    q0[:, :6] += T("dq0")
     robot.write_joint_state_to_sim(q0, torch.zeros_like(q0))
     robot.set_joint_position_target(q0)
-    # part pose (env frame)
+    z = torch.zeros(N, device=dev)
     pp = torch.zeros(N, 7, device=dev)
-    pp[:, 0] = torch.empty(N, device=dev).uniform_(-0.82, -0.60)
-    pp[:, 1] = torch.empty(N, device=dev).uniform_(-0.32, -0.12)
+    pp[:, :2] = T("part_xy")
     pp[:, 2] = PART_H / 2 + 0.002
-    pp[:, 3:7] = mu.quat_from_euler_xyz(torch.zeros(N, device=dev), torch.zeros(N, device=dev),
-                                        torch.empty(N, device=dev).uniform_(-math.pi, math.pi))
+    pp[:, 3:7] = mu.quat_from_euler_xyz(z, z, T("part_yaw"))
     pp[:, :3] += origins
     part.write_root_pose_to_sim(pp, ids)
     part.write_root_velocity_to_sim(torch.zeros(N, 6, device=dev), ids)
     fp = torch.zeros(N, 7, device=dev)
-    fp[:, 0] = torch.empty(N, device=dev).uniform_(-0.82, -0.60)
-    fp[:, 1] = torch.empty(N, device=dev).uniform_(0.12, 0.32)
-    fp[:, 3:7] = mu.quat_from_euler_xyz(torch.zeros(N, device=dev), torch.zeros(N, device=dev),
-                                        torch.empty(N, device=dev).uniform_(-math.pi / 4, math.pi / 4))
+    fp[:, :2] = T("fix_xy")
+    fp[:, 3:7] = mu.quat_from_euler_xyz(z, z, T("fix_yaw"))
     fp[:, :3] += origins
     fixture.write_root_pose_to_sim(fp, ids)
     fixture.write_root_velocity_to_sim(torch.zeros(N, 6, device=dev), ids)
     scene.reset()
     if cams:
-        set_lights()
+        set_lights(init["lights"])
         tgt_c = torch.tensor(CAM_TARGET, device=dev)
         for name, eye in (SIDE_CAMS.items() if args.cam_test else []):
             e = torch.tensor(eye, device=dev) + (torch.rand(N, 3, device=dev) - 0.5) * 0.06 + origins
@@ -644,6 +711,7 @@ def reset_batch():
         for _ in range(3):
             sim.render()
         scene.update(0.0)
+    return init, q0
 
 
 def grab_images():
@@ -678,11 +746,129 @@ if args.save_dir:
     wt.start()
 
 # ---------------------------------------------------------------- main loop
+def policy_query(name, imgs, state):
+    """POST one batch of observations to policy_batch_server.py; returns (actions (N,T,7) np, server ms)."""
+    import io
+    import urllib.request
+    buf = io.BytesIO()
+    np.savez(buf, wrist=imgs["wrist_cam"], left=imgs["left_cam"], right=imgs["right_cam"], state=state)
+    req = urllib.request.Request(f"{args.policy_url}/predict?policy={name}", data=buf.getvalue(), method="POST",
+                                 headers={"Content-Type": "application/octet-stream"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        out = np.load(io.BytesIO(r.read()))
+        return out["actions"], float(out["infer_ms"])
+
+
+def run_eval():
+    """Closed-loop evaluation of each named policy on the SAME logged initial states (bank)."""
+    assert args.bank_in, "--policy_url needs --bank_in"
+    names = [p for p in args.policies.split(",") if p]
+    bank = _bank["batches"]
+    out = dict(meta=dict(bank=args.bank_in, num_envs=N, max_steps=args.max_steps, exec_n=args.exec_n,
+                         success_def="part seated (seated(): xy < clearance+2 mm, z within 4 mm, tilt < 8 deg) AND "
+                                     "finger_joint < 0.4 rad (released); time = first such step",
+                         fail_types="never_started | grasp_fail | drop | insert_fail | timeout_holding"),
+               episodes=[], timing=[])
+    if args.eval_json and os.path.exists(args.eval_json):
+        prev = json.load(open(args.eval_json))
+        out["episodes"], out["timing"] = prev["episodes"], prev["timing"]
+    for name in names:
+        t_pol = time.time()
+        n_query, ms_sum, steps_total = 0, 0.0, 0
+        for b, init in enumerate(bank):
+            _, q0 = reset_batch(init)
+            q0a = q0[:, :6].clone()
+            started = torch.full((N,), -1, dtype=torch.long, device=dev)
+            lifted = torch.zeros(N, dtype=torch.bool, device=dev)
+            t_succ = torch.full((N,), -1, dtype=torch.long, device=dev)
+            done = torch.zeros(N, dtype=torch.bool, device=dev)
+            fp0 = torch.cat([part.data.root_pos_w[:, :2] - origins[:, :2], fixture.data.root_pos_w[:, :2] - origins[:, :2]], -1)
+            chunk, k = None, 0
+            t0 = time.time()
+            for step in range(args.max_steps):
+                qj = robot.data.joint_pos.clone()
+                if chunk is None or k >= args.exec_n:
+                    imgs = grab_images()
+                    state = torch.cat([qj[:, :6], qj[:, FJ:FJ + 1] / FINGER_MAX], -1).cpu().numpy().astype(np.float32)
+                    acts, ms = policy_query(name, imgs, state)
+                    n_query += 1
+                    ms_sum += ms
+                    chunk, k = torch.from_numpy(acts).to(dev).float(), 0
+                a = chunk[:, k]
+                k += 1
+                arm = qj[:, :6] + (a[:, :6] - qj[:, :6]).clamp(-MAX_DQ, MAX_DQ)
+                fing = a[:, 6].clamp(0, 1) * FINGER_MAX
+                arm = torch.where(done.unsqueeze(-1), qj[:, :6], arm)  # finished envs hold still, gripper open
+                fing = torch.where(done, torch.zeros_like(fing), fing)
+                physics_step(arm, fing, render=True)
+                qn = robot.data.joint_pos
+                moved = (qn[:, :6] - q0a).abs().max(-1).values > 0.10
+                started = torch.where((started < 0) & moved, torch.full_like(started, step + 1), started)
+                tp, _ = tcp_pose()
+                pp = part.data.root_pos_w
+                in_hand = (pp - tp).norm(dim=-1) < 0.04
+                lifted |= in_hand & (pp[:, 2] - PART_H / 2 > 0.02)
+                ok = seated()[0] & (qn[:, FJ] < 0.4)
+                t_succ = torch.where(ok & ~done, torch.full_like(t_succ, step + 1), t_succ)
+                done |= ok
+                if bool(done.all()):
+                    break
+            steps_total += step + 1
+            wall = time.time() - t0
+            ok_end, xy, _, _ = seated()
+            tp, _ = tcp_pose()
+            pp = part.data.root_pos_w
+            in_hand = ((pp - tp).norm(dim=-1) < 0.04) & (pp[:, 2] - PART_H / 2 > 0.005)
+            near_fix = (pp[:, :2] - fixture.data.root_pos_w[:, :2]).norm(dim=-1) < 0.06
+            for i in range(N):
+                succ = bool(t_succ[i] >= 0)
+                if succ:
+                    fail = None
+                elif started[i] < 0 or (started[i] > 60 and not lifted[i]):
+                    fail = "never_started"
+                elif not lifted[i]:
+                    fail = "grasp_fail"
+                elif in_hand[i]:
+                    fail = "timeout_holding"
+                elif near_fix[i]:
+                    fail = "insert_fail"
+                else:
+                    fail = "drop"
+                out["episodes"].append(dict(
+                    policy=name, state_id=b * N + i, batch=b, env=i, kind=init["kind"][i], success=succ,
+                    t_success_s=round(t_succ[i].item() * DT, 2) if succ else None, fail=fail,
+                    started_s=round(started[i].item() * DT, 2) if started[i] >= 0 else None, lifted=bool(lifted[i]),
+                    xy_err_mm=round(xy[i].item() * 1000, 1),
+                    fingerprint=[round(v, 4) for v in fp0[i].tolist()]))
+            n_ok = int((t_succ >= 0).sum())
+            print(f"[eval] {name} batch {b}: {n_ok}/{N} success, {step + 1} steps, {wall:.1f}s wall", flush=True)
+        tw = time.time() - t_pol
+        out["timing"].append(dict(policy=name, wall_s=round(tw, 1), episodes=N * len(bank), sim_steps=steps_total,
+                                  queries=n_query, server_ms_mean=round(ms_sum / max(1, n_query), 1)))
+        print(f"[eval] {name}: {tw:.1f}s for {N * len(bank)} episodes, server {ms_sum / max(1, n_query):.1f} ms/query",
+              flush=True)
+        if args.eval_json:
+            with open(args.eval_json, "w") as f:
+                json.dump(out, f, indent=0)
+
+
+if args.policy_url:
+    t_e = time.time()
+    run_eval()
+    print(f"[eval] total {time.time() - t_e:.1f}s", flush=True)
+    import sys
+    sys.stdout.flush()
+    os._exit(0)
+
 stats = dict(episodes=0, success=0, grasp=0, first_try_grasp=0, empty_closes=0, drops=0, retries=0,
              fail_reasons={}, xy_err_mm=[], yaw_err_deg=[], z_err_mm=[], ep_len_s=[], batch_wall_s=[])
 t_all = time.time()
+bank_log = []
 for b in range(args.num_batches):
-    reset_batch()
+    init, _ = reset_batch(_bank["batches"][b] if args.bank_in else None)
+    bank_log.append(init)
+    pause_left = torch.zeros(N, dtype=torch.long, device=dev)
+    n_paused_steps = 0
     sm = SM()
     rec = [dict(q=[], qd=[], act=[], dact=[], exec=[], phase=[], img={k: [] for k in cams}) for _ in range(N)]
     recording = torch.ones(N, dtype=torch.bool, device=dev)
@@ -697,6 +883,15 @@ for b in range(args.num_batches):
         noise = torch.randn(N, 6, device=dev) * torch.where(fine, args.noise_fine, args.noise).unsqueeze(-1)
         active = (st != S_DONE) & (st != S_FAIL) & (st != S_CLOSE) & (st != S_RELEASE)
         arm_exec = qj[:, :6] + ((arm_clean - qj[:, :6]) + noise * active.unsqueeze(-1)).clamp(-MAX_DQ, MAX_DQ)
+        if args.pause_prob > 0:  # emulated tele-op hesitation: hold the arm still for a few steps
+            can_pause = (st == S_APPROACH) | (st == S_TRANSIT) | (st == S_DESCEND) | (st == S_INSERT) | \
+                (st == S_LIFT) | (st == S_RETREAT) | (st == S_PAUSE)
+            start_p = (pause_left == 0) & can_pause & (torch.rand(N, device=dev) < args.pause_prob)
+            pause_left = torch.where(start_p, torch.randint(PAUSE_MIN, PAUSE_MAX + 1, (N,), device=dev), pause_left)
+            paused = pause_left > 0
+            n_paused_steps += int((paused & recording).sum())
+            arm_exec = torch.where(paused.unsqueeze(-1), qj[:, :6], arm_exec)
+            pause_left = (pause_left - 1).clamp_min(0)
         finger_cmd = grip * FINGER_MAX
         if args.debug_env >= 0 and st[args.debug_env] in (S_PAUSE, S_INSERT, S_RELEASE):
             e = args.debug_env
@@ -787,13 +982,23 @@ for b in range(args.num_batches):
             data = dict(state=np.stack(r["q"]), action=np.stack(r["act"]), action_delta=np.stack(r["dact"]),
                         action_exec=np.stack(r["exec"]), phase=np.array(r["phase"], np.int16),
                         xy_err=np.float32(xy[i].item()), yaw_err=np.float32(yaw_e[i].item()),
-                        fps=np.int16(POLICY_HZ), success=np.bool_(succ[i].item()))
+                        fps=np.int16(POLICY_HZ), success=np.bool_(succ[i].item()),
+                        style=np.str_(args.style), kind=np.str_(init["kind"][i]),
+                        init_part_xy=np.array(init["part_xy"][i], np.float32),
+                        init_fix_xy=np.array(init["fix_xy"][i], np.float32),
+                        init_fix_yaw=np.float32(init["fix_yaw"][i]))
             for k in cams:
                 data[f"img_{k}"] = np.stack(r["img"][k])
             path = os.path.join(args.save_dir, f"ep_s{args.seed}_b{b:03d}_e{i:03d}.npz")
             with save_lock:
                 save_q.append((path, data))
             n_saved += 1
+    stats["paused_steps"] = stats.get("paused_steps", 0) + n_paused_steps
+    kinds = stats.setdefault("by_kind", {})
+    for i in range(N):
+        kd = kinds.setdefault(init["kind"][i], dict(n=0, success=0))
+        kd["n"] += 1
+        kd["success"] += int(succ[i])
     print(f"[batch {b}] wall {wall:.1f}s steps {step+1} success {int(succ.sum())}/{N} grasped {int(sm.ever_grasped.sum())} "
           f"states {[NAMES[s] for s in sm.state.tolist()]}", flush=True)
 
@@ -819,6 +1024,11 @@ for k in ("xy_err_mm", "yaw_err_deg", "z_err_mm", "ep_len_s"):
         summary[k + "_mean"] = round(float(np.mean(s[k])), 2)
         summary[k + "_max"] = round(float(np.max(s[k])), 2)
 print("[standin] SUMMARY", json.dumps(summary), flush=True)
+if args.bank_out:
+    with open(args.bank_out, "w") as f:
+        json.dump(dict(seed=args.seed, num_envs=N, ood_frac=args.ood_frac, recovery_frac=args.recovery_frac,
+                       batches=bank_log), f)
+    print("[standin] bank written:", args.bank_out, flush=True)
 if args.stats_json:
     with open(args.stats_json, "w") as f:
         json.dump(s, f, indent=1, default=str)

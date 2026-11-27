@@ -30,9 +30,20 @@ p.add_argument("--goal_cam", default="left_cam")
 p.add_argument("--max_episodes", type=int, default=None)
 p.add_argument("--task", default="Pick up the nut and seat it in the fixture pocket.")
 p.add_argument("--vcodec", default=None, help="e.g. libsvtav1 (LeRobot default) or h264")
+p.add_argument("--label", choices=["action", "action_exec"], default="action",
+               help="what goes into `action`: the clean expert label, or what was executed (emulated tele-op)")
+p.add_argument("--minimal", action="store_true",
+               help="only wrist/left/right video, observation.state, action, phase (no goal, no action_* extras: "
+                    "LeRobot treats every key starting with 'action' as a policy output)")
+p.add_argument("--shard", default=None, help="i/n: convert every n-th file starting at i (parallel converters)")
+p.add_argument("--delete_src", action="store_true", help="delete each npz after it is written")
 args = p.parse_args()
 
-files = sorted(glob.glob(os.path.join(args.raw, "*.npz")))[: args.max_episodes]
+raws = args.raw.split(",")
+files = sorted(f for r in raws for f in glob.glob(os.path.join(r, "*.npz")))[: args.max_episodes]
+if args.shard:
+    si, sn = (int(x) for x in args.shard.split("/"))
+    files = files[si::sn]
 assert files, "no npz files"
 first = np.load(files[0])
 H, W = first["img_wrist_cam"].shape[1:3]
@@ -49,6 +60,9 @@ features = {
     "action_exec": {"dtype": "float32", "shape": (7,), "names": JN},
     "phase": {"dtype": "int64", "shape": (1,), "names": None},
 }
+if args.minimal:
+    for k in ("observation.images.goal", "action_delta", "action_exec"):
+        features.pop(k)
 kw = {}
 if args.vcodec:
     from lerobot.configs.video import RGBEncoderConfig
@@ -57,27 +71,41 @@ ds = LeRobotDataset.create(repo_id=args.repo_id, fps=int(first["fps"]), features
                            robot_type="ur10e_2f140_sim_standin", use_videos=True, image_writer_threads=4, **kw)
 t0 = time.time()
 n_frames = 0
+manifest = []
 for f in files:
-    d = np.load(f)
+    d = dict(np.load(f))  # load each array once (indexing a lazy NpzFile re-reads the whole array per frame)
     T = d["state"].shape[0]
     goal = d[f"img_{args.goal_cam}"][-1]
+    lab = d[args.label]
     for t in range(T):
-        ds.add_frame({
+        fr = {
             "observation.images.wrist": d["img_wrist_cam"][t],
             "observation.images.left": d["img_left_cam"][t],
             "observation.images.right": d["img_right_cam"][t],
             "observation.images.goal": goal,
             "observation.state": d["state"][t],
-            "action": d["action"][t],
+            "action": lab[t],
             "action_delta": d["action_delta"][t],
             "action_exec": d["action_exec"][t],
             "phase": np.array([d["phase"][t]], dtype=np.int64),
             "task": args.task,
-        })
+        }
+        for k in list(fr):
+            if k not in features and k != "task":
+                fr.pop(k)
+        ds.add_frame(fr)
     ds.save_episode()
+    manifest.append(dict(file=os.path.basename(f), src=os.path.basename(os.path.dirname(f)), frames=int(T),
+                         label=args.label, style=str(d["style"]) if "style" in d else "clean",
+                         kind=str(d["kind"]) if "kind" in d else "nominal"))
+    if args.delete_src:
+        os.remove(f)
     n_frames += T
     print(f"{os.path.basename(f)}: {T} frames", flush=True)
 ds.finalize()
+import json
+with open(os.path.join(args.root, "manifest.json"), "w") as fh:
+    json.dump(manifest, fh)
 dt = time.time() - t0
 print(f"wrote {len(files)} episodes, {n_frames} frames to {args.root} in {dt:.1f}s ({len(files)/dt*3600:.0f} ep/h)")
 
