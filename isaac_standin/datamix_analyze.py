@@ -79,7 +79,7 @@ def main():
                 bad += 1
     lines = [f"Pairing check: {len(fp)} states, {bad} fingerprint mismatches (> 1 mm) across {len(pols)} policies.", ""]
     hdr = ("| policy | success k/n | Wilson 95% | nominal k/n | out-of-range k/n | never_started | grasp_fail | drop | "
-           "insert_fail | timeout_holding | median t_success (s) | score proxy (mean) |")
+           "insert_fail | timeout_holding | median t_success (s) | score proxy (mean) | lifted k/n (Wilson) |")
     lines += [hdr, "|" + "|".join(["---"] * (hdr.count("|") - 1)) + "|"]
     rows = {}
     for p in pols:
@@ -91,13 +91,15 @@ def main():
         fc = Counter(e["fail"] for e in E if e["fail"])
         ts = [e["t_success_s"] for e in E if e["success"]]
         sc = sum(score_proxy(e) for e in E) / max(1, n)
-        rows[p] = dict(n=n, k=k, wilson=(lo, hi), nominal=(sum(e["success"] for e in nom), len(nom)),
+        kl = sum(e["lifted"] for e in E)
+        llo, lhi = wilson(kl, n)
+        rows[p] = dict(n=n, k=k, wilson=(lo, hi), lifted=kl, lifted_wilson=(llo, lhi), nominal=(sum(e["success"] for e in nom), len(nom)),
                        ood=(sum(e["success"] for e in ood), len(ood)), fails=dict(fc), median_t=median(ts),
                        score_proxy=sc)
         lines.append(f"| {p} | {k}/{n} ({100 * k / n:.0f}%) | {100 * lo:.0f} to {100 * hi:.0f}% | "
                      f"{rows[p]['nominal'][0]}/{rows[p]['nominal'][1]} | {rows[p]['ood'][0]}/{rows[p]['ood'][1]} | "
                      + " | ".join(str(fc.get(f, 0)) for f in FAILS)
-                     + f" | {median(ts) if ts else '-'} | {sc:.1f} |")
+                     + f" | {median(ts) if ts else '-'} | {sc:.1f} | {kl}/{n} ({100 * llo:.0f} to {100 * lhi:.0f}%) |")
     # paired comparisons vs the baseline at the same step
     lines += ["", "Paired vs baseline (same logged states): b = baseline-only successes, c = arm-only successes; "
               "exact McNemar; Holm across arms at each step.", "",
@@ -141,8 +143,9 @@ def main():
     # learning curves: success and time-to-success vs steps and vs cumulative GPU-hours, per run
     el = {}
     for f in a.train_summaries:
-        for arm, r in json.load(open(f))["results"].items():
-            el[f"{arm}_s{r['seed']}"] = (r.get("gpu", "?"), r["train_wall_s"], r["steps"])
+        js = json.load(open(f))
+        for arm, r in (js["results"].items() if "results" in js else [(js["arm"], js)]):
+            el[f"{r['arm']}_s{r['seed']}"] = (r.get("gpu", "?"), r["train_wall_s"], r["steps"])
 
     def gpu_h(run, step):
         # LeRobot logs the step rounded to thousands, so use the measured trainer wall time scaled linearly by step
@@ -155,8 +158,8 @@ def main():
     lines += ["", "Learning curves (each checkpoint evaluated closed loop; n = states evaluated; GPU-hours = trainer "
               "wall time on one GPU x step / total steps, excluding container start and data copy). Trend = paired exact McNemar "
               "between the last two checkpoints on their common states.", "",
-              "| run | step | GPU | GPU-h | success k/n | Wilson 95% | half-width (pts) | median t_success (s) |",
-              "|---|---|---|---|---|---|---|---|"]
+              "| run | step | GPU | GPU-h | success k/n | Wilson 95% | half-width (pts) | median t_success (s) | lifted k/n |",
+              "|---|---|---|---|---|---|---|---|---|"]
     runs = defaultdict(list)
     for p in pols:
         if "@" in p:
@@ -170,12 +173,12 @@ def main():
             R = rows[p]
             gh = gpu_h(r, st)
             pts.append(dict(step=st, gpu_h=gh, k=R["k"], n=R["n"], lo=R["wilson"][0], hi=R["wilson"][1],
-                            median_t=R["median_t"]))
+                            median_t=R["median_t"], lifted=R["lifted"]))
             lines.append(f"| {r} | {st} | {el.get(r, ('?',))[0]} | {gh:.3f} | " if gh is not None else
                          f"| {r} | {st} | ? | ? | ")
             lines[-1] += (f"{R['k']}/{R['n']} ({100 * R['k'] / R['n']:.0f}%) | {100 * R['wilson'][0]:.0f} to "
                           f"{100 * R['wilson'][1]:.0f}% | {50 * (R['wilson'][1] - R['wilson'][0]):.0f} | "
-                          f"{R['median_t'] if R['median_t'] is not None else '-'} |")
+                          f"{R['median_t'] if R['median_t'] is not None else '-'} | {R['lifted']}/{R['n']} |")
         trend = "single point"
         if len(ps) >= 2:
             p1, p2 = ps[-2], ps[-1]

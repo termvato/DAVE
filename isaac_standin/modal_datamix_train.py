@@ -34,16 +34,17 @@ app = modal.App("rc-datamix-train", image=image)
 
 
 @app.function(volumes={"/vol": VOL}, gpu="A10G", cpu=8, memory=32768, timeout=3 * 3600)
-def train_arm(arm: str, episodes: list, steps: int, batch: int, seed: int, workers: int = 8, keep: str = ""):
+def train_arm(arm: str, episodes: list, steps: int, batch: int, seed: int, workers: int = 8, keep: str = "",
+              data: str = "agg", tag: str = ""):
     """keep: comma-separated steps whose weights are kept (learning curve); checkpoints are saved every 1000 steps
     and the others are deleted as training goes (container disk)."""
     import shutil
     import threading
 
     t0 = time.time()
-    shutil.copytree("/vol/data/agg", "/tmp/agg")
+    shutil.copytree(f"/vol/data/{data}", "/tmp/agg")
     copy_s = time.time() - t0
-    run = f"{arm}_s{seed}"
+    run = f"{arm}{tag}_s{seed}"
     out_dir = f"/tmp/runs/{run}"
     cmd = ["lerobot-train", "--policy.type=act", "--dataset.repo_id=local/datamix", "--dataset.root=/tmp/agg",
            f"--dataset.episodes=[{','.join(str(e) for e in episodes)}]",
@@ -81,7 +82,7 @@ def train_arm(arm: str, episodes: list, steps: int, batch: int, seed: int, worke
     p.wait()
     stop.set()
     wall = time.time() - t1
-    res = dict(arm=arm, seed=seed, rc=p.returncode, steps=steps, batch=batch, n_episodes=len(episodes),
+    res = dict(arm=arm + tag, seed=seed, data=data, rc=p.returncode, steps=steps, batch=batch, n_episodes=len(episodes),
                copy_s=round(copy_s, 1), train_wall_s=round(wall, 1), gpu="A10G", elapsed_at_step=elapsed,
                kept=sorted(keep_set), log=rows[-12:])
     if p.returncode != 0:
@@ -100,20 +101,21 @@ def train_arm(arm: str, episodes: list, steps: int, batch: int, seed: int, worke
 
 @app.local_entrypoint()
 def main(arms: str = "A1,A2,A3,A4,A5", steps: int = 20000, batch: int = 16, seed: int = 1,
-         arms_file: str = "data/datamix/arms.json", keep: str = "1000,2000,5000,10000,20000"):
+         arms_file: str = "data/datamix/arms.json", keep: str = "1000,2000,5000,10000,20000", data: str = "agg",
+         tag: str = ""):
     spec = json.load(open(ROOT / arms_file))["arms"]
     names = arms.split(",")
     t = time.time()
-    calls = {a: train_arm.spawn(a, spec[a]["episodes"], steps, batch, seed, 8, keep) for a in names}
+    calls = {a: train_arm.spawn(a, spec[a]["episodes"], steps, batch, seed, 8, keep, data, tag) for a in names}
     results = {a: c.get() for a, c in calls.items()}
     wall = time.time() - t
     outd = ROOT / "data" / "datamix" / "ckpt"
     outd.mkdir(parents=True, exist_ok=True)
     for a, r in results.items():
         print(a, {k: v for k, v in r.items() if k != "log"})
-        run = f"{a}_s{seed}"
+        run = f"{a}{tag}_s{seed}"
         subprocess.run([sys.executable, "-m", "modal", "volume", "get", "--force", "rc-datamix", f"/runs/{run}",
                         str(outd)], check=False)
-    summ = ROOT / "data" / "datamix" / "logs" / f"modal_train_s{seed}_{int(t)}.json"
+    summ = ROOT / "data" / "datamix" / "logs" / f"modal_train{tag}_s{seed}_{int(t)}.json"
     summ.write_text(json.dumps(dict(wall_s=round(wall, 1), results=results), indent=1))
     print(f"all arms done in {wall:.0f}s; summary {summ}")

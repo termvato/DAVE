@@ -74,6 +74,10 @@ parser.add_argument("--policy_url", type=str, default=None,
 parser.add_argument("--policies", type=str, default="", help="eval: comma-separated policy names on the server")
 parser.add_argument("--exec_n", type=int, default=10, help="eval: actions executed per predicted chunk")
 parser.add_argument("--eval_json", type=str, default=None, help="eval: per-episode results file")
+parser.add_argument("--action_mode", choices=["abs", "delta"], default="abs",
+                    help="eval: policy arm output is absolute joint targets, or per-step deltas applied to the measured "
+                         "joints at the step each chunk element is executed (gripper always absolute [0,1])")
+parser.add_argument("--dump_obs", type=str, default=None, help="eval debug: save policy inputs/outputs of batch 0")
 parser.add_argument("--sparse_render", type=int, default=0,
                     help="eval: render only the last N policy steps before each query (0 = render every step, as in "
                          "data generation). Faster; validate against dense rendering before trusting it")
@@ -768,7 +772,7 @@ def run_eval():
     names = [p for p in args.policies.split(",") if p]
     bank = _bank["batches"]
     out = dict(meta=dict(bank=args.bank_in, num_envs=N, max_steps=args.max_steps, exec_n=args.exec_n,
-                         sparse_render=args.sparse_render,
+                         sparse_render=args.sparse_render, action_mode=args.action_mode,
                          success_def="part seated (seated(): xy < clearance+2 mm, z within 4 mm, tilt < 8 deg) AND "
                                      "finger_joint < 0.4 rad (released); time = first such step",
                          fail_types="never_started | grasp_fail | drop | insert_fail | timeout_holding"),
@@ -786,6 +790,8 @@ def run_eval():
             lifted = torch.zeros(N, dtype=torch.bool, device=dev)
             t_succ = torch.full((N,), -1, dtype=torch.long, device=dev)
             done = torch.zeros(N, dtype=torch.bool, device=dev)
+            min_d = torch.full((N,), 9.0, device=dev)
+            max_fj = torch.zeros(N, device=dev)
             fp0 = torch.cat([part.data.root_pos_w[:, :2] - origins[:, :2], fixture.data.root_pos_w[:, :2] - origins[:, :2]], -1)
             chunk, k = None, 0
             t0 = time.time()
@@ -795,12 +801,19 @@ def run_eval():
                     imgs = grab_images()
                     state = torch.cat([qj[:, :6], qj[:, FJ:FJ + 1] / FINGER_MAX], -1).cpu().numpy().astype(np.float32)
                     acts, ms = policy_query(name, imgs, state)
+                    if args.dump_obs and b == 0 and step < 200:
+                        os.makedirs(args.dump_obs, exist_ok=True)
+                        np.savez_compressed(os.path.join(args.dump_obs, f"{name}_q{step:03d}.npz"), state=state,
+                                            acts=acts, **{k: v[:4] for k, v in imgs.items()})
                     n_query += 1
                     ms_sum += ms
                     chunk, k = torch.from_numpy(acts).to(dev).float(), 0
                 a = chunk[:, k]
                 k += 1
-                arm = qj[:, :6] + (a[:, :6] - qj[:, :6]).clamp(-MAX_DQ, MAX_DQ)
+                if args.action_mode == "delta":
+                    arm = qj[:, :6] + a[:, :6].clamp(-MAX_DQ, MAX_DQ)
+                else:
+                    arm = qj[:, :6] + (a[:, :6] - qj[:, :6]).clamp(-MAX_DQ, MAX_DQ)
                 fing = a[:, 6].clamp(0, 1) * FINGER_MAX
                 arm = torch.where(done.unsqueeze(-1), qj[:, :6], arm)  # finished envs hold still, gripper open
                 fing = torch.where(done, torch.zeros_like(fing), fing)
@@ -812,6 +825,8 @@ def run_eval():
                 tp, _ = tcp_pose()
                 pp = part.data.root_pos_w
                 in_hand = (pp - tp).norm(dim=-1) < 0.04
+                min_d = torch.minimum(min_d, (pp - tp).norm(dim=-1))
+                max_fj = torch.maximum(max_fj, qn[:, FJ])
                 lifted |= in_hand & (pp[:, 2] - PART_H / 2 > 0.02)
                 ok = seated()[0] & (qn[:, FJ] < 0.4)
                 t_succ = torch.where(ok & ~done, torch.full_like(t_succ, step + 1), t_succ)
@@ -843,7 +858,8 @@ def run_eval():
                     policy=name, state_id=b * N + i, batch=b, env=i, kind=init["kind"][i], success=succ,
                     t_success_s=round(t_succ[i].item() * DT, 2) if succ else None, fail=fail,
                     started_s=round(started[i].item() * DT, 2) if started[i] >= 0 else None, lifted=bool(lifted[i]),
-                    xy_err_mm=round(xy[i].item() * 1000, 1),
+                    xy_err_mm=round(xy[i].item() * 1000, 1), min_tcp_part_mm=round(min_d[i].item() * 1000, 1),
+                    max_finger=round(max_fj[i].item(), 3),
                     fingerprint=[round(v, 4) for v in fp0[i].tolist()]))
             n_ok = int((t_succ >= 0).sum())
             print(f"[eval] {name} batch {b}: {n_ok}/{N} success, {step + 1} steps, {wall:.1f}s wall", flush=True)
