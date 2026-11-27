@@ -15,6 +15,7 @@ compute and see where small models hit a ceiling. Rows before 21:00 were backfil
 | 27 Nov evening | training pipeline rehearsal: SmolVLA 1.5k steps H100, ACT short runs, offline-load checks | Modal | H100 ~0.5 GPU-h (SmolVLA 1.5k steps b64 = 12.8 min, 0.45 s/step) + A10G ~0.55 GPU-h | ~3.8 (est.) | ~12.6 | done; volume deleted, weights removed |
 | 27 Nov night | pi0.5 LIBERO smoke #1; crashed: checkpoint ships compile_model=true | Modal | A10G ~0.2 GPU-h + image build | ~0.4 (est.) | ~13.0 | failed; fixed by compile off |
 | 27 Nov night | pi0.5 LIBERO smoke #2 (1 task, 2 eps x 2 conditions) | Modal | A10G 3.2 container-min (load 128 s, ~15-20 s/episode) | ~0.1 | ~13.1 | 4/4 success |
+| 27-28 Nov night | pi0.5 full-FT speed bench (fp32 weights + bf16 autocast, batch 32, 3 cams, UR12e data), 2 failed tries (dataset tag, gated tokenizer) + 1 good | Modal | H100 ~0.4 GPU-h total; good run: 300 steps, GC on 2.56 s/step 12.1 smp/s 71 GB peak; GC off = OOM on 80 GB | ~2.0 | ~19.6 | done; no checkpoint saved |
 | 27 Nov night | pi0.5 LIBERO paired tests: LIBERO-10 x5 conditions + LIBERO-Goal x2 (700 episodes) | Modal | A10G 202 container-min = 3.4 GPU-h, 700 sim episodes | ~4.5 (3.7 GPU + CPU/mem) | ~17.6 | base 87 %, h10 95 %; see briefing |
 
 Note 27 Nov: Vato closed the other Modal app ("accel-claims-a...") himself.
