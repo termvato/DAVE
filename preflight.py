@@ -64,6 +64,31 @@ def check_stats(meta, norm):
                                     f"values blow up if it ever moves)")
         else:
             report("PASS", "stats", f"{key}: {need} present, finite, {len(vals[need[0]])} dims")
+        check_all_spreads(key, s)
+
+
+def check_all_spreads(key, s):
+    """Mode-independent sanity on every spread the stats carry (added 27 Nov rehearsal): std ~ 0, q99 - q01 ~ 0,
+    and quantiles collapsed relative to min..max (seen on a public UR12e set: q01 == q99 on a dim spanning 480
+    units, from a stats aggregation glitch). Any of these makes QUANTILES or MEAN_STD blow up or saturate."""
+    get = {k: [float(x) for x in _flat(s[k])] for k in ("std", "q01", "q99", "min", "max") if k in s}
+    if "std" in get:
+        z = [i for i, v in enumerate(get["std"]) if v < 1e-6]
+        if z:
+            report("WARN", "stats", f"{key}: std ~ 0 on dims {z} (dims never move: drop them or expect MEAN_STD "
+                                    f"to give 0 always; a later nonzero value is amplified by 1e8)")
+    if "q01" in get and "q99" in get:
+        q = [i for i, (a, b) in enumerate(zip(get["q01"], get["q99"])) if b - a < 1e-6]
+        if q:
+            report("WARN", "stats", f"{key}: q99 - q01 ~ 0 on dims {q} (QUANTILES normalisation divides by ~0)")
+        if "min" in get and "max" in get:
+            c = [i for i, (a, b, lo, hi) in enumerate(zip(get["q01"], get["q99"], get["min"], get["max"]))
+                 if hi - lo > 1e-6 and (b - a) < 0.01 * (hi - lo)]
+            if c:
+                detail = ", ".join(f"d{i}: q01..q99 {get['q01'][i]:.3g}..{get['q99'][i]:.3g} vs min..max "
+                                   f"{get['min'][i]:.3g}..{get['max'][i]:.3g}" for i in c[:4])
+                report("WARN", "stats", f"{key}: quantiles collapsed vs range on dims {c} ({detail}); recompute "
+                                        f"stats (lerobot-edit-dataset --operation.type recompute_stats) or use MEAN_STD")
 
 
 def _flat(x):
@@ -100,7 +125,9 @@ def check_features(meta, cfg, args):
             n_empty = cfg.get("empty_cameras", 0)
             report("WARN", "features", f"checkpoint expects cameras {want_cams}; not in dataset: {extra}. Map real "
                                        f"cameras with --rename_map, pad the rest with --policy.empty_cameras "
-                                       f"(checkpoint had {n_empty})")
+                                       f"(checkpoint had {n_empty}); or train via training_patches.py, which "
+                                       f"rebuilds input features from the dataset (fine when training, not when "
+                                       f"evaluating a finished checkpoint)")
         else:
             report("PASS", "features", f"all checkpoint cameras present: {want_cams}")
     a_shape = (cfg.get("output_features", {}).get("action") or {}).get("shape")
