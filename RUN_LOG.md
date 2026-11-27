@@ -17,6 +17,7 @@ compute and see where small models hit a ceiling. Rows before 21:00 were backfil
 | 27 Nov night | pi0.5 LIBERO smoke #2 (1 task, 2 eps x 2 conditions) | Modal | A10G 3.2 container-min (load 128 s, ~15-20 s/episode) | ~0.1 | ~13.1 | 4/4 success |
 | 27-28 Nov night | pi0.5 full-FT speed bench (fp32 weights + bf16 autocast, batch 32, 3 cams, UR12e data), 2 failed tries (dataset tag, gated tokenizer) + 1 good | Modal | H100 ~0.4 GPU-h total; good run: 300 steps, GC on 2.56 s/step 12.1 smp/s 71 GB peak; GC off = OOM on 80 GB | ~2.0 | ~19.6 | done; no checkpoint saved |
 | 27 Nov night | pi0.5 LIBERO paired tests: LIBERO-10 x5 conditions + LIBERO-Goal x2 (700 episodes) | Modal | A10G 202 container-min = 3.4 GPU-h, 700 sim episodes | ~4.5 (3.7 GPU + CPU/mem) | ~17.6 | base 87 %, h10 95 %; see briefing |
+| 28 Nov 00:00-00:50 | Isaac stand-in on Modal (modal_isaac.py): image builds, GPU checks on 5 GPU types, physics-only runs 32-1024 envs, camera crash diagnosis, Isaac Sim 6.2 render smoke tests | Modal | L40S ~0.19 GPU-h (Modal billing $0.36) + A10G/L4/H100/A100 ~1 min each + CPU/mem for builds; no volume | ~0.65 (billing $0.55 at 00:44, last H100 run not yet in) | ~32.7 | physics-only works (96/96 ... 1024/1024); Isaac Sim 5.1 cameras crash on Modal's driver 620; see 18_isaac_on_modal.md |
 
 Note 27 Nov: Vato closed the other Modal app ("accel-claims-a...") himself.
 

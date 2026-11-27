@@ -1,0 +1,79 @@
+✓ Initialized. View run at 
+https://modal.com/apps/termvato/main/ap-TVc50f5WoriibkFB1tJceQ
+Building image im-rFdNORMsbgITvp5gW7akrV
+
+=> Step 0: FROM nvcr.io/nvidia/isaac-sim:6.2.0
+Getting image source signatures
+Copying blob sha256:34f7d1f1c75f43ef02aa77ba517ac7c64eac48a60f21417a5e589fc7b95bd92e
+Copying blob sha256:15db167b0cedc689e9de3bfe0949cbfb7147e0aa8e85c3f3cb514371f994631b
+Copying blob sha256:b1be2b8bbe9bf1631b618d52d67e0cf1547c783c2d6dbc98f32160b59427dffd
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:4d3631e6fdd106b2a60036479b7c69407fb4698e67a5ae92b2eeec50c0160c3a
+Copying blob sha256:5dbbef653b6502becc03fbd4e08ba2d4930b51c52315eacf5310d717a2b79257
+Copying blob sha256:067e84ce46489c28f5d603e0fe3b368ada5d3420ea81a2122ae3b6513bf5be53
+Copying blob sha256:e1fc3f20b1f63d49734b755d22d0aff6760af2512a8e70a4af390b52c359c4c7
+Copying blob sha256:fe68f79565fbf9271bab4186606d56419869bea879ed985ff1d187833633d8b4
+Copying blob sha256:20043066d3d5c78b45520c5707319835ac7d1f3d7f0dded0138ea0897d6a3188
+Copying blob sha256:92f759ad8087e7ae92506d91795dd737eb1c29c85e5574c968ebe991ca5a44aa
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:f20577344cde0e9adbe8efbe49cb51d004191dab3256b8e409dae766c4a3ac4d
+Copying blob sha256:c8d897cce4773e8d3356c2f64eae2817961c8d6e3eb08611f45f7eb3cfe95e83
+Copying blob sha256:99b8d925979b2c0e5e53f6d8ec20d56e4b2337a56892c07db0ea9c79fe0c399e
+Copying blob sha256:49f207265b3a9c4f5c9351ea2b9a20d48faa2f5bf676eb5381c711fa15127cbf
+Copying blob sha256:a7eeafae731cebdfa35ef358148df3c712f8d4cce2f656a374d2c1741eb55941
+Copying blob sha256:356dbad88994fb654e54171aae719d86961d76001bfd0164e97856d628fd038a
+Copying config sha256:d24f2d7567257a01ee6d250097180592692732d4ffad1aae7eefcede6c707ae7
+Writing manifest to image destination
+Unpacking OCI image
+   • unpacking rootfs ...     
+   • ... done                 
+   • unpacked image rootfs: /tmp/task-data/ta-01M8FMVR7AV10DX4AAFM4751KB/registry-unpackBapri8
+Copied image in 8.44s
+
+=> Step 1: COPY /python/. /usr/local
+
+=> Step 2: RUN ln -s /usr/local/bin/python3 /usr/local/bin/python
+
+=> Step 3: ENV TERMINFO_DIRS=/etc/terminfo:/lib/terminfo:/usr/share/terminfo:/usr/lib/terminfo
+Saving image...
+Image saved, took 29.97s
+
+Built image im-rFdNORMsbgITvp5gW7akrV in 181.32s
+
+
+Building image im-ScYc9EdCxp22HhHtPK26tN
+
+=> Step 0: FROM base
+
+=> Step 1: ENTRYPOINT []
+Saving image...
+Image saved, took 4.80s
+
+Built image im-ScYc9EdCxp22HhHtPK26tN in 7.33s
+
+
+✓ Created objects.
+├── ✓ Uploaded /home/termvato/VatoLabs/reality-check-hack/modal_isaac.py
+├── ✓ Uploaded 
+│   /home/termvato/VatoLabs/reality-check-hack/isaac_standin/modal/render_smoke.
+│   py
+├── ✓ Uploaded 
+│   /home/termvato/VatoLabs/reality-check-hack/isaac_standin/contact_sheet.py
+├── ✓ Uploaded 
+│   /home/termvato/VatoLabs/reality-check-hack/isaac_standin/standin_gen.py
+├── ✓ Created Function check_gpu.
+├── ✓ Created Function run_standin.
+├── ✓ Created Function smoke51.
+└── ✓ Created Function smoke62.
+| Driver Version: 620.70.06     | Graphics API: Vulkan
+SMOKE app up 40.6s
+SMOKE_OK shape (224, 224, 4) mean 225.8 std 13.2 render 69.7s total 110.4s
+rc 0 wall 111.6 local 146.4 png True NVIDIA L40S, 620.70.06
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/termvato/main/ap-TVc50f5WoriibkFB1tJceQ
+
+real	5m53.199s
+user	0m0.941s
+sys	0m0.091s
