@@ -74,6 +74,9 @@ parser.add_argument("--policy_url", type=str, default=None,
 parser.add_argument("--policies", type=str, default="", help="eval: comma-separated policy names on the server")
 parser.add_argument("--exec_n", type=int, default=10, help="eval: actions executed per predicted chunk")
 parser.add_argument("--eval_json", type=str, default=None, help="eval: per-episode results file")
+parser.add_argument("--sparse_render", type=int, default=0,
+                    help="eval: render only the last N policy steps before each query (0 = render every step, as in "
+                         "data generation). Faster; validate against dense rendering before trusting it")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
 if args.style == "teleop":
@@ -765,6 +768,7 @@ def run_eval():
     names = [p for p in args.policies.split(",") if p]
     bank = _bank["batches"]
     out = dict(meta=dict(bank=args.bank_in, num_envs=N, max_steps=args.max_steps, exec_n=args.exec_n,
+                         sparse_render=args.sparse_render,
                          success_def="part seated (seated(): xy < clearance+2 mm, z within 4 mm, tilt < 8 deg) AND "
                                      "finger_joint < 0.4 rad (released); time = first such step",
                          fail_types="never_started | grasp_fail | drop | insert_fail | timeout_holding"),
@@ -800,7 +804,8 @@ def run_eval():
                 fing = a[:, 6].clamp(0, 1) * FINGER_MAX
                 arm = torch.where(done.unsqueeze(-1), qj[:, :6], arm)  # finished envs hold still, gripper open
                 fing = torch.where(done, torch.zeros_like(fing), fing)
-                physics_step(arm, fing, render=True)
+                rend = args.sparse_render <= 0 or k > args.exec_n - args.sparse_render
+                physics_step(arm, fing, render=rend)
                 qn = robot.data.joint_pos
                 moved = (qn[:, :6] - q0a).abs().max(-1).values > 0.10
                 started = torch.where((started < 0) & moved, torch.full_like(started, step + 1), started)

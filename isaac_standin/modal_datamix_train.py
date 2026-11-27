@@ -34,8 +34,11 @@ app = modal.App("rc-datamix-train", image=image)
 
 
 @app.function(volumes={"/vol": VOL}, gpu="A10G", cpu=8, memory=32768, timeout=3 * 3600)
-def train_arm(arm: str, episodes: list, steps: int, batch: int, seed: int, workers: int = 8):
+def train_arm(arm: str, episodes: list, steps: int, batch: int, seed: int, workers: int = 8, keep: str = ""):
+    """keep: comma-separated steps whose weights are kept (learning curve); checkpoints are saved every 1000 steps
+    and the others are deleted as training goes (container disk)."""
     import shutil
+    import threading
 
     t0 = time.time()
     shutil.copytree("/vol/data/agg", "/tmp/agg")
@@ -46,27 +49,48 @@ def train_arm(arm: str, episodes: list, steps: int, batch: int, seed: int, worke
            f"--dataset.episodes=[{','.join(str(e) for e in episodes)}]",
            "--policy.chunk_size=50", "--policy.n_action_steps=10", f"--batch_size={batch}", f"--steps={steps}",
            f"--num_workers={workers}", "--policy.push_to_hub=false", "--wandb.enable=false",
-           f"--output_dir={out_dir}", f"--job_name={run}", f"--save_freq={steps // 2}", "--log_freq=200",
+           f"--output_dir={out_dir}", f"--job_name={run}", "--save_freq=1000", "--log_freq=100",
            f"--seed={seed}"]
+    keep_set = {int(x) for x in keep.split(",") if x} | {steps}
+    stop = threading.Event()
+
+    def pruner():  # drop checkpoints we do not keep, except the newest (LeRobot's `last` link points to it)
+        while not stop.wait(20):
+            cks = sorted(Path(out_dir, "checkpoints").glob("0*"))
+            for ck in cks[:-1]:
+                if int(ck.name) not in keep_set:
+                    shutil.rmtree(ck, ignore_errors=True)
+                elif (ck / "training_state").exists():
+                    shutil.rmtree(ck / "training_state", ignore_errors=True)
+
+    th = threading.Thread(target=pruner, daemon=True)
+    th.start()
     t1 = time.time()
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    rows, tail = [], []
+    rows, tail, elapsed = [], [], {}
     for line in p.stdout:
         if "step:" in line and "loss:" in line:
             m = re.search(r"step:(\S+) .*loss:(\S+) .*step_s:(\S+) smp/s:(\S+)", line)
             if m:
                 rows.append(m.groups())
+                st = m.group(1)
+                st = int(float(st[:-1]) * 1000) if st.endswith("K") else int(st)
+                elapsed[st] = round(time.time() - t1, 1)  # wall seconds since the trainer started, at this step
                 print(arm, line.strip()[-160:], flush=True)
         tail = (tail + [line.rstrip()])[-30:]
     p.wait()
+    stop.set()
     wall = time.time() - t1
     res = dict(arm=arm, seed=seed, rc=p.returncode, steps=steps, batch=batch, n_episodes=len(episodes),
-               copy_s=round(copy_s, 1), train_wall_s=round(wall, 1), log=rows[-12:])
+               copy_s=round(copy_s, 1), train_wall_s=round(wall, 1), gpu="A10G", elapsed_at_step=elapsed,
+               kept=sorted(keep_set), log=rows[-12:])
     if p.returncode != 0:
         res["tail"] = tail
     # keep only the inference weights (pretrained_model) of each checkpoint on the volume
     dst = Path(f"/vol/runs/{run}")
     for ck in sorted(Path(out_dir, "checkpoints").glob("0*")):
+        if int(ck.name) not in keep_set:
+            continue
         shutil.copytree(ck / "pretrained_model", dst / ck.name, dirs_exist_ok=True)
     (dst / "summary.json").write_text(json.dumps(res, indent=1))
     VOL.commit()
@@ -76,11 +100,11 @@ def train_arm(arm: str, episodes: list, steps: int, batch: int, seed: int, worke
 
 @app.local_entrypoint()
 def main(arms: str = "A1,A2,A3,A4,A5", steps: int = 20000, batch: int = 16, seed: int = 1,
-         arms_file: str = "data/datamix/arms.json"):
+         arms_file: str = "data/datamix/arms.json", keep: str = "1000,2000,5000,10000,20000"):
     spec = json.load(open(ROOT / arms_file))["arms"]
     names = arms.split(",")
     t = time.time()
-    calls = {a: train_arm.spawn(a, spec[a]["episodes"], steps, batch, seed) for a in names}
+    calls = {a: train_arm.spawn(a, spec[a]["episodes"], steps, batch, seed, 8, keep) for a in names}
     results = {a: c.get() for a, c in calls.items()}
     wall = time.time() - t
     outd = ROOT / "data" / "datamix" / "ckpt"

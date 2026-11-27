@@ -58,6 +58,9 @@ def main():
     ap.add_argument("--baseline", default="A1_s1")
     ap.add_argument("--md", default=None)
     ap.add_argument("--json_out", default=None)
+    ap.add_argument("--train_summaries", nargs="*", default=[],
+                    help="modal_datamix_train.py summaries (elapsed wall time at each step, GPU type)")
+    ap.add_argument("--plot", default=None, help="png: success vs cumulative GPU-hours, all arms")
     a = ap.parse_args()
     eps = []
     for f in a.evals:
@@ -65,7 +68,7 @@ def main():
     by_pol = defaultdict(dict)
     for e in eps:
         by_pol[e["policy"]][e["state_id"]] = e
-    pols = sorted(by_pol, key=lambda p: (p.split("@")[1] if "@" in p else "", p))
+    pols = sorted(by_pol, key=lambda p: (int(p.split("@")[1]) if "@" in p else 0, p))
     # pairing check: the same state_id must have the same initial fingerprint in every policy's eval
     fp = {}
     bad = 0
@@ -135,22 +138,92 @@ def main():
                          f"{c_['kp']}/{c_['n']} | {diff:+.0f} | {c_['b']} | {c_['c']} | {c_['p']:.3g} | "
                          f"{c_['p_holm']:.3g} | {reading} |")
         comps[st] = cl
-    # mean over checkpoints per arm/seed (15_data_mix 4.2: score the last checkpoints, never the max)
-    lines += ["", "Mean over the evaluated checkpoints of each run (success %, score proxy):", ""]
+    # learning curves: success and time-to-success vs steps and vs cumulative GPU-hours, per run
+    el = {}
+    for f in a.train_summaries:
+        for arm, r in json.load(open(f))["results"].items():
+            el[f"{arm}_s{r['seed']}"] = (r.get("gpu", "?"), r["train_wall_s"], r["steps"])
+
+    def gpu_h(run, step):
+        # LeRobot logs the step rounded to thousands, so use the measured trainer wall time scaled linearly by step
+        # (step time is constant within a run: 0.090 s/step on A10G, saves every 1000 steps included)
+        if run not in el:
+            return None
+        _, wall, total = el[run]
+        return wall * step / total / 3600
+
+    lines += ["", "Learning curves (each checkpoint evaluated closed loop; n = states evaluated; GPU-hours = trainer "
+              "wall time on one GPU x step / total steps, excluding container start and data copy). Trend = paired exact McNemar "
+              "between the last two checkpoints on their common states.", "",
+              "| run | step | GPU | GPU-h | success k/n | Wilson 95% | half-width (pts) | median t_success (s) |",
+              "|---|---|---|---|---|---|---|---|"]
     runs = defaultdict(list)
     for p in pols:
-        runs[p.split("@")[0]].append(p)
+        if "@" in p:
+            runs[p.split("@")[0]].append(p)
+    curves = {}
     for r, ps in sorted(runs.items()):
-        s = sum(rows[p]["k"] / rows[p]["n"] for p in ps) / len(ps)
-        sp = sum(rows[p]["score_proxy"] for p in ps) / len(ps)
-        lines.append(f"- {r}: {100 * s:.1f}% success, score proxy {sp:.1f} (checkpoints: "
-                     + ", ".join(f"{p.split('@')[-1]}={rows[p]['k']}/{rows[p]['n']}" for p in ps) + ")")
+        ps = sorted(ps, key=lambda p: int(p.split("@")[1]))
+        pts = []
+        for p in ps:
+            st = int(p.split("@")[1])
+            R = rows[p]
+            gh = gpu_h(r, st)
+            pts.append(dict(step=st, gpu_h=gh, k=R["k"], n=R["n"], lo=R["wilson"][0], hi=R["wilson"][1],
+                            median_t=R["median_t"]))
+            lines.append(f"| {r} | {st} | {el.get(r, ('?',))[0]} | {gh:.3f} | " if gh is not None else
+                         f"| {r} | {st} | ? | ? | ")
+            lines[-1] += (f"{R['k']}/{R['n']} ({100 * R['k'] / R['n']:.0f}%) | {100 * R['wilson'][0]:.0f} to "
+                          f"{100 * R['wilson'][1]:.0f}% | {50 * (R['wilson'][1] - R['wilson'][0]):.0f} | "
+                          f"{R['median_t'] if R['median_t'] is not None else '-'} |")
+        trend = "single point"
+        if len(ps) >= 2:
+            p1, p2 = ps[-2], ps[-1]
+            common = sorted(set(by_pol[p1]) & set(by_pol[p2]))
+            b = sum(by_pol[p1][x]["success"] and not by_pol[p2][x]["success"] for x in common)
+            c = sum(by_pol[p2][x]["success"] and not by_pol[p1][x]["success"] for x in common)
+            pv = mcnemar_exact(b, c)
+            d = 100 * (c - b) / max(1, len(common))
+            if pv < 0.05:
+                trend = ("still rising" if d > 0 else "falling") + f" ({d:+.0f} pts, p={pv:.3g}, n={len(common)})"
+            elif abs(d) < 8:
+                trend = f"flat ({d:+.0f} pts, p={pv:.2g}, n={len(common)})"
+            else:
+                trend = f"noisy, not significant ({d:+.0f} pts, p={pv:.2g}, n={len(common)})"
+        curves[r] = dict(points=pts, trend=trend)
+    lines += ["", "Trend at the end of training (last two checkpoints):", ""]
+    lines += [f"- {r}: {c['trend']}" for r, c in curves.items()]
+    if a.plot and curves:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        fig, axs = plt.subplots(1, 2, figsize=(11, 4.2))
+        for r, c in curves.items():
+            P = [q for q in c["points"]]
+            xs = [q["gpu_h"] if q["gpu_h"] is not None else float("nan") for q in P]
+            ys = [100 * q["k"] / q["n"] for q in P]
+            err = [[100 * (q["k"] / q["n"] - q["lo"]) for q in P], [100 * (q["hi"] - q["k"] / q["n"]) for q in P]]
+            axs[0].errorbar(xs, ys, yerr=err, marker="o", capsize=3, label=r)
+            axs[1].errorbar([q["step"] for q in P], ys, yerr=err, marker="o", capsize=3, label=r)
+        axs[0].set_xlabel("cumulative GPU-hours (A10G, training only)")
+        axs[1].set_xlabel("gradient steps (batch 16)")
+        axs[1].set_xscale("log")
+        axs[0].set_xscale("log")
+        for ax in axs:
+            ax.set_ylabel("closed-loop success % (Wilson 95%)")
+            ax.set_ylim(-2, 102)
+            ax.grid(alpha=0.3)
+        axs[0].legend(fontsize=8)
+        fig.suptitle("Isaac stand-in, ACT per data arm: success vs training compute (rehearsal)")
+        fig.tight_layout()
+        fig.savefig(a.plot, dpi=110)
+        lines.append(f"\nPlot: {a.plot}")
     txt = "\n".join(lines)
     print(txt)
     if a.md:
         open(a.md, "w").write(txt + "\n")
     if a.json_out:
-        json.dump(dict(rows=rows, comparisons=comps, pairing_mismatches=bad), open(a.json_out, "w"), indent=1)
+        json.dump(dict(rows=rows, comparisons=comps, curves=curves, pairing_mismatches=bad), open(a.json_out, "w"), indent=1)
 
 
 if __name__ == "__main__":
