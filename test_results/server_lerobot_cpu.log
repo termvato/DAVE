@@ -1,0 +1,10 @@
+2026-11-27 18:29:11,369 INFO serving on http://0.0.0.0:8132 (healthz up, not ready yet); policy lerobot; ServerConfig(reply_chunk=1, execute_n=10, wait_ms=25.0, max_delta=0.05, track_cap=0.2, cap_lag_steps=-1, blend_steps=0, gripper_hysteresis=False, grip_close_below=0.4, grip_open_above=0.6, grip_closed_level=0.0, grip_open_level=1.0, debug_fields=True, decimals=6)
+/home/termvato/VatoLabs/reality-check-hack/.venv/lib/python3.12/site-packages/peft/import_utils.py:52: FutureWarning: Support for Transformers < 5.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have Transformers 5.5.4. Please upgrade to Transformers >= 5.6.
+  warnings.warn(
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading  HuggingFaceTB/SmolVLM2-500M-Video-Instruct weights ...
+Loading weights:   0%|          | 0/489 [00:00<?, ?it/s]Loading weights: 100%|██████████| 489/489 [00:00<00:00, 5347.97it/s]
+2026-11-27 18:29:18,172 INFO lerobot smolvla from lerobot/smolvla_base on cpu: images ['observation.images.camera1', 'observation.images.camera2', 'observation.images.camera3'] <- {'observation.images.camera1': 'top'}, state 6 <- ['joint_pos'], horizon 50
+2026-11-27 18:29:30,685 INFO warmup 0: chunk (50, 6) in 12512.3 ms
+2026-11-27 18:29:30,685 INFO ready after 19.3 s
+2026-11-27 18:29:30,834 INFO episode 1795800570833 started at [-3.1477, -1.6507, -2.4943, -0.617, 1.4267, -4.5194]

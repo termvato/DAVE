@@ -1,0 +1,107 @@
+[
+ {
+  "outcome": "Completed",
+  "reason": "",
+  "steps": 200,
+  "duration_s": 10.05,
+  "late": 0,
+  "retries": 0,
+  "timeouts": 0,
+  "conn_errors": 0,
+  "latency_ms": {
+   "p50": 0.74,
+   "p90": 0.9,
+   "p99": 1.52,
+   "max": 21.05,
+   "n": 200,
+   "over_50ms": 0,
+   "over_100ms": 0
+  },
+  "chunk_sizes": {
+   "1": 200
+  },
+  "max_tracking_error": 0.0123,
+  "dup_checks": 0,
+  "dup_mismatch": 0,
+  "action_sources": {
+   "hold": 2,
+   "plan": 198
+  },
+  "warnings": [],
+  "server_handle_ms": {
+   "p50": 0.15,
+   "p99": 0.34,
+   "max": 20.43
+  }
+ },
+ {
+  "outcome": "Completed",
+  "reason": "",
+  "steps": 200,
+  "duration_s": 10.05,
+  "late": 0,
+  "retries": 0,
+  "timeouts": 0,
+  "conn_errors": 0,
+  "latency_ms": {
+   "p50": 0.74,
+   "p90": 0.81,
+   "p99": 1.04,
+   "max": 20.43,
+   "n": 200,
+   "over_50ms": 0,
+   "over_100ms": 0
+  },
+  "chunk_sizes": {
+   "1": 200
+  },
+  "max_tracking_error": 0.0124,
+  "dup_checks": 0,
+  "dup_mismatch": 0,
+  "action_sources": {
+   "hold": 2,
+   "plan": 198
+  },
+  "warnings": [],
+  "server_handle_ms": {
+   "p50": 0.15,
+   "p99": 0.37,
+   "max": 19.85
+  }
+ },
+ {
+  "outcome": "Completed",
+  "reason": "",
+  "steps": 200,
+  "duration_s": 10.05,
+  "late": 0,
+  "retries": 0,
+  "timeouts": 0,
+  "conn_errors": 0,
+  "latency_ms": {
+   "p50": 0.76,
+   "p90": 0.92,
+   "p99": 1.1,
+   "max": 20.85,
+   "n": 200,
+   "over_50ms": 0,
+   "over_100ms": 0
+  },
+  "chunk_sizes": {
+   "1": 200
+  },
+  "max_tracking_error": 0.0123,
+  "dup_checks": 0,
+  "dup_mismatch": 0,
+  "action_sources": {
+   "hold": 2,
+   "plan": 198
+  },
+  "warnings": [],
+  "server_handle_ms": {
+   "p50": 0.19,
+   "p99": 0.31,
+   "max": 20.27
+  }
+ }
+]

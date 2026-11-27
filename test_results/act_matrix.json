@@ -1,0 +1,1196 @@
+[
+ {
+  "name": "dummy_single",
+  "server_args": [
+   "--policy",
+   "dummy"
+  ],
+  "tester_args": [],
+  "expect_ok": true,
+  "verdict": "PASS",
+  "reports": [
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 600,
+    "duration_s": 30.05,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 0.74,
+     "p90": 0.97,
+     "p99": 1.13,
+     "max": 2.04,
+     "n": 600,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "1": 600
+    },
+    "max_tracking_error": 0.0099,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "plan": 600
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.16,
+     "p99": 0.31,
+     "max": 0.68
+    }
+   }
+  ],
+  "server_stats": {
+   "ready": true,
+   "policy": "dummy",
+   "config": {
+    "reply_chunk": 1,
+    "execute_n": 10,
+    "wait_ms": 25.0,
+    "max_delta": 0.05,
+    "track_cap": 0.2,
+    "cap_lag_steps": -1,
+    "blend_steps": 0,
+    "gripper_hysteresis": false,
+    "grip_close_below": 0.4,
+    "grip_open_above": 0.6,
+    "grip_closed_level": 0.0,
+    "grip_open_level": 1.0,
+    "debug_fields": true,
+    "decimals": 6
+   },
+   "handle_ms": {
+    "n": 600,
+    "p50": 0.17713350825943053,
+    "p99": 0.33752519753761584,
+    "max": 0.708861043676734
+   },
+   "infer_ms": {
+    "n": 60,
+    "p50": 0.10152251343242824,
+    "max": 0.16022101044654846,
+    "ema": 0.11152781049055331
+   },
+   "episode": {
+    "id": "1795800246139",
+    "next_step": 600,
+    "counts": {
+     "calls": 600,
+     "cached": 0,
+     "hold_steps": 0,
+     "planned_steps": 600,
+     "chunks": 60,
+     "resync": 0,
+     "errors": 0,
+     "capped": 0,
+     "clipped": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "dummy_chunk8",
+  "server_args": [
+   "--policy",
+   "dummy",
+   "--reply-chunk",
+   "8",
+   "--execute-n",
+   "8"
+  ],
+  "tester_args": [],
+  "expect_ok": true,
+  "verdict": "PASS",
+  "reports": [
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 600,
+    "duration_s": 30.05,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 1.37,
+     "p90": 1.81,
+     "p99": 2.01,
+     "max": 2.41,
+     "n": 75,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "8": 75
+    },
+    "max_tracking_error": 0.0099,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "plan": 600
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.49,
+     "p99": 1.11,
+     "max": 1.29
+    }
+   }
+  ],
+  "server_stats": {
+   "ready": true,
+   "policy": "dummy",
+   "config": {
+    "reply_chunk": 8,
+    "execute_n": 8,
+    "wait_ms": 25.0,
+    "max_delta": 0.05,
+    "track_cap": 0.2,
+    "cap_lag_steps": -1,
+    "blend_steps": 0,
+    "gripper_hysteresis": false,
+    "grip_close_below": 0.4,
+    "grip_open_above": 0.6,
+    "grip_closed_level": 0.0,
+    "grip_open_level": 1.0,
+    "debug_fields": true,
+    "decimals": 6
+   },
+   "handle_ms": {
+    "n": 75,
+    "p50": 0.5213669501245022,
+    "p99": 1.1520531377755119,
+    "max": 1.334990025497973
+   },
+   "infer_ms": {
+    "n": 75,
+    "p50": 0.1155880163423717,
+    "max": 0.15161896590143442,
+    "ema": 0.1104256501941913
+   },
+   "episode": {
+    "id": "1795800278357",
+    "next_step": 600,
+    "counts": {
+     "calls": 75,
+     "cached": 0,
+     "hold_steps": 0,
+     "planned_steps": 600,
+     "chunks": 75,
+     "resync": 0,
+     "errors": 0,
+     "capped": 0,
+     "clipped": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "replay_single",
+  "server_args": [
+   "--policy",
+   "replay",
+   "--replay",
+   "/home/termvato/VatoLabs/reality-check-hack/test_results/replay_recording.json"
+  ],
+  "tester_args": [
+   "--trace",
+   "/home/termvato/VatoLabs/reality-check-hack/test_results/trace_replay_single.json"
+  ],
+  "expect_ok": true,
+  "verdict": "PASS",
+  "reports": [
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 600,
+    "duration_s": 30.05,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 0.7,
+     "p90": 0.87,
+     "p99": 0.98,
+     "max": 2.22,
+     "n": 600,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "1": 600
+    },
+    "max_tracking_error": 0.0123,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "plan": 600
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.14,
+     "p99": 0.24,
+     "max": 0.7
+    }
+   }
+  ],
+  "server_stats": {
+   "ready": true,
+   "policy": "replay",
+   "config": {
+    "reply_chunk": 1,
+    "execute_n": 10,
+    "wait_ms": 25.0,
+    "max_delta": 0.05,
+    "track_cap": 0.2,
+    "cap_lag_steps": -1,
+    "blend_steps": 0,
+    "gripper_hysteresis": false,
+    "grip_close_below": 0.4,
+    "grip_open_above": 0.6,
+    "grip_closed_level": 0.0,
+    "grip_open_level": 1.0,
+    "debug_fields": true,
+    "decimals": 6
+   },
+   "handle_ms": {
+    "n": 600,
+    "p50": 0.15887751942500472,
+    "p99": 0.2657508349511772,
+    "max": 0.7207500166259706
+   },
+   "infer_ms": {
+    "n": 60,
+    "p50": 0.09268749272450805,
+    "max": 0.14871300663799047,
+    "ema": 0.07175449933243064
+   },
+   "episode": {
+    "id": "1795800310427",
+    "next_step": 600,
+    "counts": {
+     "calls": 600,
+     "cached": 0,
+     "hold_steps": 0,
+     "planned_steps": 600,
+     "chunks": 60,
+     "resync": 0,
+     "errors": 0,
+     "capped": 0,
+     "clipped": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "replay_chunk10",
+  "server_args": [
+   "--policy",
+   "replay",
+   "--replay",
+   "/home/termvato/VatoLabs/reality-check-hack/test_results/replay_recording.json",
+   "--reply-chunk",
+   "10",
+   "--execute-n",
+   "10"
+  ],
+  "tester_args": [
+   "--trace",
+   "/home/termvato/VatoLabs/reality-check-hack/test_results/trace_replay_chunk10.json"
+  ],
+  "expect_ok": true,
+  "verdict": "PASS",
+  "reports": [
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 600,
+    "duration_s": 30.05,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 1.81,
+     "p90": 2.08,
+     "p99": 2.74,
+     "max": 3.1,
+     "n": 60,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "10": 60
+    },
+    "max_tracking_error": 0.0123,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "plan": 600
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 1.02,
+     "p99": 1.24,
+     "max": 1.35
+    }
+   }
+  ],
+  "server_stats": {
+   "ready": true,
+   "policy": "replay",
+   "config": {
+    "reply_chunk": 10,
+    "execute_n": 10,
+    "wait_ms": 25.0,
+    "max_delta": 0.05,
+    "track_cap": 0.2,
+    "cap_lag_steps": -1,
+    "blend_steps": 0,
+    "gripper_hysteresis": false,
+    "grip_close_below": 0.4,
+    "grip_open_above": 0.6,
+    "grip_closed_level": 0.0,
+    "grip_open_level": 1.0,
+    "debug_fields": true,
+    "decimals": 6
+   },
+   "handle_ms": {
+    "n": 60,
+    "p50": 1.0669209877960384,
+    "p99": 1.3419291819445787,
+    "max": 1.394214981701225
+   },
+   "infer_ms": {
+    "n": 60,
+    "p50": 0.10964751709252596,
+    "max": 0.14498998643830419,
+    "ema": 0.10405072315242889
+   },
+   "episode": {
+    "id": "1795800342598",
+    "next_step": 600,
+    "counts": {
+     "calls": 60,
+     "cached": 0,
+     "hold_steps": 0,
+     "planned_steps": 600,
+     "chunks": 60,
+     "resync": 0,
+     "errors": 0,
+     "capped": 0,
+     "clipped": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "slow300_sleep_single",
+  "server_args": [
+   "--policy",
+   "dummy",
+   "--slow-ms",
+   "300",
+   "--execute-n",
+   "10"
+  ],
+  "tester_args": [],
+  "expect_ok": true,
+  "verdict": "PASS",
+  "reports": [
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 600,
+    "duration_s": 30.05,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 0.79,
+     "p90": 0.97,
+     "p99": 1.2,
+     "max": 2.17,
+     "n": 600,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "1": 600
+    },
+    "max_tracking_error": 0.0368,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "hold": 6,
+     "plan": 594
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.2,
+     "p99": 0.32,
+     "max": 0.48
+    }
+   }
+  ],
+  "server_stats": {
+   "ready": true,
+   "policy": "slow(dummy,300ms,sleep)",
+   "config": {
+    "reply_chunk": 1,
+    "execute_n": 10,
+    "wait_ms": 25.0,
+    "max_delta": 0.05,
+    "track_cap": 0.2,
+    "cap_lag_steps": -1,
+    "blend_steps": 0,
+    "gripper_hysteresis": false,
+    "grip_close_below": 0.4,
+    "grip_open_above": 0.6,
+    "grip_closed_level": 0.0,
+    "grip_open_level": 1.0,
+    "debug_fields": true,
+    "decimals": 6
+   },
+   "handle_ms": {
+    "n": 600,
+    "p50": 0.2212810213677585,
+    "p99": 0.3575148823438211,
+    "max": 0.5094149964861572
+   },
+   "infer_ms": {
+    "n": 60,
+    "p50": 300.1760304905474,
+    "max": 300.55738001829013,
+    "ema": 300.19448002216075
+   },
+   "episode": {
+    "id": "1795800375475",
+    "next_step": 600,
+    "counts": {
+     "calls": 600,
+     "cached": 0,
+     "hold_steps": 6,
+     "planned_steps": 594,
+     "chunks": 60,
+     "resync": 0,
+     "errors": 0,
+     "capped": 0,
+     "clipped": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "slow300_busy_single",
+  "server_args": [
+   "--policy",
+   "dummy",
+   "--slow-ms",
+   "300",
+   "--slow-busy",
+   "--execute-n",
+   "10"
+  ],
+  "tester_args": [],
+  "expect_ok": true,
+  "verdict": "PASS",
+  "reports": [
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 600,
+    "duration_s": 30.05,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 1.99,
+     "p90": 5.11,
+     "p99": 8.41,
+     "max": 13.24,
+     "n": 600,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "1": 600
+    },
+    "max_tracking_error": 0.0368,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "hold": 6,
+     "plan": 594
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.23,
+     "p99": 0.63,
+     "max": 0.94
+    }
+   }
+  ],
+  "server_stats": {
+   "ready": true,
+   "policy": "slow(dummy,300ms,busy)",
+   "config": {
+    "reply_chunk": 1,
+    "execute_n": 10,
+    "wait_ms": 25.0,
+    "max_delta": 0.05,
+    "track_cap": 0.2,
+    "cap_lag_steps": -1,
+    "blend_steps": 0,
+    "gripper_hysteresis": false,
+    "grip_close_below": 0.4,
+    "grip_open_above": 0.6,
+    "grip_closed_level": 0.0,
+    "grip_open_level": 1.0,
+    "debug_fields": true,
+    "decimals": 6
+   },
+   "handle_ms": {
+    "n": 600,
+    "p50": 0.26210499345324934,
+    "p99": 0.6585668009938662,
+    "max": 1.0716899996623397
+   },
+   "infer_ms": {
+    "n": 60,
+    "p50": 300.11885848944075,
+    "max": 301.4890099875629,
+    "ema": 300.2483746301125
+   },
+   "episode": {
+    "id": "1795800408274",
+    "next_step": 600,
+    "counts": {
+     "calls": 600,
+     "cached": 0,
+     "hold_steps": 6,
+     "planned_steps": 594,
+     "chunks": 60,
+     "resync": 0,
+     "errors": 0,
+     "capped": 0,
+     "clipped": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "slow300_busy_chunk8",
+  "server_args": [
+   "--policy",
+   "replay",
+   "--replay",
+   "/home/termvato/VatoLabs/reality-check-hack/test_results/replay_recording.json",
+   "--slow-ms",
+   "300",
+   "--slow-busy",
+   "--reply-chunk",
+   "8",
+   "--execute-n",
+   "8"
+  ],
+  "tester_args": [
+   "--trace",
+   "/home/termvato/VatoLabs/reality-check-hack/test_results/trace_slow_chunk8.json"
+  ],
+  "expect_ok": true,
+  "verdict": "PASS",
+  "reports": [
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 600,
+    "duration_s": 30.05,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 2.51,
+     "p90": 2.88,
+     "p99": 5.87,
+     "max": 13.39,
+     "n": 81,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "1": 6,
+     "2": 1,
+     "8": 74
+    },
+    "max_tracking_error": 0.0122,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "hold": 6,
+     "plan": 600
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.88,
+     "p99": 1.23,
+     "max": 2.04
+    }
+   }
+  ],
+  "server_stats": {
+   "ready": true,
+   "policy": "slow(replay,300ms,busy)",
+   "config": {
+    "reply_chunk": 8,
+    "execute_n": 8,
+    "wait_ms": 25.0,
+    "max_delta": 0.05,
+    "track_cap": 0.2,
+    "cap_lag_steps": -1,
+    "blend_steps": 0,
+    "gripper_hysteresis": false,
+    "grip_close_below": 0.4,
+    "grip_open_above": 0.6,
+    "grip_closed_level": 0.0,
+    "grip_open_level": 1.0,
+    "debug_fields": true,
+    "decimals": 6
+   },
+   "handle_ms": {
+    "n": 81,
+    "p50": 0.9238559869118035,
+    "p99": 1.2734463671222358,
+    "max": 2.104567945934832
+   },
+   "infer_ms": {
+    "n": 74,
+    "p50": 300.0974574824795,
+    "max": 300.19322904990986,
+    "ema": 300.06823258144266
+   },
+   "episode": {
+    "id": "1795800441700",
+    "next_step": 606,
+    "counts": {
+     "calls": 81,
+     "cached": 0,
+     "hold_steps": 6,
+     "planned_steps": 600,
+     "chunks": 74,
+     "resync": 0,
+     "errors": 0,
+     "capped": 0,
+     "clipped": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "retries_dup_drop",
+  "server_args": [
+   "--policy",
+   "dummy",
+   "--slow-ms",
+   "150"
+  ],
+  "tester_args": [
+   "--dup-prob",
+   "0.1",
+   "--drop-prob",
+   "0.05"
+  ],
+  "expect_ok": true,
+  "verdict": "PASS",
+  "reports": [
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 600,
+    "duration_s": 30.05,
+    "late": 0,
+    "retries": 46,
+    "timeouts": 46,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 0.74,
+     "p90": 0.87,
+     "p99": 1.06,
+     "max": 1.89,
+     "n": 600,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "1": 600
+    },
+    "max_tracking_error": 0.0187,
+    "dup_checks": 68,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "hold": 3,
+     "plan": 597
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.16,
+     "p99": 0.29,
+     "max": 1.5
+    }
+   }
+  ],
+  "server_stats": {
+   "ready": true,
+   "policy": "slow(dummy,150ms,sleep)",
+   "config": {
+    "reply_chunk": 1,
+    "execute_n": 10,
+    "wait_ms": 25.0,
+    "max_delta": 0.05,
+    "track_cap": 0.2,
+    "cap_lag_steps": -1,
+    "blend_steps": 0,
+    "gripper_hysteresis": false,
+    "grip_close_below": 0.4,
+    "grip_open_above": 0.6,
+    "grip_closed_level": 0.0,
+    "grip_open_level": 1.0,
+    "debug_fields": true,
+    "decimals": 6
+   },
+   "handle_ms": {
+    "n": 714,
+    "p50": 0.16787947970442474,
+    "p99": 0.3140558651648462,
+    "max": 1.5178089961409569
+   },
+   "infer_ms": {
+    "n": 60,
+    "p50": 150.11473197955638,
+    "max": 150.34607000416145,
+    "ema": 150.12165372972333
+   },
+   "episode": {
+    "id": "1795800474175",
+    "next_step": 600,
+    "counts": {
+     "calls": 714,
+     "cached": 114,
+     "hold_steps": 3,
+     "planned_steps": 597,
+     "chunks": 60,
+     "resync": 0,
+     "errors": 0,
+     "capped": 0,
+     "clipped": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "multi_episode",
+  "server_args": [
+   "--policy",
+   "replay",
+   "--replay",
+   "/home/termvato/VatoLabs/reality-check-hack/test_results/replay_recording.json",
+   "--slow-ms",
+   "120"
+  ],
+  "tester_args": [
+   "--episodes",
+   "3",
+   "--steps",
+   "200",
+   "--start-jitter",
+   "0.05"
+  ],
+  "expect_ok": true,
+  "verdict": "PASS",
+  "reports": [
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 200,
+    "duration_s": 10.05,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 0.74,
+     "p90": 0.9,
+     "p99": 1.52,
+     "max": 21.05,
+     "n": 200,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "1": 200
+    },
+    "max_tracking_error": 0.0123,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "hold": 2,
+     "plan": 198
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.15,
+     "p99": 0.34,
+     "max": 20.43
+    }
+   },
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 200,
+    "duration_s": 10.05,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 0.74,
+     "p90": 0.81,
+     "p99": 1.04,
+     "max": 20.43,
+     "n": 200,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "1": 200
+    },
+    "max_tracking_error": 0.0124,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "hold": 2,
+     "plan": 198
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.15,
+     "p99": 0.37,
+     "max": 19.85
+    }
+   },
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 200,
+    "duration_s": 10.05,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 0.76,
+     "p90": 0.92,
+     "p99": 1.1,
+     "max": 20.85,
+     "n": 200,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "1": 200
+    },
+    "max_tracking_error": 0.0123,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "hold": 2,
+     "plan": 198
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.19,
+     "p99": 0.31,
+     "max": 20.27
+    }
+   }
+  ],
+  "server_stats": {
+   "ready": true,
+   "policy": "slow(replay,120ms,sleep)",
+   "config": {
+    "reply_chunk": 1,
+    "execute_n": 10,
+    "wait_ms": 25.0,
+    "max_delta": 0.05,
+    "track_cap": 0.2,
+    "cap_lag_steps": -1,
+    "blend_steps": 0,
+    "gripper_hysteresis": false,
+    "grip_close_below": 0.4,
+    "grip_open_above": 0.6,
+    "grip_closed_level": 0.0,
+    "grip_open_level": 1.0,
+    "debug_fields": true,
+    "decimals": 6
+   },
+   "handle_ms": {
+    "n": 600,
+    "p50": 0.1712414959911257,
+    "p99": 0.36397808580659297,
+    "max": 20.449611998628825
+   },
+   "infer_ms": {
+    "n": 60,
+    "p50": 120.13126999954693,
+    "max": 120.26130099548027,
+    "ema": 120.14319672481503
+   },
+   "episode": {
+    "id": "1795800526712",
+    "next_step": 200,
+    "counts": {
+     "calls": 200,
+     "cached": 0,
+     "hold_steps": 2,
+     "planned_steps": 198,
+     "chunks": 20,
+     "resync": 0,
+     "errors": 0,
+     "capped": 0,
+     "clipped": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "blocked_with_cap",
+  "server_args": [
+   "--policy",
+   "dummy",
+   "--dummy-mode",
+   "reach"
+  ],
+  "tester_args": [
+   "--steps",
+   "200",
+   "--block-joint",
+   "0",
+   "--block-offset",
+   "0.1"
+  ],
+  "expect_ok": true,
+  "verdict": "PASS",
+  "reports": [
+   {
+    "outcome": "Completed",
+    "reason": "",
+    "steps": 200,
+    "duration_s": 10.05,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 0.71,
+     "p90": 0.89,
+     "p99": 1.13,
+     "max": 1.65,
+     "n": 200,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "1": 200
+    },
+    "max_tracking_error": 0.2,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "plan": 200
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.15,
+     "p99": 0.3,
+     "max": 0.64
+    }
+   }
+  ],
+  "server_stats": {
+   "ready": true,
+   "policy": "dummy",
+   "config": {
+    "reply_chunk": 1,
+    "execute_n": 10,
+    "wait_ms": 25.0,
+    "max_delta": 0.05,
+    "track_cap": 0.2,
+    "cap_lag_steps": -1,
+    "blend_steps": 0,
+    "gripper_hysteresis": false,
+    "grip_close_below": 0.4,
+    "grip_open_above": 0.6,
+    "grip_closed_level": 0.0,
+    "grip_open_level": 1.0,
+    "debug_fields": true,
+    "decimals": 6
+   },
+   "handle_ms": {
+    "n": 200,
+    "p50": 0.16792898532003164,
+    "p99": 0.32757210254203517,
+    "max": 0.668318010866642
+   },
+   "infer_ms": {
+    "n": 20,
+    "p50": 0.08481449913233519,
+    "max": 0.11052301852032542,
+    "ema": 0.08149207319449069
+   },
+   "episode": {
+    "id": "1795800538840",
+    "next_step": 200,
+    "counts": {
+     "calls": 200,
+     "cached": 0,
+     "hold_steps": 0,
+     "planned_steps": 200,
+     "chunks": 20,
+     "resync": 0,
+     "errors": 0,
+     "capped": 194,
+     "clipped": 200
+    }
+   }
+  }
+ },
+ {
+  "name": "blocked_no_cap_expect_fail",
+  "server_args": [
+   "--policy",
+   "dummy",
+   "--dummy-mode",
+   "reach",
+   "--unsafe-no-cap"
+  ],
+  "tester_args": [
+   "--steps",
+   "200",
+   "--block-joint",
+   "0",
+   "--block-offset",
+   "0.1"
+  ],
+  "expect_ok": false,
+  "verdict": "PASS",
+  "reports": [
+   {
+    "outcome": "Failed",
+    "reason": "joint 0 is 0.300 rad from its command",
+    "steps": 8,
+    "duration_s": 0.4,
+    "late": 0,
+    "retries": 0,
+    "timeouts": 0,
+    "conn_errors": 0,
+    "latency_ms": {
+     "p50": 0.66,
+     "p90": 1.21,
+     "p99": 1.78,
+     "max": 1.85,
+     "n": 8,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "chunk_sizes": {
+     "1": 8
+    },
+    "max_tracking_error": 0.3,
+    "dup_checks": 0,
+    "dup_mismatch": 0,
+    "action_sources": {
+     "plan": 8
+    },
+    "warnings": [],
+    "server_handle_ms": {
+     "p50": 0.14,
+     "p99": 0.7,
+     "max": 0.73
+    }
+   }
+  ],
+  "server_stats": {
+   "ready": true,
+   "policy": "dummy",
+   "config": {
+    "reply_chunk": 1,
+    "execute_n": 10,
+    "wait_ms": 25.0,
+    "max_delta": 0.05,
+    "track_cap": 1000000000.0,
+    "cap_lag_steps": -1,
+    "blend_steps": 0,
+    "gripper_hysteresis": false,
+    "grip_close_below": 0.4,
+    "grip_open_above": 0.6,
+    "grip_closed_level": 0.0,
+    "grip_open_level": 1.0,
+    "debug_fields": true,
+    "decimals": 6
+   },
+   "handle_ms": {
+    "n": 8,
+    "p50": 0.15038350829854608,
+    "p99": 0.732227491098456,
+    "max": 0.7657870301045477
+   },
+   "infer_ms": {
+    "n": 1,
+    "p50": 0.08265499491244555,
+    "max": 0.08265499491244555,
+    "ema": 0.04929422866553068
+   },
+   "episode": {
+    "id": "1795800550757",
+    "next_step": 8,
+    "counts": {
+     "calls": 8,
+     "cached": 0,
+     "hold_steps": 0,
+     "planned_steps": 8,
+     "chunks": 1,
+     "resync": 0,
+     "errors": 0,
+     "capped": 0,
+     "clipped": 8
+    }
+   }
+  }
+ },
+ {
+  "name": "trace_replay_single_fidelity",
+  "lag_steps": 0,
+  "max_err": 4.981128642889132e-07,
+  "final_err": 0.0
+ },
+ {
+  "name": "trace_replay_chunk10_fidelity",
+  "lag_steps": 0,
+  "max_err": 4.981128642889132e-07,
+  "final_err": 0.0
+ },
+ {
+  "name": "trace_slow_chunk8_fidelity",
+  "lag_steps": 0,
+  "max_err": 0.0019261093311211397,
+  "final_err": 4.440892098500626e-16
+ }
+]

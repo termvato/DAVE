@@ -1,0 +1,4 @@
+frames: 40 x 640x480 JPEG, 71 KiB average
+policy health: up; readiness: not ready
+policy health: up; readiness: ready
+{"outcome": "Completed", "reason": "", "steps": 400, "duration_s": 20.05, "late": 0, "retries": 0, "timeouts": 0, "conn_errors": 0, "latency_ms": {"p50": 0.9, "p90": 1.05, "p99": 25.97, "max": 26.1, "n": 400, "over_50ms": 0, "over_100ms": 0}, "chunk_sizes": {"1": 400}, "max_tracking_error": 0.0, "dup_checks": 0, "dup_mismatch": 0, "action_sources": {"hold": 400}, "warnings": [], "server_handle_ms": {"p50": 0.21, "p99": 25.26, "max": 25.29}}
