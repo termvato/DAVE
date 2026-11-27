@@ -10,6 +10,7 @@ Cap for Fri 27 Nov: 50 dollars of Vato's own money in total. Weekend cap: ask on
 | 27 Nov evening | LIBERO pre-tests, SmolVLA only (A10G x10) | Modal | ~6.4 (upper est.) | ~8.8 | done: 50 -> 71 % with 10 actions/chunk |
 | 27 Nov evening | /act server + tester; Isaac stand-in | local | 0 | ~8.8 | done |
 | 27 Nov evening | training pipeline rehearsal: SmolVLA 1.5k steps H100, ACT short runs, offline-load checks | Modal | ~3.8 (est.) | ~12.6 | done; volume deleted, weights removed |
+| 27 Nov night | pi0.5 LIBERO smoke #1 (A10G ~12 min + image build); crashed: checkpoint ships compile_model=true | Modal | ~0.4 (est.) | ~13.0 | failed; fixed by compile off |
 
 Note 27 Nov: Vato closed the other Modal app ("accel-claims-a...") himself.
 

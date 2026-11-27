@@ -35,7 +35,10 @@ image = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("git", "ffmpeg", "libegl1", "libgl1", "libglvnd0", "libgles2", "libosmesa6", "build-essential", "cmake")
     .add_local_dir(LEROBOT, "/lerobot", copy=True, ignore=[".git", "**/__pycache__", "media", "docs", "tests"])
-    .run_commands("cd /lerobot && pip install -e '.[smolvla,libero]'")
+    .run_commands("cd /lerobot && pip install -e '.[smolvla,pi,libero]'")
+    # Gated PaliGemma tokenizer, downloaded locally by Vato's account (licence accepted), baked in so no HF token
+    # goes to Modal. Only the tokenizer files (21 MB), not the model weights.
+    .add_local_dir(Path(__file__).parent / "data" / "paligemma_tok", "/paligemma_tok", copy=True, ignore=[".cache"])
     .run_commands(
         "mkdir -p /usr/share/glvnd/egl_vendor.d",
         f"echo '{_EGL_JSON}' > /usr/share/glvnd/egl_vendor.d/10_nvidia.json",
@@ -149,12 +152,18 @@ def run_task(policy_path: str, suite_name: str, task_id: int, conditions: list[s
     pcfg = PreTrainedConfig.from_pretrained(policy_path)
     pcfg.pretrained_path = policy_path
     pcfg.device = "cuda"
+    if hasattr(pcfg, "compile_model"):
+        # pi05_libero_finetuned ships compile_model=true (max-autotune); on A10G the compiled kernel crashed with
+        # "illegal memory access" (27 Nov). Eager is enough for evaluation.
+        pcfg.compile_model = False
     policy = make_policy(cfg=pcfg, env_cfg=env_cfg, rename_map=rename_map)
     policy.eval()
     shipped_steps = policy.config.n_action_steps
     pre, post = make_pre_post_processors(
         policy_cfg=pcfg, pretrained_path=policy_path,
         preprocessor_overrides={"device_processor": {"device": "cuda"},
+                                **({"tokenizer_processor": {"tokenizer_name": "/paligemma_tok"}}
+                                   if pcfg.type == "pi05" else {}),
                                 "rename_observations_processor": {"rename_map": rename_map}})
     env_pre, env_post = make_env_pre_post_processors(env_cfg=env_cfg, policy_cfg=pcfg)
     t_load = time.time() - t_start

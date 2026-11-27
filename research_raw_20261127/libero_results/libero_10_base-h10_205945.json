@@ -1,0 +1,11 @@
+{
+ "policy": "lerobot/pi05_libero_finetuned",
+ "suite": "libero_10",
+ "seed": 1000,
+ "n_episodes_per_task": 2,
+ "task_ids": [
+  0
+ ],
+ "wall_s": 707.2,
+ "rows": []
+}
