@@ -49,9 +49,23 @@ def _sampler(stop, out):
 
 @app.function(gpu="H100!", cpu=16, memory=98304, timeout=3600)
 def bench(steps: int, batch: int, grad_ckpt: bool) -> dict:
+    from huggingface_hub import snapshot_download
+
     t0 = time.time()
+    # The dataset has no version tag, so lerobot refuses repo_id-only loading: download it, pass the folder.
+    root = snapshot_download(DATASET, repo_type="dataset", local_dir="/tmp/data")
+    # pi05_base's saved preprocessor names the gated tokenizer repo, and lerobot-train uses that saved name, not
+    # --policy.text_tokenizer_name. Point it at the baked-in copy and train from the local folder.
+    base = snapshot_download("lerobot/pi05_base", local_dir="/tmp/pi05_base")
+    pp = Path(base) / "policy_preprocessor.json"
+    cfg = json.loads(pp.read_text())
+    for s in cfg["steps"]:
+        if s["registry_name"] == "tokenizer_processor":
+            s["config"]["tokenizer_name"] = "/paligemma_tok"
+    pp.write_text(json.dumps(cfg, indent=2))
+    dl_s = round(time.time() - t0, 1)
     cmd = [sys.executable, "-m", "lerobot.scripts.lerobot_train",
-           f"--dataset.repo_id={DATASET}", "--policy.type=pi05", "--policy.pretrained_path=lerobot/pi05_base",
+           "--dataset.repo_id=local/ur12e", f"--dataset.root={root}", "--policy.type=pi05", "--policy.pretrained_path=/tmp/pi05_base",
            "--policy.dtype=float32", "--accelerator.mixed_precision=bf16", "--policy.optimizer_fused=true",
            f"--policy.gradient_checkpointing={str(grad_ckpt).lower()}", "--policy.compile_model=false",
            "--policy.text_tokenizer_name=/paligemma_tok", "--policy.n_action_steps=10", "--policy.chunk_size=50",
@@ -75,7 +89,7 @@ def bench(steps: int, batch: int, grad_ckpt: bool) -> dict:
         if m:
             rows.append(dict(zip(["step", "loss", "data_s", "updt_s", "step_s", "smp_s"], m.groups())))
     out = {"grad_ckpt": grad_ckpt, "batch": batch, "steps": steps, "rc": p.returncode,
-           "container_s": round(time.time() - t0, 1), **g, "rows": rows}
+           "container_s": round(time.time() - t0, 1), "download_s": dl_s, **g, "rows": rows}
     if rows:
         tail = rows[len(rows) // 2:]
         f = lambda k: round(sum(float(r[k]) for r in tail) / len(tail), 4)

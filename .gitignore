@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 data/
 outputs/
+.env
+runs/feed.log
+RUNS.md
+*.json.tmp
