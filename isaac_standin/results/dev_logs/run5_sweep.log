@@ -1,0 +1,92 @@
+[3gH    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H   [INFO] Using python from: /home/termvato/IsaacLab/_isaac_sim/python.sh
+[INFO][AppLauncher]: Using device: cuda:0
+[INFO][AppLauncher]: Loading experience file: /home/termvato/IsaacLab/apps/isaaclab.python.headless.kit
+Loading user config located at: '/home/termvato/isaacsim/kit/data/Kit/Isaac-Sim/5.1/user.config.json'
+[Info] [carb] Logging to file: /home/termvato/isaacsim/kit/logs/Kit/Isaac-Sim/5.1/kit_20261127_183336.log
+2026-11-27T17:33:36Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] preventing upload of minidump due to user opt-out: '/home/termvato/isaacsim/kit/data/Kit/Isaac-Sim/5.1/db8ef53f-0a1f-4591-3b4f1b9d-890de42c.dmp'
+2026-11-27T17:33:36Z [205ms] [Warning] [omni.usd_config.extension] Enable omni.materialx.libs extension to use MaterialX
+2026-11-27T17:33:37Z [530ms] [Warning] [carb] Acquiring non optional plugin interface which is not listed as dependency: [omni::physx::IPhysxBenchmarks v1.0] (plugin: <default plugin>), by client: omni.physics.physx.plugin. Add it to CARB_PLUGIN_IMPL_DEPS() macro of a client.
+2026-11-27T17:33:37Z [689ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+2026-11-27T17:33:39Z [2,496ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: Intel(R) Graphics (RPL-S)
+2026-11-27T17:33:39Z [2,496ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: Intel(R) Graphics (RPL-S)
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 580.173.02    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 4070 Laptop.. | Yes: 0 |     | 8188    MB | 10de      | 0          |
+|     |                                  |        |     |            | 2820      | f5dea723.. |
+|     |                                  |        |     |            | 1         |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | Intel(R) Graphics (RPL-S)        |        |     | 47993   MB | 8086      | 0          |
+|     |                                  |        |     |            | a788      | 868088a7.. |
+|     |                                  |        |     |            | 0         |            |
+|=============================================================================================|
+| OS: 24.04.4 LTS (Noble Numbat) ubuntu, Version: 24.04.4, Kernel: 7.0.0-43-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12302006 (1.23.2.6)
+| Processor: 13th Gen Intel(R) Core(TM) i9-13980HX
+| Bare Metal Cores: 24 | Bare Metal Logical Cores: 48
+| Available Cores:  32 
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 63991 | Free Memory: 55634
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 7622
+|---------------------------------------------------------------------------------------------|
+2026-11-27T17:33:39Z [2,700ms] [Warning] [gpu.foundation.plugin] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-11-27T17:33:39Z [2,710ms] [Warning] [gpu.foundation.plugin] IOMMU is enabled.
+2026-11-27T17:33:39Z [2,710ms] [Warning] [gpu.foundation.plugin] Detected IOMMU is enabled. Running CUDA peer-to-peer bandwidth and latency validation.
+Unidirectional P2P=Enabled Bandwidth (P2P Writes) Matrix (GB/s)
+   D\D     0 
+     0 224.85 
+P2P=Enabled Latency (P2P Writes) Matrix (us)
+   GPU     0 
+     0   1.64 
+
+   CPU     0 
+     0   2.76 
+
+[36m======================================================================================[0m
+[36m[1m[INFO][IsaacLab]: Logging to file: /tmp/isaaclab/logs/isaaclab_2026-11-27_18-33-39.log[0m
+[36m======================================================================================[0m
+
+[33m18:33:39 [simulation_context.py] WARNING: The `enable_external_forces_every_iteration` parameter in the PhysxCfg is set to False. If you are experiencing noisy velocities, consider enabling this flag. You may need to slightly increase the number of velocity iterations (setting it to 1 or 2 rather than 0), together with this flag, to improve the accuracy of velocity updates.[0m
+[33m18:33:41 [prims.py] WARNING: Could not perform 'modify_collision_properties' on any prims under: '/World/envs/env_0/Robot'. This might be because of the following reasons:
+	(1) The desired attribute does not exist on any of the prims.
+	(2) The desired attribute exists on an instanced prim.
+		Discovered list of instanced prim paths: ['/World/envs/env_0/Robot/ee_link/left_outer_knuckle', '/World/envs/env_0/Robot/ee_link/left_outer_finger', '/World/envs/env_0/Robot/ee_link/left_inner_knuckle', '/World/envs/env_0/Robot/ee_link/right_outer_knuckle', '/World/envs/env_0/Robot/ee_link/right_outer_finger', '/World/envs/env_0/Robot/ee_link/right_inner_knuckle', '/World/envs/env_0/Robot/base_link/visuals', '/World/envs/env_0/Robot/base_link/collisions', '/World/envs/env_0/Robot/shoulder_link/visuals', '/World/envs/env_0/Robot/shoulder_link/collisions', '/World/envs/env_0/Robot/upper_arm_link/visuals', '/World/envs/env_0/Robot/upper_arm_link/collisions', '/World/envs/env_0/Robot/forearm_link/visuals', '/World/envs/env_0/Robot/forearm_link/collisions', '/World/envs/env_0/Robot/wrist_1_link/visuals', '/World/envs/env_0/Robot/wrist_1_link/collisions', '/World/envs/env_0/Robot/wrist_2_link/visuals', '/World/envs/env_0/Robot/wrist_2_link/collisions', '/World/envs/env_0/Robot/wrist_3_link/visuals', '/World/envs/env_0/Robot/wrist_3_link/collisions', '/World/envs/env_0/Robot/ee_link/left_inner_finger/Fingertip_01', '/World/envs/env_0/Robot/ee_link/left_inner_finger/Finger4_01', '/World/envs/env_0/Robot/ee_link/right_inner_finger/Finger4_01', '/World/envs/env_0/Robot/ee_link/right_inner_finger/Fingertip_01', '/World/envs/env_0/Robot/ee_link/robotiq_base_link/_F_Body_01'][0m
+[fixture prim] /World/envs/env_0/Fixture Xform  rigid
+[fixture prim] /World/envs/env_0/Fixture/base Cube collision 
+[fixture prim] /World/envs/env_0/Fixture/wall_px Cube collision 
+[fixture prim] /World/envs/env_0/Fixture/wall_nx Cube collision 
+[fixture prim] /World/envs/env_0/Fixture/wall_py Cube collision 
+[fixture prim] /World/envs/env_0/Fixture/wall_ny Cube collision 
+[standin] gripper groups [{'inner': '0.2', 'pad': '0'}, {'inner': '10', 'pad': '0'}, {'inner': '0.2', 'pad': '5'}, {'inner': '10', 'pad': '5'}]
+[standin] envs=32 physics=120Hz decim=6 cameras=False part=square 30x50mm clearance=3.0mm part_iters=16 robot_iters=16 gripper=asset arm_gains=stiff
+[standin] home q [2.89, -1.579, 1.749, -1.741, -1.571, -0.251] tcp err 1.0728836059570312e-06
+    env0 not seated: xy 45.5mm z -0.4mm yaw 0.0
+    env1 not seated: xy 7.1mm z 4.0mm yaw 1.4
+    env4 not seated: xy 10.5mm z 4.1mm yaw 0.2
+    env5 not seated: xy 10.4mm z 3.5mm yaw 2.4
+    env7 not seated: xy 6.4mm z 4.2mm yaw 0.0
+    env8 not seated: xy 10.4mm z 2.1mm yaw 1.1
+    env10 not seated: xy 6.6mm z 4.2mm yaw 0.7
+    env11 not seated: xy 9.9mm z 14.0mm yaw 0.2
+    env12 not seated: xy 10.2mm z 1.9mm yaw 0.1
+    env13 not seated: xy 7.7mm z 14.0mm yaw 1.5
+    env14 not seated: xy 16.4mm z 14.0mm yaw 0.5
+    env15 not seated: xy 10.9mm z 3.5mm yaw 2.1
+    env17 not seated: xy 10.8mm z 2.9mm yaw 2.6
+    env18 not seated: xy 10.4mm z 1.9mm yaw 0.0
+    env19 not seated: xy 19.0mm z 14.0mm yaw 0.2
+    env20 not seated: xy 10.7mm z 3.6mm yaw 1.1
+    env21 not seated: xy 6.3mm z 4.1mm yaw 0.3
+    env25 not seated: xy 5.4mm z 3.7mm yaw 0.2
+    env26 not seated: xy 11.2mm z 2.9mm yaw 1.7
+    env28 not seated: xy 11.4mm z 3.2mm yaw 1.3
+    env29 not seated: xy 10.2mm z 1.7mm yaw 0.0
+    env30 not seated: xy 10.9mm z 3.2mm yaw 1.5
+    env31 not seated: xy 5.3mm z -0.3mm yaw 0.0
+[batch 0] wall 9.7s steps 249 success 9/32 grasped 32 states ['done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done']
+[standin] SUMMARY {"episodes": 32, "success": 9, "grasp": 32, "first_try_grasp": 32, "empty_closes": 0, "drops": 0, "retries": 0, "fail_reasons": {"not_seated": 23}, "batch_wall_s": [9.668606042861938], "insert_blocked": 26, "groups": {"0": {"cfg": {"inner": "0.2", "pad": "0"}, "n": 8, "success": 2, "grasp": 8, "tilt_at_lift_mean": 19.5, "tilt_at_lift_max": 20.6}, "1": {"cfg": {"inner": "10", "pad": "0"}, "n": 8, "success": 1, "grasp": 8, "tilt_at_lift_mean": 0.5, "tilt_at_lift_max": 1.0}, "2": {"cfg": {"inner": "0.2", "pad": "5"}, "n": 8, "success": 3, "grasp": 8, "tilt_at_lift_mean": 0.4, "tilt_at_lift_max": 1.0}, "3": {"cfg": {"inner": "10", "pad": "5"}, "n": 8, "success": 3, "grasp": 8, "tilt_at_lift_mean": 0.7, "tilt_at_lift_max": 1.3}}, "total_wall_s": 9.9, "episodes_per_hour": 11645.5, "successes_per_hour": 3275.3, "sim_wall_only_eps_per_hour": 11914.9, "xy_err_mm_mean": 2.33, "xy_err_mm_max": 4.24, "yaw_err_deg_mean": 1.02, "yaw_err_deg_max": 4.88, "z_err_mm_mean": 0.0, "z_err_mm_max": -0.0, "ep_len_s_mean": 10.65, "ep_len_s_max": 12.45}
