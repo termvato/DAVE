@@ -10,6 +10,7 @@ while true; do
   while IFS=$'\t' read -r id who url text; do
     [ -z "$id" ] && continue
     grep -qx "$id" "$SEEN" && continue
+    case "$text" in Lead:*) echo "$id" >> "$SEEN"; continue;; esac
     echo "$id" >> "$SEEN"; OUT+="$who | $url | $text"$'\n'
   done <<< "$NEW"
   if [ -n "$OUT" ]; then printf '%s' "$OUT"; exit 0; fi
