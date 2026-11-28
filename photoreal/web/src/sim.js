@@ -30,7 +30,7 @@ export function kelvin(k) {
 
 // Every knob the variation draws. Units: metres, degrees, lux-like intensities in three.js physical units.
 export const DEFAULTS = {
-  hour: 15.5,            // local time, 0..24: sun elevation and colour, sky brightness through the windows
+  hour: 8.3,             // local time, 0..24: sun elevation and colour, sky brightness through the windows
   sunAzimuth: 200,       // deg, where the sun stands relative to the room (the windows face it at ~200)
   cloud: 0.7,            // 0 clear .. 1 heavy overcast (London, November)
   rain: 0.0,             // 0..1 darker, bluer sky
@@ -52,20 +52,25 @@ export const DEFAULTS = {
   background: 0,         // 0 organisers' scans, 1 modelled venue, 2 Gaussian splat
 };
 
+// Chunks are collected and joined at the end; Content-Length only drives the progress fraction (it can be
+// absent, or differ from the decoded size when the server compresses).
 async function fetchWithProgress(url, onFraction) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  const total = Number(r.headers.get('Content-Length'));
+  const total = Number(r.headers.get('Content-Length')) || 0;
   const reader = r.body.getReader();
-  const out = new Uint8Array(total);
+  const chunks = [];
   let got = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    out.set(value, got);
+    chunks.push(value);
     got += value.length;
-    onFraction(got / total);
+    if (total) onFraction(Math.min(got / total, 1));
   }
+  const out = new Uint8Array(got);
+  let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.length; }
   return out.buffer;
 }
 
@@ -188,8 +193,6 @@ export class CellSim {
       parent.add(mesh);
     }
     onProgress(0.75, 'materials');
-    this.venue = await buildVenue(this);
-    this.splat = await loadSplat(this);
     this.tape = await fetch(base + 'table_tape.json').then((r) => r.json());
     this.buildTape(this.tape.layout);
     this.applyStatic();
@@ -211,12 +214,18 @@ export class CellSim {
     this.cameras.orbit = new THREE.PerspectiveCamera(45, this.size.width / this.size.height, 0.02, 50);
     this.cameras.orbit.position.set(2.6, 1.6, 1.4);
     this.scene.add(this.cameras.orbit);
+    this.cameras.probe = new THREE.PerspectiveCamera(50, 4 / 3, 0.02, 50);  // set by setProbe
+    this.cameras.probe.matrixAutoUpdate = false;
+    this.world.add(this.cameras.probe);
     this.active = this.cameras.orbit;
 
     onProgress(0.85, 'lights and shaders');
     this.buildLights();
     this.buildEnvironment();
     this.setCamera('orbit');
+    this.placeCameras(this.params);  // the venue's tripods stand at the camera poses
+    this.venue = await buildVenue(this);
+    this.splat = await loadSplat(this);
     this.setParams({});
     this.render();  // compiles the shaders
     onProgress(1, 'ready');
@@ -516,10 +525,30 @@ export class CellSim {
     }
   }
 
+  // Put the probe camera at a real capture pose: camToWorld is a row-major 4x4 in the MuJoCo world frame,
+  // OpenCV convention (x right, y down, z forward); intrinsics in pixels for a width x height frame.
+  setProbe(camToWorld, fx, fy, cx, cy, width, height) {
+    const m = new THREE.Matrix4().set(...camToWorld.flat());
+    m.multiply(new THREE.Matrix4().makeScale(1, -1, -1));  // OpenCV -> three.js camera axes
+    const cam = this.cameras.probe;
+    cam.matrix.copy(m);
+    cam.matrixWorldNeedsUpdate = true;
+    // Field of view from the intrinsics (principal point within 2 px of centre for the capture); a custom
+    // projection matrix would be overwritten by the temporal anti-aliasing jitter, which rebuilds it from fov.
+    cam.fov = 2 * Math.atan(height / 2 / fy) * 180 / Math.PI;
+    cam.aspect = (width / height) * (fy / fx);
+    cam.updateProjectionMatrix();
+    cam.userData.fixedProjection = true;  // resize() keeps this camera's aspect
+  }
+
   resize(width, height) {
     this.size = { width, height };
     this.renderer.setSize(width, height);
-    for (const cam of Object.values(this.cameras)) { cam.aspect = width / height; cam.updateProjectionMatrix(); }
+    for (const cam of Object.values(this.cameras)) {
+      if (cam.userData.fixedProjection) continue;
+      cam.aspect = width / height;
+      cam.updateProjectionMatrix();
+    }
   }
 
   render() {

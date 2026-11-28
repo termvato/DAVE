@@ -1,10 +1,414 @@
-// Finely modelled venue around the cell (owned by the venue-modelling work). buildVenue adds its objects to
-// sim.world (MuJoCo frame: z up, metres, table top z = 0) and returns { group, setParams(p) }.
+// The venue around the cell, modelled by hand from measurements. MuJoCo world frame: z up, metres, table
+// top z = 0. Sources for each number are noted where it is set:
+//   LiDAR = our capture (capture/lidar/out), org = organisers' scans and cell.json, video = our venue video.
 import * as THREE from 'three/webgpu';
+import { texture, uv, vec2, vec3, mix, dot } from 'three/tsl';
+
+const FLOOR_TO_CEILING = 3.57;   // org scans: highest surface 2.77 m above the table top, floor 0.80 below
+const WALL_X = -1.74;            // org scans: window wall plane behind the robot
+const WALL_T = 0.25;
+const SILL = 0.45, HEAD = 2.62;  // video: window from about bar-stool seat height to just under the ceiling
+// org scans (elevation renders): openings at y -2.86..-1.67 and 0.24..1.36, repeating every 3.1 m
+const WINDOWS = [[-5.96, -4.77], [-2.86, -1.67], [0.24, 1.36], [3.34, 4.46]];
+const ROOM = { x1: 7.0, y0: -8.0, y1: 8.0 };  // org scans: far wall near x = 5.7; side extents beyond the scans
+
+function box(w, d, h, mat, x, y, z) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), mat);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
 
 export async function buildVenue(sim) {
   const group = new THREE.Group();
   group.name = 'venue';
   sim.world.add(group);
-  return { group, setParams() {} };
+  const F = sim.meta.cell.floor_z, C = F + FLOOR_TO_CEILING;
+  const loader = new THREE.TextureLoader();
+  const load = async (name, srgb, repeat) => {
+    const t = await loader.loadAsync(`./assets/venue/${name}`);
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(...repeat);
+    t.anisotropy = 8;
+    return t;
+  };
+
+  // Floor: pale oak planks (video), Poly Haven laminate_floor_02 lightened and desaturated towards the real
+  // boards, with the dark bow-tie inserts across the joints.
+  const fr = [10, 10];  // 2 m per texture tile over 20 m
+  const floorMap = await load('laminate_floor_02_diffuse.jpg', true, fr);
+  const floorMat = new THREE.MeshPhysicalNodeMaterial({
+    normalMap: await load('laminate_floor_02_nor_gl.jpg', false, fr),
+    roughnessMap: await load('laminate_floor_02_rough.jpg', false, fr), roughness: 0.75,
+  });
+  const fc = texture(floorMap, uv().mul(10)).rgb;
+  floorMat.colorNode = fc.mul(vec3(1.25, 1.08, 0.86)).min(1.0);  // saturated honey oak (capture frames)
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), floorMat);
+  floor.position.set(2.5, 0, F);
+  floor.receiveShadow = true;
+  group.add(floor);
+  const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.03, 0.002),
+    new THREE.MeshStandardNodeMaterial({ color: 0x4a4d52, roughness: 0.6 }), 420);
+  const r = mulberry(7), mtx = new THREE.Matrix4(), q = new THREE.Quaternion();
+  for (let i = 0; i < ties.count; i++) {
+    q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), r() < 0.5 ? 0 : Math.PI / 2);
+    mtx.compose(new THREE.Vector3(-1.6 + 8.5 * r(), -7.5 + 15 * r(), F + 0.001), q, new THREE.Vector3(1, 1, 1));
+    ties.setMatrixAt(i, mtx);
+  }
+  ties.receiveShadow = true;
+  group.add(ties);
+
+  // Walls: warm cream plaster (video), Poly Haven painted_plaster_wall tinted.
+  const wr = [4, 2];
+  const wallMat = new THREE.MeshPhysicalNodeMaterial({
+    color: 0xf1e4cf,
+    map: await load('painted_plaster_wall_diffuse.jpg', true, wr),
+    normalMap: await load('painted_plaster_wall_nor_gl.jpg', false, wr), normalScale: new THREE.Vector2(0.3, 0.3),
+    roughness: 0.9,
+  });
+  wallMat.colorNode = texture(wallMat.map, uv().mul(vec2(4, 2))).rgb.mul(0.25).add(vec3(0.94, 0.89, 0.81).mul(0.78));
+  const H = FLOOR_TO_CEILING, wx = WALL_X - WALL_T / 2;
+  let y = ROOM.y0;
+  for (const [a, b] of WINDOWS) {
+    group.add(box(WALL_T, a - y, H, wallMat, wx, (y + a) / 2, F + H / 2));                 // pier
+    group.add(box(WALL_T, b - a, SILL, wallMat, wx, (a + b) / 2, F + SILL / 2));          // below the sill
+    group.add(box(WALL_T, b - a, H - HEAD, wallMat, wx, (a + b) / 2, F + (H + HEAD) / 2)); // above the head
+    group.add(windowUnit(a, b, F, sim));
+    y = b;
+  }
+  group.add(box(WALL_T, ROOM.y1 - y, H, wallMat, wx, (y + ROOM.y1) / 2, F + H / 2));
+  group.add(box(0.2, ROOM.y1 - ROOM.y0, H, wallMat, ROOM.x1, 0, F + H / 2));
+  for (const sy of [ROOM.y0, ROOM.y1]) group.add(box(ROOM.x1 - WALL_X, 0.2, H, wallMat, (ROOM.x1 + WALL_X) / 2, sy, F + H / 2));
+
+  // Exposed ceiling: dark slab, ducts, linear LED panels in rows (video).
+  const cr = [6, 6];
+  const ceilMat = new THREE.MeshStandardNodeMaterial({ color: 0x2b2c2f, roughness: 0.9,
+    normalMap: await load('concrete_floor_painted_nor_gl.jpg', false, cr) });
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x1 - WALL_X, ROOM.y1 - ROOM.y0), ceilMat);
+  ceiling.rotation.x = Math.PI;  // faces down
+  ceiling.position.set((ROOM.x1 + WALL_X) / 2, 0, C);
+  ceiling.receiveShadow = true;
+  group.add(ceiling);
+  const ductMat = new THREE.MeshStandardNodeMaterial({ color: 0x3a3b3e, roughness: 0.5, metalness: 0.6 });
+  for (const dx of [0.4, 3.6]) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, ROOM.y1 - ROOM.y0, 24), ductMat);
+    d.position.set(dx, 0, C - 0.45);  // CylinderGeometry runs along y already
+    group.add(d);
+  }
+  const ledMat = new THREE.MeshStandardNodeMaterial({ color: 0x111111, emissive: 0xffffff, emissiveIntensity: 6 });
+  const housing = new THREE.MeshStandardNodeMaterial({ color: 0x1a1a1b, roughness: 0.4, metalness: 0.5 });
+  const leds = [];
+  for (let lx = -1.0; lx < ROOM.x1 - 0.5; lx += 1.6) {
+    for (let ly = -7.2; ly < 7.5; ly += 1.8) {
+      const g = new THREE.Group();
+      g.add(box(0.07, 1.4, 0.05, housing, 0, 0, 0));
+      const tube = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.36, 0.004), ledMat);
+      tube.position.z = -0.026;
+      g.add(tube);
+      g.position.set(lx, ly + ((Math.round(lx * 10) % 2) * 0.6), C - 0.9);
+      group.add(g);
+      leds.push(tube);
+    }
+  }
+
+  // The "dawn." sign: brushed gold disc on the wall behind the robot (video; position from org scans).
+  group.add(sign(WALL_X, -0.68, 1.42));
+
+  // Table legs: square posts flush with the corners (video), replacing the organisers' thin inset legs.
+  const t = sim.meta.cell.table;
+  const legMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x2a1f19, roughness: 0.45, clearcoat: 0.4 });
+  const [lx, ly] = t.yaw_deg === 90 ? [t.size[1] / 2, t.size[0] / 2] : [t.size[0] / 2, t.size[1] / 2];
+  const legH = -t.thickness - F, s = 0.09;
+  for (const sx of [-1, 1]) for (const sy of [-1, 1])
+    group.add(box(s, s, legH, legMat, t.centre_xy[0] + sx * (lx - s / 2), t.centre_xy[1] + sy * (ly - s / 2), F + legH / 2));
+  const organiserLegs = [0, 1, 2, 3].map((i) => sim.scene.getObjectByName(`table_leg${i}`));
+
+  // Camera tripods at the calibrated camera poses: right on a tall floor tripod, left on a mini tripod
+  // standing on the table (video, and cell.json: left camera 0.19 m above the table top).
+  const farEdge = t.centre_xy[0] + lx;
+  for (const name of ['left', 'right']) group.add(tripod(sim.cameras[name], name === 'left' ? 0 : F, farEdge));
+
+  // Furniture, placed by ray-casting real left/right frame pixels onto the organisers' scans (photoreal/pick.py)
+  // and from the venue video.
+  group.add(tvOnEasel(-1.1, -3.27, F, -0.55));                                  // left frame u 90..230
+  const tree = christmasTree(-1.0, -5.3, F);                                    // left frame u 0..110
+  group.add(tree.group);
+  for (const [cx, cy, yaw] of [[-0.25, -2.8, 2.6], [0.15, -3.35, 1.9], [-0.55, -3.6, 0.4], [1.9, -2.6, -2.2], [2.3, 2.7, 1.2]])
+    group.add(chair(cx, cy, F, yaw));                                           // left frame u 70..110, v 140..180
+  for (const [cx, cy] of [[-1.5, -1.65], [-1.55, 1.3], [-1.45, -2.25]]) group.add(barStool(cx, cy, F));  // left frame u 300..325, right frame u 300..360
+  for (const [cx, cy, sd] of [[-1.2, 1.85, 3], [-1.35, 4.9, 9]]) group.add(palm(cx, cy, F, sd));  // right frame pot at u 400..440; the wall behind the robot is bare
+  for (const [cx, cy] of [[-1.55, 2.15], [-1.55, -1.0]]) group.add(speaker(cx, cy, F));                 // video
+
+  return {
+    group,
+    setParams(p) {
+      tree.lights.emissiveIntensity = 3;
+      const on = p.background === 1;
+      for (const l of organiserLegs) l.visible = !on;
+      ledMat.emissiveIntensity = 6 * p.ceiling;
+    },
+  };
+}
+
+const OAK = () => new THREE.MeshPhysicalNodeMaterial({ color: 0xc8955c, roughness: 0.5, clearcoat: 0.25 });
+
+function placed(g, x, y, z, yaw = 0) {
+  g.position.set(x, y, z);
+  g.rotation.z = yaw;
+  g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  return g;
+}
+
+function cyl(r0, r1, h, mat, seg = 24) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, seg), mat);
+  m.rotation.x = Math.PI / 2;  // along z
+  return m;
+}
+
+// Black 65 inch display on a wooden easel stand (video frame at 16 s).
+function tvOnEasel(x, y, F, yaw) {
+  const g = new THREE.Group();
+  const black = new THREE.MeshPhysicalNodeMaterial({ color: 0x08080a, roughness: 0.3, metalness: 0.2 });  // switched-off screen
+  const wood = OAK();
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.45, 0.84), black);
+  screen.position.set(0, 0, 1.68);
+  g.add(screen);
+  for (const sy of [-0.45, 0.45]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 2.0), wood);
+    leg.position.set(-0.08, sy, 1.0);
+    leg.rotation.y = -0.08;
+    g.add(leg);
+  }
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 1.9), wood);
+  back.position.set(0.35, 0, 0.93);
+  back.rotation.y = 0.35;
+  g.add(back);
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.0, 0.025), wood);
+  shelf.position.set(-0.02, 0, 1.24);
+  g.add(shelf);
+  return placed(g, x, y, F, yaw);
+}
+
+// Christmas tree: tiers of instanced branch cards, red and gold baubles, warm fairy lights (video).
+function christmasTree(x, y, F) {
+  const g = new THREE.Group();
+  const r = mulberry(11);
+  const needles = new THREE.MeshStandardNodeMaterial({ color: 0x1f3a22, roughness: 0.85, side: THREE.DoubleSide });
+  const branchGeo = new THREE.ConeGeometry(0.06, 0.5, 5, 1, true).rotateZ(-Math.PI / 2).translate(0.25, 0, 0);
+  const N = 900, H = 2.3;
+  const branches = new THREE.InstancedMesh(branchGeo, needles, N);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < N; i++) {
+    const h = 0.35 + (H - 0.35) * Math.pow(r(), 0.8);
+    const reach = 0.78 * (1 - (h - 0.35) / (H - 0.2)) + 0.05;
+    e.set(0, -0.25 - 0.3 * r(), 2 * Math.PI * r());
+    q.setFromEuler(e);
+    m.compose(new THREE.Vector3(0, 0, h), q, new THREE.Vector3(reach / 0.5 * (0.7 + 0.3 * r()), 1, 1));
+    branches.setMatrixAt(i, m);
+  }
+  g.add(branches);
+  const trunk = cyl(0.05, 0.03, H, new THREE.MeshStandardNodeMaterial({ color: 0x3b2a1c, roughness: 0.9 }));
+  trunk.position.z = H / 2;
+  g.add(trunk);
+  const pot = cyl(0.28, 0.32, 0.35, new THREE.MeshStandardNodeMaterial({ color: 0xd9d2c5, roughness: 0.8 }));
+  pot.position.z = 0.175;
+  g.add(pot);
+  const bauble = (color) => new THREE.MeshPhysicalNodeMaterial({ color, metalness: 0.8, roughness: 0.2 });
+  const mats = [bauble(0xa01822), bauble(0xc9a24a)];
+  const lights = new THREE.MeshStandardNodeMaterial({ color: 0x221100, emissive: 0xffc070, emissiveIntensity: 3 });
+  const surface = (k) => { const h = 0.45 + (H - 0.6) * r(); const a = 2 * Math.PI * r(); const rad = (0.8 * (1 - (h - 0.35) / (H - 0.2)) + 0.03) * k; return [rad * Math.cos(a), rad * Math.sin(a), h]; };
+  for (let i = 0; i < 40; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.035 + 0.02 * r(), 16, 12), mats[i % 2]);
+    b.position.set(...surface(0.9));
+    g.add(b);
+  }
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.008, 6, 4), lights, 260);
+  for (let i = 0; i < bulbs.count; i++) { m.makeTranslation(...surface(0.95)); bulbs.setMatrixAt(i, m); }
+  g.add(bulbs);
+  return { group: placed(g, x, y, F), lights };
+}
+
+// Oak dining chair: tapered legs, rear legs continuing up as back posts, a curved top rail (video, left frame).
+function chair(x, y, F, yaw) {
+  const g = new THREE.Group();
+  const wood = OAK();
+  const rod = (from, to, r) => {
+    const d = new THREE.Vector3().subVectors(to, from);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.85, r, d.length(), 10), wood);
+    m.position.copy(from).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return m;
+  };
+  for (const ly of [-0.2, 0.2]) {
+    g.add(rod(new THREE.Vector3(0.21, ly, 0), new THREE.Vector3(0.2, ly, 0.45), 0.016));            // front leg
+    g.add(rod(new THREE.Vector3(-0.23, ly * 1.05, 0), new THREE.Vector3(-0.2, ly, 0.85), 0.016));  // rear leg and post
+  }
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.44, 0.022), wood);
+  seat.position.z = 0.46;
+  g.add(seat);
+  const arc = new THREE.CatmullRomCurve3([[-0.2, -0.21, 0.8], [-0.25, -0.1, 0.82], [-0.26, 0, 0.82], [-0.25, 0.1, 0.82], [-0.2, 0.21, 0.8]].map((v) => new THREE.Vector3(...v)));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(arc, 20, 0.022, 8), wood));
+  return placed(g, x, y, F, yaw);
+}
+
+// Bar stool: oak legs, round seat, black footring (video, in front of the windows).
+function barStool(x, y, F) {
+  const g = new THREE.Group();
+  const wood = OAK();
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    const leg = cyl(0.015, 0.013, 0.75, wood, 10);
+    leg.position.set(0.15 * Math.cos(a), 0.15 * Math.sin(a), 0.375);
+    leg.rotation.set(Math.PI / 2 + 0.08 * Math.sin(a), 0, 0);
+    g.add(leg);
+  }
+  const seat = cyl(0.18, 0.18, 0.03, wood, 32);
+  seat.position.z = 0.75;
+  g.add(seat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.007, 8, 32), new THREE.MeshStandardNodeMaterial({ color: 0x111111, metalness: 0.7, roughness: 0.4 }));
+  ring.position.z = 0.28;
+  g.add(ring);
+  return placed(g, x, y, F);
+}
+
+// Kentia palm in a round beige pot: arching fronds of instanced leaflets (video).
+function palm(x, y, F, seed) {
+  const g = new THREE.Group();
+  const r = mulberry(seed);
+  const pot = cyl(0.2, 0.26, 0.42, new THREE.MeshStandardNodeMaterial({ color: 0xcdbca5, roughness: 0.85 }), 32);
+  pot.position.z = 0.21;
+  g.add(pot);
+  const leafMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x4a7a36, roughness: 0.45, sheen: 0.3, side: THREE.DoubleSide });
+  const leafGeo = new THREE.PlaneGeometry(0.42, 0.018, 8, 1).translate(0.21, 0, 0);
+  const lp = leafGeo.attributes.position;
+  for (let i = 0; i < lp.count; i++) lp.setZ(i, -0.55 * lp.getX(i) * lp.getX(i));  // droop along the leaflet
+  leafGeo.computeVertexNormals();
+  const stemMat = new THREE.MeshStandardNodeMaterial({ color: 0x4a6a35, roughness: 0.7 });
+  const fronds = 14, perSide = 30;
+  const leaves = new THREE.InstancedMesh(leafGeo, leafMat, fronds * perSide * 2);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  let k = 0;
+  for (let f = 0; f < fronds; f++) {
+    const az = 2 * Math.PI * f / fronds + 0.3 * r(), lift = 1.3 + 1.0 * r(), len = 0.75 + 0.45 * r();  // upright, arching (video: about 1.6 m across)
+    const base = new THREE.Vector3(0, 0, 0.4);
+    const pts = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12, outward = 0.55 * len * t * t + 0.1 * len * t, up = len * (1.6 * t - 0.5 * t * t) * (lift / 1.8);
+      pts.push(new THREE.Vector3(base.x + outward * Math.cos(az), base.y + outward * Math.sin(az), base.z + 0.02 + up));  // stems rise from the pot
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.006, 5), stemMat));
+    for (let i = 0; i < perSide; i++) {
+      const t = 0.45 + 0.55 * i / perSide;  // leaflets on the outer part of each frond
+      const p = curve.getPoint(t), d = curve.getTangent(t);
+      for (const side of [-1, 1]) {
+        const yaw = Math.atan2(d.y, d.x) + side * (1.1 - 0.4 * t);
+        e.set(0.35 * side + 0.3 * (r() - 0.5), 0.35 + 0.3 * t + 0.25 * (r() - 0.5), yaw + 0.25 * (r() - 0.5));
+        q.setFromEuler(e);
+        const sc = 0.45 + 0.75 * Math.sin(Math.PI * t) * (0.85 + 0.3 * r());
+        m.compose(p, q, new THREE.Vector3(sc, 1, 1));
+        leaves.setMatrixAt(k++, m);
+      }
+    }
+  }
+  g.add(leaves);
+  return placed(g, x, y, F);
+}
+
+// Black column speaker on a subwoofer base (video).
+function speaker(x, y, F) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardNodeMaterial({ color: 0x151516, roughness: 0.6 });
+  const sub = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.33, 0.6), mat);
+  sub.position.z = 0.3;
+  const col = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 1.1), mat);
+  col.position.z = 1.15;
+  g.add(sub, col);
+  return placed(g, x, y, F);
+}
+
+function windowUnit(a, b, F, sim) {
+  const g = new THREE.Group();
+  const w = b - a, h = HEAD - SILL, yc = (a + b) / 2, zc = F + (SILL + HEAD) / 2;
+  const frame = new THREE.MeshStandardNodeMaterial({ color: 0xe9e9e6, roughness: 0.4, metalness: 0.2 });
+  const t = 0.045;
+  const x = WALL_X - 0.02;
+  g.add(box(0.06, w, t, frame, x, yc, F + SILL + t / 2), box(0.06, w, t, frame, x, yc, F + HEAD - t / 2),
+    box(0.06, t, h, frame, x, a + t / 2, zc), box(0.06, t, h, frame, x, b - t / 2, zc));
+  // Reveal sides (wall thickness).
+  const reveal = new THREE.MeshStandardNodeMaterial({ color: 0xece0cc, roughness: 0.9 });
+  g.add(box(WALL_T, 0.01, h, reveal, WALL_X - WALL_T / 2, a + 0.005, zc), box(WALL_T, 0.01, h, reveal, WALL_X - WALL_T / 2, b - 0.005, zc));
+  // Glass: thin, reflective (the real panes mirror the ceiling LEDs).
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(h, w - 2 * t),
+    new THREE.MeshPhysicalNodeMaterial({ color: 0xdfe8ea, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.12 }));
+  glass.rotation.y = Math.PI / 2;
+  glass.position.set(WALL_X - 0.05, yc, zc);
+  g.add(glass);
+  // Exterior: the real view through these windows (video frame), lit by the sky level.
+  const tex = new THREE.TextureLoader().load('./assets/venue/exterior_view.jpg');
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const ext = new THREE.MeshBasicNodeMaterial();
+  ext.colorNode = texture(tex, uv()).rgb.mul(sim.uniforms.skyGain).mul(1.6);
+  const view = new THREE.Mesh(new THREE.PlaneGeometry(w * 2.2, h * 1.9), ext);
+  view.rotation.set(Math.PI / 2, Math.PI / 2, 0);  // faces +x, up = +z
+  view.position.set(WALL_X - 1.8, yc, zc + 0.2);
+  g.add(view);
+  return g;
+}
+
+function sign(x, y, z) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const k = c.getContext('2d');
+  k.fillStyle = '#ffffff'; k.fillRect(0, 0, 512, 512);
+  k.fillStyle = '#3a3428'; k.font = 'bold 120px Helvetica, Arial, sans-serif'; k.textAlign = 'center';
+  k.fillText('dawn.', 256, 370);
+  const label = new THREE.CanvasTexture(c);
+  label.colorSpace = THREE.SRGBColorSpace;
+  label.center.set(0.5, 0.5);
+  label.rotation = -Math.PI / 2;
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.02, 96),
+    new THREE.MeshPhysicalNodeMaterial({ color: 0xd9a93a, metalness: 1, roughness: 0.28, map: label, emissive: 0x6b4a10, emissiveIntensity: 0.6 }));
+  disc.rotation.z = Math.PI / 2;  // axis along x, face towards the room
+  disc.position.set(x + 0.02, y, z);
+  return disc;
+}
+
+// Tall tripods stand on the floor beyond the table's far edge with the camera on a short arm reaching over
+// the table (capture frames); mini tripods stand on the table under the camera.
+function tripod(cam, baseZ, tableEdgeX) {
+  const g = new THREE.Group();
+  const black = new THREE.MeshStandardNodeMaterial({ color: 0x141415, roughness: 0.45, metalness: 0.4 });
+  const p = cam.position.clone();
+  const tall = baseZ < -0.1;
+  const rod = (from, to, r) => {
+    const d = new THREE.Vector3().subVectors(to, from);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 10), black);
+    m.position.copy(from).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+    m.castShadow = true;
+    return m;
+  };
+  const head = new THREE.Vector3(p.x, p.y, p.z - 0.035);  // ball head under the camera
+  const column = tall ? new THREE.Vector3(Math.max(p.x, tableEdgeX + 0.3), p.y, p.z - 0.035) : head.clone();
+  const apex = new THREE.Vector3(column.x, column.y, tall ? baseZ + 0.7 : baseZ + 0.06);
+  const spread = tall ? 0.38 : 0.08, rad = tall ? 0.011 : 0.005;
+  g.add(rod(apex, column, rad * 1.6));
+  if (tall) g.add(rod(column, head, 0.008));  // arm over the table edge
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2 * Math.PI / 3 + 0.4;
+    g.add(rod(apex, new THREE.Vector3(apex.x + spread * Math.cos(a), apex.y + spread * Math.sin(a), baseZ), rad));
+  }
+  // Orbbec Gemini 336 body: 124 x 29 x 26 mm bar, long axis along the camera x.
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.124, 0.029, 0.026), new THREE.MeshPhysicalNodeMaterial({ color: 0x2d2e31, roughness: 0.35, clearcoat: 0.5 }));
+  body.position.copy(p).add(new THREE.Vector3(0, 0, 0.014).applyQuaternion(cam.quaternion));
+  body.quaternion.copy(cam.quaternion);
+  body.castShadow = true;
+  g.add(body);
+  return g;
+}
+
+function mulberry(a) {
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }

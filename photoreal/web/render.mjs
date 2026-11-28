@@ -19,6 +19,7 @@ await mkdir(out, { recursive: true });
 const port = 8700 + Math.floor(Math.random() * 200);
 const server = await serve(port);
 const browser = await chromium.launch({
+  channel: 'chromium',  // the full build: the stripped headless shell raises spurious WebGPU texture errors and loses the device
   headless: true,
   // CHROME_ARGS adds platform flags (Linux NVIDIA: see modal_render.py).
   args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--ignore-gpu-blocklist', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)],
