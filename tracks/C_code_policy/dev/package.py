@@ -37,7 +37,7 @@ def main():
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "assets"))
     bdir = Path("/home/termvato/VatoLabs/reality-check-hack/tracks/B_data")
     (repo / "rcpolicy" / "bexpert").mkdir()
-    for f in ("expert_lib.py", "experts.py"):
+    for f in ("expert_lib.py", "experts.py", "skills.py"):
         shutil.copy(bdir / f, repo / "rcpolicy" / "bexpert" / f)
     shutil.copytree(eng_src / "assets", weights / "engine_assets",
                     ignore=shutil.ignore_patterns("*.py", "__pycache__"))

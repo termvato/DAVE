@@ -14,7 +14,10 @@ import numpy as np
 from . import geometry as G
 
 PART_WORDS = {"bolt": "bolt", "bolts": "bolt", "screw": "bolt", "screws": "bolt", "nut": "nut", "nuts": "nut",
-              "washer": "washer", "washers": "washer", "ring": "washer"}
+              "washer": "washer", "washers": "washer", "ring": "washer",
+              "parts": "any", "pieces": "any", "fasteners": "any", "items": "any", "everything": "any",
+              "objects": "any", "things": "any"}
+KEEP_VERBS = ("leave", "keep", "ignore", "skip", "untouched")
 TRAY_WORDS = ("tray", "bin", "box", "container", "dish")
 HOLE_WORDS = ("hole", "holes", "bore", "bores", "opening", "socket", "sockets", "slot")
 POCKET_WORDS = ("pocket", "pockets", "hex", "hexagonal", "hexagon", "hexagons", "recess", "recesses", "cavity",
@@ -109,7 +112,12 @@ def parse_kw(instruction: str) -> list[dict]:
             if near or far:
                 key = "tray" if ref in TRAY_WORDS else ("robot" if ref in ("robot", "arm") else "fixture")
                 mod = ("near_" if near else "far_") + key
+            if any(w in KEEP_VERBS for w in toks[max(0, i - 4):i]) or (toks[i - 1:i] == ["other"] and
+                                                                      any(w in KEEP_VERBS for w in toks[max(0, i - 6):i])):
+                continue
             count = 1
+            if PART_WORDS[t] == "any":
+                count = 9
             if t in PLURAL:
                 for w in toks[max(0, i - 3):i]:
                     if w in COUNT:
@@ -149,12 +157,18 @@ def parse_kw(instruction: str) -> list[dict]:
                         m["hole_mod"] = "mid"
                     elif x in SIZE_WORDS:
                         m["hole_mod"] = SIZE_WORDS[x]
+                if m.get("hole_mod") is not None:
+                    m["seat_mod"] = m["hole_mod"]
                 break
             if w in POCKET_WORDS:
                 dest = "pocket" if m["kind"] != "bolt" else "hole"
+                for x in reversed(seg[max(0, k - 3):k]):
+                    if x in SMALL or x in LARGE or x in MID or x in SIZE_WORDS:
+                        m["seat_mod"] = x
                 break
             if w in ("on", "onto", "over", "around") and not any(x in TRAY_WORDS + HOLE_WORDS + POCKET_WORDS
-                                                                    for x in seg[k:]):
+                                                                    for x in seg[k:]) \
+                    and not any(x in ("table", "bench", "floor", "desk") for x in seg[k:k + 3]):
                 dest = "on"
                 break
         m["dest"] = dest
@@ -194,13 +208,15 @@ def resolve(mentions: list[dict], parts: dict, fixture) -> list[tuple[str, str]]
     goals = []
     used = set()
     for m in mentions:
-        cands = [n for n, p in parts.items() if p.part_id in G.TARGET_PARTS and G.KIT[p.part_id]["shape"] == m["kind"]
-                 and n not in used]
+        cands = [n for n, p in parts.items() if p.part_id in G.TARGET_PARTS and n not in used
+                 and (m["kind"] == "any" or G.KIT[p.part_id]["shape"] == m["kind"])]
         if not cands:
             # nothing classified as this kind: take the unused target-size part closest in size (the close-up
             # refine view then measures it)
             others = [n for n, p in parts.items() if p.part_id in G.TARGET_PARTS and n not in used]
             if not others:
+                continue
+            if m["kind"] == "any":
                 continue
             want = {"bolt": "bolt_m24x70", "nut": "nut_m30", "washer": "washer_m33"}[m["kind"]]
             n0 = min(others, key=lambda n: abs(_size(parts[n].part_id) - _size(want)))
@@ -252,3 +268,42 @@ def _goal_for(m: dict, name: str, pid: str) -> list:
         elif m["dest"] == "through" and m["kind"] == "bolt":
             goals.append((name, G.PART_SEAT[pid] + "+washer"))
     return goals
+
+
+def explicit_seat_size(instruction: str) -> bool:
+    """The text names WHICH hole / pocket by size ("the middle hex pocket", "the largest hole") for a bolt or
+    nut, instead of 'its matching' one: then the seat may not match the part's own size."""
+    return any(m.get("seat_mod") is not None and m["kind"] in ("bolt", "nut") for m in parse_kw(instruction))
+
+
+_SEAT_BY_WORD = {"pocket": {"small": "hex_m24", "mid": "hex_m30", "large": "hex_m36", 24: "hex_m24", 30: "hex_m30",
+                            36: "hex_m36"},
+                 "hole": {"small": "bore_m16", "mid": "bore_m24", "large": "bore_m30", 16: "bore_m16", 24: "bore_m24",
+                          30: "bore_m30"}}
+
+
+def _word_mod(x):
+    if x in SMALL:
+        return "small"
+    if x in LARGE:
+        return "large"
+    if x in MID:
+        return "mid"
+    return SIZE_WORDS.get(x, x)
+
+
+def apply_seat_words(instruction: str, goals: list, parts: dict) -> list:
+    """'the middle hex pocket', 'the largest hole': the text picks the seat itself (it may not match the part)."""
+    kw = [m for m in parse_kw(instruction) if m.get("seat_mod") is not None and m["kind"] in ("bolt", "nut")]
+    if not kw:
+        return goals
+    out = []
+    for n, seat in goals:
+        p = parts.get(n)
+        kind = G.KIT[p.part_id]["shape"] if p is not None and p.part_id in G.KIT else None
+        m = next((m for m in kw if m["kind"] == kind), None)
+        if m is not None and seat in G.SEAT_PART:
+            table = _SEAT_BY_WORD["hole" if seat.startswith("bore") else "pocket"]
+            seat = table.get(_word_mod(m["seat_mod"]), seat)
+        out.append((n, seat))
+    return out

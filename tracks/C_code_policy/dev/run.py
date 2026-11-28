@@ -59,8 +59,27 @@ def jpeg_roundtrip(img: np.ndarray, q: int = 90) -> np.ndarray:
     return np.array(Image.open(io.BytesIO(buf.getvalue())).convert("RGB"))
 
 
+class LazyImages(dict):
+    """Renders a camera only when the policy reads it (most steps only need proprio)."""
+
+    def __init__(self, env, jpeg):
+        super().__init__()
+        self.env, self.jpeg = env, jpeg
+
+    def __contains__(self, k):
+        return k in ("wrist", "left", "right")
+
+    def __getitem__(self, k):
+        if not dict.__contains__(self, k):
+            img = self.env._grab(self.env.data, k, (640, 360))
+            dict.__setitem__(self, k, jpeg_roundtrip(img) if self.jpeg else img)
+        return dict.__getitem__(self, k)
+
+
 def run_episode(env, agent, seed: int, oracle: bool, frames: list | None = None, verbose=False, jpeg=True):
+    env.render = True
     raw = env.reset(seed)
+    env.render = frames is not None
     if oracle:
         agent.perceiver = OraclePerceiver(env)
     goal = {k: (jpeg_roundtrip(v) if jpeg else v) for k, v in env.spec.episode_goal.frames().items()}
@@ -70,7 +89,8 @@ def run_episode(env, agent, seed: int, oracle: bool, frames: list | None = None,
     ep_id = f"ep{seed}-{time.time()}"
     while True:
         obs = {"episode_id": ep_id, "step": step, "task_id": env.spec.task_id, "instruction": env.spec.instruction,
-               "images_np": {k: (jpeg_roundtrip(v) if jpeg else v) for k, v in raw.images.items()}, "goal_np": goal,
+               "images_np": ({k: (jpeg_roundtrip(v) if jpeg else v) for k, v in raw.images.items()} if raw.images
+                             else LazyImages(env, jpeg)), "goal_np": goal,
                "proprio": {"joint_pos": raw.joint_pos.tolist(), "joint_vel": raw.joint_vel.tolist(),
                            "gripper": float(raw.gripper), "ee_pos": raw.ee_pos.tolist(),
                            "ee_quat": raw.ee_quat.tolist()}}

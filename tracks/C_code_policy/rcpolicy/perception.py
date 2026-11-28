@@ -339,7 +339,8 @@ def seat_occupied(lab, K, cp, cR, seat, frac: float = 0.5, washer: bool = False)
         m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.003]), 0.019, 0.028, lab.shape)
     else:
         a = seat.across_flats / 2
-        m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.01]), 0.6 * a, 0.85 * a, lab.shape)
+        m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.01]), 0.5 * a, 0.85 * a, lab.shape)
+        frac = min(frac, 0.25)  # a smaller nut in a bigger pocket covers only part of the ring
     if m.sum() < 4:
         return False
     return float((lab[m] >= CLASS_OFFSET).mean()) > frac
@@ -536,6 +537,7 @@ class Perceiver:
             table = {n: p for n, p in parts.items() if not p.extra.get("on_fixture")}
             goals = task_parse.resolve(mentions, table, fixture)
             self.ordered = any(m.get("ordered") for m in mentions)
+            goals = task_parse.apply_seat_words(obs.get("instruction", ""), goals, table)
             goals = self.merge_goal_view(obs, goals, table)
             self.goal_spec = [(seat, table[n].part_id) for n, seat in goals]
             self.goal_last = {seat: table[n].pos.copy() for n, seat in goals}
@@ -555,8 +557,11 @@ class Perceiver:
                         exact = near  # same place as before: same part (class flicker)
                 occupied = seat in seats and seat != "tray" and seat_occupied(lab, K, cp, cR, seats[seat])
                 if occupied and not exact:
-                    self.log(f"[perc] {seat} looks occupied and no {pid} is left on the table: goal done")
-                    continue
+                    ok = yield from self.verify_seat(agent, seats[seat])
+                    if ok:
+                        self.log(f"[perc] {seat} verified occupied (close look) and no {pid} on the table: goal done")
+                        continue
+                    self.log(f"[perc] {seat} looked occupied but the close look disagrees: not done")
                 if occupied:
                     self.log(f"[perc] {seat} looks occupied but a {pid} is still on the table: not done")
                 if not exact:
@@ -607,7 +612,12 @@ class Perceiver:
         self.log(f"[perc] goal view seats {sorted(filled)}")
         out, used, claimed = [], set(), set()
         kind_of = lambda sid: "hole" if sid.startswith("bore") else "pocket"  # noqa: E731
+        has_thru = any(seat.endswith("+washer") for _n, seat in goals)
         for n, seat in goals:
+            if seat == "on" and has_thru:  # "lay the washer on the bolt's hole": over that hole, not on a bolt
+                ws = [f.split(":")[0] for f in filled if f.endswith(":washer")]
+                thru = [sg.split("+")[0] for _m, sg in goals if sg.endswith("+washer")]
+                seat = ws[0] if ws else thru[0]
             if seat.endswith("?"):  # a washer over an unspecified hole
                 ws = [f.split(":")[0] for f in filled if f.endswith(":washer")]
                 seat = ws[0] if ws else seat[:-1]
@@ -616,8 +626,18 @@ class Perceiver:
                         and f not in {g[1] for g in goals}]
                 if len(alts) == 1:
                     new = alts[0]
-                    self.log(f"[perc] goal view: {n} goes to {new} (text said {seat}); retyped {G.SEAT_PART[new]}")
-                    table[n].part_id = G.SEAT_PART[new]
+                    other = [m for m, p in table.items() if p.part_id == G.SEAT_PART[new] and m != n
+                             and m not in used and m not in {g[0] for g in goals}]
+                    if other and not task_parse.explicit_seat_size(obs.get("instruction", "")):
+                        # the goal view's seat names the part: another detected part has exactly that size
+                        self.log(f"[perc] goal view: {new} is filled; switching {n} -> {other[0]} ({G.SEAT_PART[new]})")
+                        n = other[0]
+                        seat = new
+                    elif task_parse.explicit_seat_size(obs.get("instruction", "")):
+                        self.log(f"[perc] goal view: {n} goes to {new} (text names that seat by size; part kept)")
+                    else:
+                        self.log(f"[perc] goal view: {n} goes to {new} (text said {seat}); retyped {G.SEAT_PART[new]}")
+                        table[n].part_id = G.SEAT_PART[new]
                     seat = new
             out.append((n, seat))
             used.add(n)
@@ -647,6 +667,20 @@ class Perceiver:
         out.sort(key=lambda g: 0 if table.get(g[0]) is not None and table[g[0]].part_id.startswith("washer")
                  and g[1] in G.SEAT_PART else 1)
         return out
+
+    def verify_seat(self, agent, seat, height: float = 0.40):
+        """Close top-down look at a seat: is a part sitting in it (stricter than the survey test)?"""
+        from . import views
+        p, R = views.tcp_for_cam(self.robot, np.array([seat.xy[0], seat.xy[1], TABLE_Z + height]))
+        q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
+        if not ok:
+            return True
+        yield agent.motion.joint_move(q, vfrac=0.9)
+        obs = yield from agent.settle()
+        img, lab, cp, cR = self.look(obs)
+        res = seat_occupied(lab, self.robot.K_wrist, cp, cR, seat, frac=0.4)
+        self.debug.setdefault("verify", []).append((img, lab, seat.seat_id, res))
+        return res
 
     def refine_fixture(self, agent, fixture, height: float = 0.50):
         """Camera straight down over the fixture: a closer silhouette fit (median 0.4 / 0.5 mm, 0.2 deg)."""

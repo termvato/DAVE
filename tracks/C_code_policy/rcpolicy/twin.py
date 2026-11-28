@@ -304,3 +304,124 @@ def washer_on_bolt(ctl, sc, ex, name, bolt):
     ex.release(ctl, 0.75)
     ex.retreat(ctl, 0.06)
     del pts
+
+
+def replay(env, actions) -> bool:
+    """Apply a recorded action list open loop in a (perturbed) twin; True if the twin task succeeds."""
+    from rc_engine.schema import JointDelta
+    for d, g in actions:
+        res = env.step(JointDelta(list(d), float(g)))
+        if res.done:
+            return bool(res.success)
+    for _ in range(12):
+        res = env.step(JointDelta([0.0] * 6, float(actions[-1][1]) if actions else 1.0))
+        if res.done:
+            return bool(res.success)
+    return False
+
+
+def perturb_world(world, rng, sig_xy=0.001, sig_yaw=0.035, sig_fx=0.0007, sig_fyaw=0.004):
+    """A copy of the world with pose noise of about the perception error."""
+    import copy
+    from .robot import rot_z
+    w = copy.deepcopy(world)
+    fx, fy, fyaw = w.fixture
+    w.fixture = (fx + rng.normal(0, sig_fx), fy + rng.normal(0, sig_fx), fyaw + rng.normal(0, sig_fyaw))
+    for p in w.parts.values():
+        p.pos = p.pos + np.array([rng.normal(0, sig_xy), rng.normal(0, sig_xy), 0.0])
+        p.rot = rot_z(rng.normal(0, sig_yaw)) @ p.rot
+    return w
+
+
+class LiveRun:
+    """Run the expert in a worker thread on the twin, interleaved with the real episode.
+
+    Outside contact phases the expert runs ahead on the twin (actions are buffered, chunks of up to 16). In the
+    phases where B's guarded skills read tracking lag (insert / seat ... until release), every twin step waits for
+    the REAL observation, and the twin's measured arm joints are overwritten with the real ones, so the expert's
+    stop/spiral logic reacts to the real contact. Items from `next_item()`: ("act", (delta, grip)),
+    ("sync",) = needs the real observation after all actions so far, ("done", result).
+    """
+
+    LIVE_PHASES = ("insert", "seat")
+
+    def __init__(self, twin: "Twin", env, expert_fn):
+        import queue
+        import threading
+        self.twin, self.env = twin, env
+        self.out = queue.Queue()
+        self.inp = queue.Queue()
+        self.live = False
+        self.steps = 0
+        self.diverged = None
+        el = twin.el
+        orig_step = env.step
+        run = self
+
+        def step(action):
+            run.out.put(("act", (list(action.values), float(action.gripper))))
+            res = orig_step(action)
+            run.steps += 1
+            if run.live or run.steps % 16 == 0:
+                run.out.put(("sync",))
+                obs = run.inp.get()
+                if obs is None:
+                    raise el.EpisodeDone()
+                g_real = float(obs["proprio"]["gripper"])
+                g_twin = float(res.obs.gripper)
+                q = np.asarray(obs["proprio"]["joint_pos"], float)
+                if abs(g_real - g_twin) > 0.1 or (not run.live and np.max(np.abs(q - res.obs.joint_pos)) > 0.08):
+                    run.diverged = f"grip {g_real:.2f} vs twin {g_twin:.2f}, dq {np.max(np.abs(q - res.obs.joint_pos)):.3f}"
+                    raise el.EpisodeDone()
+                if run.live:
+                    env.data.qpos[:6] = q
+                    env.data.qvel[:6] = np.asarray(obs["proprio"]["joint_vel"], float)
+                    mujoco.mj_forward(env.model, env.data)
+            return res
+
+        env.step = step
+        ctl = el.Ctl(env, max_steps=1200)
+        orig_phase = ctl.phase
+
+        def phase(name):
+            orig_phase(name)
+            low = name.lower()
+            run.live = any(low.startswith(p) for p in run.LIVE_PHASES)
+
+        ctl.phase = phase
+        self.ctl = ctl
+
+        def worker():
+            result = dict(success=False, err=None, checkpoint=None)
+            try:
+                try:
+                    expert_fn(ctl)
+                finally:
+                    env.__dict__.pop("step", None)  # unwrap: the twin env is cached and reused by later plans
+            except el.EpisodeDone:
+                pass
+            except Checkpoint as exc:
+                result["checkpoint"] = str(exc)
+            except Exception as exc:  # noqa: BLE001
+                result["err"] = repr(exc)
+            result["success"] = bool(ctl.last is not None and ctl.last.success)
+            result["diverged"] = self.diverged
+            self.out.put(("done", result))
+
+        self.thread = threading.Thread(target=worker, daemon=True)
+        self.thread.start()
+
+    def next_item(self, timeout: float = 30.0):
+        import queue
+        try:
+            return self.out.get(timeout=timeout)
+        except queue.Empty:
+            return ("done", dict(success=False, err="timeout", checkpoint=None))
+
+    def give_obs(self, obs) -> None:
+        self.inp.put(obs)
+
+    def stop(self) -> None:
+        self.inp.put(None)
+        self.thread.join(timeout=10.0)
+        self.env.__dict__.pop("step", None)
