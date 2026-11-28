@@ -561,7 +561,7 @@ export class CellSim {
       // Label: the nearest named object group below 'venue' (chair, workTable, ...), else the mesh's own name.
       let label = o.name || 'unnamed';
       const inVenue = (() => { for (let p = o.parent; p; p = p.parent) if (p.name === 'venue') return true; return false; })();
-      if (inVenue) for (let p = o.parent; p && p.name !== 'venue'; p = p.parent) if (p.name) { label = p.name; break; }
+      if (inVenue) for (let p = o; p && p.name !== 'venue'; p = p.parent) if (p.userData.instance) { label = p.userData.instance; break; }
       for (let k = 0; k < count; k++) {
         m.multiplyMatrices(toWorld, o.matrixWorld);
         if (o.isInstancedMesh) { o.getMatrixAt(k, mi); m.multiply(mi); }
@@ -572,7 +572,9 @@ export class CellSim {
     const bytes = new Uint8Array(new Float32Array(out).buffer);
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return { positions: btoa(bin), labels };
+    const pivots = {};
+    for (const c of this.venue.group.children) if (c.userData.instance) pivots[c.userData.instance] = [c.position.x, c.position.y, c.rotation.z];
+    return { positions: btoa(bin), labels, pivots };
   }
 
   resize(width, height) {

@@ -4,15 +4,21 @@
 import * as THREE from 'three/webgpu';
 import { texture, uv, vec2, vec3, mix, dot } from 'three/tsl';
 
-const FLOOR_TO_CEILING = 3.57;   // org scans: highest surface 2.77 m above the table top, floor 0.80 below
-const WALL_X = -1.74;            // org scans: window wall plane behind the robot
+// Metric frame. The organisers' room scans are about 8 % oversized (audit: table, fixture footprint and board all
+// 4 to 9 % over; our LiDAR is metric), so every position read off their scans is scaled by ORG about the world
+// origin. Positions from our LiDAR use its metric registration (measured/lidar_registration_metric.json).
+const ORG = 1 / 1.0842;
+const o = (v) => v * ORG;
+export const METRIC_FLOOR = -0.738;   // LiDAR: floor 0.738 m below the table top (median of floor points)
+const FLOOR_TO_CEILING = o(2.77) - METRIC_FLOOR;  // org scans: highest surface 2.77 (scan units) above the table
+const WALL_X = -1.64;                 // LiDAR (metric): wall-facing surfaces 0.6..1.5 m up peak at -1.63..-1.65, floor ends at -1.66
 const WALL_T = 0.25;
-const SILL = 0.45, HEAD = 2.62;  // video: window from about bar-stool seat height to just under the ceiling
+const SILL = 0.42, HEAD = 2.42;  // video: window from about bar-stool seat height to just under the ceiling
 // org scans (elevation renders): openings at y -2.86..-1.67 and 0.24..1.36, repeating every 3.1 m
-const WINDOWS = [[-4.8, -3.85], [-2.86, -1.67], [0.24, 1.36], [3.34, 4.46]];
-const ROOM = { x1: 5.85, y0: -5.3, y1: 6.6 };  // org floor plan (photoreal/floorplan.py): far wall x 5.8, room y -5.3..6.6
+const WINDOWS = [[-4.8, -3.85], [-2.86, -1.67], [0.24, 1.36], [3.34, 4.46]].map(([a, b]) => [o(a), o(b)]);
+const ROOM = { x1: o(5.85), y0: o(-5.3), y1: o(6.6) };  // org floor plan (photoreal/floorplan.py): far wall x 5.8, room y -5.3..6.6
 // org floor plan: black-clothed work tables (centre x, centre y, length along x, depth along y)
-const WORK_TABLES = [[0.75, 3.05, 1.7, 0.75], [3.65, 3.0, 1.6, 0.8], [3.85, 0.75, 1.6, 0.85], [3.95, -1.1, 1.7, 0.9], [0.95, -3.0, 1.8, 0.8], [3.95, -3.0, 1.7, 0.8]];
+const WORK_TABLES = [[0.75, 3.05, 1.7, 0.75], [3.65, 3.0, 1.6, 0.8], [3.85, 0.75, 1.6, 0.85], [3.95, -1.1, 1.7, 0.9], [0.95, -3.0, 1.8, 0.8], [3.95, -3.0, 1.7, 0.8]].map((t) => t.map(o));
 
 function box(w, d, h, mat, x, y, z, name = 'wall') {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), mat);
@@ -26,7 +32,7 @@ export async function buildVenue(sim) {
   const group = new THREE.Group();
   group.name = 'venue';
   sim.world.add(group);
-  const F = sim.meta.cell.floor_z, C = F + FLOOR_TO_CEILING;
+  const F = METRIC_FLOOR, C = F + FLOOR_TO_CEILING;
   const loader = new THREE.TextureLoader();
   const load = async (name, srgb, repeat) => {
     const t = await loader.loadAsync(`./assets/venue/${name}`);
@@ -130,28 +136,37 @@ export async function buildVenue(sim) {
   });
 
   // The "dawn." sign: brushed gold disc on the wall behind the robot (video; position from org scans).
-  group.add(sign(WALL_X, -0.68, 1.42));
+  group.add(sign(WALL_X, -0.87, 1.12));  // LiDAR elevation: gold disc at y -1.05..-0.7, 1.0..1.25 above the table
 
   // Table legs: square posts flush with the corners (video), replacing the organisers' thin inset legs.
   const t = sim.meta.cell.table;
+  // Table at its LiDAR size (metric): near edge x 0.065, far edge 1.07, 2.33 m long (LiDAR fit), centred like the sim's.
+  const TOP = { x0: 0.065, x1: 1.07, len: 2.33, cy: t.centre_xy[1], thick: 0.05 };
+  const simTable = sim.scene.getObjectByName('table');
+  const top = new THREE.Mesh(new THREE.BoxGeometry(TOP.x1 - TOP.x0, TOP.len, TOP.thick), simTable.material);
+  top.position.set((TOP.x0 + TOP.x1) / 2, TOP.cy, -TOP.thick / 2);
+  top.castShadow = top.receiveShadow = true;
+  top.name = 'table';
+  group.add(top);
+  const apronMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x2a1f19, roughness: 0.5, clearcoat: 0.3 });
+  group.add(box(TOP.x1 - TOP.x0 - 0.12, TOP.len - 0.12, 0.09, apronMat, (TOP.x0 + TOP.x1) / 2, TOP.cy, -TOP.thick - 0.045, 'table'));
   const legMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x2a1f19, roughness: 0.45, clearcoat: 0.4 });
-  const [lx, ly] = t.yaw_deg === 90 ? [t.size[1] / 2, t.size[0] / 2] : [t.size[0] / 2, t.size[1] / 2];
-  const legH = -t.thickness - F, s = 0.09;
+  const lx = (TOP.x1 - TOP.x0) / 2, ly = TOP.len / 2, legH = -TOP.thick - F, s = 0.09;
   for (const sx of [-1, 1]) for (const sy of [-1, 1])
-    group.add(box(s, s, legH, legMat, t.centre_xy[0] + sx * (lx - s / 2), t.centre_xy[1] + sy * (ly - s / 2), F + legH / 2));
+    group.add(box(s, s, legH, legMat, (TOP.x0 + TOP.x1) / 2 + sx * (lx - s / 2), TOP.cy + sy * (ly - s / 2), F + legH / 2, 'table'));
   const organiserLegs = [0, 1, 2, 3].map((i) => sim.scene.getObjectByName(`table_leg${i}`));
 
   // Camera tripods at the calibrated camera poses: right on a tall floor tripod, left on a mini tripod
   // standing on the table (video, and cell.json: left camera 0.19 m above the table top).
-  const farEdge = t.centre_xy[0] + lx;
+  const farEdge = TOP.x1;
   for (const name of ['left', 'right']) group.add(tripod(sim.cameras[name], name === 'left' ? 0 : F, farEdge));
 
   // Furniture, placed by ray-casting real left/right frame pixels onto the organisers' scans (photoreal/pick.py)
   // and from the venue video.
-  group.add(tvOnEasel(-1.1, -3.27, F, -0.55));                                  // left frame u 90..230
-  const tree = christmasTree(0.2, -4.6, F);                                     // org floor plan: green at x -0.2..0.6, y -4..-5
+  group.add(tvOnEasel(-1.18, -3.1, F, 0.28, 0.70 - F));  // LiDAR: screen from (-1.35, -2.5) to (-1.0, -3.7), 0.35..1.05 above the table                                 // left frame u 90..230
+  const tree = christmasTree(-0.35, -4.2, F);  // LiDAR: tall foliage x -1.1..0.27, y -4.47..-3.92, up past 1.6 m above the table                                   // org floor plan: green at x -0.2..0.6, y -4..-5
   group.add(tree.group);
-  group.add(chair(-0.25, -2.8, F, 2.6));                                        // left frame u 70..110, v 140..180
+  group.add(chair(o(-0.25), o(-2.8), F, 2.6));                                        // left frame u 70..110, v 140..180
   const rw = mulberry(21);
   for (const [tx, ty, tl, td] of WORK_TABLES) {
     group.add(workTable(tx, ty, tl, td, F, rw));
@@ -160,9 +175,23 @@ export async function buildVenue(sim) {
   }
   group.add(ceilingKit(F + FLOOR_TO_CEILING));
   group.add(panelledWall(F));
-  for (const [cx, cy] of [[-1.5, -1.65], [-1.55, 1.3], [-1.45, -2.25]]) group.add(barStool(cx, cy, F));  // left frame u 300..325, right frame u 300..360
-  for (const [cx, cy, sd] of [[-1.2, 1.85, 3], [-1.45, 2.6, 9], [-1.4, 5.6, 4]]) group.add(palm(cx, cy, F, sd));  // right frame pot at u 400..440; the wall behind the robot is bare
-  for (const [cx, cy] of [[-1.55, 2.15], [-1.55, -1.0]]) group.add(speaker(cx, cy, F));                 // video
+  for (const [cx, cy] of [[-1.5, -1.65], [-1.55, 1.3]]) group.add(barStool(o(cx), o(cy), F));  // LiDAR: no stool at y -2.25 (bare wall)  // left frame u 300..325, right frame u 300..360
+  group.add(palm(-1.18, 1.95, F, 3, 1.15, 0.65));  // LiDAR: foliage from the pot rim to 1.15 m above the floor, radius 0.6..0.75
+  for (const [cx, cy, sd] of [[-1.45, 2.6, 9], [-1.4, 5.6, 4]]) group.add(palm(o(cx), o(cy), F, sd));  // right frame pot at u 400..440; the wall behind the robot is bare
+  for (const [cx, cy] of [[-1.55, 2.15]]) group.add(speaker(o(cx), o(cy), F));  // LiDAR: the wall at y -1.0 is bare                 // video
+
+  // Instance ids (name#k in build order) and the per-object pose corrections fitted to the LiDAR score.
+  const counts = {};
+  for (const c of group.children) if (c.name) { counts[c.name] = (counts[c.name] || 0) + 1; c.userData.instance = `${c.name}#${counts[c.name] - 1}`; }
+  const fitRes = await fetch('./assets/venue/pose_fit.json');  // written by photoreal/fit_poses.py (copy in measured/)
+  if (!fitRes.ok) throw new Error('assets/venue/pose_fit.json missing: run photoreal/fit_poses.py or copy measured/pose_fit.json');
+  const fit = await fitRes.json();
+  for (const c of [...group.children]) {
+    const f = fit.objects[c.userData.instance];
+    if (!f) continue;
+    if (f.remove) { group.remove(c); continue; }
+    c.position.x += f.dx; c.position.y += f.dy; c.rotation.z += f.dyaw;
+  }
 
   return {
     group,
@@ -170,6 +199,7 @@ export async function buildVenue(sim) {
       tree.lights.emissiveIntensity = 3;
       const on = p.background === 1;
       for (const l of organiserLegs) l.visible = !on;
+      simTable.visible = !on;
       ledMat.emissiveIntensity = 6 * p.ceiling;
       for (const l of roomLights) { l.intensity = 10 * p.ceiling; l.visible = on && p.ceiling > 0; }
     },
@@ -192,17 +222,18 @@ function cyl(r0, r1, h, mat, seg = 24) {
 }
 
 // Black 65 inch display on a wooden easel stand (video frame at 16 s).
-function tvOnEasel(x, y, F, yaw) {
+function tvOnEasel(x, y, F, yaw, screenZ) {
   const g = new THREE.Group();
   g.name = 'tvOnEasel';
   const black = new THREE.MeshPhysicalNodeMaterial({ color: 0x08080a, roughness: 0.3, metalness: 0.2 });  // switched-off screen
   const wood = OAK();
-  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.45, 0.84), black);
-  screen.position.set(0, 0, 1.68);
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.40, 0.72), black);
+  screen.position.set(0, 0, screenZ);
   g.add(screen);
   for (const sy of [-0.45, 0.45]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 2.0), wood);
-    leg.position.set(-0.08, sy, 1.0);
+    leg.position.set(-0.08, sy, (screenZ + 0.45) / 2);
+    leg.scale.z = (screenZ + 0.45) / 2.0;
     leg.rotation.y = -0.08;
     g.add(leg);
   }
@@ -211,7 +242,7 @@ function tvOnEasel(x, y, F, yaw) {
   back.rotation.y = 0.35;
   g.add(back);
   const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.0, 0.025), wood);
-  shelf.position.set(-0.02, 0, 1.24);
+  shelf.position.set(-0.02, 0, screenZ - 0.42);
   g.add(shelf);
   return placed(g, x, y, F, yaw);
 }
@@ -223,7 +254,7 @@ function christmasTree(x, y, F) {
   const r = mulberry(11);
   const needles = new THREE.MeshStandardNodeMaterial({ color: 0x1f3a22, roughness: 0.85, side: THREE.DoubleSide });
   const branchGeo = new THREE.ConeGeometry(0.06, 0.5, 5, 1, true).rotateZ(-Math.PI / 2).translate(0.25, 0, 0);
-  const N = 900, H = 2.3;
+  const N = 2600, H = 2.3;
   const branches = new THREE.InstancedMesh(branchGeo, needles, N);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   for (let i = 0; i < N; i++) {
@@ -235,6 +266,10 @@ function christmasTree(x, y, F) {
     branches.setMatrixAt(i, m);
   }
   g.add(branches);
+  // Dense inner foliage: the real tree stops LiDAR rays at its outer branches (no gaps through to the wall).
+  const core = new THREE.Mesh(new THREE.ConeGeometry(0.62, H - 0.5, 24, 1).rotateX(Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: 0x14281a, roughness: 0.95 }));
+  core.position.z = 0.35 + (H - 0.5) / 2;
+  g.add(core);
   const trunk = cyl(0.05, 0.03, H, new THREE.MeshStandardNodeMaterial({ color: 0x3b2a1c, roughness: 0.9 }));
   trunk.position.z = H / 2;
   g.add(trunk);
@@ -439,7 +474,7 @@ function barStool(x, y, F) {
 }
 
 // Kentia palm in a round beige pot: arching fronds of instanced leaflets (video).
-function palm(x, y, F, seed) {
+function palm(x, y, F, seed, top = 1.9, spread = 0.8) {  // top: canopy height above the floor; spread: canopy radius
   const g = new THREE.Group();
   g.name = 'palm';
   const r = mulberry(seed);
@@ -457,11 +492,11 @@ function palm(x, y, F, seed) {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   let k = 0;
   for (let f = 0; f < fronds; f++) {
-    const az = 2 * Math.PI * f / fronds + 0.3 * r(), lift = 1.3 + 1.0 * r(), len = 0.75 + 0.45 * r();  // upright, arching (video: about 1.6 m across)
+    const az = 2 * Math.PI * f / fronds + 0.3 * r(), lift = 1.3 + 1.0 * r(), len = (0.75 + 0.45 * r()) * spread / 0.8;
     const base = new THREE.Vector3(0, 0, 0.4);
     const pts = [];
     for (let i = 0; i <= 12; i++) {
-      const t = i / 12, outward = 0.55 * len * t * t + 0.1 * len * t, up = len * (1.6 * t - 0.5 * t * t) * (lift / 1.8);
+      const t = i / 12, outward = 0.55 * len * t * t + 0.1 * len * t, up = (top - 0.42) * (1.6 * t - 0.5 * t * t) / 1.1 * (lift / 1.8);
       pts.push(new THREE.Vector3(base.x + outward * Math.cos(az), base.y + outward * Math.sin(az), base.z + 0.02 + up));  // stems rise from the pot
     }
     const curve = new THREE.CatmullRomCurve3(pts);
@@ -563,8 +598,10 @@ function tripod(cam, baseZ, tableEdgeX) {
   const head = new THREE.Vector3(p.x, p.y, p.z - 0.035);  // ball head under the camera
   // Tall tripod: apex and feet triangulated in LiDAR capture frames 0 and 120 (3 to 4 mm ray agreement);
   // the column rises from the apex to the camera head. Mini tripod: a small three-leg stand under the head.
-  const apex = tall ? new THREE.Vector3(1.225, -0.334, 0.07) : new THREE.Vector3(head.x, head.y, baseZ + 0.06);
-  const feet = tall ? [[1.566, -0.357], [1.072, -0.635], [1.062, -0.006]].map(([x, y]) => new THREE.Vector3(x, y, baseZ))
+  // (values from the first registration, converted to the metric one: /1.0842 about the origin, +0.08 m in y)
+  const m = (x, y, z) => new THREE.Vector3(x / 1.0842, y / 1.0842 + 0.08, z / 1.0842);
+  const apex = tall ? m(1.225, -0.334, 0.07) : new THREE.Vector3(head.x, head.y, baseZ + 0.06);
+  const feet = tall ? [[1.566, -0.357], [1.072, -0.635], [1.062, -0.006]].map(([x, y]) => { const v = m(x, y, 0); v.z = baseZ; return v; })
     : [0, 1, 2].map((i) => new THREE.Vector3(head.x + 0.08 * Math.cos(i * 2.094 + 0.4), head.y + 0.08 * Math.sin(i * 2.094 + 0.4), baseZ));
   const rad = tall ? 0.011 : 0.005;
   g.add(rod(apex, head, rad * 1.6));

@@ -35,6 +35,7 @@ def main() -> None:
     ap.add_argument("out", type=str)
     ap.add_argument("--every", type=int, default=5)
     ap.add_argument("--note", default="")
+    ap.add_argument("--confidence", type=int, default=2, help="minimum LiDAR confidence (0..2)")
     a = ap.parse_args()
 
     cams = json.loads(a.cameras.read_text())
@@ -46,7 +47,7 @@ def main() -> None:
     scene = o3d.t.geometry.RaycastingScene()
     scene.add_triangles(o3d.core.Tensor(tri), o3d.core.Tensor(np.arange(len(tri), dtype=np.uint32).reshape(-1, 3)))
 
-    errs, pts, hit_lab, misses, total = [], [], [], 0, 0
+    errs, pts, hit_lab, misses, total, signed, model_pts = [], [], [], 0, 0, [], []
     for k in range(0, len(cams["frames"]) - 1, a.every):
         f = cams["frames"][k]
         d = cv2.imread(str(a.capture / "depth" / f"{k:06d}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) / 1000.0
@@ -54,7 +55,7 @@ def main() -> None:
         h, w = d.shape
         sx, sy = w / cams["width"], h / cams["height"]
         fx, fy, cx, cy = f["fx"] * sx, f["fy"] * sy, f["cx"] * sx, f["cy"] * sy
-        v, u = np.nonzero((c == 2) & (d > 0.1))
+        v, u = np.nonzero((c >= a.confidence) & (d > 0.1))
         ray_cam = np.stack([(u + 0.5 - cx) / fx, (v + 0.5 - cy) / fy, np.ones(len(u))], 1)
         norm = np.linalg.norm(ray_cam, axis=1)
         M = np.asarray(f["cam_to_world_opencv"])
@@ -70,10 +71,18 @@ def main() -> None:
         total += int(keep.sum())
         misses += int((~ok).sum())
         e = np.abs(t_model[ok] - t_lidar[keep][ok]) / t_lidar[keep][ok]
+        signed.append(t_model[ok] - t_lidar[keep][ok])
+        model_pts.append((o[keep][ok] + dirs[keep][ok] * t_model[ok][:, None]))
         errs.append(e)
         pts.append(p[keep][ok])
         hit_lab.append(tri_label[hit["primitive_ids"].numpy()[ok]])
     e, P, L = np.concatenate(errs), np.concatenate(pts), np.concatenate(hit_lab)
+    S, Q = np.concatenate(signed), np.concatenate(model_pts)
+    # Residuals: LiDAR surface in front of the model (missing geometry) and model surface in front of the
+    # LiDAR (extra or misplaced geometry), both beyond 5 % and 5 cm.
+    big = (e > 0.05) & (np.abs(S) > 0.05)
+    np.save(a.out + '_missing.npy', P[big & (S > 0)].astype(np.float32))
+    np.save(a.out + '_extra.npy', np.concatenate([Q[big & (S < 0)], L[big & (S < 0)][:, None]], 1).astype(np.float32))
 
     summary = {
         "time": time.strftime("%Y-%m-%d %H:%M:%S"), "note": a.note, "model": a.model, "rays": total,
@@ -114,7 +123,7 @@ def main() -> None:
         py = (H - (gy - y0) / cell) * 4
         dr.line([(0, py), (W * 4, py)], fill=(70, 70, 70)); dr.text((2, py - 11), str(gy), fill=(200, 200, 200))
     im.save(a.out + "_map.png")
-    print(json.dumps(summary_full, indent=1)[:2500])
+    print(json.dumps(summary))
 
 
 if __name__ == "__main__":

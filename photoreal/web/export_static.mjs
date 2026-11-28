@@ -16,7 +16,7 @@ await page.goto(`http://127.0.0.1:${port}/?headless=1`);
 await page.waitForFunction(() => window.simReady === true, null, { timeout: 120000 });
 const r = await page.evaluate((p) => { window.sim.setParams(p); return window.sim.exportStatic(); }, fixed);
 await writeFile(`${out}.f32`, Buffer.from(r.positions, 'base64'));
-await writeFile(`${out}.json`, JSON.stringify({ labels: r.labels }));
+await writeFile(`${out}.json`, JSON.stringify({ labels: r.labels, pivots: r.pivots }));
 console.log(`${r.labels.reduce((a, l) => a + l[1], 0)} triangles in ${r.labels.length} meshes -> ${out}.f32`);
 await browser.close();
 server.close();
