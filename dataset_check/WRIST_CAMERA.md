@@ -1,5 +1,35 @@
 # Real wrist camera differs from the simulator's model: cause of the 48 mm fixture error (Dan, Sat 28 Nov 2026)
 
+> **CORRECTION, 19:45 UK Sat 28 Nov.** The correction on this page (in the policy since sub-08) is right for the
+> fixture but puts PARTS about 16 mm too far from the robot. Aymeric's independent wrist-camera fit
+> (`photoreal/measured/cameras.json`) is the better camera for parts. See "Three cameras compared" below before
+> relying on anything else here.
+
+## Three cameras compared [measured, 19:45 UK]
+Same 270 real wrist frames, sub-12 code, colour-robust segmenter, three wrist-camera models. Two references, both
+from the arm's own joints: where the gripper first closed on the part (pick point, vertical grasps), and the
+fixture's nominal pose (release points over the M30 hex pocket sit 4 to 6 mm from nominal, for hand-guided demos
+and for policy rollouts alike).
+
+| camera | fixture at home, read vs nominal (dx / dy) | within 10 mm | part read vs pick point (dx / dy) | median distance | within 15 mm |
+|---|---|---|---|---|---|
+| simulator's model | -47.9 / -6.7 mm | 0 / 70 | -23.6 / +0.6 mm | 30.9 mm | 10 / 168 |
+| Aymeric's fit | -19.6 / -2.0 mm | 4 / 70 | -0.6 / +1.5 mm | 13.7 mm | 94 / 167 |
+| this page's correction (shipped) | +1.4 / -0.4 mm | 60 / 70 | +16.1 / +8.0 mm | 25.4 mm | 30 / 167 |
+
+- The part bias with the shipped correction is the same for hand-guided demos (+16.3 mm) and policy rollouts
+  (+16.1 mm), and at high and low camera heights (+13.8, +15.2 mm), so it is a constant offset, not noise.
+- The two fits differ by 28 mm and 2.1 degrees (`wrist_camera/compare_camera_poses.py`). Aymeric's used the gripper
+  outlines and scene features; mine used only the fixture's cyan silhouette with the fixture assumed at nominal.
+- [inference] The fixture silhouette fit itself reads about 20 mm near on real frames (with the better camera the
+  fixture reads -19.6 mm although the release points put it at nominal). My fit absorbed that bias into the camera.
+  Likely cause, not checked: the fixture's reflection on the varnished table joins its cyan mask.
+- Recommended for the real arm [inference, not built or tested]: use Aymeric's camera pose, and take the fixture at
+  its nominal pose instead of fitting it (the rules fix it there for the final). The "not the real cell" check in
+  `Perceiver.initial` (fixture within 30 mm of nominal) would need widening, since the better camera reads -20 mm.
+- Scores: `wrist_camera/score_three_cameras.py` on the output of `modal run tracks/E_real_video/modal_real.py::cameras`.
+
+
 PLAN_EXEC item 8 ("real-frame test: fixture within 10 mm"). All numbers below are [measured] on the organisers' real
 recordings (`w3joe/reality-check-dataset@v3.0`) unless marked otherwise.
 

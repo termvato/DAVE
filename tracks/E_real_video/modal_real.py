@@ -688,7 +688,7 @@ if POLICY_DIR.is_dir():
 
 
 @app.function(image=policy_image, volumes={"/vol": VOL}, cpu=16, memory=32768, timeout=3600, max_containers=5)
-def real_parts(fi: int, weights_rev: str = "sub-10") -> dict:
+def real_parts(fi: int, weights_rev: str = "sub-10", camera: str = "real") -> dict:
     """Run the policy's own first-survey perception on real wrist frames of one video file, with the real camera,
     for each of its segmenters (plain and colour-robust). Per episode: the home frame (step 0) and two frames on
     the way to the pick. Ground truth for where the real part is comes from the arm: the palm position when the
@@ -712,9 +712,25 @@ def real_parts(fi: int, weights_rev: str = "sub-10") -> dict:
     from rcpolicy.segnet import Segmenter
 
     robot = Robot(w + "/assets")
-    robot.set_real_camera(True)
-    segs = {"plain": Segmenter(w + "/segnet.safetensors")}
-    if Path(w + "/segnet_robust.safetensors").is_file():
+    # camera: "real" = the correction shipped in the policy (dataset_check/WRIST_CAMERA.md); "model" = the simulator's
+    # camera; "aymeric" = the independent fit in photoreal/measured/cameras.json (pose in tool0, 28 Nov 18:08).
+    robot.set_real_camera(camera == "real")
+    if camera == "aymeric":
+        ap = np.array([-0.06888, -0.11256, 0.06864])
+        qw, qx, qy, qz = -0.18411, -0.96407, 0.18776, 0.03781
+        aR = np.array([[1 - 2 * (qy * qy + qz * qz), 2 * (qx * qy - qz * qw), 2 * (qx * qz + qy * qw)],
+                       [2 * (qx * qy + qz * qw), 1 - 2 * (qx * qx + qz * qz), 2 * (qy * qz - qx * qw)],
+                       [2 * (qx * qz - qy * qw), 2 * (qy * qz + qx * qw), 1 - 2 * (qx * qx + qy * qy)]])
+        t0 = robot.model.body("tool0").id
+
+        def _aymeric_cam(q):
+            robot.fk(q)
+            Rt = robot.data.xmat[t0].reshape(3, 3)
+            return robot.data.xpos[t0] + Rt @ ap, Rt @ aR
+
+        robot.wrist_cam = _aymeric_cam
+    segs = {"robust": Segmenter(w + "/segnet_robust.safetensors")} if camera != "real" else {"plain": Segmenter(w + "/segnet.safetensors")}
+    if camera == "real" and Path(w + "/segnet_robust.safetensors").is_file():
         segs["robust"] = Segmenter(w + "/segnet_robust.safetensors")
     K = robot.K_wrist
     fit = getattr(P, "fit_fixture_any", None)
@@ -776,7 +792,7 @@ def real_parts(fi: int, weights_rev: str = "sub-10") -> dict:
                               "val": float(hsv[..., 2][m].mean()), "uv": [float(inst["centroid"][0]), float(inst["centroid"][1])],
                               "area_m2": float(inst["px"] * (np.linalg.norm(cp - st.pos) / K[0, 0]) ** 2),
                               "on_fixture": bool(P.min_fixture_dist(fx, np.array([[st.pos[0], st.pos[1]]])) <= 0.0)})
-            rows.append({"ep": ep, "tag": tag, "seg": sname, "gate": gate, "fixture_iou": float(iou),
+            rows.append({"ep": ep, "tag": tag, "seg": sname, "camera": camera, "gate": gate, "fixture_iou": float(iou),
                          "fixture_off_mm": [1000 * (fx[0] - G.NOMINAL[0]), 1000 * (fx[1] - G.NOMINAL[1])],
                          "cam_height": float(cp[2] + 0.187), "pick_xy": t["pick_xy"], "vertical": t["vertical"],
                          "pick_in_view": bool(20 <= uv[0] <= 620 and 20 <= uv[1] <= 240), "parts": parts})
@@ -804,3 +820,16 @@ def realparts(out: str = "/tmp/realparts"):
             (Path(out) / f"{n}.jpg").write_bytes(d)
         print("file", r["file"], len(r["rows"]), "frames", flush=True)
     (Path(out) / "rows.json").write_text(json.dumps(rows))
+
+
+@app.local_entrypoint()
+def cameras(out: str = "/tmp/realparts_cams"):
+    """The same real frames through three wrist-camera models (robust segmenter): where is the fixture, where are the parts."""
+    import json
+
+    Path(out).mkdir(parents=True, exist_ok=True)
+    rows = []
+    for r in real_parts.starmap([(fi, "sub-10", cam) for cam in ("model", "aymeric") for fi in range(5)]):
+        rows += r["rows"]
+    (Path(out) / "rows.json").write_text(json.dumps(rows))
+    print(len(rows), "rows")
