@@ -33,7 +33,7 @@ def tip_depth(g: float) -> float:
 # ----------------------------------------------------------------------------- params (speed knobs)
 
 class P:
-    v_free = 1.2      # m/s cap for free-space lines (joint clamp usually binds first)
+    v_free = 0.50     # m/s: just under the 0.52 flange cap (1.2 was split into three sub-steps of 0.40)
     v_near = 0.25     # m/s for approach / descent near parts
     v_place = 0.2
     approach_h = 0.06  # pre-grasp height above grasp pose
