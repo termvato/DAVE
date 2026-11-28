@@ -28,8 +28,10 @@ HOLE_WORD = {"bore_m16": "smallest", "bore_m24": "middle", "bore_m30": "largest"
 WASHER_CLUTTER = [{"part": "washer_m12"}, {"part": "washer_m16"}, {"part": "washer_m20"}]
 NUT_CLUTTER = [{"part": "nut_m12"}, {"part": "nut_m16"}, {"part": "nut_m20"}]
 # Candidate spawn centres on the parts' side of the fixture (B's regions first); the engine's layout check picks.
-SPOTS = [(0.70, -0.15), (0.70, -0.34), (0.87, -0.07), (0.86, -0.22), (0.62, -0.24), (0.80, -0.40), (0.58, -0.08),
-         (0.94, -0.30), (0.62, -0.40), (0.78, -0.08)]
+# Kept off the SafetyBox edges (front plane x 0.95, right plane y -0.60): a spot at (0.94, -0.30) left the M30 bolt
+# with no grasp inside the box margins (t_all_bolts 19/50).
+SPOTS = [(0.70, -0.15), (0.70, -0.34), (0.87, -0.07), (0.80, -0.24), (0.60, -0.24), (0.58, -0.08), (0.62, -0.36),
+         (0.78, -0.08), (0.52, -0.32), (0.82, -0.36)]
 FAMILY: dict[str, str] = {}
 
 

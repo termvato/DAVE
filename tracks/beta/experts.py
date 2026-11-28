@@ -897,22 +897,31 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
         tray_place(ctl, sc, name)  # plumbs a hanging bolt head-down and sets it on its head
         retreat(ctl)
         return
-    pick_bolt_tilted(ctl, sc, name, toward_head=True)
+    pick_bolt_tilted(ctl, sc, name, toward_head=True)  # lying start: fails often (beta: needs a regrasp skill)
     tray = sc.seat("tray")
     p_l, R_l = in_hand(ctl, sc, name)
     ctl.kin.held = (name, p_l, R_l)
     z_c = tray.floor_z + 0.5 * (part.length + part.head_height) + 0.006
-    cands = []
-    for k in range(24):
-        R_part = Rz(k * math.pi / 12) @ _HEAD_DOWN
-        Rg = R_part @ R_l.T
-        pg = np.array([tray.xy[0], tray.xy[1], z_c]) - Rg @ p_l
-        cands.append((pg, Rg))
-    i = choose_tool(ctl, cands, by_joint=True)
-    if i is None:
+    # track beta: any spot in the tray counts, so try the centre first, then spots across it (the SafetyBox and
+    # the tilted in-hand pose leave the centre unreachable for some grasps)
+    r_head = 0.5 * part.across_flats / math.cos(math.pi / 6)
+    du = max(0.0, tray.half[0] - r_head - 0.006)
+    spots = [(0.0, 0.0)] + [(u, v) for v in (-0.07, -0.035, 0.035, 0.07, 0.0) for u in (-du, 0.0, du) if (u, v) != (0.0, 0.0)]
+    pg = Rg = None
+    for u, v in spots:
+        xy = tray.world((u, v))
+        cands = []
+        for k in range(24):
+            R_part = Rz(k * math.pi / 12) @ _HEAD_DOWN
+            Rg_k = R_part @ R_l.T
+            cands.append((np.array([xy[0], xy[1], z_c]) - Rg_k @ p_l, Rg_k))
+        i = choose_tool(ctl, cands, by_joint=True)
+        if i is not None:
+            pg, Rg = cands[i]
+            break
+    if pg is None:
         ctl.kin.held = None
         raise ExpertFailure("no feasible pose to stand the bolt in the tray")
-    pg, Rg = cands[i]
     ctl.phase(f"transit {name}")
     p_now, R_now = ctl.cmd_pose()
     ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)

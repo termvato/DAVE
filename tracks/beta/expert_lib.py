@@ -38,6 +38,9 @@ STEP_SAFE = 0.049  # stay just under the clamp
 FLANGE_VMAX = float(os.environ.get("BETA_FLANGE_VMAX", 0.45))  # m/s
 # Planning keeps every UR joint origin this far inside the safety box and J1/J3 this far inside their ranges.
 BOX_CLEAR = float(os.environ.get("BETA_BOX_CLEAR", 0.02))  # m
+# The servo lags its target and then catches up faster than the commanded rate (flange peaks 0.55-0.69 m/s with
+# the per-step cap alone), so the target's flange may also lead the MEASURED flange by at most this much.
+FLANGE_LEAD = float(os.environ.get("BETA_FLANGE_LEAD", 0.03))  # m
 JOINT_CLEAR = math.radians(2.0)
 STEP_BOX_CLEAR = 0.005  # m: a single step closer than this to the box fails the move (retry) instead of a stop
 
@@ -300,6 +303,13 @@ class Ctl:
             dist = float(np.linalg.norm(self.kin.flange(self.env.target + delta) - self.kin.flange(self.env.target)))
             if dist > FLANGE_VMAX * DT:
                 delta *= FLANGE_VMAX * DT / dist
+                self.log.clamped += 1
+            meas = self.kin.flange(self.env.data.qpos[:6].copy())
+            lead = float(np.linalg.norm(self.kin.flange(self.env.target + delta) - meas))
+            if lead > FLANGE_LEAD:  # shrink the step until the target leads the arm by at most FLANGE_LEAD
+                lead0 = float(np.linalg.norm(self.kin.flange(self.env.target) - meas))
+                frac = 0.0 if lead0 >= FLANGE_LEAD else (FLANGE_LEAD - lead0) / max(lead - lead0, 1e-9)
+                delta *= float(np.clip(frac, 0.0, 1.0))
                 self.log.clamped += 1
             nxt, cur = self.env.target + delta, self.env.target
             if self.kin.box_hit(nxt, STEP_BOX_CLEAR, 0.0) and not self.kin.box_hit(cur, STEP_BOX_CLEAR, 0.0):
