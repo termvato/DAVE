@@ -29,7 +29,8 @@ Known problems (from about 30 before/after frames, not every frame):
 - A part can reappear at its start position where an arm covered that spot.
 - A few fingertips at the frame edge are missed; a blurred patch at the right edge of the right camera in some
   episodes; a faint ghost in episode 59, left camera.
-- Not load-tested with `LeRobotDataset` (no LeRobot environment on Dan's laptop).
+- Load-tested 14:40 UK [measured]: all five open with LeRobot 0.7.0 at revision `v3.0` and decode frames from all
+  three cameras. Before 14:35 the `v3.0` tag of var2 and clean pointed at an older upload: re-download if fetched earlier.
 
 Code: `tracks/E_real_video/modal_real.py` and `rv_lib.py`. Data also on Modal volume `rc-real` (Dan's workspace).
 

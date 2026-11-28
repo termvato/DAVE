@@ -32,7 +32,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-PACK_DIRS = [HERE / "packs_dev", ROOT / "tracks" / "B_data" / "tasks_gen", HERE / "packs_hard" / "packs"]
+PACK_DIRS = [HERE / "packs_dev", ROOT / "tracks" / "B_data" / "tasks_gen", HERE / "packs_hard" / "packs", HERE / "packs_sweep" / "packs"]
 PUBLIC_N = {"bolt_to_tray": 1, "bolt_and_nut_to_fixture": 2}
 STAGES = ("crash", "timeout", "safety", "perceive", "size", "goal", "decoy", "plan", "grasp", "transport", "insert",
           "verify", "unknown")
@@ -48,7 +48,7 @@ HINT = {
     "grasp": "goal part never moved: grasp missed or plan never executed",
     "transport": "part moved but ended outside its seat region (dropped, knocked, mis-placed)",
     "insert": "part in the seat region but not seated (tilt, jam, not released)",
-    "verify": "all goals met at some point but not held at the end (displaced later, not at rest)",
+    "verify": "policy believed the task done but it was not (goal part lost from view, seat looked occupied), or goals met but not held",
     "unknown": "no log segment for this episode",
 }
 
@@ -73,18 +73,32 @@ def split_log(lines: list[str]) -> list[list[str]]:
             cur.append(ln)
     if cur:
         segs.append(cur)
+    # C's policy re-logs the instruction on every re-survey; an episode's FIRST survey is the one that refines
+    # the fixture ("fixture refined" / "fixture refine rejected"), so later segments merge into it
+    def fix(seg):
+        for x in seg:
+            m = re.match(r"\[perc\] fixture \[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]", x)
+            if m:
+                return [float(v) for v in m.groups()]
+        return None
+
     out: list[list[str]] = []
+    last = None
     for s in segs:
         if not s or not s[0].startswith("[perc] instruction:"):
-            continue  # preamble (load lines) or a cut segment
-        if out and any("script error (restart" in x for x in out[-1]) and not any(
-                x.startswith("[perc] fixture ") for x in out[-1][[i for i, x in enumerate(out[-1])
-                                                                  if "script error (restart" in x][-1]:]):
-            out[-1] += s  # restart inside the same episode
-            continue
-        out.append(s)
-    # warmup acts: an instruction line with nothing after it, followed by another episode
-    return [s for i, s in enumerate(out) if len(s) > 1 or i == len(out) - 1]
+            continue  # preamble (load lines)
+        f = fix(s)
+        jump = f is not None and last is not None and (abs(f[0] - last[0]) + abs(f[1] - last[1]) > 0.012
+                                                        or abs(f[2] - last[2]) > 0.03)
+        first = any(x.startswith("[perc] fixture refine") for x in s) or jump or (f is not None and last is None)
+        if f is not None:
+            last = f
+        if first:
+            out.append(s)
+        elif out:
+            out[-1] += s
+        # else: warmup acts or a segment cut by the log tail before the first full episode: dropped
+    return out
 
 
 def _lit(text: str):
@@ -108,9 +122,12 @@ def parse_seg(seg: list[str]) -> dict:
             if info["goals"] is None:
                 info["goals"] = g
             info["goals_last"] = g
-        elif ln.startswith("[perc] parts ") and info["parts"] is None:
+        elif ln.startswith("[perc] parts "):
             p = _lit(ln[len("[perc] parts "):])
-            info["parts"] = [x[0].split("#")[0] for x in p] if isinstance(p, list) else None
+            names = [x[0].split("#")[0] for x in p] if isinstance(p, list) else None
+            if info["parts"] is None:
+                info["parts"] = names
+            info["parts_last"] = names
         elif ln.startswith("[perc] fixture ") and " iou " in ln and info["iou"] is None:
             try:
                 info["iou"] = float(ln.rsplit(" iou ", 1)[1])
@@ -120,8 +137,12 @@ def parse_seg(seg: list[str]) -> dict:
                 info["iou"] = 0.0
         elif "[agent] twin plan" in ln:
             info["plans"] += 1
+            m = re.search(r"twin plan (\[.*?\]): ", ln)
+            if m and info.get("planned") is None:
+                info["planned"] = _lit(m.group(1))
             if "success False" in ln:
                 info["plan_fail"] += 1
+            info["last_plan_ok"] = "success True" in ln
         elif "no new twin plan: holding" in ln:
             info["hold"] += 1
         elif "[agent] diverged" in ln:
@@ -184,8 +205,8 @@ def classify(ep: dict, info: dict | None, spec: dict | None, task: str) -> tuple
         seen = info["parts"] or []
         for t, seat in tg:
             if t in ptypes:
-                pseat = [g[1] for g in pg if g[0] == t]
-                if seat and seat != "on" and pseat and seat not in pseat and pseat[0] != "on":
+                pseat = [g[1] for g in (info.get("planned") or pg) if g[0] == t] or [g[1] for g in pg if g[0] == t]
+                if seat and seat != "on" and pseat and not any(str(x).startswith(seat) for x in pseat) and pseat[0] != "on":
                     return "goal", f"{t} planned to {pseat[0]}, task wants {seat}; " + detail
                 continue
             kind = t.split("_")[0]
@@ -214,7 +235,14 @@ def classify(ep: dict, info: dict | None, spec: dict | None, task: str) -> tuple
     if info["no_goals"] and p >= 0.95:
         return "insert", "policy believed done; " + detail
     if info["no_goals"]:
-        return "verify", "policy believed done but goal not met; " + detail
+        why = "policy believed done but goal not met"
+        if spec:
+            gone = [t for t, _ in true_goals(spec)[0] if t not in (info.get("parts_last") or [])]
+            if gone:
+                why += f" (goal part {gone[0]} not seen in the last survey)"
+        if info["plan_fail"]:
+            why += f"; twin predicted failure for {info['plan_fail']} plan(s) in this episode"
+        return "verify", why + "; " + detail
     if p < 0.02:
         if info["plans"] == 0:
             return "plan", "no plan executed; " + detail
@@ -250,7 +278,10 @@ def mine(paths: list[str]) -> tuple[list[dict], dict]:
                     continue
                 meta["failed"] += 1
                 j = i + off
-                info = parse_seg(segs[j]) if 0 <= j < len(segs) else None
+                if e.get("log") is not None:  # exact per-episode log (dave_eval runs one seed per runner call)
+                    info, j = parse_seg(e["log"]), None
+                else:  # older files: split the task's log (approximate)
+                    info = parse_seg(segs[j]) if 0 <= j < len(segs) else None
                 sp = spec
                 if spec and spec.get("variants"):  # the engine picks variant seed % count
                     sp = {**spec, **spec["variants"][int(e["seed"]) % len(spec["variants"])]}
@@ -261,7 +292,7 @@ def mine(paths: list[str]) -> tuple[list[dict], dict]:
                              "score": round(float(e.get("score") or 0.0), 2), "steps": e.get("steps"),
                              "lost": round((ref - float(e.get("score") or 0.0)) * weight / 8, 2),
                              "force": round((e.get("safety_peaks") or {}).get("tcp_force_n") or 0.0),
-                             "instruction": (info or {}).get("instruction"), "align": "exact" if off == 0 else
+                             "instruction": (info or {}).get("instruction"), "align": "exact" if (off == 0 or e.get("log") is not None) else
                              ("tail" if off < 0 else f"+{off}")})
     return rows, meta
 

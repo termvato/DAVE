@@ -1,0 +1,1193 @@
+{
+ "report": {
+  "build": "sub-04",
+  "set": "hard",
+  "reps": 12,
+  "round": null,
+  "wall_s": 145,
+  "variants": {
+   "normal": {
+    "proxy": 21.45,
+    "public": {
+     "bolt_to_tray": 93.9,
+     "bolt_and_nut_to_fixture": 77.74
+    },
+    "groups": {
+     "H1": null,
+     "H2": null,
+     "H3": null,
+     "H4": null
+    },
+    "tasks": {
+     "bolt_to_tray": {
+      "group": "public",
+      "n": 12,
+      "success": 11,
+      "wilson95": [
+       0.646,
+       0.985
+      ],
+      "points": 93.9,
+      "precision": 1.0,
+      "steps_success": 191.5,
+      "end_reasons": {
+       "null": 12
+      },
+      "act_p50_ms": 2.7,
+      "load_s": 13.2
+     },
+     "bolt_and_nut_to_fixture": {
+      "group": "public",
+      "n": 12,
+      "success": 11,
+      "wilson95": [
+       0.646,
+       0.985
+      ],
+      "points": 77.74,
+      "precision": 0.696,
+      "steps_success": 436.9,
+      "end_reasons": {
+       "null": 12
+      },
+      "act_p50_ms": 2.7,
+      "load_s": 13.2
+     }
+    },
+    "errors": []
+   }
+  }
+ },
+ "raw": [
+  {
+   "build": "sub-04",
+   "task": "bolt_to_tray",
+   "seeds": [
+    1630824363,
+    1668126976,
+    487284027,
+    785840958,
+    1090727380,
+    1974610166,
+    1754582951,
+    1257154564,
+    552792890
+   ],
+   "eval_seeds": [
+    33732863,
+    184150744,
+    1660926843
+   ],
+   "safety": false,
+   "load_s": 13.2,
+   "episodes": [
+    {
+     "task": "bolt_to_tray",
+     "seed": 1630824363,
+     "success": true,
+     "score": 103.71266685877796,
+     "steps": 164,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 20,
+      "total_s": 1.113,
+      "p50_ms": 2.9,
+      "p95_ms": 99.5
+     },
+     "safety_peaks": {
+      "tcp_force_n": 72.49798878011573,
+      "momentum_kg_m_s": 6.259387593256805,
+      "power_w": 72.55949614210132
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Move the washer to the tray.' -> [('washer', None, 'tray')]",
+      "[perc] fixture [ 0.5627  0.003  -1.609 ] iou 0.977",
+      "[perc] parts [('washer_m33', [0.673, -0.396, -0.184], None), ('clutter', [0.784, -0.472, -0.182], None)]",
+      "[perc] goals [('washer_m33', 'tray')]",
+      "[perc] refine washer_m33: [0.673, -0.396, -0.184] -> [0.669, -0.398, -0.184] pose None",
+      "[agent] twin plan [('washer_m33', 'tray')]: 98 steps, success True, err None",
+      "[policy] step 66 act 0.96s"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 1668126976,
+     "success": true,
+     "score": 106.9539568895843,
+     "steps": 131,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 13,
+      "total_s": 0.562,
+      "p50_ms": 2.6,
+      "p95_ms": 529.8
+     },
+     "safety_peaks": {
+      "tcp_force_n": 3.468797114839279,
+      "momentum_kg_m_s": 5.115400206020695,
+      "power_w": 39.22896708127092
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Carry the bolt over to the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.591   0.0403 -1.5708] iou 0.976",
+      "[perc] parts [('bolt_m30x100', [0.501, -0.129, -0.124], 'leaning'), ('nut_m24', [0.888, -0.497, -0.176], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 109 steps, success True, err None",
+      "[policy] step 22 act 0.53s"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 487284027,
+     "success": true,
+     "score": 103.88968687611256,
+     "steps": 162,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 19,
+      "total_s": 0.387,
+      "p50_ms": 2.7,
+      "p95_ms": 243.7
+     },
+     "safety_peaks": {
+      "tcp_force_n": 86.97981771052804,
+      "momentum_kg_m_s": 6.134157995921145,
+      "power_w": 68.70989056078085
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Place the washer in the tray.' -> [('washer', None, 'tray')]",
+      "[perc] fixture [ 0.6153 -0.0073 -1.6182] iou 0.978",
+      "[perc] parts [('washer_m33', [0.701, -0.317, -0.184], None)]",
+      "[perc] goals [('washer_m33', 'tray')]",
+      "[perc] refine washer_m33: [0.701, -0.317, -0.184] -> [0.699, -0.319, -0.184] pose None",
+      "[agent] twin plan [('washer_m33', 'tray')]: 95 steps, success True, err None"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 785840958,
+     "success": true,
+     "score": 103.62496476250065,
+     "steps": 165,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 20,
+      "total_s": 0.578,
+      "p50_ms": 2.7,
+      "p95_ms": 103.8
+     },
+     "safety_peaks": {
+      "tcp_force_n": 83.01481520354557,
+      "momentum_kg_m_s": 6.317476934686035,
+      "power_w": 66.53713865849008
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Drop the bolt into the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.6285  0.0305 -1.8048] iou 0.980",
+      "[perc] parts [('bolt_m30x100', [0.656, -0.323, -0.168], 'lying'), ('clutter', [0.689, -0.543, -0.182], None), ('clutter#2', [0.792, -0.451, -0.182], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.656, -0.323, -0.168] -> [0.655, -0.325, -0.168] pose lying",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 97 steps, success True, err None"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 1090727380,
+     "success": true,
+     "score": 103.97901812381264,
+     "steps": 161,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 19,
+      "total_s": 0.331,
+      "p50_ms": 2.6,
+      "p95_ms": 190.8
+     },
+     "safety_peaks": {
+      "tcp_force_n": 39.765915727762966,
+      "momentum_kg_m_s": 6.193931867304751,
+      "power_w": 73.13976399377273
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Pick up the bolt and put it in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 5.7930e-01  2.0000e-04 -1.6826e+00] iou 0.975",
+      "[perc] parts [('bolt_m30x100', [0.71, -0.299, -0.168], 'lying'), ('nut_m24', [0.837, -0.185, -0.176], None), ('clutter', [0.521, -0.482, -0.182], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.71, -0.299, -0.168] -> [0.709, -0.301, -0.168] pose lying",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 94 steps, success True, err None"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 1974610166,
+     "success": true,
+     "score": 88.34000927187938,
+     "steps": 476,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 57,
+      "total_s": 0.868,
+      "p50_ms": 2.5,
+      "p95_ms": 100.1
+     },
+     "safety_peaks": {
+      "tcp_force_n": 143.75943804930813,
+      "momentum_kg_m_s": 6.870837600115519,
+      "power_w": 92.00663822652749
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Move the bolt to the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.59   -0.0304 -1.6668] iou 0.981",
+      "[perc] parts [('bolt_m30x100', [0.503, -0.192, -0.124], 'leaning'), ('clutter', [0.834, -0.396, -0.182], None), ('clutter#2', [0.641, -0.385, -0.182], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.503, -0.192, -0.124] -> [0.514, -0.193, -0.124] pose leaning",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 159 steps, success True, err None",
+      "[agent] diverged at plan step 112: grip 0.07 vs 0.26, dq 0.000",
+      "[perc] instruction: 'Move the bolt to the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.59   -0.0308 -1.6646] iou 0.978",
+      "[perc] parts [('bolt_m30x100', [0.501, -0.192, -0.124], 'leaning'), ('clutter', [0.834, -0.395, -0.182], None), ('clutter#2', [0.641, -0.385, -0.182], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.501, -0.192, -0.124] -> [0.512, -0.194, -0.124] pose leaning",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 159 steps, success True, err None"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 1754582951,
+     "success": true,
+     "score": 103.36501267717121,
+     "steps": 168,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 20,
+      "total_s": 0.4,
+      "p50_ms": 2.8,
+      "p95_ms": 94.9
+     },
+     "safety_peaks": {
+      "tcp_force_n": 102.24920169510395,
+      "momentum_kg_m_s": 6.054655397350371,
+      "power_w": 72.23059508304931
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Pick up the washer and put it in the tray.' -> [('washer', None, 'tray')]",
+      "[perc] fixture [ 0.5829 -0.0304 -1.4563] iou 0.977",
+      "[perc] parts [('washer_m33', [0.654, -0.342, -0.184], None), ('clutter', [0.399, -0.239, -0.182], None)]",
+      "[perc] goals [('washer_m33', 'tray')]",
+      "[perc] refine washer_m33: [0.654, -0.342, -0.184] -> [0.651, -0.343, -0.184] pose None",
+      "[agent] twin plan [('washer_m33', 'tray')]: 101 steps, success True, err None"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 1257154564,
+     "success": true,
+     "score": 103.80090536264802,
+     "steps": 163,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 20,
+      "total_s": 0.331,
+      "p50_ms": 2.7,
+      "p95_ms": 99.9
+     },
+     "safety_peaks": {
+      "tcp_force_n": 2.398926212123004,
+      "momentum_kg_m_s": 6.107132534133525,
+      "power_w": 60.425222443560344
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Pick up the bolt and place it in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.572  -0.0178 -1.6242] iou 0.978",
+      "[perc] parts [('bolt_m30x100', [0.708, -0.363, -0.128], 'standing')]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.708, -0.363, -0.128] -> [0.703, -0.368, -0.128] pose standing",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 97 steps, success True, err None"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 552792890,
+     "success": false,
+     "score": 0.0,
+     "steps": 1200,
+     "quality": 0.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 168,
+      "total_s": 2.768,
+      "p50_ms": 2.8,
+      "p95_ms": 98.5
+     },
+     "safety_peaks": {
+      "tcp_force_n": 98.30055299100367,
+      "momentum_kg_m_s": 5.115400206020695,
+      "power_w": 69.97145465573294
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Drop the bolt into the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.6048  0.0212 -1.3963] iou 0.975",
+      "[perc] parts [('bolt_m30x100', [0.614, -0.149, -0.124], 'leaning'), ('clutter', [0.563, -0.282, -0.182], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.614, -0.149, -0.124] -> [0.621, -0.148, -0.124] pose leaning",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 150 steps, success True, err None",
+      "[agent] diverged at plan step 64: grip 0.26 vs 0.07, dq 0.001",
+      "[perc] instruction: 'Drop the bolt into the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.6047  0.0205 -1.3897] iou 0.976",
+      "[perc] parts [('bolt_m30x100', [0.614, -0.15, -0.124], 'leaning'), ('clutter', [0.563, -0.282, -0.182], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.614, -0.15, -0.124] -> [0.621, -0.149, -0.124] pose leaning",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 150 steps, success True, err None",
+      "[agent] diverged at plan step 64: grip 0.26 vs 0.07, dq 0.001",
+      "[perc] instruction: 'Drop the bolt into the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.6037  0.0193 -1.4017] iou 0.975",
+      "[perc] parts [('bolt_m30x100', [0.614, -0.151, -0.124], 'leaning'), ('clutter', [0.563, -0.282, -0.182], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.614, -0.151, -0.124] -> [0.621, -0.149, -0.124] pose leaning",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 150 steps, success True, err None",
+      "[agent] diverged at plan step 64: grip 0.26 vs 0.07, dq 0.001",
+      "[perc] instruction: 'Drop the bolt into the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.6047  0.0205 -1.3897] iou 0.976",
+      "[perc] parts [('bolt_m30x100', [0.613, -0.15, -0.124], 'leaning'), ('clutter', [0.563, -0.282, -0.182], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.613, -0.15, -0.124] -> [0.621, -0.149, -0.124] pose leaning",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 150 steps, success True, err None",
+      "[agent] diverged at plan step 64: grip 0.26 vs 0.07, dq 0.001",
+      "[perc] instruction: 'Drop the bolt into the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.6038  0.0209 -1.3968] iou 0.976",
+      "[perc] parts [('bolt_m30x100', [0.613, -0.149, -0.124], 'leaning'), ('clutter', [0.563, -0.282, -0.182], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.613, -0.149, -0.124] -> [0.621, -0.148, -0.124] pose leaning",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 150 steps, success True, err None",
+      "[agent] diverged at plan step 64: grip 0.26 vs 0.07, dq 0.001",
+      "[perc] instruction: 'Drop the bolt into the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.6048  0.0197 -1.3881] iou 0.975",
+      "[perc] parts [('bolt_m30x100', [0.613, -0.151, -0.124], 'leaning'), ('clutter', [0.562, -0.282, -0.182], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.613, -0.151, -0.124] -> [0.621, -0.15, -0.124] pose leaning",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 150 steps, success True, err None",
+      "[agent] diverged at plan step 64: grip 0.26 vs 0.07, dq 0.001",
+      "[perc] instruction: 'Drop the bolt into the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.6058  0.0206 -1.3968] iou 0.976",
+      "[perc] parts [('bolt_m30x100', [0.613, -0.15, -0.124], 'leaning'), ('clutter', [0.563, -0.282, -0.182], None)]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.613, -0.15, -0.124] -> [0.62, -0.149, -0.124] pose leaning",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 72 steps, success False, err None",
+      "[agent] diverged at plan step 64: grip 0.26 vs 0.07, dq 0.001"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 33732863,
+     "success": true,
+     "score": 103.88968687611256,
+     "steps": 162,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 20,
+      "total_s": 0.377,
+      "p50_ms": 2.6,
+      "p95_ms": 90.4
+     },
+     "safety_peaks": {
+      "tcp_force_n": 103.45432334074751,
+      "momentum_kg_m_s": 6.123540744972407,
+      "power_w": 59.26534043013372
+     },
+     "profile": "eval",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Move the washer to the tray.' -> [('washer', None, 'tray')]",
+      "[perc] fixture [ 0.5377 -0.0275 -1.8697] iou 0.979",
+      "[perc] parts [('washer_m33', [0.685, -0.349, -0.184], None)]",
+      "[perc] goals [('washer_m33', 'tray')]",
+      "[perc] refine washer_m33: [0.685, -0.349, -0.184] -> [0.683, -0.35, -0.184] pose None",
+      "[agent] twin plan [('washer_m33', 'tray')]: 95 steps, success True, err None",
+      "[agent] plan finished but episode continues: re-survey"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 184150744,
+     "success": true,
+     "score": 101.74229838818243,
+     "steps": 188,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 21,
+      "total_s": 0.359,
+      "p50_ms": 2.6,
+      "p95_ms": 90.6
+     },
+     "safety_peaks": {
+      "tcp_force_n": 25.965589793406185,
+      "momentum_kg_m_s": 5.594660395046139,
+      "power_w": 42.37762419015071
+     },
+     "profile": "eval",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Drop the bolt into the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] fixture [ 0.5818  0.0143 -1.8201] iou 0.980",
+      "[perc] parts [('bolt_m30x100', [0.681, -0.336, -0.168], 'lying')]",
+      "[perc] goals [('bolt_m30x100', 'tray')]",
+      "[perc] refine bolt_m30x100: [0.681, -0.336, -0.168] -> [0.678, -0.339, -0.168] pose lying",
+      "[agent] twin plan [('bolt_m30x100', 'tray')]: 121 steps, success True, err None"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 1660926843,
+     "success": true,
+     "score": 103.45114398021829,
+     "steps": 167,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 20,
+      "total_s": 0.396,
+      "p50_ms": 2.6,
+      "p95_ms": 94.5
+     },
+     "safety_peaks": {
+      "tcp_force_n": 342.57565932868954,
+      "momentum_kg_m_s": 6.1305474678186975,
+      "power_w": 77.67297636039521
+     },
+     "profile": "eval",
+     "log": [
+      "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+      "[perc] instruction: 'Pick up the washer and place it in the tray.' -> [('washer', None, 'tray')]",
+      "[perc] fixture [ 0.5417  0.0121 -1.1214] iou 0.982",
+      "[perc] parts [('washer_m33', [0.602, -0.395, -0.184], None)]",
+      "[perc] goals [('washer_m33', 'tray')]",
+      "[perc] refine washer_m33: [0.602, -0.395, -0.184] -> [0.599, -0.398, -0.184] pose None",
+      "[agent] twin plan [('washer_m33', 'tray')]: 100 steps, success True, err None"
+     ]
+    }
+   ],
+   "wall_s": 80.8,
+   "policy_log_tail": [
+    "[agent] twin plan [('bolt_m30x100', 'tray')]: 121 steps, success True, err None",
+    "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+    "[perc] instruction: 'Pick up the washer and place it in the tray.' -> [('washer', None, 'tray')]",
+    "[perc] fixture [ 0.5417  0.0121 -1.1214] iou 0.982",
+    "[perc] parts [('washer_m33', [0.602, -0.395, -0.184], None)]",
+    "[perc] goals [('washer_m33', 'tray')]",
+    "[perc] refine washer_m33: [0.602, -0.395, -0.184] -> [0.599, -0.398, -0.184] pose None",
+    "[agent] twin plan [('washer_m33', 'tray')]: 100 steps, success True, err None"
+   ],
+   "policy_log": [
+    "[rc_runtime] serving HTTP contract v0, schema 3, on port 8280",
+    "[policy] twin ready in 0.1s",
+    "[policy] loaded in 1.5s (device cuda)",
+    "[rc_runtime] ready",
+    "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+    "[perc] instruction: 'Move the washer to the tray.' -> [('washer', None, 'tray')]",
+    "[perc] fixture [ 0.5627  0.003  -1.609 ] iou 0.977",
+    "[perc] parts [('washer_m33', [0.673, -0.396, -0.184], None), ('clutter', [0.784, -0.472, -0.182], None)]",
+    "[perc] goals [('washer_m33', 'tray')]",
+    "[perc] refine washer_m33: [0.673, -0.396, -0.184] -> [0.669, -0.398, -0.184] pose None",
+    "[agent] twin plan [('washer_m33', 'tray')]: 98 steps, success True, err None",
+    "[policy] step 66 act 0.96s",
+    "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+    "[perc] instruction: 'Carry the bolt over to the tray.' -> [('bolt', None, 'tray')]",
+    "[perc] fixture [ 0.591   0.0403 -1.5708] iou 0.976",
+    "[perc] parts [('bolt_m30x100', [0.501, -0.129, -0.124], 'leaning'), ('nut_m24', [0.888, -0.497, -0.176], None)]",
+    "[perc] goals [('bolt_m30x100', 'tray')]",
+    "[agent] twin plan [('bolt_m30x100', 'tray')]: 109 steps, success True, err None",
+    "[policy] step 22 act 0.53s",
+    "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+    "[perc] instruction: 'Place the washer in the tray.' -> [('washer', None, 'tray')]",
+    "[perc] fixture [ 0.6153 -0.0073 -1.6182] iou 0.978",
+    "[perc] parts [('washer_m33', [0.701, -0.317, -0.184], None)]",
+    "[perc] goals [('washer_m33', 'tray')]",
+    "[perc] refine washer_m33: [0.701, -0.317, -0.184] -> [0.699, -0.319, -0.184] pose None",
+    "[agent] twin plan [('washer_m33', 'tray')]: 95 steps, success True, err None",
+    "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+    "[perc] instruction: 'Drop the bolt into the tray.' -> [('bolt', None, 'tray')]",
+    "[perc] fixture [ 0.6285  0.0305 -1.8048] iou 0.980",
+    "[perc] parts [('bolt_m30x100', [0.656, -0.323, -0.168], 'lying'), ('clutter', [0.689, -0.543, -0.182], None), ('clutter#2', [0.792, -0.451, -0.182], None)]",
+    "[perc] goals [('bolt_m30x100', 'tray')]",
+    "[perc] refine bolt_m30x100: [0.656, -0.323, -0.168] -> [0.655, -0.325, -0.168] pose lying",
+    "[agent] twin plan [('bolt_m30x100', 'tray')]: 97 steps, success True, err None",
+    "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]",
+    "[perc] instruction: 'Pick up the bolt and put it in the tray.' -> [('bolt', None, 'tray')]",
+    "[perc] fixture [ 5.7930e-01  2.0000e-04 -1.6826e+00] iou 0.975",
+    "[perc] parts [('bolt_m30x100', [0.71, -0.299, -0.168], 'lying'), ('nut_m24', [0.837, -0.185, -0.176], None), ('clutter', [0.521, -0.482, -0.182], None)]",
+    "[perc] goals [('bolt_m30x100', 'tray')]",
+    "[perc] refine bolt_m30x100: [0.71, -0.299, -0.168] -> [0.709, -0.301, -0.168] pose lying",
+    "[agent] twin plan [('bolt_m30x100', 'tray')]: 94 steps, success True, err None"
+   ]
+  },
+  {
+   "build": "sub-04",
+   "task": "bolt_and_nut_to_fixture",
+   "seeds": [
+    1607750981,
+    416104210,
+    321894627,
+    1299941172,
+    807003375,
+    306180908,
+    1348134146,
+    1249329717,
+    1967772113
+   ],
+   "eval_seeds": [
+    1420443176,
+    790629560,
+    1835793605
+   ],
+   "safety": false,
+   "load_s": 13.2,
+   "episodes": [
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 1607750981,
+     "success": true,
+     "score": 75.8289632873996,
+     "steps": 798,
+     "quality": 0.5354679243841952,
+     "quality_limit": "bolt_m16x50 position",
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 100,
+      "total_s": 2.681,
+      "p50_ms": 2.8,
+      "p95_ms": 101.1
+     },
+     "safety_peaks": {
+      "tcp_force_n": 582.2965636518564,
+      "momentum_kg_m_s": 6.231244987694471,
+      "power_w": 209.29883164804534
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Put the smaller bolt in the hole that matches its size and the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5812  0.0148 -1.6722] iou 0.978",
+      "[perc] parts [('bolt_m24x70', [0.663, -0.261, -0.172], 'lying'), ('nut_m30', [0.776, -0.202, -0.174], None), ('bolt_m16x50', [0.586, -0.135, -0.155], 'leaning'), ('clutter', [0.88, -0.439, -0.182], None)]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] fixture refined [ 0.5812  0.0148 -1.6722] -> [ 0.5799  0.0158 -1.6815] iou 0.985",
+      "[perc] refine bolt_m16x50: [0.586, -0.135, -0.155] -> [0.591, -0.135, -0.155] pose leaning",
+      "[perc] refine nut_m30: [0.776, -0.202, -0.174] -> [0.754, -0.196, -0.164] pose None",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 151 steps, success False, err None",
+      "[agent] twin checkpoint: bolt laid down",
+      "[policy] step 122 act 1.04s",
+      "[perc] instruction: 'Put the smaller bolt in the hole that matches its size and the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5801  0.0162 -1.6837] iou 0.981",
+      "[perc] parts [('bolt_m24x70', [0.663, -0.262, -0.172], 'lying'), ('nut_m30', [0.776, -0.202, -0.174], None), ('bolt_m16x50', [0.509, -0.259, -0.177], 'lying'), ('clutter', [0.88, -0.438, -0.182], None)]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] refine bolt_m16x50: [0.509, -0.259, -0.177] -> [0.508, -0.26, -0.177] pose lying",
+      "[perc] refine nut_m30: [0.776, -0.202, -0.174] -> [0.774, -0.203, -0.164] pose None",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 211 steps, success False, err None",
+      "[agent] twin checkpoint: nut toppled",
+      "[perc] instruction: 'Put the smaller bolt in the hole that matches its size and the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5801  0.016  -1.6821] iou 0.970",
+      "[perc] parts [('bolt_m24x70', [0.661, -0.262, -0.172], 'lying'), ('nut_m30', [0.743, -0.211, -0.174], None), ('clutter', [0.88, -0.439, -0.182], None), ('bolt_m16x50', [0.523, -0.127, -0.155], 'leaning')]",
+      "[perc] bore_m16 looks occupied: goal done",
+      "[perc] goals [('nut_m30', 'hex_m30')]",
+      "[perc] refine nut across-flats 48.6 mm -> nut_m30",
+      "[perc] refine nut_m30: [0.743, -0.211, -0.174] -> [0.741, -0.213, -0.174] pose None",
+      "[agent] twin plan [('nut_m30', 'hex_m30')]: 87 steps, success True, err None"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 416104210,
+     "success": true,
+     "score": 85.78015380013869,
+     "steps": 497,
+     "quality": 0.8906702891592084,
+     "quality_limit": "bolt_m16x50 position",
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 61,
+      "total_s": 1.143,
+      "p50_ms": 2.7,
+      "p95_ms": 101.3
+     },
+     "safety_peaks": {
+      "tcp_force_n": 38.81114360457705,
+      "momentum_kg_m_s": 7.083976822319329,
+      "power_w": 52.88573584624945
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Insert the smaller bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5825  0.0475 -1.7224] iou 0.980",
+      "[perc] parts [('bolt_m24x70', [0.648, -0.457, -0.172], 'lying'), ('nut_m30', [0.833, -0.218, -0.164], None), ('bolt_m16x50', [0.663, -0.313, -0.177], 'lying'), ('clutter', [0.59, -0.261, -0.182], None), ('clutter#2', [0.581, -0.367, -0.182], None)]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] fixture refined [ 0.5825  0.0475 -1.7224] -> [ 0.5818  0.0463 -1.729 ] iou 0.984",
+      "[perc] refine bolt_m16x50: [0.663, -0.313, -0.177] -> [0.66, -0.314, -0.177] pose lying",
+      "[perc] refine nut_m30: [0.833, -0.218, -0.164] -> [0.832, -0.219, -0.164] pose None",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 210 steps, success False, err None",
+      "[agent] twin checkpoint: nut toppled",
+      "[perc] instruction: 'Insert the smaller bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5822  0.0472 -1.7306] iou 0.968",
+      "[perc] parts [('bolt_m24x70', [0.647, -0.457, -0.172], 'lying'), ('nut_m30', [0.791, -0.236, -0.174], None), ('clutter', [0.59, -0.261, -0.182], None), ('bolt_m16x50', [0.516, -0.092, -0.155], 'leaning'), ('clutter#2', [0.581, -0.367, -0.182], None)]",
+      "[perc] bore_m16 looks occupied: goal done",
+      "[perc] goals [('nut_m30', 'hex_m30')]",
+      "[perc] refine nut across-flats 48.4 mm -> nut_m30",
+      "[perc] refine nut_m30: [0.791, -0.236, -0.174] -> [0.789, -0.238, -0.174] pose None",
+      "[agent] twin plan [('nut_m30', 'hex_m30')]: 81 steps, success True, err None"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 321894627,
+     "success": true,
+     "score": 84.15103477433713,
+     "steps": 360,
+     "quality": 0.6325995719934936,
+     "quality_limit": "bolt_m16x50 position",
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 42,
+      "total_s": 0.934,
+      "p50_ms": 2.8,
+      "p95_ms": 91.9
+     },
+     "safety_peaks": {
+      "tcp_force_n": 44.99787485908395,
+      "momentum_kg_m_s": 6.728186299739984,
+      "power_w": 47.38878531028869
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Insert the smaller bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5594  0.0418 -1.8326] iou 0.981",
+      "[perc] parts [('bolt_m24x70', [0.617, -0.263, -0.172], 'lying'), ('nut_m30', [0.79, -0.198, -0.174], None), ('bolt_m16x50', [0.622, -0.498, -0.177], 'lying'), ('clutter', [0.846, -0.25, -0.182], None)]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] fixture refined [ 0.5594  0.0418 -1.8326] -> [ 0.5598  0.0409 -1.8304] iou 0.985",
+      "[perc] refine bolt_m16x50: [0.622, -0.498, -0.177] -> [0.618, -0.501, -0.177] pose lying",
+      "[perc] refine nut across-flats 48.5 mm -> nut_m30",
+      "[perc] refine nut_m30: [0.79, -0.198, -0.174] -> [0.789, -0.199, -0.174] pose None",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 243 steps, success True, err None",
+      "[policy] step 117 act 0.61s"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 1299941172,
+     "success": true,
+     "score": 83.00451929819337,
+     "steps": 472,
+     "quality": 0.7044031460736402,
+     "quality_limit": "bolt_m16x50 position",
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 57,
+      "total_s": 1.134,
+      "p50_ms": 2.8,
+      "p95_ms": 118.9
+     },
+     "safety_peaks": {
+      "tcp_force_n": 83.39506241057695,
+      "momentum_kg_m_s": 7.207435830160335,
+      "power_w": 55.312932548011965
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Insert the shorter bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.6035  0.0366 -1.6799] iou 0.977",
+      "[perc] parts [('bolt_m24x70', [0.643, -0.473, -0.172], 'lying'), ('nut_m30', [0.8, -0.182, -0.164], None), ('bolt_m16x50', [0.674, -0.294, -0.177], 'lying'), ('clutter', [0.661, -0.396, -0.182], None), ('clutter#2', [0.389, -0.194, -0.182], None)]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] fixture refined [ 0.6035  0.0366 -1.6799] -> [ 0.6038  0.0369 -1.6717] iou 0.984",
+      "[perc] refine bolt_m16x50: [0.674, -0.294, -0.177] -> [0.672, -0.296, -0.177] pose lying",
+      "[perc] refine nut_m30: [0.8, -0.182, -0.164] -> [0.799, -0.183, -0.164] pose None",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 206 steps, success False, err None",
+      "[agent] twin checkpoint: nut toppled",
+      "[perc] instruction: 'Insert the shorter bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.603   0.0371 -1.6739] iou 0.968",
+      "[perc] parts [('bolt_m24x70', [0.644, -0.473, -0.172], 'lying'), ('nut_m30', [0.77, -0.169, -0.174], None), ('clutter', [0.661, -0.396, -0.182], None), ('bolt_m16x50', [0.552, -0.107, -0.155], 'leaning'), ('clutter#2', [0.388, -0.194, -0.182], None)]",
+      "[perc] bore_m16 looks occupied: goal done",
+      "[perc] goals [('nut_m30', 'hex_m30')]",
+      "[perc] refine nut across-flats 48.9 mm -> nut_m30",
+      "[perc] refine nut_m30: [0.77, -0.169, -0.174] -> [0.768, -0.17, -0.174] pose None",
+      "[agent] twin plan [('nut_m30', 'hex_m30')]: 79 steps, success True, err None"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 807003375,
+     "success": true,
+     "score": 89.00941389576084,
+     "steps": 338,
+     "quality": 0.8165768871053131,
+     "quality_limit": "nut_m30 position",
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 40,
+      "total_s": 0.887,
+      "p50_ms": 2.9,
+      "p95_ms": 89.7
+     },
+     "safety_peaks": {
+      "tcp_force_n": 55.273758577444724,
+      "momentum_kg_m_s": 7.158621799029158,
+      "power_w": 51.400148758410964
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Put the smaller of the two bolts in its matching hole, then the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5599 -0.0101 -1.6155] iou 0.979",
+      "[perc] parts [('bolt_m24x70', [0.628, -0.314, -0.172], 'lying'), ('nut_m30', [0.835, -0.217, -0.174], None), ('bolt_m16x50', [0.636, -0.466, -0.177], 'lying'), ('clutter', [0.917, -0.238, -0.182], None)]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] fixture refined [ 0.5599 -0.0101 -1.6155] -> [ 0.5596 -0.01   -1.6308] iou 0.984",
+      "[perc] refine bolt_m16x50: [0.636, -0.466, -0.177] -> [0.632, -0.47, -0.177] pose lying",
+      "[perc] refine nut across-flats 48.9 mm -> nut_m30",
+      "[perc] refine nut_m30: [0.835, -0.217, -0.174] -> [0.834, -0.218, -0.174] pose None",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 230 steps, success True, err None",
+      "[policy] step 108 act 0.57s"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 306180908,
+     "success": true,
+     "score": 82.89474334065028,
+     "steps": 340,
+     "quality": 0.5559450306835898,
+     "quality_limit": "bolt_m16x50 position",
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 40,
+      "total_s": 0.91,
+      "p50_ms": 2.7,
+      "p95_ms": 90.0
+     },
+     "safety_peaks": {
+      "tcp_force_n": 140.81731434703275,
+      "momentum_kg_m_s": 5.797311870502842,
+      "power_w": 57.9580531198927
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Insert the smaller bolt into its hole and seat the nut in its hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5723  0.0293 -1.5703] iou 0.977",
+      "[perc] parts [('bolt_m24x70', [0.679, -0.461, -0.172], 'lying'), ('nut_m30', [0.805, -0.245, -0.174], None), ('bolt_m16x50', [0.613, -0.269, -0.177], 'lying'), ('clutter', [0.442, -0.411, -0.182], None)]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] fixture refined [ 0.5723  0.0293 -1.5703] -> [ 0.5745  0.0285 -1.5757] iou 0.988",
+      "[perc] refine bolt_m16x50: [0.613, -0.269, -0.177] -> [0.61, -0.272, -0.177] pose lying",
+      "[perc] refine nut across-flats 48.5 mm -> nut_m30",
+      "[perc] refine nut_m30: [0.805, -0.245, -0.174] -> [0.804, -0.248, -0.174] pose None",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 241 steps, success True, err None",
+      "[policy] step 99 act 0.60s"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 1348134146,
+     "success": true,
+     "score": 81.89683957469532,
+     "steps": 489,
+     "quality": 0.6627293061629678,
+     "quality_limit": "bolt_m16x50 position",
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 64,
+      "total_s": 1.139,
+      "p50_ms": 2.7,
+      "p95_ms": 96.9
+     },
+     "safety_peaks": {
+      "tcp_force_n": 170.68374903624567,
+      "momentum_kg_m_s": 7.771441085640596,
+      "power_w": 130.33712256377777
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Put the smaller bolt in the hole that matches its size and the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5963 -0.0136 -1.549 ] iou 0.977",
+      "[perc] parts [('bolt_m24x70', [0.679, -0.477, -0.172], 'lying'), ('nut_m30', [0.793, -0.204, -0.164], None), ('bolt_m16x50', [0.615, -0.316, -0.177], 'lying')]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] fixture refined [ 0.5963 -0.0136 -1.549 ] -> [ 0.5961 -0.0136 -1.5533] iou 0.984",
+      "[perc] refine bolt_m16x50: [0.615, -0.316, -0.177] -> [0.611, -0.318, -0.177] pose lying",
+      "[perc] refine nut_m30: [0.793, -0.204, -0.164] -> [0.792, -0.206, -0.164] pose None",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 202 steps, success False, err None",
+      "[agent] twin checkpoint: nut toppled",
+      "[perc] instruction: 'Put the smaller bolt in the hole that matches its size and the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5965 -0.0138 -1.5463] iou 0.967",
+      "[perc] parts [('bolt_m24x70', [0.678, -0.477, -0.172], 'lying'), ('nut_m30', [0.76, -0.198, -0.174], None), ('bolt_m16x50', [0.569, -0.163, -0.155], 'leaning')]",
+      "[perc] bore_m16 looks occupied: goal done",
+      "[perc] goals [('nut_m30', 'hex_m30')]",
+      "[perc] refine nut across-flats 50.3 mm -> nut_m30",
+      "[perc] refine nut_m30: [0.76, -0.198, -0.174] -> [0.758, -0.199, -0.174] pose None",
+      "[agent] twin plan [('nut_m30', 'hex_m30')]: 82 steps, success True, err None"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 1249329717,
+     "success": true,
+     "score": 87.03993331981005,
+     "steps": 337,
+     "quality": 0.730633380229776,
+     "quality_limit": "bolt_m16x50 position",
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 40,
+      "total_s": 1.117,
+      "p50_ms": 2.7,
+      "p95_ms": 91.4
+     },
+     "safety_peaks": {
+      "tcp_force_n": 42.05685601960717,
+      "momentum_kg_m_s": 6.572650492281402,
+      "power_w": 49.64536043616084
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Seat the nut in its hex pocket and the smaller bolt in its hole.' -> [('nut', None, 'pocket'), ('bolt', 'small', 'hole')]",
+      "[perc] fixture [ 0.5672 -0.0303 -1.7764] iou 0.978",
+      "[perc] parts [('bolt_m24x70', [0.677, -0.286, -0.172], 'lying'), ('nut_m30', [0.829, -0.18, -0.174], None), ('bolt_m16x50', [0.594, -0.485, -0.177], 'lying')]",
+      "[perc] goals [('nut_m30', 'hex_m30'), ('bolt_m16x50', 'bore_m16')]",
+      "[perc] fixture refined [ 0.5672 -0.0303 -1.7764] -> [ 0.567  -0.0308 -1.7786] iou 0.985",
+      "[perc] refine nut across-flats 49.4 mm -> nut_m30",
+      "[perc] refine nut_m30: [0.829, -0.18, -0.174] -> [0.828, -0.182, -0.174] pose None",
+      "[perc] refine bolt_m16x50: [0.594, -0.485, -0.177] -> [0.59, -0.489, -0.177] pose lying",
+      "[agent] twin plan [('nut_m30', 'hex_m30'), ('bolt_m16x50', 'bore_m16')]: 227 steps, success True, err None",
+      "[policy] step 110 act 0.79s"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 1967772113,
+     "success": true,
+     "score": 89.9065937353163,
+     "steps": 338,
+     "quality": 0.855116545643719,
+     "quality_limit": "bolt_m16x50 position",
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 40,
+      "total_s": 1.122,
+      "p50_ms": 2.8,
+      "p95_ms": 96.4
+     },
+     "safety_peaks": {
+      "tcp_force_n": 53.5320381242362,
+      "momentum_kg_m_s": 6.928106313996449,
+      "power_w": 49.34294563749164
+     },
+     "profile": "public",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Insert the smaller bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5979  0.0058 -1.6144] iou 0.977",
+      "[perc] parts [('bolt_m24x70', [0.661, -0.274, -0.172], 'lying'), ('nut_m30', [0.834, -0.229, -0.174], None), ('bolt_m16x50', [0.645, -0.487, -0.177], 'lying'), ('clutter', [0.811, -0.497, -0.182], None), ('nut_m24', [0.422, -0.245, -0.176], None)]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] fixture refined [ 0.5979  0.0058 -1.6144] -> [ 0.5979  0.0065 -1.6122] iou 0.984",
+      "[perc] refine bolt_m16x50: [0.645, -0.487, -0.177] -> [0.642, -0.491, -0.177] pose lying",
+      "[perc] refine nut across-flats 48.5 mm -> nut_m30",
+      "[perc] refine nut_m30: [0.834, -0.229, -0.174] -> [0.832, -0.23, -0.174] pose None",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 230 steps, success True, err None",
+      "[policy] step 108 act 0.80s"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 1420443176,
+     "success": false,
+     "score": 7.5,
+     "steps": 1200,
+     "quality": 0.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 103,
+      "total_s": 1.478,
+      "p50_ms": 2.5,
+      "p95_ms": 14.5
+     },
+     "safety_peaks": {
+      "tcp_force_n": 92.5573482490509,
+      "momentum_kg_m_s": 7.327630861537097,
+      "power_w": 49.502768518010285
+     },
+     "profile": "eval",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.6277  0.0628 -2.0126] iou 0.980",
+      "[perc] parts [('bolt_m24x70', [0.599, -0.463, -0.172], 'lying'), ('nut_m30', [0.781, -0.243, -0.174], None), ('bolt_m16x50', [0.632, -0.309, -0.177], 'lying'), ('clutter', [0.463, -0.199, -0.182], None), ('clutter#2', [0.71, -0.221, -0.182], None)]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] fixture refined [ 0.6277  0.0628 -2.0126] -> [ 0.6281  0.0627 -2.0115] iou 0.987",
+      "[perc] refine bolt_m16x50: [0.632, -0.309, -0.177] -> [0.63, -0.312, -0.177] pose lying",
+      "[perc] refine nut across-flats 52.1 mm -> nut_m36",
+      "[perc] refine nut_m30: [0.781, -0.243, -0.174] -> [0.779, -0.245, -0.172] pose None",
+      "[agent] goal re-targeted: nut_m30 is nut_m36 -> hex_m36",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m36')]: 239 steps, success True, err None",
+      "[policy] step 99 act 0.79s",
+      "[agent] plan finished but episode continues: re-survey",
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.6286  0.0632 -2.0006] iou 0.934",
+      "[perc] parts [('bolt_m24x70', [0.598, -0.462, -0.172], 'lying'), ('nut_m36', [0.557, 0.012, -0.172], None), ('bolt_m16x50', [0.529, -0.054, -0.155], 'leaning'), ('clutter', [0.71, -0.221, -0.182], None), ('clutter#2', [0.463, -0.2, -0.182], None)]",
+      "[perc] bore_m16 looks occupied: goal done",
+      "[perc] hex_m36 looks occupied: goal done",
+      "[perc] goals []",
+      "[agent] seats look full but the episode runs on: press the seated parts down",
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.6275  0.0623 -2.0049] iou 0.934",
+      "[perc] parts [('bolt_m30x100', [0.617, -0.443, -0.128], 'standing'), ('nut_m36', [0.557, 0.012, -0.172], None), ('clutter', [0.463, -0.199, -0.182], None), ('bolt_m16x50', [0.528, -0.055, -0.155], 'leaning'), ('clutter#2', [0.71, -0.221, -0.182], None)]",
+      "[perc] bore_m16 looks occupied: goal done",
+      "[perc] hex_m36 looks occupied: goal done",
+      "[perc] goals []",
+      "[agent] no goals left"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 790629560,
+     "success": true,
+     "score": 84.22590130849645,
+     "steps": 337,
+     "quality": 0.609974121656822,
+     "quality_limit": "bolt_m16x50 position",
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 40,
+      "total_s": 0.899,
+      "p50_ms": 2.2,
+      "p95_ms": 89.9
+     },
+     "safety_peaks": {
+      "tcp_force_n": 64.46310347804467,
+      "momentum_kg_m_s": 6.08184489863889,
+      "power_w": 60.63462861956847
+     },
+     "profile": "eval",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Put the smaller bolt in the hole that matches its size and the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.5971  0.061  -1.3041] iou 0.981",
+      "[perc] parts [('bolt_m24x70', [0.624, -0.457, -0.172], 'lying'), ('nut_m30', [0.831, -0.235, -0.174], None), ('bolt_m16x50', [0.659, -0.27, -0.177], 'lying'), ('nut_m24', [0.75, -0.527, -0.176], None)]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] fixture refined [ 0.5971  0.061  -1.3041] -> [ 0.5977  0.0619 -1.309 ] iou 0.985",
+      "[perc] refine bolt_m16x50: [0.659, -0.27, -0.177] -> [0.657, -0.272, -0.177] pose lying",
+      "[perc] refine nut across-flats 50.5 mm -> nut_m30",
+      "[perc] refine nut_m30: [0.831, -0.235, -0.174] -> [0.829, -0.237, -0.174] pose None",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 238 steps, success True, err None",
+      "[policy] step 99 act 0.61s"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 1835793605,
+     "success": true,
+     "score": 81.674568302101,
+     "steps": 500,
+     "quality": 0.6621860732536144,
+     "quality_limit": "bolt_m16x50 position",
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 60,
+      "total_s": 1.121,
+      "p50_ms": 2.7,
+      "p95_ms": 100.8
+     },
+     "safety_peaks": {
+      "tcp_force_n": 47.650546203043874,
+      "momentum_kg_m_s": 6.813473841816952,
+      "power_w": 43.39728514716243
+     },
+     "profile": "eval",
+     "log": [
+      "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] instruction: 'Insert the smaller bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.6159  0.0572 -1.0668] iou 0.982",
+      "[perc] parts [('bolt_m24x70', [0.671, -0.268, -0.172], 'lying'), ('nut_m30', [0.788, -0.208, -0.164], None), ('bolt_m16x50', [0.663, -0.487, -0.177], 'lying'), ('clutter', [0.634, -0.218, -0.182], None)]",
+      "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+      "[perc] fixture refined [ 0.6159  0.0572 -1.0668] -> [ 0.6146  0.0573 -1.0777] iou 0.986",
+      "[perc] refine bolt_m16x50: [0.663, -0.487, -0.177] -> [0.661, -0.489, -0.177] pose lying",
+      "[perc] refine nut_m30: [0.788, -0.208, -0.164] -> [0.787, -0.209, -0.164] pose None",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 199 steps, success False, err None",
+      "[agent] twin checkpoint: nut toppled",
+      "[perc] instruction: 'Insert the smaller bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+      "[perc] fixture [ 0.6146  0.0572 -1.0777] iou 0.971",
+      "[perc] parts [('bolt_m24x70', [0.67, -0.268, -0.172], 'lying'), ('nut_m30', [0.755, -0.205, -0.174], None), ('clutter', [0.634, -0.218, -0.182], None), ('bolt_m16x50', [0.672, -0.08, -0.155], 'leaning')]",
+      "[perc] bore_m16 looks occupied: goal done",
+      "[perc] goals [('nut_m30', 'hex_m30')]",
+      "[perc] refine nut across-flats 49.4 mm -> nut_m30",
+      "[perc] refine nut_m30: [0.755, -0.205, -0.174] -> [0.753, -0.207, -0.174] pose None",
+      "[agent] twin plan [('nut_m30', 'hex_m30')]: 92 steps, success True, err None"
+     ]
+    }
+   ],
+   "wall_s": 141.5,
+   "policy_log_tail": [
+    "[perc] instruction: 'Insert the smaller bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+    "[perc] fixture [ 0.6146  0.0572 -1.0777] iou 0.971",
+    "[perc] parts [('bolt_m24x70', [0.67, -0.268, -0.172], 'lying'), ('nut_m30', [0.755, -0.205, -0.174], None), ('clutter', [0.634, -0.218, -0.182], None), ('bolt_m16x50', [0.672, -0.08, -0.155], 'leaning')]",
+    "[perc] bore_m16 looks occupied: goal done",
+    "[perc] goals [('nut_m30', 'hex_m30')]",
+    "[perc] refine nut across-flats 49.4 mm -> nut_m30",
+    "[perc] refine nut_m30: [0.755, -0.205, -0.174] -> [0.753, -0.207, -0.174] pose None",
+    "[agent] twin plan [('nut_m30', 'hex_m30')]: 92 steps, success True, err None"
+   ],
+   "policy_log": [
+    "[rc_runtime] serving HTTP contract v0, schema 3, on port 8282",
+    "[policy] twin ready in 0.1s",
+    "[policy] loaded in 1.5s (device cuda)",
+    "[rc_runtime] ready",
+    "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+    "[perc] instruction: 'Put the smaller bolt in the hole that matches its size and the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+    "[perc] fixture [ 0.5812  0.0148 -1.6722] iou 0.978",
+    "[perc] parts [('bolt_m24x70', [0.663, -0.261, -0.172], 'lying'), ('nut_m30', [0.776, -0.202, -0.174], None), ('bolt_m16x50', [0.586, -0.135, -0.155], 'leaning'), ('clutter', [0.88, -0.439, -0.182], None)]",
+    "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+    "[perc] fixture refined [ 0.5812  0.0148 -1.6722] -> [ 0.5799  0.0158 -1.6815] iou 0.985",
+    "[perc] refine bolt_m16x50: [0.586, -0.135, -0.155] -> [0.591, -0.135, -0.155] pose leaning",
+    "[perc] refine nut_m30: [0.776, -0.202, -0.174] -> [0.754, -0.196, -0.164] pose None",
+    "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 151 steps, success False, err None",
+    "[agent] twin checkpoint: bolt laid down",
+    "[policy] step 122 act 1.04s",
+    "[perc] instruction: 'Put the smaller bolt in the hole that matches its size and the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+    "[perc] fixture [ 0.5801  0.0162 -1.6837] iou 0.981",
+    "[perc] parts [('bolt_m24x70', [0.663, -0.262, -0.172], 'lying'), ('nut_m30', [0.776, -0.202, -0.174], None), ('bolt_m16x50', [0.509, -0.259, -0.177], 'lying'), ('clutter', [0.88, -0.438, -0.182], None)]",
+    "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+    "[perc] refine bolt_m16x50: [0.509, -0.259, -0.177] -> [0.508, -0.26, -0.177] pose lying",
+    "[perc] refine nut_m30: [0.776, -0.202, -0.174] -> [0.774, -0.203, -0.164] pose None",
+    "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 211 steps, success False, err None",
+    "[agent] twin checkpoint: nut toppled",
+    "[perc] instruction: 'Put the smaller bolt in the hole that matches its size and the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+    "[perc] fixture [ 0.5801  0.016  -1.6821] iou 0.970",
+    "[perc] parts [('bolt_m24x70', [0.661, -0.262, -0.172], 'lying'), ('nut_m30', [0.743, -0.211, -0.174], None), ('clutter', [0.88, -0.439, -0.182], None), ('bolt_m16x50', [0.523, -0.127, -0.155], 'leaning')]",
+    "[perc] bore_m16 looks occupied: goal done",
+    "[perc] goals [('nut_m30', 'hex_m30')]",
+    "[perc] refine nut across-flats 48.6 mm -> nut_m30",
+    "[perc] refine nut_m30: [0.743, -0.211, -0.174] -> [0.741, -0.213, -0.174] pose None",
+    "[agent] twin plan [('nut_m30', 'hex_m30')]: 87 steps, success True, err None",
+    "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+    "[perc] instruction: 'Insert the smaller bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]",
+    "[perc] fixture [ 0.5825  0.0475 -1.7224] iou 0.980",
+    "[perc] parts [('bolt_m24x70', [0.648, -0.457, -0.172], 'lying'), ('nut_m30', [0.833, -0.218, -0.164], None), ('bolt_m16x50', [0.663, -0.313, -0.177], 'lying'), ('clutter', [0.59, -0.261, -0.182], None), ('clutter#2', [0.581, -0.367, -0.182], None)]",
+    "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]",
+    "[perc] fixture refined [ 0.5825  0.0475 -1.7224] -> [ 0.5818  0.0463 -1.729 ] iou 0.984",
+    "[perc] refine bolt_m16x50: [0.663, -0.313, -0.177] -> [0.66, -0.314, -0.177] pose lying",
+    "[perc] refine nut_m30: [0.833, -0.218, -0.164] -> [0.832, -0.219, -0.164] pose None",
+    "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 210 steps, success False, err None"
+   ]
+  }
+ ]
+}

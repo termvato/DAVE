@@ -1,0 +1,48 @@
+{
+ "task_id": "s_n36_on_edge",
+ "kind": "tabletop",
+ "visibility": "public",
+ "clutter": [
+  {
+   "part": "washer_m12"
+  },
+  {
+   "part": "washer_m16"
+  },
+  {
+   "part": "washer_m20"
+  }
+ ],
+ "ordered": false,
+ "description": "track D blind-spot sweep s_n36_on_edge",
+ "instructions": [
+  "Seat the nut flat in its hex pocket."
+ ],
+ "parts": [
+  {
+   "id": "p",
+   "part": "nut_m36",
+   "spawn": {
+    "xy": [
+     0.85,
+     -0.1
+    ],
+    "jitter": [
+     0.03,
+     0.02
+    ],
+    "yaw_deg": 0,
+    "yaw_jitter_deg": 30,
+    "pose": {
+     "on_edge": 1
+    }
+   }
+  }
+ ],
+ "goals": [
+  {
+   "part": "p",
+   "seat": "hex_m36"
+  }
+ ]
+}
