@@ -23,17 +23,25 @@ removed from this folder.
 ## The list (base: sub-20 = build 17)
 Our side measures on Modal with the gate settings (stratified seeds, 8 reps, wide extras, normal and safety stop
 enforced) against the plain build on the same seeds. Blind and sealed are not run: those sets are only on Vato's
-machine.
+machine. Two runs of one build differ by about two finishes or half a proxy point per set.
+
+| | plain sub-20 | + 01 | + 01 + 02 | 01 to 04 |
+|---|---|---|---|---|
+| dev, normal | 90.84 (140/144) | 91.79 (140) | 91.78 (140) | 91.41 (139) |
+| dev, enforced | 90.30 (139) | 91.83 (140) | 91.93 (139 of 143) | 91.75 (140) |
+| hard, normal | 84.79 (134/144) | 86.39 (135) | 86.38 (135) | 86.33 (135) |
+| hard, enforced | 85.58 (136) | 85.97 (134) | 85.88 (134) | 86.32 (135) |
 
 | id | what | files | measured | waiting since |
 |---|---|---|---|---|
-| 01 | Expert speed: heavy bolts turn at 0.049 rad per step, `v_free` 0.50 (two lines) | `bexpert/experts.py`, `bexpert/skills.py` | Expert alone with true poses (these two files are the same in sub-14 and sub-20), 420 scenes: the same 338 finish, steps 241 -> 221, precision 0.946 -> 0.945. In the policy on sub-20: with 02, see the next row; 01 alone: running, due about 21:50 | sub-15 |
-| 02 | Seats the twin had already filled when a plan stops on purpose (bolt laid down, nut toppled) count as placed | `agent.py`, `twin.py` | sub-20 + 01 + 02 against sub-20, 288 scenes: dev 91.78 vs 90.84, hard 86.38 vs 84.79; enforced 91.93 vs 90.30 and 85.88 vs 85.58. Steps 389 -> 363 (-6.7 %), precision 0.881 -> 0.886. Finishes 275 vs 274 (enforced 273 vs 275): level, the noise is about two per set. Limit: sub-20 already solves `hd_wbn_three` 7/8 without it, so on this build the gain is the speed of 01; 02 alone is unproven here (on sub-14 it took `hd_wbn_three` from 2 to 4 of 8 up to 7/8) | sub-15 |
-| 03 | Rule parser: seat named before the part, size word after "two bolts / nuts" ("the smaller one"), "littler" (PR #5) | `normalise.py` | In the bundle 01 to 04 against sub-20: dev 91.41 vs 90.84 (enforced 91.75 vs 90.30), hard: running, due about 21:35. The gate sets reword one repetition in four, mildly; this patch is aimed at wordings further out | sub-15 |
-| 04 | Real arm only, behind `robot.real_cam`: blob filter for tape, glare and gripper fingers (PR #4); fitted wrist camera v2 and nominal fixture (PR #11). Simulator path unchanged | `perception.py`, `robot.py` | Real frames [measured by the real-video session, `dataset_check/WRIST_CAMERA.md`]: parts read within 2 mm instead of 16 mm. Simulator: in the same bundle as 03. Matters only if we reach the real arm, and then a lot | sub-15 |
+| 01 | **Take this one.** Expert speed: heavy bolts turn at 0.049 rad per step, `v_free` 0.50 (two lines) | `bexpert/experts.py`, `bexpert/skills.py` | sub-20 + 01 against sub-20, 288 scenes: steps 389 -> 363 (-6.7 %), precision 0.881 -> 0.888, finishes 275 vs 274, points per episode +1.4 +- 1.3 (enforced +1.0 +- 1.3). Expert alone with true poses, 420 scenes: the same 338 finish, steps 241 -> 221, precision 0.946 -> 0.945. Watch item: the M30 bolt at the 0.049 turn (`review_20261128_1900_harsh.md` section 9); `SK_ROTSTEP=0.035` is the fallback, no code change | sub-15 |
+| 02 | Withdrawn. Seats already met at a planned stop count as placed | (`agent.py`, `twin.py`) | No effect on sub-20: 01 + 02 against 01 alone, the same 275 scenes finish and points differ by -0.02 +- 0.12. The lead's own bookkeeping since sub-16 covers it (on sub-14 it took `hd_wbn_three` from 2 to 4 of 8 up to 7/8). Removed from the folder | - |
+| 03 | Rule parser: seat named before the part, size word after "two bolts / nuts" ("the smaller one"), "littler" (PR #5) | `normalise.py` | Its own tests (PR #5): off-pool hard wordings parsed 66 of 74 instead of 28, held-out 301 of 312 instead of 299, nothing broken. Simulator on the gate sets: neutral, as expected with their mild rewording (01 to 04 against 01 + 02: 274 vs 275 finishes, points -0.2 +- 0.6). Take it for hidden-task wording, not for the proxy | sub-15 |
+| 04 | Real arm only, behind `robot.real_cam`: blob filter for tape, glare and gripper fingers (PR #4); fitted wrist camera v2 and nominal fixture (PR #11) | `perception.py`, `robot.py` | Real frames [measured by the real-video session, `dataset_check/WRIST_CAMERA.md`]: parts read within 2 mm instead of 16 mm. Simulator: neutral, as intended (same comparison as 03). Matters only if we reach the real arm, and then a lot | sub-15 |
 
-The bundle passes the policy's own self-test (ALL PASS, CPU). Result files: `tracks/D_eval/results/exp-s20*_r8_safe_*.json`
-(`s20` plain, `s20v` = + 01, `s20p` = + 01 + 02, `s20all` = all four).
+The tree with 01 to 04 passes the policy's own self-test (ALL PASS, CPU). Result files:
+`tracks/D_eval/results/exp-s20*_r8_safe_*.json` (`s20` plain, `s20v` = + 01, `s20p` = + 01 + 02, `s20all` = 01 to 04).
+`origin/incoming` = sub-20 + 01, 03, 04, one commit each.
 
 ## Our side: landing a change
 1. Build it on top of the newest public build. `tracks/incoming/check.sh` prints the newest tag and whether each
