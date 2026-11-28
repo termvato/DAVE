@@ -87,7 +87,7 @@ def parse(instruction: str) -> list[dict]:
     all (the) parts except X" becomes one any-kind mention for all parts."""
     text, excl = exclusions(instruction)
     out = _parse(text)
-    if not out:
+    if not out and os.environ.get("RCP_GENERICNOUN", "0") == "1":
         out = _parse_generic(text)  # no part word at all: "the object" / "the part"
     if excl:
         out = [m for m in out if not any(m["kind"] == k and (mod is None or m.get("mod") == mod) and m["kind"] != "any"
