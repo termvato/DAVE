@@ -28,6 +28,15 @@ they disagree.
 | `observation.images.{wrist,left,right}` | 360x640 | the engine's policy cameras, h264 crf 18 |
 | `observation.images.goal_{wrist,left,right}` | 360x640 | this episode's goal views (what `/act` sends as `goal`), repeated every frame |
 | `observation.task_id` | 1 | 0 bolt_to_tray, 1 bolt_and_nut_to_fixture, 2 anything else |
+
+**Train on `action.clean`.** `action` is the next MEASURED state (real-data convention): its gripper is the measured
+opening (about 0.2-0.5 on a held part, never 0), so a policy trained on `action` never squeezes. The expert's
+command, with gripper 0 = squeeze, is `action.clean` (and `action.target` / `action.delta` in expert demos).
+
+DAgger parts (`dagger.py`, `*_dagger_*_parts`): `action.clean` is the expert's label at every frame, whoever
+acted; `action`, `action.target` and `action.delta` are what was EXECUTED (the policy's action on policy steps),
+so only `action.clean` is a training target there. Extra columns: `observation.dagger_actor` (0 policy,
+1 expert) and `observation.expert_age` (steps since the expert's plan restarted).
 | `next.done` | 1 | last frame |
 | `task` | text | the episode's instruction |
 
