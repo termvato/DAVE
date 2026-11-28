@@ -129,7 +129,7 @@ def main() -> None:
         else:
             m = sorted(glob.glob(str(BDATA / "tasks_gen" / f"{t}.json"))) or [_task_path(t)]
             tasks.extend(m)
-    env_over = dict(kv.split("=", 1) for kv in a.env.split(",") if kv)
+    env_over = dict(kv.split("=", 1) for kv in a.env.split(";" if ";" in a.env else ",") if kv)
     if a.expert != "b":  # freeze the skill module for this run (edits during a run must not leak into it)
         snapd = HERE / "logs" / "snap"
         snapd.mkdir(parents=True, exist_ok=True)

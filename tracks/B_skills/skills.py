@@ -209,7 +209,7 @@ def guarded_line(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, v: float, lag0: np
         dl = tool_lag(ctl) - lag0
         if dl[2] > z_stop:  # commanded below measured: blocked
             return "contact", p_cmd
-        if comply and np.linalg.norm(dl[:2]) > xy_tol:
+        if comply and dl[2] > _f("SK_COMPLYZ", 0.0008) and np.linalg.norm(dl[:2]) > xy_tol:
             corr = np.array([dl[0], dl[1], 0.0]) * _f("SK_COMPLY", 0.8)
             shift -= corr
             p_cmd = p_cmd - corr
@@ -259,7 +259,7 @@ def guarded_seat(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, top_drop: float, f
             pc, _ = ctl.kin.fk(ctl.env.target)
             guarded_line(ctl, pc + np.array([e[0], e[1], 0.0]), R, 0.02, tool_lag(ctl), comply=False,
                          z_stop=1.0, grip=grip)
-    ctl.hold(2, grip)
+    ctl.settle(tol=0.001, max_n=int(_f("SK_SETTLE", 10)), grip=grip)
     return st
 
 
@@ -575,13 +575,14 @@ def place_nut(ctl: Ctl, sc, name: str, seat_id: str) -> None:
                 st, p_cmd = guarded_line(ctl, np.array([probe[0], probe[1], pg[2]]), Rg, v, lag0)
             if st == "reached":
                 break
-    ctl.hold(2)
+    ctl.settle(tol=0.001, max_n=int(_f("SK_SETTLE", 10)))
     ctl.phase(f"release {name}")
     X.release(ctl, 0.75)
     X.retreat(ctl, 0.05)
 
 
-SWAPS = {"bolt_corner": bolt_corner, "bolt_tip_depth": bolt_tip_depth, "insert_bolt": insert_bolt_centred, "topple_nut": topple_nut, "place_nut": place_nut}
+SWAPS = {"bolt_corner": bolt_corner, "bolt_tip_depth": bolt_tip_depth, "insert_bolt": insert_bolt_centred, "topple_nut": topple_nut}
+OPTIONAL = {"place_nut": place_nut}  # guarded nut seat: no gain over B in sim (see README numbers)
 
 
 def install(names=None) -> None:
@@ -589,7 +590,7 @@ def install(names=None) -> None:
     names = names or (sel.split(",") if sel else list(SWAPS))
     for n in names:
         if n and n != "none":
-            setattr(X, n, SWAPS[n])
+            setattr(X, n, SWAPS.get(n) or OPTIONAL[n])
 
 
 # ----------------------------------------------------------------------------- estimate-error injection (bench only)
