@@ -32,6 +32,13 @@
   if /act is called every step that is 75 ms per call. Action chunks cut the number of calls.
 - With at most ~24 scored submissions, do not learn from the leaderboard; evaluate locally and submit to confirm.
 
+## Answers so far (Vato, Sat 28 Nov morning)
+- Submissions may run our own code (D3 = yes): receding horizon, retries, code-as-policy and hybrids are all allowed.
+- The sim gives all 3 cameras (wrist, left, right) (D1). Instruction and goal image: not confirmed yet.
+- Bolts are large 3D-printed parts: precision is less tight than our 3 mm stand-in (exact clearance unknown).
+- Still open: can we run the sim ourselves (D2), Isaac version + render GPU, does the sim pause, Modal credit,
+  episode length, precision definition, demo data.
+
 ## Not known yet (ask at Q&A, Sat 11:00)
 1. Is demonstration data provided? How much, per task, in what format (LeRobot)?
 2. Can we run the simulator ourselves (locally or on Modal) to collect data and score checkpoints?
