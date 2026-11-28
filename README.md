@@ -11,6 +11,7 @@
 | `dataset_check/` | real dataset vs simulator check (done) and Dan's plan for cleaning the real recordings and making variations |
 | `tools/sim_viewer.py` | drive the organisers' simulator by hand in a browser |
 | `tools/modal_sim_viewer.py` | the same viewer hosted on Modal, so only a browser tab runs locally |
+| `tools/modal_run_viewer.py`, `tools/run_viewer.py` | watch a submitted build (`sub-NN`) play an episode on Modal: replay with pause and slider, score |
 | `pre_event/` | pre-event research and rehearsal tools |
 
 Start here: `SETUP_DISCORD.md`, then `PLAN.md`, then `pre_event/briefing_20261128.md`.
