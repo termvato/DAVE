@@ -103,9 +103,11 @@ class DaveSmolVLA(Policy):
                 setattr(cfg, k, False)
         cfg.n_action_steps = max(cfg.n_action_steps, N_EXEC)
         self.policy = SmolVLAPolicy.from_pretrained(str(w), config=cfg).to(dev).eval()
+        overrides: dict[str, Any] = {"device_processor": {"device": dev}}
+        if (w / "smolvlm2").is_dir():  # saved preprocessor names the hub id; offline it must be the bundled copy
+            overrides["tokenizer_processor"] = {"tokenizer_name": str(w / "smolvlm2")}
         self.pre, self.post = make_pre_post_processors(
-            self.policy.config, pretrained_path=str(w),
-            preprocessor_overrides={"device_processor": {"device": dev}})
+            self.policy.config, pretrained_path=str(w), preprocessor_overrides=overrides)
         self.dev = dev
         self.img_keys = [k for k in self.policy.config.input_features if k.startswith("observation.images.")]
         self.has_vel = "observation.velocity" in self.policy.config.input_features
