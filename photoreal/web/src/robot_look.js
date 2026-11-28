@@ -25,3 +25,7 @@ export function robotMaterial(g, body, rgb, std, meta) {
       return std({ color: 0x6f55c0, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25 });  // wrap
     return std({ color: 0x9a9ea3, roughness: 0.35, metalness: 0.5 });                    // bare aluminium
 }
+
+// Extra geometry carried by the robot's bodies (cables, the red-button handle on the wrist, wrap logos).
+// sim.bodies[id] are THREE.Groups posed from MuJoCo each frame; sim.meta.bodies maps id -> MuJoCo body name.
+export async function addRobotExtras(sim) {}

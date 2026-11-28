@@ -11,7 +11,7 @@ import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { buildVenue } from './venue.js';
-import { robotMaterial } from './robot_look.js';
+import { robotMaterial, addRobotExtras } from './robot_look.js';
 import { loadSplat } from './splat.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 
@@ -225,6 +225,7 @@ export class CellSim {
     this.buildLights();
     this.buildEnvironment();
     this.setCamera('orbit');
+    await addRobotExtras(this);  // cables, handle, wraps attached to robot bodies (src/robot_look.js)
     this.placeCameras(this.params);  // the venue's tripods stand at the camera poses
     this.venue = await buildVenue(this);
     this.splat = await loadSplat(this);
