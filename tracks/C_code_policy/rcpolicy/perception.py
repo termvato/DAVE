@@ -318,7 +318,7 @@ def _engine_lean(cls: str, fixture, c_xy):
     fp = FixturePose(float(fixture[0]), float(fixture[1]), float(fixture[2]))
     loc = fp.to_local(c_xy)
     u = float(loc[1] if LEAN_FACE % 2 == 0 else loc[0])
-    theta = T.tip_over_angle(part) + math.radians(0.5 * sum(T.LEAN_OVER_DEG))
+    theta = T.tip_over_angle(part) + math.radians(T.LEAN_OVER_DEG[1])  # top of the range: 2-3 deg under = empty grasp
     pos, quat = T.lean_pose(part, fp, FIXTURE_SPEC, u, theta)
     R = np.zeros(9)
     import mujoco
