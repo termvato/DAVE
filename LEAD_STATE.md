@@ -11,7 +11,7 @@ Read with: tracks/STATUS.md (team board), tracks/PLAN_EXEC.md (ranked work), TOO
 | sub-03 | Track C build 1, camera-only scripted | 2cf0bce (also in private termvato/DAVE) | 025a70f | 62.8 public | 14.80 (tray 104.6, bolt+nut 4.4, hidden 0/1.9/0/4.4) |
 | sub-04 | Track C build 2 (14:02 build) | b007f93 | 025a70f (same weights) | 82.6 public; 50.2 safety | 31.06 (tray 103.5, bolt+nut 64.4, hidden 19.6/3.7/24.8/5.6); TCP>150N 2/8 |
 | sub-05 | Track C build 3 (14:26 build): goal views first, parser coverage, ordered, identity lock, grasp checks | e6553ec | 025a70f | public 73.0; safety 53.3; hidden-like 36/48 vs 33 | ready for the slot ~15:25 CET; judged-image check running (tracks/A_model/check_c_build.sh) |
-sub-05 gate (D, 15:34): PASS; predicted judged 32.6 [30.4-34.5] (hard map). Vato submitting sub-05.
+sub-05 JUDGED 52.40 (tray 104.08, bolt+nut 62.37, hidden 60.44 / 3.67 / 41.88 / 62.52); predicted was 32.6, so the predictor under-predicts big gains. Hidden task 2 stays ~3.7 for every build.
 Leaderboard after sub-04: someone 55.47 (likely tng4480, now kestrel-loop: scripted + YOLO-pose + skills), us 31.06.
 Estimate for sub-05: ~32 (27-38). Rule (Vato): submit only builds predicted above our best judged score; worse runs
 cannot lower us (best counts), so a "same" build may still go in for hidden-task feedback, Vato's call.
