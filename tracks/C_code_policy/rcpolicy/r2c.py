@@ -243,7 +243,10 @@ STEPS = {  # (initial steps, final steps) per parameter
     "lying": ([2 * MM, 2 * MM, 4 * DEG], [0.05 * MM, 0.05 * MM, 0.1 * DEG]),
     "standing": ([2 * MM, 2 * MM, 8 * DEG], [0.05 * MM, 0.05 * MM, 0.5 * DEG]),
     "leaning": ([2 * MM, 2 * MM, 4 * DEG, 2 * DEG], [0.05 * MM, 0.05 * MM, 0.1 * DEG, 0.05 * DEG]),
-    "flat": ([2 * MM, 2 * MM, 4 * DEG], [0.05 * MM, 0.05 * MM, 0.1 * DEG]),
+    # a flat nut's yaw stays the heuristic's (hex_yaw, min-width directions: 0.75 deg median vs 1.26 for the
+    # silhouette fit on bolt_and_nut 0-7); RCP_R2C_NUTYAW=1 fits it too
+    "flat": ([2 * MM, 2 * MM, 4 * DEG if __import__("os").environ.get("RCP_R2C_NUTYAW") == "1" else 0.0],
+             [0.05 * MM, 0.05 * MM, 0.1 * DEG]),
     "on_edge": ([2 * MM, 2 * MM, 4 * DEG], [0.05 * MM, 0.05 * MM, 0.1 * DEG]),
     "washer": ([2 * MM, 2 * MM], [0.05 * MM, 0.05 * MM]),
 }

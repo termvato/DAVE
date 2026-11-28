@@ -1036,6 +1036,15 @@ class Perceiver:
         st = estimate_part(best, K, cp, cR, getattr(self, 'fixture', None), force=force)
         if st is None:
             return part
+        if os.environ.get("RCP_R2C", "0") == "1":
+            # R2C: render-and-compare fit of the part's own mesh to its silhouette (rcpolicy/r2c.py)
+            from . import r2c
+            fx_ = getattr(self, 'fixture', None)
+            near = fx_ is not None and min_fixture_dist(fx_, mask_points(best["mask"], K, cp, cR, TABLE_Z)) < 0.02
+            # a forced pose (lying after two lay-down grasps closed on nothing, standing <-> lying after the same
+            # divergence twice) is a guess: the silhouette decides the resting mode
+            st = r2c.refine_state(st, best["mask"], lab, K, cp, cR, fx_, force=None,
+                                  near_fixture=near, log=self.log)
         st.name = part.name
         if new_id != part.part_id:
             st.extra["retyped_from"] = part.part_id
