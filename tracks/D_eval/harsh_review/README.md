@@ -27,7 +27,7 @@ Apply in a copy of the submit tree with `patch -p1 < FILE`, then score it with
 | `nofixref.diff` | no dedicated close look at the fixture | dev 88.62 against 89.58: not worth it |
 | `norefine.diff` | no per-part close look | dev 84.16 against 89.58: not worth it |
 | `homelook.diff` | first look from the start pose; the survey move only when that view is not enough | dev 88.88 against 89.58 (one unrelated episode); single-part tasks 13 to 20 steps shorter |
-| `posid.diff` | object permanence for goal parts: identity by place, twin end pose after a plan | see section 6 of the write-up |
+| `posid.diff` | object permanence for goal parts: identity by place, twin end pose after a plan | 263 of 288 against 261 (one episode recovered on each set, none lost): harmless, not enough on its own |
 
 ## Reviewer reports (three read-only agents, key claims re-checked by the main session)
 - `EXPERT_REVIEW.md`: Track B's expert as shipped: step budget per skill, why the M30 bolt ends off axis, the
