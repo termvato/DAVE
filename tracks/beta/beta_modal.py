@@ -52,13 +52,32 @@ def referee_chunk(task: str, seeds: list[int], params: dict | None = None) -> li
     return referee._expert_worker((task, seeds, params or {}))
 
 
-def _all_tasks() -> list[str]:
-    return ["bolt_and_nut_to_fixture", "bolt_to_tray"] + sorted(p.stem for p in (HERE / "tasks_gen").glob("*.json"))
+PACKS = ("tasks_gen", "tasks_beta")  # B's coverage tasks, then ours (gen_tasks_beta.py)
+
+
+def _pack_tasks(pack: str) -> list[str]:
+    return sorted(p.stem for p in (HERE / pack).glob("*.json"))
+
+
+def _all_tasks(which: str) -> list[str]:
+    """"all" = 2 public + every pack; "gen" / "beta" = that pack only; else a comma list."""
+    if which == "all":
+        return ["bolt_and_nut_to_fixture", "bolt_to_tray"] + [t for p in PACKS for t in _pack_tasks(p)]
+    if which in ("gen", "beta"):
+        return _pack_tasks(f"tasks_{which}")
+    return which.split(",")
+
+
+def _params(task: str) -> dict:
+    for pack in PACKS:
+        if (HERE / pack / f"{task}.json").exists():
+            return {"task_pack": f"{RC}/tracks/beta/{pack}"}
+    return {}
 
 
 @app.local_entrypoint()
 def referee_main(tasks: str = "all", bank: str = "50000000-50000019", chunk: int = 5, label: str = "beta_expert"):
-    """Expert on `tasks` (comma list, or "all" = 2 public + tasks_gen) x the seeds of `bank`, `chunk` seeds per
+    """Expert on `tasks` ("all", "gen", "beta" or a comma list) x the seeds of `bank`, `chunk` seeds per
     container call. Prints the per-task table and the protective stops, saves the JSON report."""
     import collections
     import sys
@@ -66,9 +85,8 @@ def referee_main(tasks: str = "all", bank: str = "50000000-50000019", chunk: int
     import referee
 
     seeds = referee.load_bank(bank)
-    names = _all_tasks() if tasks == "all" else tasks.split(",")
-    params = {"task_pack": f"{RC}/tracks/beta/tasks_gen"}
-    jobs = [(t, seeds[i:i + chunk], params) for t in names for i in range(0, len(seeds), chunk)]
+    names = _all_tasks(tasks)
+    jobs = [(t, seeds[i:i + chunk], _params(t)) for t in names for i in range(0, len(seeds), chunk)]
     print(f"[beta] {len(names)} tasks x {len(seeds)} seeds = {len(names) * len(seeds)} episodes, {len(jobs)} calls",
           flush=True)
     t0 = time.time()
