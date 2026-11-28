@@ -12,6 +12,7 @@ Read with: tracks/STATUS.md (team board), tracks/PLAN_EXEC.md (ranked work), TOO
 | sub-04 | Track C build 2 (14:02 build) | b007f93 | 025a70f (same weights) | 82.6 public; 50.2 safety | 31.06 (tray 103.5, bolt+nut 64.4, hidden 19.6/3.7/24.8/5.6); TCP>150N 2/8 |
 | sub-05 | Track C build 3 (14:26 build): goal views first, parser coverage, ordered, identity lock, grasp checks | e6553ec | 025a70f | public 73.0; safety 53.3; hidden-like 36/48 vs 33 | ready for the slot ~15:25 CET; judged-image check running (tracks/A_model/check_c_build.sh) |
 sub-05 JUDGED 52.40 (tray 104.08, bolt+nut 62.37, hidden 60.44 / 3.67 / 41.88 / 62.52); predicted was 32.6, so the predictor under-predicts big gains. Hidden task 2 stays ~3.7 for every build.
+sub-08 JUDGED 71.39 (tray 102.76, bolt+nut 46.48, hidden 81.34 / 94.00 / 61.24 / 44.68).
 sub-08 = C build 6 + Daniel real-arm camera fix (git d22bdcf staged on private origin submit; HF @sub-08 = 025a70f; new-engine twin vendored in rcpolicy/vendor_engine): new engine 116/176, 1/176 protective stop; random tints only 5/72. READY.
 New Track C agent (build 7, colour robustness): a078f348ef9707a91. Old C agent a280d8f2d24f0cd48 retired (context full).
 NEW ENGINE (safety box always on, 16:20 CET): sub-07 re-scored = hard 17.6, dev 36.6, protective stops 54/72 + 40/72. DO NOT SUBMIT sub-06/sub-07. Build 6 = safety fix (flange <= 0.6 m/s, box, J1/J3).
