@@ -160,7 +160,11 @@ def fetch(name: str, revision: str = "v3.0", weights: bool = True):
 
 
 def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                eval_split: float, n_gpus: int, extra: str, rel_k: str = "", full: bool = False) -> dict:
+                eval_split: float, n_gpus: int, extra: str, rel_k: str = "", full: bool = False,
+                resume_step: str = "", init_path: str = "") -> dict:
+    """resume_step: continue THIS run from /vol/runs/<run>/checkpoints/<resume_step> (weights, optimizer, schedule;
+    same GPU count as the original run). init_path: start a NEW run from another policy folder instead of the DROID
+    checkpoint (weights only; fresh optimizer and schedule)."""
     import torch
 
     root = data if data.startswith("/") else f"/vol/data/{data}"  # /simvol/<name>: Track B sim sets
@@ -168,8 +172,14 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
     out = f"/vol/runs/{run}"
     if not Path(root, "meta/info.json").is_file():
         raise FileNotFoundError(f"{root} missing: run fetch --name {data} first")
-    if Path(out).exists():
+    if resume_step:
+        ck = Path(out, "checkpoints", resume_step, "pretrained_model", "train_config.json")
+        if not ck.is_file():
+            raise FileNotFoundError(f"{ck} missing: cannot resume {run} from {resume_step}")
+    elif Path(out).exists():
         raise FileExistsError(f"{out} exists: pick another --run name")
+    if init_path and not Path(init_path, "model.safetensors").is_file():
+        raise FileNotFoundError(f"{init_path}/model.safetensors missing")
     Path("/vol/logs").mkdir(parents=True, exist_ok=True)
     log = Path(f"/vol/logs/{run}.log")
     base = [sys.executable, "/root/f/train_flux.py"] if n_gpus == 1 else \
@@ -178,8 +188,20 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
     if full and n_gpus > 1:  # FSDP2: weights, gradients and optimizer state are split across the GPUs
         base = ["torchrun", f"--nproc-per-node={n_gpus}", "/root/f/train_flux.py"]
         shard = [f"--parallelism.dp_shard={n_gpus}"]
+    if resume_step:  # LeRobot restores weights, optimizer, scheduler, RNG and the step count from the checkpoint
+        cmd = base + [f"--config_path={ck}", "--resume=true"]
+        print("CMD", " ".join(cmd), flush=True)
+        t0 = time.time()
+        rc, tail = _run(cmd, log, env={"FLUX_REL_K": rel_k})
+        VOL.commit()
+        res = {"run": run, "rc": rc, "resumed_from": resume_step, "n_gpus": n_gpus,
+               "gpu": torch.cuda.get_device_name(0), "wall_s": round(time.time() - t0, 1),
+               "tail": tail[-25:] if rc else []}
+        print("RESULT " + json.dumps(res), flush=True)
+        return res
     cmd = base + shard + [
-        f"--config_path=/root/f/{'full' if full else 'lora'}.json", f"--policy.path={DROID}", "--policy.device=cuda",
+        f"--config_path=/root/f/{'full' if full else 'lora'}.json", f"--policy.path={init_path or DROID}",
+        "--policy.device=cuda",
         f"--dataset.repo_id=local/{data}", f"--dataset.root={root}", f"--dataset.eval_split={eval_split}",
         f"--rename_map={json.dumps(RENAME)}",
         f"--steps={steps}", f"--batch_size={batch}", f"--accelerator.gradient_accumulation.steps={accum}",
@@ -474,22 +496,25 @@ def rel_stats(data: str):
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="H200", cpu=16, memory=196608,
               timeout=24 * 3600)
 def train_full_1(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                 extra: str, rel_k: str) -> dict:
-    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 1, extra, rel_k, full=True)
+                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "") -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 1, extra, rel_k, full=True,
+                       resume_step=resume_step, init_path=init_path)
 
 
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H200:8", "H100:8"], cpu=64,
               memory=393216, timeout=24 * 3600)
 def train_full_8(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                 extra: str, rel_k: str) -> dict:
-    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 8, extra, rel_k, full=True)
+                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "") -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 8, extra, rel_k, full=True,
+                       resume_step=resume_step, init_path=init_path)
 
 
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="H200:2", cpu=24,
               memory=262144, timeout=24 * 3600)
 def train_full_2(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                 extra: str, rel_k: str) -> dict:
-    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 2, extra, rel_k, full=True)
+                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "") -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 2, extra, rel_k, full=True,
+                       resume_step=resume_step, init_path=init_path)
 
 
 # One B200 (183 GB) holds the whole full fine-tune unsharded; it was the only shape Modal scheduled within four
@@ -497,15 +522,17 @@ def train_full_2(data: str, run: str, steps: int, batch: int, accum: int, worker
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="B200", cpu=16, memory=131072,
               timeout=24 * 3600)
 def train_full_b200(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                    extra: str, rel_k: str) -> dict:
-    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 1, extra, rel_k, full=True)
+                    extra: str, rel_k: str, resume_step: str = "", init_path: str = "") -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 1, extra, rel_k, full=True,
+                       resume_step=resume_step, init_path=init_path)
 
 
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H200:4", "H100:4"], cpu=40,
               memory=262144, timeout=24 * 3600)
 def train_full_4(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                 extra: str, rel_k: str) -> dict:
-    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 4, extra, rel_k, full=True)
+                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "") -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 4, extra, rel_k, full=True,
+                       resume_step=resume_step, init_path=init_path)
 
 
 @app.local_entrypoint()
