@@ -535,6 +535,12 @@ def _q_safe(q, margin_deg: float = 8.0) -> bool:
             and math.radians(-160) + m < q[2] < math.radians(-30) - m)
 
 
+def _path_in_box(robot, q0, q1, margin: float = 0.05, n: int = 16) -> bool:
+    """Every joint origin stays inside the safety box (with a margin) along the straight joint-space move."""
+    q0, q1 = np.asarray(q0, float), np.asarray(q1, float)
+    return all(robot.box_margin(q0 + (q1 - q0) * k / n) > margin for k in range(1, n + 1))
+
+
 class Perceiver:
     """Survey the scene from the wrist camera, then refine each part from a hover view before grasping."""
 
@@ -911,7 +917,7 @@ class Perceiver:
                 p, R = views.tcp_for_cam(self.robot, np.array([part.pos[0], part.pos[1], TABLE_Z + h]),
                                          Rz @ views.DOWN_CAM_R)
                 q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
-                if ok and _q_safe(q):
+                if ok and _q_safe(q) and _path_in_box(self.robot, agent.motion.target, q):
                     self.log(f"[perc] refine {part.name}: alternative view yaw {math.degrees(yaw):.0f} h {h:.2f}")
                     break
                 ok = False
