@@ -1008,7 +1008,10 @@ def pick_standing_side(ctl, sc, name):
     for yaw in np.arange(12) * math.pi / 6:
         approach = np.array([math.cos(tilt) * math.cos(yaw), math.cos(tilt) * math.sin(yaw), -math.sin(tilt)])
         closing = np.cross(axis, approach)
-        closing /= np.linalg.norm(closing)
+        norm = np.linalg.norm(closing)
+        if norm < 1e-8:
+            continue
+        closing /= norm
         rz = np.column_stack((np.cross(closing, approach), closing, approach))
         pg = centre - approach * (tip_depth(g_for_gap(part.diameter)) - 0.010)
         for tool in (rz, rz @ np.diag([-1., -1., 1.])):

@@ -660,12 +660,14 @@ class Agent:
     def _try_side_insert(self, plan, world, pr, step, ordered, expert):
         """Try one complete M16 insertion from a side grasp before committing to the regrasp checkpoint."""
         if (plan.get("checkpoint") != "bolt laid down" or self.robot.real_cam or getattr(self, "_real_off", None)
-                or self.budget_left() < 30.0 or os.environ.get("RCP_SIDE_INSERT", "1") != "1"):
+                or self.budget_left() < 30.0 or os.environ.get("RCP_SIDE_INSERT", "0") != "1"):
             return plan
         from .twin import safe_name
-        m16_names = {safe_name(n) for n, seat in world.goals if n in world.parts
+        m16_names = {safe_name(n): n for n, seat in world.goals if n in world.parts
                      and world.parts[n].part_id == "bolt_m16x50" and seat.startswith("bore")}
-        if not any(phase == f"laydown {n}" for _, phase in plan["phases"] for n in m16_names):
+        target = next((m16_names[n] for _, phase in plan["phases"] for n in m16_names
+                       if phase == f"laydown {n}"), None)
+        if target is None:
             return plan
         key = (self.episode, tuple(world.goals))
         if getattr(self, "_last_side_try", None) == key:
@@ -682,7 +684,10 @@ class Agent:
         alt = self.twin.plan(env, side_expert)
         if not alt["success"] or alt["err"] or alt["force"] > 90.0:
             return plan
-        if any(phase.startswith("retry") for _, phase in alt["phases"]):
+        phases = [phase for _, phase in alt["phases"]]
+        if f"side shank {safe_name(target)}" not in phases or any(p.startswith("retry") for p in phases):
+            return plan
+        if self._robust(alt, world, pr, step, ordered, side_expert, verify_bolt=target) is None:
             return plan
         self.log(f"[agent] M16 side insert: one grasp, {len(alt['actions'])} steps, peak {alt['force']:.0f} N")
         alt["goals"], alt["ctx"] = plan["goals"], plan["ctx"]
@@ -840,16 +845,35 @@ class Agent:
         finally:
             run.stop()
 
-    def _robust(self, plan, world, pr, step, ordered, expert, k: int = 3):
+    def _robust(self, plan, world, pr, step, ordered, expert, k: int = 3, verify_bolt=None):
         """Parallel-twin check: replay the plan in k twins with perception-sized pose noise; if it fails in some,
         plan in those twins too and keep the plan that succeeds in the most twins (nominal + perturbed)."""
         import time as _t
         from .twin import perturb_world, replay
         if self.budget_left() < 25.0:
-            return plan
+            return None if verify_bolt is not None else plan
         t0 = _t.time()
         rng = np.random.default_rng(int(step) + 7)
         worlds = [perturb_world(world, rng) for _ in range(k)]
+        if verify_bolt is not None:
+            import copy
+            from .robot import rot_y, rot_z
+            # Rotate about the horizontal axis perpendicular to the bolt's projected shaft.
+            for degrees in (-3.0, 3.0):
+                w = copy.deepcopy(world)
+                part = w.parts[verify_bolt]
+                az = math.atan2(part.rot[1, 0], part.rot[0, 0])
+                part.rot = rot_z(az) @ rot_y(math.radians(degrees)) @ rot_z(-az) @ part.rot
+                worlds.append(w)
+            for i, w in enumerate(worlds):
+                if self.budget_left() < 25.0:
+                    return None
+                env, _ = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+                if (env is None or not replay(env, plan["actions"])
+                        or env.safety_peaks["tcp_force_n"] > 90.0):
+                    self.log(f"[agent] side grip rejected on pose check {i + 1}/{len(worlds)}")
+                    return None
+            return plan
 
         def score(p):
             n = 0
