@@ -366,6 +366,8 @@ class Agent:
             t1 = _t.time()
             plan = self.twin.plan(env, expert)
             plan["goals"] = goals
+            plan["ctx"] = (w, dict(joint_pos=list(pr["joint_pos"]), gripper=float(pr["gripper"])),
+                           self.motion.target.copy(), int(step), ordered)
             self.log(f"[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, "
                      f"err {plan['err']}, {(_t.time() - t1):.1f}s, force {plan.get('force', 0):.0f} N")
             if (not plan["success"] and not plan.get("checkpoint")) or os.environ.get("RCP_FORCEDBG") == "1":
@@ -521,6 +523,51 @@ class Agent:
         self.log(f"[agent] robustness: plan holds in {base}/{k} perturbed twins; chosen {best_n}/{k} "
                  f"({_t.time() - t0:.1f}s)")
         return best
+
+    def _f3_retype(self, plan, i, g):
+        """F3: a nut grasp closed wider or narrower than the twin predicted: the nut is another size. Engine
+        readings after a nut grasp (C2 eval logs): M24 0.29, M30 0.36 (flats) / 0.41 (corners), M36 0.42 / 0.50;
+        the twin's own replay does not reproduce the corner readings, so the rule is by order: wider -> the next
+        size up (0.47 or more -> M36), narrower (but not empty) -> the next size down. The real size goes to the
+        perceiver's identity registry, so the next goal assignment uses it."""
+        from .twin import safe_name
+        w0 = plan["ctx"][0]
+        s0 = plan["ctx"][3]
+        ph = list(plan.get("phases") or [])
+        close = [nm[len("close "):] for ps, nm in ph if nm.startswith("close ") and ps - s0 < i]
+        if not close:
+            return
+        hits = [n for n in w0.parts if safe_name(n) == close[-1]]
+        if not hits or w0.parts[hits[0]].part_id not in ("nut_m24", "nut_m30", "nut_m36"):
+            return
+        name = hits[0]
+        sizes = ["nut_m24", "nut_m30", "nut_m36"]
+        cur = w0.parts[name].part_id
+        k = sizes.index(cur)
+        gp = plan["pred"][i - 1][1]
+        if g > gp:
+            best = "nut_m36" if g >= 0.47 else sizes[min(2, k + 1)]
+        else:
+            best = sizes[max(0, k - 1)]
+        if best == cur:
+            return
+        pos = w0.parts[name].pos
+        perc = self.perceiver
+        reg = getattr(perc, "registry", {}) or {}
+        for rp in reg.values():
+            if np.linalg.norm(rp.pos[:2] - pos[:2]) < 0.03:
+                rp.part_id = best
+        others = [rp for rp in reg.values() if rp.part_id == cur and np.linalg.norm(rp.pos[:2] - pos[:2]) >= 0.03]
+        spec = getattr(perc, "goal_spec", None)
+        seat = next((sg for n_, sg in plan.get("goals") or [] if n_ == name), None)
+        if spec and not others:
+            # no other part of the assumed size: this part's goal follows its real size
+            for k_, (st_, pid) in enumerate(spec):
+                if pid == cur and (seat is None or st_ == seat):
+                    spec[k_] = ((G.PART_SEAT[best] if st_ in G.SEAT_PART else st_), best)
+                    break
+        self.log(f"[agent] {name} is {best}, not {cur} (grip {g:.2f} vs {gp:.2f}): retyped"
+                 + ("" if others else ", its goal follows"))
 
     def press_seats(self, world):
         """Closed fingers straight down onto each seated part (bolt head, nut face), slowly, then back up."""
@@ -713,6 +760,12 @@ class Agent:
                 if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > tol_q:
                     self.log(f"[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}")
                     diverged = True
+                    if (os.environ.get("RCP_F3", "0") == "1" and i in checks and g >= 0.12
+                            and abs(g - gp) > tol_g and plan.get("ctx")):
+                        try:
+                            self._f3_retype(plan, i, g)
+                        except Exception as exc:  # noqa: BLE001
+                            self.log(f"[agent] grip size check failed: {exc!r}")
                     # the same plan diverging again and again (e.g. a grasp on a part that is not there) must not
                     # use the episode up: count it like a failed attempt (twice: goes last; three times: skipped)
                     sig = (tuple(plan.get("goals") or ()), i, plan.get("checkpoint"))
