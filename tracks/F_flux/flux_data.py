@@ -40,11 +40,23 @@ def _stat8(name: str, v) -> np.ndarray:
     return np.concatenate([v[..., :PAD_AT], np.zeros_like(g), g], axis=-1)
 
 
+def _unused(key: str) -> bool:
+    """Track B's sim datasets carry columns FLUX does not take: goal views (it has no goal input; leaving them in
+    would decode 3 more videos per sample) and action.target / action.delta / action.clean (every ACTION-typed
+    feature would become a policy output)."""
+    return key.startswith("observation.images.goal_") or key.startswith("action.")
+
+
 def patch_meta(meta) -> None:
-    """Make the dataset metadata announce 8 channels (make_policy reads the action size from it)."""
+    """Make the dataset metadata announce 8 channels (make_policy reads the action size from it) and hide the
+    columns FLUX does not use."""
     if getattr(meta, "_flux_patched", False):
         return
     feats = meta.features
+    for k in [k for k in feats if _unused(k)]:
+        del feats[k]
+        if meta.stats:
+            meta.stats.pop(k, None)
     for k in KEYS:
         f = feats[k]
         if tuple(f["shape"]) != (7,):
@@ -59,6 +71,8 @@ def patch_meta(meta) -> None:
 
 
 def _fix(item: dict) -> dict:
+    for k in [k for k in item if _unused(k) or _unused(k.removesuffix("_is_pad"))]:
+        del item[k]
     for k in KEYS:
         if k in item:
             item[k] = to_droid(item[k])
@@ -89,4 +103,10 @@ def wrap(ds):
     patch_meta(ds.meta)
     new = FluxLeRobotDataset.__new__(FluxLeRobotDataset)
     new.__dict__.update(ds.__dict__)
+    # no frame windows for the hidden columns: the windows live on the dataset and on its reader object
+    for obj in [new] + [v for v in vars(new).values() if hasattr(v, "delta_indices")]:
+        for name in ("delta_timestamps", "delta_indices"):
+            d = getattr(obj, name, None)
+            if isinstance(d, dict):
+                setattr(obj, name, {k: v for k, v in d.items() if not _unused(k)})
     return new

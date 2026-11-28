@@ -55,6 +55,7 @@ image = (
     .add_local_dir(HERE / "policy", "/root/f/repo/policy", copy=True, ignore=["**/__pycache__"])
     .add_local_dir(STARTER / "rc_sdk", "/root/f/repo/rc_sdk", copy=True, ignore=["**/__pycache__"])
 )
+SIMVOL = modal.Volume.from_name("rc-sim-data", create_if_missing=True)  # Track B sim datasets (this workspace)
 VOL_D = modal.Volume.from_name("rc-track-d", create_if_missing=True)  # Track D evaluator's builds live here
 app = modal.App("rc-f-flux")
 
@@ -161,7 +162,8 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
                 eval_split: float, n_gpus: int, extra: str) -> dict:
     import torch
 
-    root = f"/vol/data/{data}"
+    root = data if data.startswith("/") else f"/vol/data/{data}"  # /simvol/<name>: Track B sim sets
+    data = Path(root).name
     out = f"/vol/runs/{run}"
     if not Path(root, "meta/info.json").is_file():
         raise FileNotFoundError(f"{root} missing: run fetch --name {data} first")
@@ -193,14 +195,14 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
     return res
 
 
-@app.function(image=image, volumes={"/vol": VOL}, secrets=[HF], gpu=["H100", "H200"], cpu=16, memory=131072,
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H100", "H200"], cpu=16, memory=131072,
               timeout=24 * 3600)
 def train_1gpu(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
                eval_split: float, extra: str) -> dict:
     return _train_impl(data, run, steps, batch, accum, workers, save_freq, eval_split, 1, extra)
 
 
-@app.function(image=image, volumes={"/vol": VOL}, secrets=[HF], gpu="H100:4", cpu=48, memory=262144,
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="H100:4", cpu=48, memory=262144,
               timeout=24 * 3600)
 def train_4gpu(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
                eval_split: float, extra: str) -> dict:
@@ -330,6 +332,7 @@ def infer_test_remote(build: str, data: str, n: int, seed: int) -> dict:
         res[name] = {
             "joint_mae_rad": {f"h{h}": round(float(err[:, :h].mean()), 4) for h in (1, 8, 16, 32)},
             "hold_mae_rad": {f"h{h}": round(float(hold[:, :h].mean()), 4) for h in (1, 8, 16, 32)},
+            "per_joint_mae_h8": [round(float(x), 3) for x in err[:, :8].mean((0, 1))],
             "grip_agree": round(float(((P[:, :16, 6] > 0.5) == (G[:, :16, 6] > 0.5)).mean()), 3),
             "grip_pred_range": [round(float(P[:, :, 6].min()), 2), round(float(P[:, :, 6].max()), 2)],
             "ms_median": round(float(np.median(ms[1:])), 0), "finite": bool(np.isfinite(P).all()),
@@ -348,3 +351,43 @@ def infer_test(build: str, data: str = "rc-real-clean-v1", n: int = 24, seed: in
     (HERE / "outputs").mkdir(exist_ok=True)
     (HERE / "outputs" / f"infer_{build}.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
+
+
+# ---------------------------------------------------------------------------------------------- merge datasets
+@app.function(image=image, volumes={"/vol": VOL}, secrets=[HF], cpu=8, memory=32768, timeout=3 * 3600)
+def merge_remote(names: list[str], out: str, revision: str) -> dict:
+    """Fetch any missing ORG/<name> datasets, then merge them (identical features) into /vol/data/<out> with
+    LeRobot 0.7.0's aggregate_datasets."""
+    import shutil
+
+    from huggingface_hub import snapshot_download
+    from lerobot.datasets.aggregate import aggregate_datasets
+
+    t0 = time.time()
+    roots = []
+    for i, n in enumerate(names):
+        src = Path(f"/vol/data/{n}")
+        if not (src / "meta/info.json").is_file():
+            snapshot_download(f"{ORG}/{n}", repo_type="dataset", revision=revision, local_dir=str(src), max_workers=8)
+        dst = Path(f"/tmp/src{i}")
+        shutil.copytree(src, dst, ignore=shutil.ignore_patterns("tmp*", ".cache"))
+        roots.append(dst)
+    VOL.commit()
+    agg = Path(f"/tmp/{out}")
+    aggregate_datasets(repo_ids=[f"local/src{i}" for i in range(len(roots))], aggr_repo_id=f"local/{out}",
+                       roots=roots, aggr_root=agg)
+    final = Path(f"/vol/data/{out}")
+    if final.exists():
+        shutil.rmtree(final)
+    shutil.copytree(agg, final)
+    VOL.commit()
+    info = json.loads((final / "meta" / "info.json").read_text())
+    res = {"out": str(final), "sources": names, "episodes": info["total_episodes"], "frames": info["total_frames"],
+           "tasks": info.get("total_tasks"), "wall_s": round(time.time() - t0, 1)}
+    print("RESULT " + json.dumps(res), flush=True)
+    return res
+
+
+@app.local_entrypoint()
+def merge(names: str, out: str, revision: str = "v3.0"):
+    print(json.dumps(merge_remote.remote([n for n in names.split(",") if n], out, revision), indent=1))
