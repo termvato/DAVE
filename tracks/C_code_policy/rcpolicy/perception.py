@@ -671,6 +671,7 @@ class Perceiver:
     def initial(self, agent, obs):
         from . import task_parse, views
         mentions = task_parse.parse(obs.get("instruction", ""))
+        self.last_mentions = mentions  # (read by the fixer's goal invariants only)
         self.log(f"[perc] instruction: {obs.get('instruction')!r} -> {[(m['kind'], m['mod'], m['dest']) for m in mentions]}")
         if not mentions:
             self.log("[perc] instruction parsed to no goals: the goal view decides")
@@ -1025,6 +1026,7 @@ class Perceiver:
             self.log(f"[perc] goal view failed: {exc!r}")
             filled = set()
         self.log(f"[perc] goal view seats {sorted(filled)}")
+        self.goal_view_filled = set(filled)  # (read by the fixer's goal-view rung only)
         out, used, claimed = [], set(task_parse.LAST_EXCLUDED), set()
         kind_of = lambda sid: "hole" if sid.startswith("bore") else "pocket"  # noqa: E731
         has_thru = any(seat.endswith("+washer") for _n, seat in goals)

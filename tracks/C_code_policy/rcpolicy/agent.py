@@ -60,6 +60,8 @@ class Agent:
         from . import memory as _mem  # E5: cross-repetition memory (RCP_MEMORY=1)
         self.memory = _mem.TaskMemory(log=log) if _mem.enabled() else None
         self.variant = 0
+        from . import fixer as _fx  # adaptive fixer: stall detector + escalation ladder + per-task memory
+        self.fixer = _fx.Fixer(log=log) if _fx.enabled() else None
 
     # ------------------------------------------------------------------ driver
     FLANGE_CAP = float(os.environ.get("RCP_FCAP", "0.52"))  # m/s; the always-on protective stop is 0.6 m/s at the flange
@@ -84,6 +86,8 @@ class Agent:
             self.act_time += dt
             if self.memory is not None:
                 self.memory.note_act(int(obs.get("step", 0)), len(out), dt)
+            if self.fixer is not None:
+                self.fixer.note_act(int(obs.get("step", 0)), len(out))
 
     _pending: list = []
     _pending_ep = None
@@ -180,6 +184,8 @@ class Agent:
             self.variant = self.memory.start(obs.get("task_id", ""), self.episode)
         if self.perceiver is not None:
             self.perceiver.variant = self.variant
+        if self.fixer is not None:
+            self.fixer.start(self, obs.get("task_id", ""), self.episode)
         self.motion.reset()
         self.buf, self.waiting, self.finished = [], False, False
         self.gen = self._safe_script(obs)
@@ -246,9 +252,13 @@ class Agent:
         return cur + wrap(best - cur)
 
     def _init_world(self, obs):
+        if self.fixer is not None:
+            self.fixer.pre_survey()
         w = self.perceiver.initial(self, obs)
         if hasattr(w, "__next__"):
             w = yield from w
+        if self.fixer is not None and w is not None:
+            self.fixer.progress(len(w.goals), int((self.obs or {}).get("step", 0)))
         return w
 
     # ------------------------------------------------------------------ twin mode
@@ -1009,10 +1019,20 @@ class Agent:
         tried = set()
         pressed = False
         fails: dict = {}  # seat -> failed attempts (divergence or not placed afterwards)
-        for attempt in range(14):
+        fx = self.fixer
+        for attempt in range(14 if fx is None or fx.dry else 40):
             if self.budget_left() < 5.0:
                 self.log(f"[agent] /act compute budget used ({self.act_time:.0f} s): holding")
                 return
+            if fx is not None and attempt > 0 and fx.check(int((self.obs or {}).get("step", 0))) and not fx.dry:
+                # stall: a rung was added; give every goal a fresh chance and look again with it
+                fails.clear()
+                tried.clear()
+                pressed = False
+                for k_ in [k_ for k_ in self.__dict__.get("_divsig", {}) if k_[0] == getattr(self, "_placed_ep", None)]:
+                    del self._divsig[k_]
+                world = yield from self._init_world((yield OBS))
+                self.world = world
             # escalation: a goal that failed twice goes last; three times: skipped this round
             if world.goals and fails:
                 world.goals = sorted(world.goals, key=lambda g: fails.get(g[1], 0) >= 2)
@@ -1035,12 +1055,14 @@ class Agent:
                 world.parts.pop(n_, None)
                 self.log(f"[agent] {n_} unseen but {s_} was filled by a completed plan: goal done")
             if not world.goals:
+                if fx is not None:
+                    fx.idle()
                 if pressed:
                     # never idle: look again every ~8 s while the episode runs (a part may have been missed)
                     self.log("[agent] no goals left: re-check after a pause")
                     for k_ in list(fails):
                         fails[k_] = max(0, fails[k_] - 1)
-                    yield self.motion.hold(16 * 10, grip=1.0)
+                    yield self.motion.hold(16 * (10 if fx is None or fx.dry else 2), grip=1.0)
                     world = yield from self._init_world((yield OBS))
                     self.world = world
                     continue
@@ -1076,6 +1098,17 @@ class Agent:
                     world.parts[pname] = st
                     if st.extra.get("lost") and os.environ.get("RCP_F2", "1") == "1":
                         lost_.append((pname, seat))
+                    gvf = getattr(self.perceiver, "goal_view_filled", set())
+                    if (fx is not None and st.extra.get("retyped_from") and seat in G.SEAT_PART and seat in gvf
+                            and G.PART_SEAT.get(st.part_id) not in gvf):
+                        if fx.has("gvtrust"):
+                            # fixer rung: the goal view shows this seat filled and not the re-measured size's seat:
+                            # keep the goal view's seat and its size
+                            st.part_id = G.SEAT_PART[seat]
+                            st.extra.pop("retyped_from", None)
+                            self.log(f"[fix] {pname}: goal view seat {seat} kept over the re-measured size")
+                        else:
+                            fx.gv_conflict()
                     if st.extra.get("retyped_from") and seat in G.SEAT_PART:
                         world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
                         self.log(f"[agent] goal re-targeted: {pname} is {st.part_id} -> {G.PART_SEAT[st.part_id]}")
@@ -1090,6 +1123,8 @@ class Agent:
                     world.goals.remove(g_)
                     self.log(f"[agent] {g_[0]} not found near its last place: goal set aside this round")
             if lost_ and not world.goals:
+                if fx is not None:
+                    fx.idle()
                 yield self.motion.hold(16 * 4, grip=1.0)
                 world = yield from self._init_world((yield OBS))
                 self.world = world
@@ -1120,6 +1155,8 @@ class Agent:
             if plan is None and os.environ.get("RCP_RELOC", "1") == "1":
                 plan = self._relocate_plan(world, obs["proprio"], obs.get("step", 0))
             if plan is None:
+                if fx is not None:
+                    fx.plan_fail()
                 self.log("[agent] no twin plan succeeds: escalate (skip that goal for now) and look again")
                 for _n, sg in world.goals[:1]:
                     fails[sg] = fails.get(sg, 0) + 3
@@ -1212,6 +1249,9 @@ class Agent:
                 if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > tol_q:
                     self.log(f"[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}")
                     diverged = True
+                    if fx is not None:
+                        fx.divergence(next((sg for _n, sg in (plan.get("goals") or [])[:1]), None),
+                                      air=bool(i in checks and g < gp - 0.08))
                     if hasattr(self.perceiver, "_rcache"):
                         self.perceiver._rcache = None  # close-up estimates may be stale after a surprise
                     if (os.environ.get("RCP_F3", "1") == "1" and i in checks and g >= 0.12
@@ -1253,12 +1293,16 @@ class Agent:
                             for k2 in keys_:
                                 ld[(self._placed_ep, k2)] = ld.get((self._placed_ep, k2), 0) + 1
                     break
+            if fx is not None and not diverged and (plan.get("success") or plan.get("checkpoint")):
+                fx.placed(int(obs.get("step", 0)))  # a plan ran through as the twin predicted: work is being done
             if os.environ.get("RCP_F1", "1") == "1":
                 if (not diverged and plan.get("success") and plan.get("goals") and os.environ.get("RCP_PLACEDG", "1") == "1"
                         and {tuple(g_) for g_ in plan["goals"]} >= {tuple(g_) for g_ in world.goals}):
                     # the plan covered every remaining goal and predicted success, yet the episode runs on: at least
                     # one of them is not in its seat; none of them may later count as placed without being seen
                     self.log("[agent] plan covered all goals but the episode continues: no goal counted as placed")
+                    if fx is not None:
+                        fx.idle()
                 elif not diverged and plan.get("success") and plan.get("goals"):
                     self._placed.update((sg, _pid(n_)) for n_, sg in plan["goals"])
                 elif diverged and plan.get("goals"):
