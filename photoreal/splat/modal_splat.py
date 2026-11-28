@@ -302,7 +302,7 @@ def register(anchor_step: int = 2) -> dict:
 # ------------------------------------------------------------------ train (GPU gsplat)
 DEFAULT_CFG = {"steps": 30000, "cap_max": 1_500_000, "sh_degree": 2, "depth_w": 0.1, "depth_until": 1.0,
                "appearance": 1, "antialiased": 1, "ssim_w": 0.2, "opacity_reg": 0.01, "scale_reg": 0.01,
-               "video": 1, "lidar_sources": "c1,c2", "max_side": 1600, "eval_every": 8, "noise_lr": 5e5}
+               "video": 1, "lidar_sources": "c1,c2", "max_side": 1600, "eval_every": 8, "noise_lr": 5e5, "pose_opt": 1, "pose_lr": 1e-5}
 
 
 @app.function(image=gs_image, gpu="L40S", cpu=8, memory=65536, volumes={"/vol": vol}, timeout=6 * 3600)
@@ -393,10 +393,28 @@ def train(name: str, overrides: dict) -> dict:
     state = strategy.initialize_state()
     mode = "antialiased" if cfg["antialiased"] else "classic"
 
-    def render(view, sh_deg):
+    # Per-frame pose correction (the Stray Scanner poses jitter by a few mm and tenths of a degree: blur without it):
+    # a translation and a 6D rotation delta applied on the camera side, sparse rows as for the appearance.
+    pose = torch.nn.Embedding(len(tr), 9, sparse=True).to(dev)
+    torch.nn.init.zeros_(pose.weight)
+    pose_opt = torch.optim.SparseAdam(pose.parameters(), lr=cfg["pose_lr"])
+    eye6 = torch.tensor([1.0, 0, 0, 0, 1, 0], device=dev)
+
+    def corrected(view, i):
+        d = pose(torch.tensor([i], device=dev))[0]
+        a1, a2 = (eye6 + d[3:]).split(3)
+        b1 = F.normalize(a1, dim=0)
+        b2 = F.normalize(a2 - (b1 @ a2) * b1, dim=0)
+        D = torch.eye(4, device=dev)
+        D[:3, :3] = torch.stack([b1, b2, torch.cross(b1, b2, dim=0)], 0)
+        D[:3, 3] = d[:3]
+        return D @ view["viewmat"]
+
+    def render(view, sh_deg, i=None):
         colors = torch.cat([params["sh0"], params["shN"]], 1)
+        vm = view["viewmat"] if i is None or not cfg["pose_opt"] else corrected(view, i)
         r, a, info = rasterization(params["means"], F.normalize(params["quats"], dim=-1), torch.exp(params["scales"]),
-                                   torch.sigmoid(params["opacities"]), colors, view["viewmat"][None], view["K"][None],
+                                   torch.sigmoid(params["opacities"]), colors, vm[None], view["K"][None],
                                    view["W"], view["H"], sh_degree=sh_deg, render_mode="RGB+ED", rasterize_mode=mode,
                                    packed=False)
         return r[0, ..., :3], r[0, ..., 3], info
@@ -417,7 +435,7 @@ def train(name: str, overrides: dict) -> dict:
         i = int(torch.randint(len(tr), (1,)))
         v = tr[i]
         sh_deg = min(step // 1000, cfg["sh_degree"])
-        img, depth, info = render(v, sh_deg)
+        img, depth, info = render(v, sh_deg, i)
         gt = v["img"].float() / 255
         if cfg["appearance"] and step >= 1000:
             e = app(torch.tensor([i], device=dev))[0]
@@ -441,6 +459,8 @@ def train(name: str, overrides: dict) -> dict:
             o.step(); o.zero_grad(set_to_none=True)
         if cfg["appearance"] and step >= 1000:
             app_opt.step(); app_opt.zero_grad(set_to_none=True)
+        if cfg["pose_opt"]:
+            pose_opt.step(); pose_opt.zero_grad(set_to_none=True)
         for g in opt["means"].param_groups:
             g["lr"] *= mean_decay
         strategy.step_post_backward(params, opt, state, step, info, lr=opt["means"].param_groups[0]["lr"])
@@ -454,12 +474,33 @@ def train(name: str, overrides: dict) -> dict:
     lp = lpips.LPIPS(net="vgg").to(dev)
     res = []
     (out / "eval").mkdir(exist_ok=True)
-    with torch.no_grad():
-        for v in te:
-            img, _, _ = render(v, cfg["sh_degree"])
+    for p_ in params.values():
+        p_.requires_grad_(False)
+    for v in te:
+        gt = v["img"].float() / 255
+        m = v["mask"]
+        # Test-time pose refinement (scene frozen), as the training frames get: 150 Adam steps on the masked L1.
+        d = torch.zeros(9, device=dev, requires_grad=True)
+        o = torch.optim.Adam([d], lr=2e-4)
+        for _ in range(150 if cfg["pose_opt"] else 0):
+            a1, a2 = (eye6 + d[3:]).split(3)
+            b1 = F.normalize(a1, dim=0)
+            b2 = F.normalize(a2 - (b1 @ a2) * b1, dim=0)
+            D = torch.eye(4, device=dev)
+            D[:3, :3] = torch.stack([b1, b2, torch.cross(b1, b2, dim=0)], 0)
+            D[:3, 3] = d[:3]
+            x, _, _ = render({**v, "viewmat": D @ v["viewmat"]}, cfg["sh_degree"])
+            l = ((x - gt).abs() * m[..., None]).mean()
+            o.zero_grad(); l.backward(); o.step()
+        with torch.no_grad():
+            a1, a2 = (eye6 + d[3:]).split(3)
+            b1 = F.normalize(a1, dim=0)
+            b2 = F.normalize(a2 - (b1 @ a2) * b1, dim=0)
+            D = torch.eye(4, device=dev)
+            D[:3, :3] = torch.stack([b1, b2, torch.cross(b1, b2, dim=0)], 0)
+            D[:3, 3] = d[:3]
+            img, _, _ = render({**v, "viewmat": D @ v["viewmat"]}, cfg["sh_degree"])
             img = img.clamp(0, 1)
-            gt = v["img"].float() / 255
-            m = v["mask"]
             X = torch.cat([img[m], torch.ones(int(m.sum()), 1, device=dev)], 1)
             sol = torch.linalg.lstsq(X, gt[m]).solution
             fit = (torch.cat([img, torch.ones(*img.shape[:2], 1, device=dev)], -1) @ sol).clamp(0, 1)

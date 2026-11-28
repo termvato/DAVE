@@ -329,7 +329,7 @@ def render_main(rest: list[str], cwd: Path, dry: bool) -> None:
             steps = [[script, "--json", "@OUT/profile.json", *argv]]
         elif script == "export_static.mjs":
             steps = [[script, "@OUT/model", *argv]]
-        elif script in ("render.mjs", "pt_bench.mjs"):
+        elif script in ("render.mjs", "pt_bench.mjs", "raster_bench.mjs"):
             steps = [[script, "@OUT", *argv]]
         else:
             raise SystemExit("render: script must be render.mjs, pt_bench.mjs, capture_compare.mjs, export_static.mjs or profile.mjs")

@@ -33,8 +33,8 @@ def main() -> None:
     a = ap.parse_args()
     shots = defaultdict(dict)
     for p in a.dir.glob("pt_*.png"):
-        m = re.match(r"pt_(\d+)_(\w+?)_(\d+)_([\d.]+)\.png", p.name)
-        shots[(m[1], m[2])][f"{m[3]}_{m[4]}"] = np.asarray(Image.open(p).convert("RGB"))
+        m = re.match(r"pt_(\d+)_([a-z]+)_([\d._]+)\.png", p.name)
+        shots[(m[1], m[2])][m[3]] = np.asarray(Image.open(p).convert("RGB"))
     res = defaultdict(list)
     for pose, imgs in sorted(shots.items()):
         ref = imgs[a.ref]

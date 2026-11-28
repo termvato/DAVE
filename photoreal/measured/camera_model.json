@@ -727,7 +727,7 @@
  "held_out_metrics": {
   "split": "capture/eval_frames held_out, 45 frames x 3 cameras, path tracer renderer=1, codec pass applied to both",
   "before": "camRaw=1 (tone-mapped radiance, no camera stages)",
-  "after": "full camera model",
+  "after": "full camera model (this file)",
   "values": {
    "left": {
     "real_edge_rise_overshoot": [
@@ -755,23 +755,23 @@
      ]
     },
     "after": {
-     "frame_median_err": 10.0,
-     "fixture_median_err": 50.0,
+     "frame_median_err": 6.67,
+     "fixture_median_err": 24.0,
      "fixture_frames": 45,
      "luma_pct_err_1_10_50_90_99": [
-      0.5,
-      -0.9,
-      -10.7,
-      -17.4,
-      0.2
+      4.8,
+      11.4,
+      -3.8,
+      -23.7,
+      -47.8
      ],
      "mean_sat_render_vs_real": [
-      0.217,
+      0.182,
       0.276
      ],
      "edge_rise_overshoot": [
-      1.27,
-      0.168
+      1.276,
+      0.183
      ]
     }
    },
@@ -801,23 +801,23 @@
      ]
     },
     "after": {
-     "frame_median_err": 7.33,
-     "fixture_median_err": 18.0,
+     "frame_median_err": 7.67,
+     "fixture_median_err": 17.67,
      "fixture_frames": 45,
      "luma_pct_err_1_10_50_90_99": [
-      0.2,
-      11.5,
-      6.3,
-      2.4,
-      2.0
+      6.9,
+      23.2,
+      6.4,
+      -3.5,
+      3.7
      ],
      "mean_sat_render_vs_real": [
-      0.134,
+      0.131,
       0.157
      ],
      "edge_rise_overshoot": [
-      1.409,
-      0.125
+      1.437,
+      0.123
      ]
     }
    },
@@ -847,27 +847,27 @@
      ]
     },
     "after": {
-     "frame_median_err": 9.67,
-     "fixture_median_err": 22.0,
-     "fixture_frames": 45,
+     "frame_median_err": 9.0,
+     "fixture_median_err": 16.33,
+     "fixture_frames": 44,
      "luma_pct_err_1_10_50_90_99": [
-      -19.7,
-      -13.7,
-      -5.7,
-      -2.5,
-      -15.8
+      -4.6,
+      1.3,
+      -5.0,
+      -9.3,
+      -18.4
      ],
      "mean_sat_render_vs_real": [
-      0.276,
+      0.219,
       0.225
      ],
      "edge_rise_overshoot": [
-      1.192,
-      0.21
+      1.205,
+      0.213
      ]
     }
    }
   },
-  "note": "fixture_median_err for the left camera is unreliable: its cyan mask also catches blue sky through the windows"
+  "note": "errors in 8-bit sRGB levels (mean over channels of the per-frame median difference, median over frames); luma percentile error = render minus real. fixture_median_err for the left camera also catches blue sky through the windows."
  }
 }

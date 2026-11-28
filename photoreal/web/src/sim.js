@@ -284,8 +284,12 @@ export class CellSim {
     }
     const w = scene.cameras.wrist;
     const wrist = new THREE.PerspectiveCamera(w.fovy, 16 / 9, 0.01, 30);
-    wrist.position.fromArray(w.pos);
-    wrist.quaternion.copy(mjQuat(w.quat));
+    // Wrist camera mount fitted on real wrist frames (gripper outlines + scene features, cross-validated by
+    // episode; measured/camera_model.json): +20 mm along camera-up and about 1 deg from the organisers' mount
+    // (+-3 mm, +-0.5 deg). Held-out fingertip row 206 -> 238 px (real about 242).
+    const WRIST_FIT = { pos: [-0.06888, -0.11256, 0.06864], quat: [-0.18411, -0.96407, 0.18776, 0.03781] };
+    wrist.position.fromArray(WRIST_FIT.pos);
+    wrist.quaternion.copy(mjQuat(WRIST_FIT.quat));
     this.bodies[w.body].add(wrist);
     this.cameras.wrist = wrist;
     this.cameras.orbit = new THREE.PerspectiveCamera(45, this.size.width / this.size.height, 0.02, 50);

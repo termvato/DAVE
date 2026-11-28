@@ -1,7 +1,7 @@
 // Path tracer benchmark and sample-count study: timings per stage and same-pose images at several sample counts.
 //   node pt_bench.mjs <out dir> [--states states_heldout.json] [--frames 0,20] [--cameras left,right,wrist]
 //        [--configs 512:0,64:0.5,32:0.5,24:0.5,16:1] [--set hour=15.7]
-// Writes <out>/pt_<frame>_<camera>_<spp>_<adaptive>.png and <out>/pt_bench.json: per camera, prepare ms (first and
+// configs: spp:adaptive[:bounces]. Writes <out>/pt_<frame>_<camera>_<spp>_<adaptive>[_<bounces>].png and <out>/pt_bench.json: per camera, prepare ms (first and
 // after a robot move), ms per sample (trace + GPU drain), denoise ms, viewer frame ms (render() + drain), and the
 // capture ms of each config. Compare the images with ../pt_quality.py.
 import { chromium } from 'playwright';
@@ -49,6 +49,17 @@ for (const f of frames) {
       let t = performance.now();
       await pt.prepare(sim.active); await drain();
       const prepareFirst = performance.now() - t;
+      const rebuildStats = { texUploadMs: pt.stats.texUploadMs, bakeMs: pt.stats.bakeMs };
+      // The same after a parameter change (setParams invalidates: what a slider move or a batch variation costs)
+      sim.setParams({});
+      t = performance.now();
+      await pt.prepare(sim.active); await drain();
+      rebuildStats.afterSetParamsMs = Math.round(performance.now() - t);
+      rebuildStats.afterSetParams = { texUploadMs: pt.stats.texUploadMs, bakeMs: pt.stats.bakeMs };
+      pt.samples = 0; pt.lastKey = null; await pt.prepare(sim.active);
+      t = performance.now();
+      pt.trace(sim.active, 16); await drain();
+      const perSampleClean = (performance.now() - t) / 16;
       sim.setFrame(f + 1); sim.setFrame(f);  // a robot move: instances change
       t = performance.now();
       await pt.prepare(sim.active); await drain();
@@ -111,18 +122,17 @@ for (const f of frames) {
       for (let i = 0; i < 10; i++) { t = performance.now(); await sim.render(); await drain(); vt.push(performance.now() - t); }
       vt.sort((a, b) => a - b);
       const caps = {};
-      for (const [spp, ad] of configs) {
-        sim.setParams({ ptSamples: spp, ptAdaptive: ad });
+      for (const [spp, ad, bounces] of configs) {
+        sim.setParams({ ptSamples: spp, ptAdaptive: ad, ptBounces: bounces ?? fixed.ptBounces ?? 3 });
         t = performance.now();
         const url = await sim.capture(cam);
-        caps[`${spp}:${ad}`] = { ms: Math.round(performance.now() - t), url };
+        caps[`${spp}:${ad}${bounces === undefined ? '' : ':' + bounces}`] = { ms: Math.round(performance.now() - t), url };
       }
-      return { prepareFirst, prepareMove, perSample, denoise, viewerFrame: vt[5], caps, breakdown: { ...breakdown, lights: pt.lightCount, rectLights: pt.stats.rectLights } };
+      return { prepareFirst, prepareMove, perSample: perSampleClean, denoise, viewerFrame: vt[5], caps, breakdown: { ...breakdown, lights: pt.lightCount, rectLights: pt.stats.rectLights, rebuild: rebuildStats } };
     }, [f, cam, configs, fixed]);
     const caps = {};
     for (const [k, v] of Object.entries(r.caps)) {
-      const [spp, ad] = k.split(':');
-      await writeFile(`${out}/pt_${f}_${cam}_${spp}_${ad}.png`, Buffer.from(v.url.split(',')[1], 'base64'));
+      await writeFile(`${out}/pt_${f}_${cam}_${k.replaceAll(':', '_')}.png`, Buffer.from(v.url.split(',')[1], 'base64'));
       caps[k] = v.ms;
     }
     const row = { prepare_first_ms: Math.round(r.prepareFirst), prepare_after_move_ms: +r.prepareMove.toFixed(1),

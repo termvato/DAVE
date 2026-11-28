@@ -11,7 +11,7 @@
 //     randomisation knobs params.exposure and params.whiteBalance relative to their DEFAULTS;
 //  2. lens shading (params.camVignette, 0 by default: not separable from the lighting, see the JSON);
 //  3. sensor clipping at 1 (hard, as the real highlights clip), sRGB encoding at the end;
-//  4. black lift and saturation on sRGB-decoded values;
+//  4. black lift and saturation about the luma, on linear values;
 //  5. optics PSF (3x3 Gaussian) then ISP unsharp mask (3x3 Gaussian);
 //  6. sensor noise: level-dependent table, luma and chroma parts, 3x3 correlated, fresh per frame;
 // then 8-bit quantisation. Lens distortion: none measurable, pinhole kept. The delivery chain (JPEG q80 4:2:2,
@@ -73,7 +73,7 @@ export function cameraModel(hdrColor, cameraName, sim) {
   const vigK = uniform(0).onRenderUpdate(() => sim.params.camVignette);
   const sharpK = uniform(0).onRenderUpdate(() => cam.sharpen.amount * sim.params.camSharpen);
 
-  // Display value at a pixel offset (dx, dy): gains, shading, tone curve, black lift, saturation.
+  // Display value at a pixel offset (dx, dy): gains, shading, sensor clip, black lift, saturation, sRGB.
   const display = (dx, dy) => {
     const uv = screenUV.add(texel.mul(vec2(dx, dy)));
     const d = uv.sub(0.5).mul(vec2(16 / 9, 1)).div(Math.hypot(16 / 9, 1) / 2);  // 0 centre, 1 corner

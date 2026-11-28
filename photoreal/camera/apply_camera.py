@@ -10,7 +10,7 @@ Stages, per pixel unless noted (same order as the shader):
   1. gains: lin * exposure_rgb (renderer calibration) * relative_gain (camera) * per-frame jitter * auto
      (partial auto exposure and grey-world white balance from a 12 x 7 grid of the frame's radiance)
   2. hard clip at 1 (sensor saturation); sRGB encoding after stage 3
-  3. black lift and saturation on sRGB-decoded values: l' = black + (1 - black) l; c = Y + saturation (l' - Y)
+  3. black lift and saturation on linear values: l' = black + (1 - black) l; c = Y + saturation (l' - Y), sRGB-encoded
   4. optics and ISP sharpening (neighbourhood): 3x3 Gaussian PSF of `psf` px, then unsharp mask
      (amount, 3x3 Gaussian of `radius` px)
   5. noise in 8-bit levels: sigma(luma) piecewise linear over the knots; luma part (3x3 blur blur_l) plus

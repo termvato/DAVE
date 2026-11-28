@@ -305,11 +305,18 @@ export class PathTracer {
       this.texArray?.destroy();
       this.texArray = d.createTexture({ size: [LAYER, LAYER, layers], format: 'rgba8unorm',
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+      this.layerKeys = new Array(layers).fill(null);
     }
+    // A layer is uploaded only when its texture (uuid, version) changed: setParams invalidates the path tracer on
+    // every slider move and batch variation, and redrawing every 2048^2 layer took most of the rebuild.
+    const t0 = performance.now();
     const canvas = new OffscreenCanvas(LAYER, LAYER);
     const ctx = canvas.getContext('2d');
     for (const job of this.texJobs) {
       if (job.kind !== 'image') continue;
+      const lk = `${job.texture.uuid}:${job.texture.version}:${job.texture.flipY}`;
+      if (this.layerKeys[job.layer] === lk) continue;
+      this.layerKeys[job.layer] = lk;
       const img = job.texture.image;
       if (img instanceof HTMLImageElement && !img.complete) await img.decode();
       ctx.save();
@@ -319,8 +326,12 @@ export class PathTracer {
       ctx.restore();
       d.queue.copyExternalImageToTexture({ source: canvas }, { texture: this.texArray, origin: [0, 0, job.layer] }, [LAYER, LAYER]);
     }
+    const t1 = performance.now();
     const bakes = this.texJobs.filter((j) => j.kind === 'bake');
     if (bakes.length) await this.bake(bakes);
+    for (const j of bakes) this.layerKeys[j.layer] = null;  // baked layers hold node-graph output: redone each time
+    this.stats.texUploadMs = Math.round(t1 - t0);
+    this.stats.bakeMs = Math.round(performance.now() - t1);
   }
 
   async bake(jobs) {
@@ -521,6 +532,7 @@ export class PathTracer {
       this.bind = null;
       this.dirty = false;
       this.lastKey = null;
+      this.lastMats = null;  // buffers may be new: upload the instances again
     }
     this.sim.scene.updateMatrixWorld(true);
     // Per frame, only what changed is rebuilt and uploaded: the instance matrices are compared before the top-level
