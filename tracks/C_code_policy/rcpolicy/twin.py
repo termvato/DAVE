@@ -150,7 +150,9 @@ class Twin:
         env.enforce_safety_stop = False  # the twin plans; the protective stop belongs to the real run
         env.reset(0)
         fx, fy, fyaw = world.fixture
-        sb = os.environ.get("RCP_SEATBIAS", "-0.6:0.3")  # e.g. "-0.6:0.3" (mm, base frame): measured seat estimate bias
+        # RCP_RETARGET keeps the close-look fixture fit for every plan of the episode: its seat bias is
+        # +0.04 / -0.10 mm (84 seats, 14 episodes) against +1.08 / -0.33 mm for the survey fit, so no shift then
+        sb = os.environ.get("RCP_SEATBIAS", "" if os.environ.get("RCP_RETARGET", "0") == "1" else "-0.6:0.3")
         if sb and not any(world.parts[g[0]].part_id.startswith("washer") for g in world.goals if g[0] in world.parts):
             # bolts / nuts only: on washer goals the shift measured worse
             bx, by = (float(v) * 1e-3 for v in sb.split(":"))
