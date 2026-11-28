@@ -206,6 +206,9 @@ class Agent:
     # ------------------------------------------------------------------ twin mode
     twin = None  # set to a twin.Twin to plan with Track B's expert inside a perceived-scene twin
 
+    def _reloc_count(self, seat) -> int:
+        return getattr(self, "_reloc", {}).get((getattr(self.perceiver, "goal_episode", None), seat), 0)
+
     def _relocate_plan(self, world, pr, step):
         """No plan reaches the first goal: change the part's pose (lay down / topple / move to a free central
         spot) in the twin; at most twice per part per episode."""
@@ -215,8 +218,8 @@ class Agent:
             return None
         pname, seat = world.goals[0]
         part = world.parts.get(pname)
-        if part is None:
-            return None
+        if part is None or part.extra.get("unseen"):
+            return None  # a part not seen again: nothing to move
         key = (getattr(self.perceiver, "goal_episode", None), seat)
         cnt = getattr(self, "_reloc", {})
         self._reloc = cnt
@@ -225,11 +228,44 @@ class Agent:
         cnt[key] = cnt.get(key, 0) + 1
         w = copy.copy(world)
         w.goals = [(pname, seat)]
+        import time as _t
+        from .twin import generic_expert
+        t0 = _t.time()
+        cap = max(3.0, min(10.0, self.budget_left() - 20.0))
+        first, chosen = None, None
+        for rank in range(4):
+            if _t.time() - t0 > cap:
+                break
+            env, names = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step)
+            if env is None or pname not in names:
+                return None
+            state = {}
+            # validate: relocation followed by the goal itself must succeed in the twin
+            full = self.twin.plan(env, relocate_expert(self.twin.ex, self.twin.el, names[pname], state, rank=rank,
+                                                       then=generic_expert(self.twin.ex, self.twin.el,
+                                                                           checkpoints=False)))
+            self.twin.ex._c_checkpoints = True
+            self.log(f"[agent] relocate {pname} (option {rank}): {state.get('done')}, then goal success "
+                     f"{full['success']}, err {str(full['err'])[:80]}")
+            if not state.get("done"):
+                if "already" in str(full["err"]) or "no relocation spot" in str(full["err"]):
+                    break
+                continue
+            if first is None:
+                first = rank
+            if full["success"]:
+                chosen = rank
+                break
+            if state.get("done") in ("laid down", "toppled"):
+                break  # pose changes have no spot to vary
+        if first is None:
+            return None
         env, names = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step)
         if env is None or pname not in names:
             return None
         state = {}
-        plan = self.twin.plan(env, relocate_expert(self.twin.ex, self.twin.el, names[pname], state))
+        plan = self.twin.plan(env, relocate_expert(self.twin.ex, self.twin.el, names[pname], state,
+                                                   rank=first if chosen is None else chosen))
         self.twin.ex._c_checkpoints = True
         self.log(f"[agent] relocate {pname}: {state.get('done')}, {len(plan['actions'])} steps, err {plan['err']}")
         if not state.get("done") or plan["err"] or not plan["actions"]:
@@ -248,7 +284,9 @@ class Agent:
         goals_all = list(world.goals)
         if ordered:
             options = [goals_all] + ([goals_all[:1]] if len(goals_all) > 1 else [])
-            if len(goals_all) > 1 and tuple(goals_all[:1]) in tried | {tuple(goals_all)}:
+            if (len(goals_all) > 1 and tuple(goals_all[:1]) in tried | {tuple(goals_all)}
+                    and self._reloc_count(goals_all[0][1]) >= 2):
+                # (a later goal placed first breaks the order: only once relocating the first part is used up)
                 # the first goal already failed once for real: do the others rather than nothing
                 options += [[g] for g in goals_all[1:]]
         else:
@@ -271,19 +309,29 @@ class Agent:
             plan["goals"] = goals
             self.log(f"[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, "
                      f"err {plan['err']}, {(_t.time() - t1):.1f}s")
-            if plan["err"] and "protective_stop" in str(plan["err"]):
+            if not plan["success"] and not plan.get("checkpoint"):
                 self.log(f"[agent] twin phases {str(plan.get('phases'))[-300:]}")
             if plan.get("checkpoint"):
                 self.log(f"[agent] twin checkpoint: {plan['checkpoint']}")
                 return plan
             if plan["success"]:
                 if goals == options[0]:
-                    return self._robust(plan, w, pr, step, ordered, expert)
-                if best is None or len(plan["actions"]) < len(best["actions"]):
+                    rb = self._robust(plan, w, pr, step, ordered, expert)
+                    rb.setdefault("goals", goals)
+                    return rb
+                if ordered:
+                    return plan  # options are in task order: the earliest goal that works goes first
+                if best is None:  # instruction order (a hidden 'ordered' task may not say 'then')
                     best = plan
             elif tuple(goals) not in tried and fallback is None and plan["actions"]:
                 fallback = (tuple(goals), plan)
         if best is not None:
+            if (best.get("goals") and best["goals"][0] != goals_all[0] and os.environ.get("RCP_RELOC", "1") == "1"
+                    and self._reloc_count(goals_all[0][1]) < 2):
+                # the first goal has no plan from where its part is: move that part before doing later goals
+                rp = self._relocate_plan(world, pr, step)
+                if rp is not None:
+                    return rp
             return best
         # never run a plan the twin predicts to fail: try plans from twins with perception-sized pose noise and
         # keep one that also succeeds when replayed in the nominal twin
@@ -440,6 +488,15 @@ class Agent:
                 keep = [g for g in world.goals if fails.get(g[1], 0) < 3]
                 if keep:
                     world.goals = keep
+            # a part not seen again whose seat a twin-verified plan already filled (ran to its end without
+            # divergence): it is in its seat (a washer over a hole reads as no table part), not lost
+            ep = obs.get("episode_id") if isinstance(obs, dict) else None
+            if getattr(self, "_placed_ep", None) != ep:
+                self._placed_ep, self._placed = ep, set()
+            for n_, s_ in [g for g in world.goals if g[0].endswith("@last") and g[1] in self._placed]:
+                world.goals.remove((n_, s_))
+                world.parts.pop(n_, None)
+                self.log(f"[agent] {n_} unseen but {s_} was filled by a completed plan: goal done")
             if not world.goals:
                 if pressed:
                     # never idle: look again every ~8 s while the episode runs (a part may have been missed)
@@ -529,7 +586,13 @@ class Agent:
                 if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > 0.08:
                     self.log(f"[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}")
                     diverged = True
+                    # the same plan diverging again and again (e.g. a grasp on a part that is not there) must not
+                    # use the episode up: count it like a failed attempt (twice: goes last; three times: skipped)
+                    for _n, sg in (plan.get("goals") or [])[:1]:
+                        fails[sg] = fails.get(sg, 0) + 1
                     break
+            if not diverged and plan.get("success") and plan.get("goals"):
+                self._placed.update(sg for _n, sg in plan["goals"])
             if not diverged and not plan.get("checkpoint"):
                 self.log("[agent] plan finished but episode continues: re-survey")
             # recover: open, lift, re-perceive

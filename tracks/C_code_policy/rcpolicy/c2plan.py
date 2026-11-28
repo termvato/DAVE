@@ -1,0 +1,114 @@
+"""Planning fixes on top of Track B's expert (installed by twin.Twin; B's files stay unchanged).
+
+* lay_down_leaning_bolt, box aware: the same skill (grasp the upper shank, tilt, set the head down, let go), but
+  every candidate set-down pose is checked with IK + the safety box before it is used, a smaller tilt is tried,
+  and when nothing near the bolt is reachable the held bolt is carried to a free central spot first. B's version
+  tilted the tool 50 deg toward whatever side scored best, which near the -y edge or the far side of the table
+  put a joint origin outside the box (protective stop in the twin -> "no twin plan" loops on the judged run).
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+# free table spots (base frame, m) for a bolt's head when nothing near it is reachable: central, off the box edges
+CENTRAL_SPOTS = [(0.60, -0.20), (0.68, -0.22), (0.76, -0.20), (0.56, -0.28), (0.66, -0.30), (0.78, -0.30),
+                 (0.52, -0.18), (0.84, -0.22)]
+
+
+def _q_in_box(ctl, q) -> bool:
+    return not any(h[0] == "safety_box" for h in ctl.kin.contacts(q, ignore_parts=True))
+
+
+def install(ex, el) -> None:
+    if getattr(ex, "_c2_installed", False):
+        return
+    ex._c2_installed = True
+    P = ex.P
+    orig = ex.lay_down_leaning_bolt
+
+    def lay_down_box_aware(ctl, sc, name):
+        part = sc.part(name)
+        p, Rg, w = ex.bolt_grasp_pose(ctl, sc, name, ex.cur_yaw(ctl))
+        ex.grasp(ctl, sc, name, p, Rg, w)
+        ex.lift(ctl, 0.03, v=P.v_near)
+        if not ex.holding(ctl, name):
+            raise el.ExpertFailure(f"{name} dropped while lifting to lay it down")
+        p_l, R_l = ex.in_hand(ctl, sc, name)
+        head_now = sc.pose(name)[0] + sc.pose(name)[1][:, 0] * part.head_local_x
+        fix = np.array([sc.env.fixture_pose.x, sc.env.fixture_pose.y])
+        others = [sc.pose(n)[0][:2] for n in sc.env.part_body
+                  if n != name and (not n.startswith("clutter") or n in sc.env.active_clutter)]
+        L = part.length + part.head_height
+        away = (head_now[:2] - fix) / max(1e-6, np.linalg.norm(head_now[:2] - fix))
+        side = np.array([-away[1], away[0]])
+        heads = [head_now[:2] + away * r + side * lat for r in (0.06, 0.10, 0.14) for lat in (0.0, -0.06, 0.06)]
+        heads += [np.array(s) for s in CENTRAL_SPOTS if np.linalg.norm(np.array(s) - head_now[:2]) > 0.15]
+        cands = []
+        for head in heads:
+            far = np.linalg.norm(head - head_now[:2]) > 0.15
+            for k in range(12):
+                ang = k * math.pi / 6
+                d = np.array([math.cos(ang), math.sin(ang), 0.0])
+                seg = [head + d[:2] * t for t in np.linspace(0, L + 0.01, 6)]
+                clear = min(sc.env.fixture_pose.distance(q) for q in seg)
+                clear_o = min([min(np.linalg.norm(q - o) for q in seg) for o in others] or [1.0])
+                reach = max(np.linalg.norm(q) for q in seg)
+                if clear < 0.05 or clear_o < 0.085 or reach > 0.92 or min(q[1] for q in seg) < -0.50:
+                    continue
+                ok = ex.tilted_grasp_feasible(ctl, part, head, d)
+                r = np.linalg.norm(head - head_now[:2])
+                score = min(clear, 0.12) + min(clear_o, 0.15) - 0.3 * min(r, 0.14) - (0.3 if far else 0.0) \
+                    + (1.0 if ok else 0.0)
+                cands.append((score, far, d, head))
+        cands.sort(key=lambda c: -c[0])
+        _p, R_now = ctl.cmd_pose()
+        a_w = R_now @ R_l[:, 0]
+        head_l = p_l + R_l @ np.array([part.head_local_x, 0, 0])
+        r_head = 0.5 * part.across_flats
+        tested = 0
+        for _s, far, d, head in cands:
+            for theta in (math.radians(50), math.radians(40)):
+                a_target = -math.cos(theta) * np.array([0, 0, 1.0]) - math.sin(theta) * d
+                axis = np.cross(a_w, a_target)
+                sn = np.linalg.norm(axis)
+                Rfix = np.eye(3) if sn < 1e-6 else ex.axis_angle_R(axis / sn, math.atan2(sn, float(a_w @ a_target)))
+                Rg2 = Rfix @ R_now
+                head_c = np.array([head[0], head[1], r_head + 0.004])
+                pg = head_c - Rg2 @ head_l
+                above = pg + np.array([0, 0, 0.03])
+                tested += 1
+                if tested > 40:
+                    break
+                q1 = ex.feasible(ctl, above, Rg2)
+                if q1 is None:
+                    continue
+                q2 = ex.feasible(ctl, pg, Rg2, q_seed=q1)
+                if q2 is None or not _q_in_box(ctl, q2):
+                    continue
+                if far:
+                    # carry the hanging bolt over at height first (top-down, as held), then tilt there
+                    p0, R0 = ctl.cmd_pose()
+                    z_tr = max(p0[2], pg[2]) + 0.10
+                    try:
+                        ctl.line(np.array([p0[0], p0[1], z_tr]), R0, vmax=P.v_near)
+                        ctl.line(np.array([above[0], above[1], z_tr]), R0, vmax=P.v_free)
+                    except el.ExpertFailure:
+                        continue
+                if not ctl.goto(above, Rg2, check_parts=False):
+                    continue
+                ctl.laydown_plan = (head.copy(), d.copy())
+                ctl.phase(f"laydown {name}")
+                ctl.line(pg, Rg2, vmax=P.v_near)
+                ctl.hold(4, grip=1.0)
+                ex.lift(ctl, 0.05, v=P.v_free)
+                ctl.hold(6)
+                _p, Rb = sc.pose(name)
+                if abs(Rb[2, 0]) > 0.3:
+                    ex.push_over(ctl, sc, name, d)
+                return
+        raise el.ExpertFailure("no free place to lay the bolt down inside the safety box")
+
+    lay_down_box_aware._c2_orig = orig
+    ex.lay_down_leaning_bolt = lay_down_box_aware
