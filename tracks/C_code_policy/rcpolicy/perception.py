@@ -855,9 +855,11 @@ class Perceiver:
                     # that kind is left to claim it: it is this goal's part, the seat reading is not proof
                     others = sum(1 for k2, (s2, p2) in enumerate(self.goal_spec)
                                  if k2 != gk and p2 in G.KIT and G.KIT[p2]["shape"] == G.KIT[pid]["shape"])
-                    if len(table) > others:
+                    # only a part that can be this goal's part: same type, or a leaning bolt (its size reads wrong)
+                    cand_c = [n_ for n_ in table if parts[n_].part_id == pid or parts[n_].extra.get("pose") == "leaning"]
+                    if len(table) > others and cand_c:
                         ref = last[:2] if last is not None else seats[seat].xy[:2] if seat in seats else np.zeros(2)
-                        n_ = min(table, key=lambda m: np.linalg.norm(parts[m].pos[:2] - ref))
+                        n_ = min(cand_c, key=lambda m: np.linalg.norm(parts[m].pos[:2] - ref))
                         exact = [n_]
                         self.log(f"[perc] {seat} looks occupied but {n_} ({parts[n_].part_id}, "
                                  f"{parts[n_].extra.get('pose')}) is still on the table: not done")
