@@ -1,0 +1,1 @@
+{"arm": "A1RL", "seed": 1, "steps": 20000, "gpu": "4070-laptop", "train_wall_s": 2850, "rc": "stopped at 24.4k by owner request (laptop heat); 2k-20k kept", "data": "agg_rel", "note": "0.124 s/step alone; slowed to about 0.17 s/step while local evals ran from 23:05"}

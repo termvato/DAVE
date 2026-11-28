@@ -14,6 +14,13 @@ for job in "$@"; do
     echo "$(date +%T) GPU $t C >= $HOT: pausing"
     while [ "$(temp)" -ge "$COOL" ]; do sleep 15; done
   fi
+  # wait for the previous Isaac process to release GPU memory (a launch right after another once failed with
+  # vkAllocateMemory and hung)
+  for _ in $(seq 1 24); do
+    [ "$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1)" -lt 1500 ] && break
+    sleep 5
+  done
+  sleep 5
   echo "$(date +%T) start ${spec%%=*} on $bank (GPU $(temp) C)"
   BANK=$bank bash isaac_standin/datamix_eval.sh "$OUT" "$spec" | grep -v total
   echo "$(date +%T) done ${spec%%=*} (GPU $(temp) C)"

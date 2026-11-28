@@ -213,7 +213,7 @@ def main():
                 ys = [100 * q[m] / q["n"] for q in P]
                 err = [[100 * (q[m] / q["n"] - q[m + "_ci"][0]) for q in P], [100 * (q[m + "_ci"][1] - q[m] / q["n"]) for q in P]]
                 ax.errorbar(xs, ys, yerr=err, marker="o", capsize=3, label=r)
-        for ax, m in zip(axs, ["part lifted", "part carried to fixture (success or insert fail)", "success"]):
+        for ax, m in zip(axs, ["lifted", "reached fixture", "success"]):
             ax.set_xlabel("cumulative training GPU-hours (one GPU)")
             ax.set_ylabel(f"% episodes: {m} (Wilson 95%)")
             ax.set_xscale("log")
