@@ -70,6 +70,12 @@ if (!headless) {
       sim.setParams({ [k]: v });
     });
   }
+  // Hour: the default slider spans the two calibrated real states, capture 2 (14:42, overcast day) to capture 3
+  // (16:41, after dark); the real-arm run is at 15:30..16:00. The full day stays in a closed folder.
+  const tw = gui.folders.find((f) => f._title === 'Time and weather');
+  const hourCtl = tw.controllers.find((c) => c.property === 'hour');
+  hourCtl.min(14.7).max(16.7).step(0.01).name('hour (14:42 .. 16:41)');
+  tw.addFolder('Full day').close().add(sim.params, 'hour', 0, 24, 0.1).onChange((v) => { sim.setParams({ hour: v }); hourCtl.updateDisplay(); });
   gui.add({ randomize: () => { sim.setParams(randomVariation()); gui.controllersRecursive().forEach((c) => c.updateDisplay()); } }, 'randomize');
 }
 

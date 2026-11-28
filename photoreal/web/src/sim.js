@@ -31,10 +31,65 @@ export function kelvin(k) {
   return c.multiplyScalar(1 / m);
 }
 
+// Sun position for the venue (London, 51.507 N, 0.128 W) on 28 November 2026, NOAA's low-precision solar
+// equations; hour is local time (GMT in November). Returns elevation and compass azimuth (deg, from north,
+// clockwise). Checked values: 14.7 h 8.0 deg (capture 2, 14:42), 15.92 h -0.4 deg (sunset about 15:55 with
+// refraction), 16.7 h -6.7 deg (capture 3, 16:41, end of civil twilight).
+export function solarPosition(hour, dayOfYear = 332, lat = 51.5074, lon = -0.1278) {
+  const g = (2 * Math.PI / 365) * (dayOfYear - 1 + (hour - 12) / 24);
+  const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g)
+    - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const ha = ((hour * 60 + eqt + 4 * lon) / 4 - 180) * DEG, la = lat * DEG;
+  const cz = Math.sin(la) * Math.sin(decl) + Math.cos(la) * Math.cos(decl) * Math.cos(ha);
+  const elevation = 90 - Math.acos(Math.min(Math.max(cz, -1), 1)) / DEG;
+  const azimuth = (Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(la) - Math.tan(decl) * Math.cos(la)) / DEG + 180 + 360) % 360;
+  return { elevation, azimuth };
+}
+
+// Daylight on a horizontal surface under overcast sky, relative to its level at 14:42 (capture 2): Krochmann's
+// overcast fit 0.3 + 21 sin(h) klx above the horizon, falling 0.345 decades per degree below it (about 300 lux at
+// sunset to 3 lux at the end of civil twilight).
+export function overcastDaylight(elevation) {
+  const E = (h) => (h >= 0 ? 0.3 + 21 * Math.sin(h * DEG) : 0.3 * 10 ** (0.345 * h));
+  return E(elevation) / E(8.01);
+}
+
+// Light outside the windows (linear, scene units): sky dome radiance and the terrace / skyline layers. Level:
+// overcastDaylight() of the real solar elevation plus a night sky glow, calibrated at the two real endpoints
+// (SKY_DAY at 14:42 against capture 2, NIGHT_GLOW at 16:41 against capture 3; region ratios in the report). Hue
+// after the exterior work's curve (capture 2 frames 601 and 641 by day, the dataset's early-episode blue at
+// twilight, London's orange sky glow at night).
+// Colours are relative to the policy cameras' white point (the room's LEDs read neutral there, ceilingKelvin
+// 5600), so daylight carries the extra blue the phone saw against the interior. Calibrated on scene-linear
+// path-traced HDR at the captures' own poses against the sRGB-decoded frames, as ratios of region medians to the
+// wall median (exposure and white-balance free; tmp/lighting/tod/regions.py, LiDAR depth masks): capture 2 frames
+// 200..1200, capture 3 frames 60..810.
+const SKY_DAY = 3.0;       // sky radiance at 14:42 overcast, scene units
+const NIGHT_GLOW = 0.0057; // sky radiance after dark
+const DAY_TILT = new THREE.Color(0.45, 1, 1.2), NIGHT_TILT = new THREE.Color(1.32, 1, 0.33);
+const OUTSIDE = 0.53;     // terrace and skyline radiance per unit of sky radiance (exterior work's day levels)
+export function daylightState(p, elev) {
+  const C = (r, g, b) => new THREE.Color(r, g, b);
+  const lerp = (a, b, t) => new THREE.Color().copy(a).lerp(b, Math.min(Math.max(t, 0), 1));
+  const day = THREE.MathUtils.smoothstep(elev, -5, 12);
+  let hue = lerp(C(0.9, 0.6, 0.4), C(0.25, 0.55, 1.6), THREE.MathUtils.smoothstep(elev, -8, -2));
+  hue = lerp(hue, C(0.8, 1.0, 1.18), THREE.MathUtils.smoothstep(elev, 1, 12));
+  hue = lerp(hue, hue.clone().multiply(C(0.7, 0.85, 1.25)), (1 - p.cloud) * day);  // clearer: bluer
+  hue = lerp(hue, C(0.9, 0.95, 1.05), p.rain * 0.6);                              // rain: greyer
+  const level = DAY_TILT.clone().multiplyScalar(SKY_DAY * overcastDaylight(elev) * (1 - 0.45 * p.rain))
+    .add(NIGHT_TILT.clone().multiplyScalar(NIGHT_GLOW));
+  const tint = lerp(C(0.55, 0.65, 1.0), C(1, 1.03, 1.08), THREE.MathUtils.smoothstep(elev, -2, 8));
+  return { sky: hue.multiply(level), outside: tint.multiply(level).multiplyScalar(OUTSIDE), elevation: elev };
+}
+const lum3 = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+
 // Every knob the variation draws. Units: metres, degrees, lux-like intensities in three.js physical units.
 export const DEFAULTS = {
-  hour: 8.3,             // local time, 0..24: sun elevation and colour, sky brightness through the windows
-  sunAzimuth: 200,       // deg, where the sun stands relative to the room (the windows face it at ~200)
+  hour: 15.7,            // local time (GMT): real solar elevation for 28 Nov in London; viewer slider 14.7 (capture 2,
+                         // overcast day) .. 16.7 (capture 3, after dark); the real-arm run is at 15:30..16:00
+  sunAzimuth: 200,       // deg, world-frame direction of due south (inference: the windows, facing world 180 deg,
+                         // look roughly south-south-west over the skyline)
   cloud: 0.7,            // 0 clear .. 1 heavy overcast (London, November)
   rain: 0.0,             // 0..1 darker, bluer sky
   ceiling: 1.0,          // ceiling LED level, 0 off
@@ -462,19 +517,21 @@ export class CellSim {
   setParams(changes) {
     const p = Object.assign(this.params, changes);
     const u = this.uniforms;
-    // Sun: a simple solar arc for London in late November (sunrise ~7:40, noon elevation ~16 deg, sunset ~16:00).
-    const dayFrac = (p.hour - 7.7) / (16.0 - 7.7);
-    const elev = dayFrac > 0 && dayFrac < 1 ? 16 * Math.sin(Math.PI * dayFrac) : -10 * Math.min(Math.abs(dayFrac), Math.abs(dayFrac - 1)) - 1;
-    const az = (p.sunAzimuth + (dayFrac - 0.5) * 70) * DEG;
+    // Sun: real position for the hour; world angle = due south's world angle minus the compass offset (compass
+    // azimuth runs clockwise seen from above, world angles anticlockwise).
+    const sol = solarPosition(p.hour);
+    const elev = sol.elevation;
+    const az = (p.sunAzimuth - (sol.azimuth - 180)) * DEG;
     const el = Math.max(elev, 0.5) * DEG;
     const dir = new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el));
     this.sun.position.copy(this.sun.target.position).addScaledVector(dir, 12);
-    const daylight = THREE.MathUtils.smoothstep(elev, -6, 6);  // civil twilight to day
+    const daylight = THREE.MathUtils.smoothstep(elev, -6, 6);  // civil twilight to day (raster fills only)
     const clear = 1 - p.cloud;
-    this.sun.intensity = daylight * clear * clear * (1 - p.rain) * 5.0 * THREE.MathUtils.smoothstep(elev, 0, 12);
+    this.sun.intensity = clear * clear * (1 - p.rain) * 5.0 * THREE.MathUtils.smoothstep(elev, 0, 12);
     this.sun.color.copy(kelvin(3000 + 2800 * THREE.MathUtils.smoothstep(elev, 0, 25)));
+    this.daylight = daylightState(p, elev);
     this.sun.shadow.radius = 2 + 10 * p.cloud;
-    u.skyGain.value = (0.03 + daylight * (0.55 + 0.6 * clear) * (1 - 0.45 * p.rain));
+    u.skyGain.value = lum3(this.daylight.sky) / lum3(daylightState({ ...DEFAULTS, hour: 14.7 }, 8.01).sky);  // 1 at capture 2
     u.interiorGain.value = 0.25 + 0.55 * p.ceiling + 0.35 * daylight;
     u.roomGain.value = p.roomGain;
     this.hemi.intensity = 0.15 + 0.35 * daylight * (1 - 0.5 * p.rain);
@@ -498,6 +555,7 @@ export class CellSim {
     if (this.splat) this.splat.object.visible = p.background === 2;
     this.venue.setParams(p);
     this.calibrateVenueLights(p);
+    this.applyDaylight();
     this.splat?.setParams(p);
     this.robotRoot.position.set(p.robotDx, p.robotDy, 0);
     this.robotRoot.rotation.set(0, 0, p.robotYaw * DEG);
@@ -544,6 +602,20 @@ export class CellSim {
     ceiling.traverse((o) => {
       if (o.isMesh && o.geometry.type === 'CircleGeometry' && o.material.emissive) o.material.emissiveIntensity = spotCd / (Math.PI * 0.038 ** 2);
     });
+  }
+
+  // The exterior layers (venue/exterior.js, unlit, map x colour) take their level and colour from
+  // this.daylight: the terrace floor's colour is the module's own outside light, so every outside layer is
+  // rescaled by daylight.outside / that, and the sky dome to daylight.sky.
+  applyDaylight() {
+    const ext = this.venue.group.children.find((c) => c.name === 'exterior');
+    const floor = ext.getObjectByName('terraceFloor'), sky = ext.getObjectByName('skyDome');
+    if (!floor || !sky) throw new Error('exterior: terraceFloor or skyDome missing');
+    const k = new THREE.Color(this.daylight.outside.r / floor.material.color.r, this.daylight.outside.g / floor.material.color.g,
+      this.daylight.outside.b / floor.material.color.b);
+    const done = new Set([sky.material]);
+    sky.material.color.copy(this.daylight.sky);
+    ext.traverse((o) => { if (o.isMesh && !done.has(o.material)) { done.add(o.material); o.material.color.multiply(k); } });
   }
 
   // A fixed pool of shadowed spot lamps, moved and switched per variation (re-creating lights frees shadow

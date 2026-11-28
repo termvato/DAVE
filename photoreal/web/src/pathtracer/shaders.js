@@ -46,7 +46,7 @@ struct Light { a: vec4f, b: vec4f, c: vec4f, d: vec4f, e: vec4f }
 
 const PI = 3.14159265;
 const INF = 1e30;
-const F_DOUBLE = 1u; const F_BACK = 64u; const F_UNLIT = 2u; const F_ALPHAMAP = 4u; const F_LIGHTS = 8u; const F_CLAMP = 16u; const F_EMCLAMP = 32u;
+const F_DOUBLE = 1u; const F_BACK = 64u; const F_GLASS = 128u; const F_UNLIT = 2u; const F_ALPHAMAP = 4u; const F_LIGHTS = 8u; const F_CLAMP = 16u; const F_EMCLAMP = 32u;
 
 var<private> rngState: u32;
 fn rnd() -> f32 {
@@ -151,6 +151,7 @@ fn matOf(tri: u32) -> u32 { return bitcast<u32>(tris[3u * tri].w); }
 fn passLight(i: u32) -> vec3f {
   let b = mats[i].base;
   let tr = mats[i].pbr.w;
+  if ((u32(mats[i].tex.z) & F_GLASS) != 0u) { return 0.92 * mix(vec3f(1.0), b.xyz, 0.3); }
   var t = vec3f(1.0 - b.w);
   if (tr > 0.0 && (u32(mats[i].tex.z) & F_UNLIT) == 0u) { t += b.w * tr * b.xyz; }
   return t;
@@ -413,8 +414,19 @@ fn radiance(o0: vec3f, d0: vec3f) -> vec3f {
     let h = trace(o, d, INF);
     if (h.tri == 0xffffffffu) { col += thr * P.sky.xyz; if (!gDone) { gA += vec3f(1.0); gN += -d; gZ += 1e3; gDone = true; } break; }
     let s = surface(h, o, d);
-    // Alpha coverage (three.js blending) and thin transmission: pass straight through.
     let nv = max(dot(s.n, -d), 1e-4);
+    // Window glass (thin dielectric): Fresnel reflection off both faces, the rest passes straight through. No
+    // diffuse term (three.js's alpha-blended glass would add a lit haze that real panes do not have).
+    if ((s.flags & F_GLASS) != 0u) {
+      let fg = min(2.0 * (0.04 + 0.96 * pow(1.0 - nv, 5.0)), 1.0);
+      if (!gDone) { gA += vec3f(1.0); gN += s.n; gZ += h.t; gDone = true; }
+      if (rnd() < fg) { d = reflect(d, s.n); o = offsetP(s.p, s.ng); }
+      else { thr *= mix(vec3f(1.0), s.base, 0.3); o = offsetP(s.p, -s.ng); }
+      passes++;
+      if (passes > 8u) { break; }
+      continue;
+    }
+    // Alpha coverage (three.js blending) and thin transmission: pass straight through.
     let fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
     let pT = s.alpha * s.trans * (1.0 - fr);
     let r = rnd();

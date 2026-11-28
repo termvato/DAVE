@@ -18,7 +18,7 @@ const EMIT_SCALE = 8;        // baked emission is stored divided by this (rgba8)
 const EMIT_LIGHTS_MAX = 2.0; // emitters up to this radiance light the scene; brighter ones (LED tubes) are only
                              // seen directly and in glossy reflections, their light comes from the analytic lights
 const SPOT_RADIUS = 0.04;   // m, emitter radius of spot and point lights (track spot lens) unless light.userData.radius
-const F = { DOUBLE: 1, UNLIT: 2, ALPHAMAP: 4, LIGHTS: 8, CLAMP: 16, EMCLAMP: 32, BACK: 64 };
+const F = { DOUBLE: 1, UNLIT: 2, ALPHAMAP: 4, LIGHTS: 8, CLAMP: 16, EMCLAMP: 32, BACK: 64, GLASS: 128 };
 const MAT_VEC4 = 8, LIGHT_VEC4 = 5, INST_VEC4 = 7, MAX_LIGHTS = 256;
 
 const srgbEncode = (c) => mix(c.mul(12.92), c.pow(1 / 2.4).mul(1.055).sub(0.055), step(0.0031308, c));
@@ -255,6 +255,8 @@ export class PathTracer {
       if (unlit) flags |= F.UNLIT;
       if (m.side === THREE.DoubleSide) flags |= F.DOUBLE;
       if (m.side === THREE.BackSide) flags |= F.BACK;
+      // Clear glass: a smooth, non-metal, mostly transparent surface (venue/shell.js window panes).
+      if (!unlit && m.transparent && m.opacity < 0.5 && (m.roughness ?? 1) < 0.15 && !(m.metalness > 0)) flags |= F.GLASS;
       let base = m.color ? [m.color.r, m.color.g, m.color.b] : [1, 1, 1];
       let mapLayer = -1, mapT = ident, emLayer = -1, emT = ident;
       const uvb = this.uvBox(mesh.geometry);
