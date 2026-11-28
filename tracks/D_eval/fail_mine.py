@@ -32,7 +32,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-PACK_DIRS = [HERE / "packs_dev", ROOT / "tracks" / "B_data" / "tasks_gen", HERE / "packs_hard" / "packs"]
+PACK_DIRS = [HERE / "packs_dev", ROOT / "tracks" / "B_data" / "tasks_gen", HERE / "packs_hard" / "packs", HERE / "packs_sweep" / "packs"]
 PUBLIC_N = {"bolt_to_tray": 1, "bolt_and_nut_to_fixture": 2}
 STAGES = ("crash", "timeout", "safety", "perceive", "size", "goal", "decoy", "plan", "grasp", "transport", "insert",
           "verify", "unknown")

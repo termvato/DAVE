@@ -1,0 +1,48 @@
+{
+ "task_id": "s_n24_edge_tray",
+ "kind": "tabletop",
+ "visibility": "public",
+ "clutter": [
+  {
+   "part": "washer_m12"
+  },
+  {
+   "part": "washer_m16"
+  },
+  {
+   "part": "washer_m20"
+  }
+ ],
+ "ordered": false,
+ "description": "track D blind-spot sweep s_n24_edge_tray",
+ "instructions": [
+  "Put the nut in the tray."
+ ],
+ "parts": [
+  {
+   "id": "p",
+   "part": "nut_m24",
+   "spawn": {
+    "xy": [
+     0.8,
+     -0.2
+    ],
+    "jitter": [
+     0.03,
+     0.02
+    ],
+    "yaw_deg": 0,
+    "yaw_jitter_deg": 30,
+    "pose": {
+     "on_edge": 1
+    }
+   }
+  }
+ ],
+ "goals": [
+  {
+   "part": "p",
+   "seat": "tray"
+  }
+ ]
+}
