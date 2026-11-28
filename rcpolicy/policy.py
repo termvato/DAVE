@@ -34,6 +34,8 @@ class CodePolicy(Policy):
         t0 = time.time()
         self.robot = Robot(str(wd / 'assets'))
         self.segmenter = Segmenter(str(wd / 'segnet.safetensors'))
+        if (wd / 'segnet_side.safetensors').is_file():
+            os.environ.setdefault('RCP_SIDENET_PATH', str(wd / 'segnet_side.safetensors'))
         if (wd / 'segnet_robust.safetensors').is_file():
             from .segnet import DualSegmenter
             self.segmenter = DualSegmenter(self.segmenter, Segmenter(str(wd / 'segnet_robust.safetensors')))

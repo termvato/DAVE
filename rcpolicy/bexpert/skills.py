@@ -134,7 +134,8 @@ def run_transit(ctl: Ctl, plan, rot_step: float) -> None:
     for kind, x in plan:
         if kind == 'line':
             ctl.follow(x, vmax=X.P.v_free)
-            ctl.settle(tol=X.P.corner_tol, max_n=6)
+            if os.environ.get('SK_BLEND', '0') != '1':
+                ctl.settle(tol=X.P.corner_tol, max_n=6)
         else:
             ctl.joint_move(x, step=rot_step)
 
@@ -228,7 +229,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str='') -> None:
         cands.append((pg, Rg))
         pres.append(pg + np.array([0, 0, X.P.bolt_pre_h]))
     heavy = sc.env.mass(name) > 0.02
-    rot_step = _f('SK_ROTSTEP', 0.02) if heavy else 0.049
+    rot_step = _f('SK_ROTSTEP', 0.049) if heavy else 0.049
     scored = []
     for i, (pg, Rg) in enumerate(cands):
         q = X.feasible(ctl, pg, Rg)
@@ -509,7 +510,8 @@ def place_washer(ctl: Ctl, sc, name: str, centre: np.ndarray, guide_top: float |
     p, R = ctl.cmd_pose()
     if p[2] < z_travel:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=X.P.v_free)
-        ctl.settle(tol=X.P.corner_tol, max_n=6)
+        if os.environ.get('SK_BLEND', '0') != '1':
+            ctl.settle(tol=X.P.corner_tol, max_n=6)
     ctl.line(np.array([pg[0], pg[1], z_travel]), Rg, vmax=X.P.v_free, wmax=X.P.w_bolt)
     ctl.settle(tol=0.002, max_n=20)
     p_l, R_l = X.in_hand(ctl, sc, name)

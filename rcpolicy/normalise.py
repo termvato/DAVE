@@ -93,7 +93,7 @@ _PLURALS = ('bolts', 'nuts', 'washers', 'screws')
 _TRAY = ('tray', 'bin', 'box', 'container', 'dish')
 _HOLE = ('hole', 'holes', 'bore', 'bores', 'opening', 'openings', 'socket', 'sockets', 'slot', 'slots', 'fixture')
 _POCKET = ('pocket', 'pockets', 'hex', 'hexagonal', 'hexagon', 'hexagons', 'recess', 'recesses', 'cavity', 'nest', 'seat', 'seats')
-_SMALL = ('smaller', 'smallest', 'shorter', 'shortest', 'thinner', 'thinnest', 'little', 'littlest', 'small', 'short', 'tiny', 'tiniest', 'narrower', 'narrowest')
+_SMALL = ('smaller', 'smallest', 'shorter', 'shortest', 'thinner', 'thinnest', 'little', 'littler', 'littlest', 'small', 'short', 'tiny', 'tiniest', 'narrower', 'narrowest')
 _LARGE = ('larger', 'largest', 'longer', 'longest', 'bigger', 'biggest', 'thicker', 'thickest', 'large', 'big', 'long', 'wider', 'widest')
 _MID = ('middle', 'medium', 'mid', 'intermediate', 'midsize', 'midsized')
 _NEAR = ('nearer', 'nearest', 'closer', 'closest')
@@ -151,6 +151,12 @@ def rule_parse(instruction: str) -> dict:
                 break
         if size is None and sel is None and (t in _PLURALS and any((w in _ALL for w in toks[max(0, i - 4):i])) or toks[max(0, i - 1):i] in (['each'], ['every'])):
             sel = 'all'
+        if size is None and sel in (None, 'all') and (t in _PLURALS) and ('two' in toks[max(0, i - 3):i]):
+            nxt_part = next((k for k in range(i + 1, len(toks)) if toks[k] in _PART), len(toks))
+            for k in range(i + 1, nxt_part):
+                if _rel(toks[k]) and toks[k + 1:k + 2] and (toks[k + 1] in ('one', 'and', ',', ';', '.')):
+                    size, sel = (_rel(toks[k]), None)
+                    break
         ments.append({'kind': kind, 'size': size, 'sel': sel, 'idx': i, 'end': i + span})
     goals = []
     skip = set()
@@ -194,6 +200,32 @@ def rule_parse(instruction: str) -> dict:
                 goals.append({'part_kind': q['kind'], 'size': q['size'], 'selector': q['sel'], 'seat': qs, 'seat_size': None, '_idx': q['idx']})
         pending = []
         goals.append({'part_kind': m['kind'], 'size': m['size'], 'selector': m['sel'], 'seat': seat, 'seat_size': ssz if m['kind'] == 'washer' else None, '_idx': m['idx']})
+    for m in pending:
+        j = ments.index(m)
+        lo = 0
+        if j > 0:
+            brk = [k for k in range(ments[j - 1]['idx'], m['idx']) if toks[k] in (',', ';', '.', ':')]
+            if not brk:
+                continue
+            lo = brk[-1]
+        seat = ssz = None
+        for k in range(m['idx'] - 1, lo - 1, -1):
+            w = toks[k]
+            if w in _TRAY:
+                seat = 'tray'
+                break
+            if w in _HOLE or w in _POCKET:
+                seat = 'pocket' if m['kind'] == 'nut' else 'hole'
+                if m['kind'] == 'washer':
+                    for x in reversed(toks[max(lo, k - 3):k]):
+                        mm = re.fullmatch('m(\\d+)', x)
+                        ssz = _rel(x) or ('M' + mm.group(1) if mm else None)
+                        if ssz:
+                            break
+                break
+        if seat:
+            goals.append({'part_kind': m['kind'], 'size': m['size'], 'selector': m['sel'], 'seat': seat, 'seat_size': ssz, '_idx': m['idx']})
+    goals.sort(key=lambda g: g['_idx'])
     ordered = any((w in _ORDER for w in toks)) and len(goals) > 1
     if len(goals) == 2:
         between = toks[goals[0]['_idx']:goals[1]['_idx']]

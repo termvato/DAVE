@@ -4,6 +4,7 @@ import re
 import numpy as np
 from . import geometry as G
 PART_WORDS = {'bolt': 'bolt', 'bolts': 'bolt', 'screw': 'bolt', 'screws': 'bolt', 'nut': 'nut', 'nuts': 'nut', 'washer': 'washer', 'washers': 'washer', 'ring': 'washer', 'parts': 'any', 'pieces': 'any', 'fasteners': 'any', 'items': 'any', 'everything': 'any', 'objects': 'any', 'things': 'any'}
+GENERIC_ONE = ('object', 'item', 'piece', 'thing', 'part', 'component', 'workpiece', 'fastener')
 KEEP_VERBS = ('leave', 'keep', 'ignore', 'skip', 'untouched')
 TRAY_WORDS = ('tray', 'bin', 'box', 'container', 'dish')
 HOLE_WORDS = ('hole', 'holes', 'bore', 'bores', 'opening', 'socket', 'sockets', 'slot')
@@ -50,6 +51,8 @@ def exclusions(instruction: str) -> tuple[str, list]:
 def parse(instruction: str) -> list[dict]:
     text, excl = exclusions(instruction)
     out = _parse(text)
+    if not out:
+        out = _parse_generic(text)
     if excl:
         out = [m for m in out if not any((m['kind'] == k and (mod is None or m.get('mod') == mod) and (m['kind'] != 'any') and (mod is not None or m.get('mod') is None) for k, mod in excl))]
         for m in out:
@@ -63,6 +66,28 @@ def parse(instruction: str) -> list[dict]:
                 m['mod'] = None
             m['not_mod'] = neg
     return out
+
+def _parse_generic(text: str) -> list[dict]:
+    saved = dict(PART_WORDS)
+    PART_WORDS.update({w: 'any' for w in GENERIC_ONE})
+    try:
+        ms = parse_kw(text)
+    except Exception:
+        ms = []
+    finally:
+        PART_WORDS.clear()
+        PART_WORDS.update(saved)
+    for m in ms:
+        if m.get('kind') == 'any' and m.get('dest') in ('tray', 'hole', 'pocket'):
+            return [dict(m, count=1, generic=True)]
+    toks = re.findall('[a-z0-9]+', text.lower())
+    if any((w in KEEP_VERBS for w in toks)) or any((w in TRAY_WORDS for w in toks)):
+        return []
+    for i, t in enumerate(toks):
+        if saved.get(t) == 'any' and any((w in ('fixture', 'block', 'jig', 'fit', 'fits', 'belong', 'belongs') for w in toks[i + 1:])):
+            count = next((COUNT[w] for w in toks[max(0, i - 3):i] if w in COUNT), 9)
+            return [dict(kind='any', mod=None, idx=i, count=count, dest='own', standing=False, ordered=False, generic=True)]
+    return []
 
 def _parse(instruction: str) -> list[dict]:
     mine = parse_kw(instruction)
@@ -237,6 +262,13 @@ def resolve(mentions: list[dict], parts: dict, fixture, alt: bool=False) -> list
     LAST_EXCLUDED.update(excluded)
     for m in mentions:
         cands = [n for n, p in parts.items() if p.part_id in G.TARGET_PARTS and n not in used and (m['kind'] == 'any' or G.KIT[p.part_id]['shape'] == m['kind'])]
+        if m.get('generic') and m.get('dest') in ('hole', 'pocket'):
+            shape = 'bolt' if m['dest'] == 'hole' else 'nut'
+            cands = [n for n in cands if G.KIT[parts[n].part_id]['shape'] == shape] or cands
+        if m.get('generic') and m.get('dest') == 'own':
+            cands = [n for n in cands if G.KIT[parts[n].part_id]['shape'] in ('bolt', 'nut')]
+            if len(cands) > m.get('count', 1):
+                continue
         if m.get('not_mod') and len(cands) > 1:
             cands.remove(_pick(cands, lambda n: _size(parts[n].part_id), False, reverse=m['not_mod'] == 'large'))
         if not cands:
@@ -275,6 +307,8 @@ def resolve(mentions: list[dict], parts: dict, fixture, alt: bool=False) -> list
 
 def _goal_for(m: dict, name: str, pid: str) -> list:
     goals = []
+    if m.get('generic') and m['dest'] in ('hole', 'pocket', 'own'):
+        return [(name, G.PART_SEAT[pid])] if G.KIT[pid]['shape'] in ('bolt', 'nut') else []
     if True:
         if m['dest'] == 'tray':
             goals.append((name, 'tray:standing' if m.get('standing') and m['kind'] == 'bolt' else 'tray'))

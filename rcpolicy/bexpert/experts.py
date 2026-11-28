@@ -161,10 +161,12 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
     p, R = ctl.cmd_pose()
     if p[2] < z_travel - 0.001:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free, grip=grip)
-        ctl.settle(tol=P.corner_tol, max_n=6)
+        if os.environ.get('SK_BLEND', '0') != '1':
+            ctl.settle(tol=P.corner_tol, max_n=6)
     ctl.line(np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])]), R_goal, vmax=P.v_free, grip=grip)
     if p_goal[2] < z_travel - 0.001:
-        ctl.settle(tol=P.corner_tol, max_n=6)
+        if os.environ.get('SK_BLEND', '0') != '1':
+            ctl.settle(tol=P.corner_tol, max_n=6)
         descend_slow(ctl, p_goal, R_goal, grip)
 
 def safe_retreat(ctl: Ctl, z: float=0.3) -> None:
@@ -233,7 +235,8 @@ def place_washer(ctl: Ctl, sc: Scene, name: str, centre: np.ndarray, guide_top: 
     p, R = ctl.cmd_pose()
     if p[2] < z_travel:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free)
-        ctl.settle(tol=P.corner_tol, max_n=6)
+        if os.environ.get('SK_BLEND', '0') != '1':
+            ctl.settle(tol=P.corner_tol, max_n=6)
     ctl.line(np.array([pg[0], pg[1], z_travel]), Rg, vmax=P.v_free, wmax=P.w_bolt)
     ctl.settle(tol=0.002, max_n=20)
     p_l, R_l = in_hand(ctl, sc, name)
@@ -500,7 +503,7 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
         raise ExpertFailure('no free place to lay the bolt down')
     _s, d, head = best
     ctl.laydown_plan = (head.copy(), d.copy())
-    theta = math.radians(50)
+    theta = math.radians(float(os.environ.get('SK_LAYTHETA', '50')))
     a_target = -math.cos(theta) * np.array([0, 0, 1.0]) - math.sin(theta) * d
     R_part = None
     _p, R_now = ctl.cmd_pose()
@@ -701,7 +704,8 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str='') -> Non
     p_now, R_now = ctl.cmd_pose()
     high = pre + np.array([0, 0, P.bolt_high_h])
     ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
-    ctl.settle(tol=P.corner_tol, max_n=6)
+    if os.environ.get('SK_BLEND', '0') != '1':
+        ctl.settle(tol=P.corner_tol, max_n=6)
     heavy = sc.env.mass(name) > 0.02
     rot_step = float(os.environ.get('RC_ROTSTEP', '0.02')) if heavy else 0.049
     if not ctl.goto(high, Rg, check_parts=False, ignore=('pad',), step=rot_step):

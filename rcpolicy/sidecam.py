@@ -135,6 +135,22 @@ def fuse(views: dict, match_m: float=0.06) -> list[dict]:
                 continue
             dets.append(dict(xyz=None, xy=x['xy'], seen_by=(n,), cls=(x['cls'],), px=(x['px'],), gap=None, touches_robot=x['touches_robot']))
     return dets
+_SIDE_NET = []
+
+def side_net():
+    if os.environ.get('RCP_SIDENET', '1') != '1':
+        return None
+    if not _SIDE_NET:
+        p = os.environ.get('RCP_SIDENET_PATH', '')
+        net = None
+        if p and os.path.isfile(p):
+            try:
+                from .segnet import Segmenter
+                net = Segmenter(p)
+            except Exception:
+                net = None
+        _SIDE_NET.append(net)
+    return _SIDE_NET[0]
 
 class SideViews:
 
@@ -163,6 +179,9 @@ class SideViews:
             if c not in self.cal:
                 p0, R0 = nom[c]
                 nets = [('plain', self.seg.plain), ('robust', self.seg.robust)] if hasattr(self.seg, 'robust') else [('seg', self.seg)]
+                sn = side_net()
+                if sn is not None:
+                    nets = [('side', sn)] if os.environ.get('RCP_SIDENET_ONLY', '0') == '1' else nets + [('side', sn)]
                 best = None
                 for nn, net in nets:
                     lab = net(img)
