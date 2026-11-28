@@ -73,18 +73,19 @@ def split_log(lines: list[str]) -> list[list[str]]:
             cur.append(ln)
     if cur:
         segs.append(cur)
+    # C's policy re-logs the instruction on every re-survey; an episode's FIRST survey is the one that refines
+    # the fixture ("fixture refined" / "fixture refine rejected"), so later segments merge into it
     out: list[list[str]] = []
     for s in segs:
         if not s or not s[0].startswith("[perc] instruction:"):
-            continue  # preamble (load lines) or a cut segment
-        if out and any("script error (restart" in x for x in out[-1]) and not any(
-                x.startswith("[perc] fixture ") for x in out[-1][[i for i, x in enumerate(out[-1])
-                                                                  if "script error (restart" in x][-1]:]):
-            out[-1] += s  # restart inside the same episode
-            continue
-        out.append(s)
-    # warmup acts: an instruction line with nothing after it, followed by another episode
-    return [s for i, s in enumerate(out) if len(s) > 1 or i == len(out) - 1]
+            continue  # preamble (load lines)
+        first = any(x.startswith("[perc] fixture refine") for x in s)
+        if first:
+            out.append(s)
+        elif out:
+            out[-1] += s
+        # else: warmup acts or a segment cut by the log tail before the first full episode: dropped
+    return out
 
 
 def _lit(text: str):
@@ -250,7 +251,10 @@ def mine(paths: list[str]) -> tuple[list[dict], dict]:
                     continue
                 meta["failed"] += 1
                 j = i + off
-                info = parse_seg(segs[j]) if 0 <= j < len(segs) else None
+                if e.get("log") is not None:  # exact per-episode log (dave_eval runs one seed per runner call)
+                    info, j = parse_seg(e["log"]), None
+                else:  # older files: split the task's log (approximate)
+                    info = parse_seg(segs[j]) if 0 <= j < len(segs) else None
                 sp = spec
                 if spec and spec.get("variants"):  # the engine picks variant seed % count
                     sp = {**spec, **spec["variants"][int(e["seed"]) % len(spec["variants"])]}
@@ -261,7 +265,7 @@ def mine(paths: list[str]) -> tuple[list[dict], dict]:
                              "score": round(float(e.get("score") or 0.0), 2), "steps": e.get("steps"),
                              "lost": round((ref - float(e.get("score") or 0.0)) * weight / 8, 2),
                              "force": round((e.get("safety_peaks") or {}).get("tcp_force_n") or 0.0),
-                             "instruction": (info or {}).get("instruction"), "align": "exact" if off == 0 else
+                             "instruction": (info or {}).get("instruction"), "align": "exact" if (off == 0 or e.get("log") is not None) else
                              ("tail" if off < 0 else f"+{off}")})
     return rows, meta
 

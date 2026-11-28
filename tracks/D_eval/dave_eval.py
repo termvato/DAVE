@@ -184,30 +184,37 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
         time.sleep(2)
     out["load_s"] = round(time.time() - t0, 1)
     eps = []
+
+    def _plines() -> list[str]:
+        return [ln for ln in Path(plog).read_text(errors="replace").splitlines()
+                if "/act" not in ln and "readyz" not in ln and "healthz" not in ln]
+
+    # one runner call per seed, so each episode carries exactly its own policy log lines (failure mining)
     for group, opts in ((seeds, None), (eval_seeds, {"profile": "eval"})):
-        if not group:
-            continue
         env = {**base, "PYTHONPATH": "/pk/runner:/pk/checks"}
         if opts:
             env["DAVE_EPISODE_OPTIONS"] = json.dumps(opts)
-        r = subprocess.run([sys.executable, "/pk/runner/d_runner.py", "--engine", f"http://127.0.0.1:{ep}",
-                            "--policy", f"http://127.0.0.1:{pp}", "--tasks", task_id,
-                            "--seeds", ",".join(map(str, group)), "--judged"],
-                           cwd="/pk/runner", env=env, capture_output=True, text=True)
-        js = [ln for ln in r.stdout.splitlines() if ln.startswith("{")]
-        if js:
-            for e in json.loads(js[-1]).get("episodes", []):
-                e["profile"] = "eval" if opts else "public"
-                eps.append(e)
-        else:
-            out.setdefault("runner_errors", []).append((r.stdout + r.stderr)[-2000:])
+        for s in group:
+            n0 = len(_plines())
+            r = subprocess.run([sys.executable, "/pk/runner/d_runner.py", "--engine", f"http://127.0.0.1:{ep}",
+                                "--policy", f"http://127.0.0.1:{pp}", "--tasks", task_id,
+                                "--seeds", str(s), "--judged"],
+                               cwd="/pk/runner", env=env, capture_output=True, text=True)
+            seg = _plines()[n0:]
+            js = [ln for ln in r.stdout.splitlines() if ln.startswith("{")]
+            if js:
+                for e in json.loads(js[-1]).get("episodes", []):
+                    e["profile"] = "eval" if opts else "public"
+                    e["log"] = seg[:60] + (["..."] if len(seg) > 360 else []) + seg[max(60, len(seg) - 300):]
+                    eps.append(e)
+            else:
+                out.setdefault("runner_errors", []).append((r.stdout + r.stderr)[-2000:])
     pol.terminate(); eng.terminate()
     out["episodes"] = eps
     out["wall_s"] = round(time.time() - t0, 1)
-    lines = [ln for ln in Path(plog).read_text().splitlines()
-             if "/act" not in ln and "readyz" not in ln and "healthz" not in ln]
+    lines = _plines()
     out["policy_log_tail"] = lines[-8:]
-    out["policy_log"] = lines[-600:]  # for failure mining (episode boundaries: the policy's own step-0 lines)
+    out["policy_log"] = lines[:40]  # load lines; per-episode lines are in each episode's "log"
     return out
 
 
