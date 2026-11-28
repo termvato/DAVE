@@ -47,15 +47,17 @@ def rot_y(a: float) -> np.ndarray:
     return np.array([[c, 0, s], [0, 1.0, 0], [-s, 0, c]])
 
 
-# The REAL wrist camera is not exactly where the simulator's camera model puts it (Daniel, PR #2). With the model
-# camera the real fixture reads 48 mm nearer the robot; with this correction it reads within 10 mm in 75 of 80
-# home-pose frames of the organisers' real recordings (median 3 mm). Camera frame (x right, y up, looks along -z):
-#   cam_pos' = cam_pos + cam_R @ SHIFT ; cam_R' = cam_R @ Rz @ Ry @ Rx ; fy' = fy * FOCAL.
-# Fitted as a set. Never applied in the simulator: see Agent._start.
-REAL_CAM_ROT = (0.028242, -0.035750, -0.007487)  # rad about camera x, y, z
-REAL_CAM_SHIFT = (-0.02877, 0.03126, 0.01624)  # m
-REAL_CAM_FOCAL = 1.00585
-# The real gripper reads about 0.80 when open at the start of an episode; the simulator reads 0.997.
+# The REAL wrist camera is not exactly where the simulator's camera model puts it. Its pose in the tool0 frame was
+# fitted on the organisers' real recordings from the gripper outlines and scene features (Aymeric,
+# photoreal/measured/cameras.json). Measured on 270 real wrist frames against where the arm picked each part:
+#   simulator's camera: parts read 24 mm off;  this camera: under 2 mm;  the first correction (sub-08..14): 16 mm.
+# (The first correction was fitted to the fixture's cyan silhouette, which itself reads about 20 mm near on real
+# frames, so it moved the camera too far. termvato/DAVE dataset_check/WRIST_CAMERA.md.)
+# Never applied in the simulator: see Agent._start.
+REAL_CAM_POS_TOOL0 = (-0.06888, -0.11256, 0.06864)            # m, camera origin in tool0
+REAL_CAM_QUAT_TOOL0 = (-0.18411, -0.96407, 0.18776, 0.03781)  # wxyz, MuJoCo camera axes (x right, y up, looks along -z)
+# The real gripper reads about 0.80 when open at the start of an episode (all 90 real episodes, including the 31
+# recorded through the policy runner); the simulator reads 0.997. That is how the real arm is recognised.
 REAL_GRIPPER_START_MAX = 0.90
 
 
@@ -93,10 +95,10 @@ class Robot:
         fy = 0.5 * IMG_H / math.tan(math.radians(emb.WRIST_FOVY) / 2)
         self.K_wrist = np.array([[fy, 0, IMG_W / 2], [0, fy, IMG_H / 2], [0, 0, 1.0]])
         self._K_model = self.K_wrist.copy()
-        self._K_real = self._K_model.copy()
-        self._K_real[0, 0] *= REAL_CAM_FOCAL
-        self._K_real[1, 1] *= REAL_CAM_FOCAL
-        self._real_R = rot_z(REAL_CAM_ROT[2]) @ rot_y(REAL_CAM_ROT[1]) @ rot_x(REAL_CAM_ROT[0])
+        self._K_real = self._K_model.copy()  # same field of view as the model (61.1 deg)
+        self._tool0 = m.body("tool0").id
+        self._real_p = np.array(REAL_CAM_POS_TOOL0)
+        self._real_R = quat_to_mat(REAL_CAM_QUAT_TOOL0)
         self.real_cam = False
 
     def set_real_camera(self, on: bool) -> None:
@@ -121,7 +123,8 @@ class Robot:
         self.fk(q)
         pos, R = self.data.cam_xpos[self.cam].copy(), self.data.cam_xmat[self.cam].reshape(3, 3).copy()
         if self.real_cam:
-            pos, R = pos + R @ np.array(REAL_CAM_SHIFT), R @ self._real_R
+            Rt = self.data.xmat[self._tool0].reshape(3, 3)
+            pos, R = self.data.xpos[self._tool0] + Rt @ self._real_p, Rt @ self._real_R
         return pos, R
 
     def body_pos(self, q, body: str) -> np.ndarray:

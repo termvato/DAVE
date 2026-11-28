@@ -613,15 +613,21 @@ class Perceiver:
         K = self.robot.K_wrist
         fixture, iou = fit_fixture_any(img, lab, K, cp, cR)
         if self.robot.real_cam and fixture is not None and (
-                math.hypot(fixture[0] - G.NOMINAL[0], fixture[1] - G.NOMINAL[1]) > 0.03
-                or abs(fixture[2] - G.NOMINAL[2]) > math.radians(6)):
-            # PR #2: on the real arm the fixture stands at its nominal pose; if the real camera does not see it
-            # there, the real-arm guess was wrong: go back to the simulator's camera
+                math.hypot(fixture[0] - G.NOMINAL[0], fixture[1] - G.NOMINAL[1]) > 0.06):
+            # On the real arm the fixture stands at its nominal pose; if the real camera sees it nowhere near
+            # there, the real-arm guess was wrong: go back to the simulator's camera. (Position only: on real
+            # frames the fit reads -27..+12 mm in x at home, and its yaw is wrong by 29 degrees in 1 of 90.)
             self.log(f"[perc] real camera puts the fixture at {np.round(fixture, 4)}: not the real cell, model camera")
             self.robot.set_real_camera(False)
             img, lab, cp, cR = self.look(obs)
             K = self.robot.K_wrist
             fixture, iou = fit_fixture_any(img, lab, K, cp, cR)
+        if self.robot.real_cam:
+            # Real arm: the fixture is fixed at its nominal pose (rules; the arm's own release points agree to about
+            # 5 mm), while its silhouette fit reads about 20 mm near on real frames. Use the nominal pose.
+            self.log(f"[perc] real arm: fixture fit {np.round(fixture, 4) if fixture else None} iou {iou:.3f}; "
+                     f"using the nominal pose")
+            fixture = G.NOMINAL
         self.fixture = fixture
         self.log(f"[perc] fixture {np.round(fixture, 4) if fixture else None} iou {iou:.3f}")
         if fixture is None:
@@ -902,6 +908,8 @@ class Perceiver:
     def refine_fixture(self, agent, fixture, height: float = float(os.environ.get("RCP_FIX_H", "0.50"))):
         """Camera straight down over the fixture: a closer silhouette fit (median 0.4 / 0.5 mm, 0.2 deg)."""
         from . import views
+        if self.robot.real_cam:
+            return fixture  # real arm: the fixture stays at its nominal pose (see initial)
         p, R = views.tcp_for_cam(self.robot, np.array([fixture[0], fixture[1], TABLE_Z + height]))
         q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
         if not ok:
