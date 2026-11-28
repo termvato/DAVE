@@ -130,6 +130,8 @@ def resolve(mentions: list[dict], parts: dict, fixture) -> list[tuple[str, str]]
             name = max(cands, key=lambda n: parts[n].conf)
         used.add(name)
         pid = parts[name].part_id
+        if m["kind"] == "bolt" and m["mod"] in ("small", "large") and len(cands) == 1:
+            pass
         if m["dest"] == "tray":
             goals.append((name, "tray"))
         elif m["dest"] == "hole" and m["kind"] == "bolt":

@@ -356,16 +356,12 @@ class Perceiver:
         if best is None or bd > 150:
             self.log(f"[perc] refine {part.name}: not found (best d {bd:.0f}px)")
             return part
+        # keep the survey's (or goal-implied) part type: estimate the pose with that type's dimensions
+        best = dict(best, cls=part.part_id)
         st = estimate_part(best, K, cp, cR)
         if st is None:
             return part
         st.name = part.name
-        if best["cls"] != part.part_id:
-            self.log(f"[perc] refine {part.name}: class now {best['cls']}")
-            if best["cls"] in G.KIT:
-                st.part_id = best["cls"]
-            else:
-                st.part_id = part.part_id
         self.log(f"[perc] refine {part.name}: {np.round(part.pos, 3).tolist()} -> {np.round(st.pos, 3).tolist()} "
                  f"pose {st.extra.get('pose')}")
         self.debug.setdefault("refine", []).append((img, lab, st))

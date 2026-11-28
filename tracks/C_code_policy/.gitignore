@@ -1,3 +1,5 @@
 probe/
 *.mp4
 data/
+build/
+*.log
