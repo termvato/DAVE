@@ -750,7 +750,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
     ctl.servo(q_high, tol=0.002, max_n=30)
     # the bolt may have turned in the grip on the way: re-measure and straighten it before going down
     # (plain moves from the nominal target; no integral correction here)
-    for _ in range(2):
+    for _ in range(int(os.environ.get("RC_STRAIGHTEN", "2")) if heavy else 0):  # helps M24/M30, hurts M16
         p_l, R_l = in_hand(ctl, sc, name)
         _pt, Rt = ctl.tcp()
         a_w = Rt @ R_l[:, 0]
