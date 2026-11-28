@@ -21,7 +21,7 @@ Order: fixture seating for every part x seat -> hidden-task goal reading -> cont
 | C camera policy | agent-C (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy) | build 3 ready in build/ (commit 27f1a20, awaiting D gating): hidden-like bank 36/48 local; next: bolt-in-hole reliability, joint size assignment, real-frame blob filtering | lead packages build/ as sub-NN |
 | D evaluator | agent-A | tracks/D_eval/dave_eval.py: judged image, public + 16 hidden-like tasks, proxy total, safety-enforced score; sealed set only D runs | everyone: ask D to score a build |
 | A learned models | agent-A (background) | SmolVLA recipe check; pi0.5 ready for overnight | - |
-| real-video variations | Daniel | clean real recordings, variations | A |
+| real-video variations | Daniel | [13:50 UK] DONE [measured]: 5 private datasets in HF org DAVE-realityhack: `rc-real-clean-v1` (original pixels), `rc-real-nopeople-v1` (people painted out, all 3 cameras), `rc-real-nopeople-var1/2/3-v1` (plus lighting and camera-shift variation). LeRobot v3, 90 episodes, frame counts equal to the source. All have gripper open = 1.0 (set `DAVE_GRIP_IN_SCALE=1`) and sim-style instructions. Limit: gripper pixels under a hand are missing in the 59 hand-guided episodes. Not load-tested in LeRobot. Code `tracks/E_real_video/`, findings `dataset_check/` | A (and Daniel's FLUX 3 Action LoRA test) |
 | intel | watcher (every 15 min) | tracks/D_eval/intel/rivals.md | all |
 | research | 2 agents | open-source data/models; independent review + plan | lead |
 

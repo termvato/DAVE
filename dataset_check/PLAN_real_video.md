@@ -1,7 +1,37 @@
-# Plan: clean the real recordings and make variations (Dan, draft, Sat 28 Nov 2026)
+# Real recordings: clean-up and variations (Dan, Sat 28 Nov 2026)
 
 Owner: Dan. Role line in TEAM.md: "real-video variations (SAM 3 masks, backgrounds, props) for the real-arm final".
-Status: DRAFT, nothing below is built yet. Heavy steps run on Modal, not on Dan's laptop (no NVIDIA GPU).
+Status at 13:50 UK: stages 0 to 4 DONE, datasets are on Hugging Face. Stage 5 (training check) dropped: this
+track makes datasets only. The plan below is kept as written; what was actually built differs as follows.
+
+## What exists now [measured]
+Five private dataset repos in the Hugging Face org `DAVE-realityhack`, each LeRobot v3 with tag `v3.0`, the same 90
+episodes, order and frame counts as the source (every video file checked, 0 mismatches):
+| repo | pixels |
+|---|---|
+| `rc-real-clean-v1` | original |
+| `rc-real-nopeople-v1` | people painted out of all three cameras |
+| `rc-real-nopeople-var1-v1`, `-var2-v1`, `-var3-v1` | people-free, plus one lighting change per episode shared by all cameras, and for left/right one small turn (1.5 deg), zoom (3 %) and shift (10 px) per episode |
+
+Table changes in all five: gripper reading and command divided by 0.8 and clipped to 1 (open = 1.0 like the sim, so
+set `DAVE_GRIP_IN_SCALE=1`); instructions reworded per episode in the sim's phrasing (22 sentences); statistics
+recomputed; `meta/dave_episodes.csv` (human demo or policy rollout, part, seat, starts at home) and
+`meta/dave_keep_episodes.json`. No episodes were deleted, no goal images added, no idle frames trimmed.
+
+How people are removed: YOLO11x-seg person masks (SAM 3 needs manual approval on Hugging Face, so it was not used),
+grown by 6 px. Left and right cameras: one background image per episode (that episode's median of the frames where
+nobody covers the pixel; where a person is there a quarter of the episode or more, a median over nearby episodes).
+Wrist camera: blurred fill from the surrounding pixels. Background swaps (random textures) were NOT built.
+
+Known problems (from about 30 before/after frames, not every frame):
+- In the 59 hand-guided episodes the gripper is partly missing wherever a hand covered it. The 31 policy rollouts
+  are clean.
+- A part can reappear at its start position where an arm covered that spot.
+- A few fingertips at the frame edge are missed; a blurred patch at the right edge of the right camera in some
+  episodes; a faint ghost in episode 59, left camera.
+- Not load-tested with `LeRobotDataset` (no LeRobot environment on Dan's laptop).
+
+Code: `tracks/E_real_video/modal_real.py` and `rv_lib.py`. Data also on Modal volume `rc-real` (Dan's workspace).
 
 ## What this is for, and what it is not
 - The real dataset (`w3joe/reality-check-dataset@v3.0`, 90 episodes) mainly helps the **real-arm final**. The team
