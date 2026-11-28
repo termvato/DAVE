@@ -83,9 +83,38 @@ def summary(arms: dict[str, list[dict]]) -> str:
     return "\n".join(out)
 
 
-if len(sys.argv) > 2 and sys.argv[1] == "show":
+def phase_table(arms: dict[str, list[dict]]) -> str:
+    """Mean steps per phase kind for each task (finished scenes only). A phase lasts until the next one starts;
+    the part name is dropped from the phase name, so 'transit bolt_m16x50' and 'transit nut_m30' both count as
+    'transit' but are listed per part kind (bolt / nut / washer)."""
+    out = []
+    for arm, rows in arms.items():
+        out.append(f"=== arm {arm}: mean steps per phase, finished scenes (n), 'first' = steps before the first phase")
+        by_task: dict[str, list[dict]] = {}
+        for r in rows:
+            if r["success"] and r.get("phases"):
+                by_task.setdefault(r["task"], []).append(r)
+        for task in sorted(by_task):
+            rs = by_task[task]
+            tot: dict[str, float] = {}
+            for r in rs:
+                ph = r["phases"]
+                for (s0, name), nxt in zip(ph, ph[1:] + [(r["steps"], "end")]):
+                    words = name.split()
+                    kind = next((k for k in ("bolt", "nut", "washer") if k in name), "")
+                    verb = " ".join(w for w in words if not any(k in w for k in ("bolt_", "nut_", "washer_")))
+                    key = f"{verb} [{kind}]" if kind else verb
+                    tot[key] = tot.get(key, 0.0) + (nxt[0] - s0)
+                tot["first"] = tot.get("first", 0.0) + ph[0][0]
+            n = len(rs)
+            cells = ", ".join(f"{k} {v / n:.0f}" for k, v in sorted(tot.items(), key=lambda t: -t[1]))
+            out.append(f"{task:<24} n={n:<2} steps {st.mean(r['steps'] for r in rs):4.0f} Q {st.mean(r['quality'] for r in rs):.2f} | {cells}")
+    return "\n".join(out)
+
+
+if len(sys.argv) > 2 and sys.argv[1] in ("show", "phases"):
     d = json.loads(Path(sys.argv[2]).read_text())
-    print(summary(d["arms"]))
+    print(summary(d["arms"]) if sys.argv[1] == "show" else phase_table(d["arms"]))
     raise SystemExit(0)
 
 import modal  # noqa: E402
@@ -169,6 +198,8 @@ def _play(files: str, arm: str, pack: str, task: str, seeds: list[int], v_free: 
                      "end_reason": "done" if ok else ("protective_stop" if stop else "expert_error" if err else "step_limit"),
                      "stop": str(stop) if stop else None, "error": err, "wall_s": round(time.time() - t0, 2),
                      "v_free": float(ex.P.v_free), "rot_step": rot_step,
+                     # (step at which the phase starts, phase name): where the steps go (`phases` sub-command)
+                     "phases": [(int(s), str(n)) for s, n in ctl.log.phases],
                      "safety_peaks": {k: round(float(v), 1) for k, v in env.safety_peaks.items()}})
     return rows
 
