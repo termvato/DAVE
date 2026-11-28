@@ -67,6 +67,14 @@ def nut_errs(mask, cp, cR):
     return errs
 
 
+def fill_ratio(mask):
+    m = mask.astype(np.uint8)
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    f = np.zeros_like(m)
+    cv2.drawContours(f, cs, -1, 1, -1)
+    return round(float(m.sum()) / max(1, int(f.sum())), 3)
+
+
 def pose_of(v):
     return [round(float(v["rot"][2, 0]), 2), round(float(v["rot"][2, 2]), 2)]
 
@@ -82,7 +90,7 @@ d = env.data
 for s in range(s0, s1 + 1):
     env.reset(s)
     t = sim.truth(env)
-    truth = {n: v for n, v in t["parts"].items() if not n.startswith("clutter")}
+    truth = dict(t["parts"])
     for view in ("survey", "survey2"):
         q = views.survey_q(robot) if view == "survey" else views.survey_q(robot, views.SURVEY2_TCP)
         d.qpos[:6] = q
@@ -109,11 +117,12 @@ for s in range(s0, s1 + 1):
                 bl = short_long(b["mask"], cp, cR, TABLE_Z + 0.015)
                 nl = short_long(b["mask"], cp, cR, TABLE_Z + 0.01)
                 rec["bolt_lo_hi"] = [round(x, 1) for x in bl] if bl else None
+                rec["fill"] = fill_ratio(b["mask"])
                 rec["nut_lo_hi"] = [round(x, 1) for x in nl] if nl else None
             print(json.dumps(rec))
     # refine views: camera 0.36 m straight above each part
     for name, v in truth.items():
-        if v["shape"] not in ("bolt", "nut"):
+        if v["shape"] not in ("bolt", "nut") or name.startswith("clutter"):
             continue
         cam = np.array([v["pos"][0], v["pos"][1], TABLE_Z + 0.36])
         p, R = views.tcp_for_cam(robot, cam)

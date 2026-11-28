@@ -391,6 +391,12 @@ def relabel_bolts(insts: list, K, cp, cR) -> list:
     return insts
 
 
+# survey-view nut cuts per segmenter (dev/size_calib.py, 44 tasks x 8 seeds, plain + tinted): v3 masks are
+# slightly smaller for M24 and larger for M36
+NUT_CUTS = {"plain": (46.0, 54.5), "robust": (44.5, 56.5) if os.environ.get("RCP_NUTCUT3", "1") == "1" else (46.0, 54.5)}
+SEG_ACTIVE = ["plain"]
+
+
 def relabel_nuts(insts: list, K, cp, cR) -> list:
     """Nut sizes from survey-view metric size (measured: flat short side M24 39-44, M30 47-51 mm; on edge long
     side M30 57-59 mm; clutter nuts/washers <= 37 mm). Washers keep the net's class."""
@@ -410,7 +416,8 @@ def relabel_nuts(insts: list, K, cp, cR) -> list:
         elif lo < 39.5 and inst["cls"] == "clutter":
             pass
         else:
-            inst["cls"] = "nut_m24" if lo < 46 else ("nut_m30" if lo < 54.5 else "nut_m36")
+            c1, c2 = NUT_CUTS.get(SEG_ACTIVE[0], NUT_CUTS["plain"])
+            inst["cls"] = "nut_m24" if lo < c1 else ("nut_m30" if lo < c2 else "nut_m36")
     return insts
 
 
@@ -475,6 +482,51 @@ def get_image(obs: dict, cam: str, goal: bool = False) -> np.ndarray:
     return cache[k]
 
 
+# survey-view median short side per part type (dev/size_calib.py), for ranking parts by size
+_SIZE_MED = {"nut_m24": 39.5, "nut_m30": 51.0, "nut_m36": 60.0, "bolt_m16x50": 29.0, "bolt_m24x70": 43.0,
+             "bolt_m30x100": 53.5}
+
+
+def dedupe_seats(goals: list, table: dict, log=print) -> list:
+    """Two goals on one hole/pocket crash the twin (and are never right): give the clashing parts distinct seats
+    of their shape, matched by measured size (smallest part -> smallest free seat that fits the order)."""
+    import itertools
+    by_seat = {}
+    for n, seat in goals:
+        by_seat.setdefault(seat, []).append(n)
+    if all(len(v) == 1 or seat not in G.SEAT_PART for seat, v in by_seat.items()):
+        return goals
+    used = {seat for seat, v in by_seat.items() if len(v) == 1}
+    new_seat = {}
+    for seat, names in by_seat.items():
+        if len(names) == 1 or seat not in G.SEAT_PART:
+            continue
+        shape = G.KIT[G.SEAT_PART[seat]]["shape"]
+        free = sorted([s for s in G.SEAT_PART if s not in used and G.KIT[G.SEAT_PART[s]]["shape"] == shape],
+                      key=lambda s: _SIZE_MED.get(G.SEAT_PART[s], 0))
+
+        def size(n):
+            d = table[n].extra.get("dims_mm") if n in table else None
+            if not d:
+                return _SIZE_MED.get(table[n].part_id, 0) if n in table else 0
+            return d[0] - 7.0 if d[0] / max(d[1], 1e-6) > 1.45 else d[1]  # on edge: long side (M30 ~58 mm)
+        names_s = sorted(names, key=size)
+        if len(free) < len(names_s):
+            continue
+        best = min(itertools.combinations(free, len(names_s)),
+                   key=lambda c: sum(abs(size(n) - _SIZE_MED.get(G.SEAT_PART[s_], 0)) for n, s_ in zip(names_s, c)))
+        for n, s_ in zip(names_s, best):
+            new_seat[n] = s_
+            used.add(s_)
+            if n in table and table[n].part_id != G.SEAT_PART[s_]:
+                table[n].part_id = G.SEAT_PART[s_]
+        log(f"[perc] seat clash on {seat}: {[(n, round(size(n), 1)) for n in names_s]} -> {list(best)}")
+    return [(n, new_seat.get(n, seat)) for n, seat in goals]
+
+
+GATE_CYAN, GATE_GREY = 0.5, 0.3  # set from plain vs tinted survey views (dev/gate_calib.py)
+
+
 class Perceiver:
     """Survey the scene from the wrist camera, then refine each part from a hover view before grasping."""
 
@@ -497,12 +549,35 @@ class Perceiver:
         cp, cR = self.robot.wrist_cam(q)
         return img, lab, cp, cR
 
+    def colour_gate(self, obs) -> None:
+        """Dual segmenter: once per episode, from the first survey image, use the colour-robust net unless the
+        fixture is the nominal cyan and the parts are grey PLA (then the plain net, which is tuned for that)."""
+        seg = self.seg
+        if hasattr(seg, "robust"):
+            SEG_ACTIVE[0] = seg.active
+        if not hasattr(seg, "robust") or seg.mode != "auto" or getattr(self, "_gate_ep", None) == obs.get("episode_id"):
+            return
+        self._gate_ep = obs.get("episode_id")
+        img = get_image(obs, "wrist")
+        lab = seg.robust(img)
+        h = hsv(img)
+        fx = lab == 1
+        pt = lab >= CLASS_OFFSET
+        cyan = float(cyan_mask(img, h)[fx].mean()) if fx.sum() > 200 else 0.0
+        grey = float(part_mask(img, h)[pt].mean()) if pt.sum() > 100 else 1.0
+        seg.active = "plain" if (cyan > GATE_CYAN and grey > GATE_GREY) else "robust"
+        SEG_ACTIVE[0] = seg.active
+        self.log(f"[perc] colour gate: fixture cyan {cyan:.2f} parts grey {grey:.2f} -> {seg.active} segmenter")
+
     def initial(self, agent, obs):
         from . import task_parse, views
         mentions = task_parse.parse(obs.get("instruction", ""))
         self.log(f"[perc] instruction: {obs.get('instruction')!r} -> {[(m['kind'], m['mod'], m['dest']) for m in mentions]}")
+        if not mentions:
+            self.log("[perc] instruction parsed to no goals: the goal view decides")
         yield agent.motion.joint_move(views.survey_q(self.robot), grip=1.0)
         obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
+        self.colour_gate(obs)
         img, lab, cp, cR = self.look(obs)
         K = self.robot.K_wrist
         fixture, iou = fit_fixture_any(img, lab, K, cp, cR)
@@ -530,6 +605,7 @@ class Perceiver:
             st = estimate_part(inst, K, cp, cR, fixture)
             if st is None:
                 continue
+            st.extra["dims_mm"] = inst.get("dims_mm")
             name = inst["cls"]
             i = 1
             while name in parts:
@@ -620,6 +696,7 @@ class Perceiver:
             self.ordered = any(m.get("ordered") for m in mentions)
             goals = task_parse.apply_seat_words(obs.get("instruction", ""), goals, table)
             goals = self.merge_goal_view(obs, goals, table)
+            goals = dedupe_seats(goals, table, self.log)
             self.goal_spec = [(seat, table[n].part_id) for n, seat in goals]
             self.goal_last = {seat: table[n].pos.copy() for n, seat in goals}
             self.goal_episode = obs.get("episode_id")
@@ -692,7 +769,7 @@ class Perceiver:
             self.log(f"[perc] goal view failed: {exc!r}")
             filled = set()
         self.log(f"[perc] goal view seats {sorted(filled)}")
-        out, used, claimed = [], set(), set()
+        out, used, claimed = [], set(task_parse.LAST_EXCLUDED), set()
         kind_of = lambda sid: "hole" if sid.startswith("bore") else "pocket"  # noqa: E731
         has_thru = any(seat.endswith("+washer") for _n, seat in goals)
         for n, seat in goals:
