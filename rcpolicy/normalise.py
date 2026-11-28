@@ -20,7 +20,13 @@ Schema
   ordered             True when the instruction fixes the order; goals are then listed in the order to DO them
 Canonical seats: a bolt's fixture seat is always "hole", a nut's is always "pocket", whatever word was used.
 
-Model folder: env RC_LLM_DIR, else /weights/llm_parse. RC_LLM_MODE = hybrid (default) | llm | rules.
+Mode "assist" (what the policy uses when the model folder is present): the rules run first. If they return a goal
+list, the LLM sees the instruction WITH that guess and confirms or corrects it; if they return nothing, the LLM reads
+the instruction alone. Invalid LLM output keeps the rules' answer. Measured on 460 held-out / off-pool instructions
+(Qwen3-4B, text only): rules 393, LLM alone 425, LLM with the guess 447; on sentence shapes the rules return nothing
+for, LLM alone 28/30.
+
+Model folder: env RC_LLM_DIR, else /weights/llm_parse. RC_LLM_MODE = hybrid (default) | llm | rules | assist.
 RC_LLM_DISABLE=1 forces the rule parser. The result carries "source": rules | llm | rules_fallback.
 """
 from __future__ import annotations
@@ -323,11 +329,38 @@ def _dump(ordered, goals):
     return json.dumps({"ordered": ordered, "goals": goals}, separators=(",", ":"))
 
 
-def build_messages(instruction: str) -> list[dict]:
-    msgs = [{"role": "system", "content": SYSTEM}]
-    for text, ordered, goals in FEWSHOT:
-        msgs += [{"role": "user", "content": text}, {"role": "assistant", "content": _dump(ordered, goals)}]
-    msgs.append({"role": "user", "content": instruction.strip()})
+# Sentence shapes the rule parser returns nothing (or one goal of two) for; used by the "extra" and "hint" prompts.
+EXTRA_SHOTS = [
+    ("Make sure the hex pocket ends up with the larger nut in it.", False, [_g("nut", "largest", None, "pocket")]),
+    ("In the tray is where I want the smaller of the bolts.", False, [_g("bolt", "smallest", None, "tray")]),
+    ("Its hole is waiting for the bolt, and so is the hex pocket for the nut.", False,
+     [_g("bolt", None, None, "hole"), _g("nut", None, None, "pocket")]),
+    ("What I need on top of the standing bolt is the washer.", False, [_g("washer", None, None, "on_bolt")]),
+]
+HINT_NOTE = ("\n\nEach instruction comes with the guess of a simple keyword parser. The guess is often right, but it "
+             "can be empty, miss a goal or miss a size word. Use the instruction to confirm or correct it.")
+
+
+def rule_guess(instruction: str) -> str:
+    r = validate(rule_parse(instruction))
+    return "none" if r is None else _dump(r["ordered"], r["goals"])
+
+
+def build_messages(instruction: str, variant: str = "base") -> list[dict]:
+    """variant "base": the original prompt. "extra": + EXTRA_SHOTS. "hint": + EXTRA_SHOTS, and every instruction
+    (examples too) is shown with the rule parser's guess."""
+    shots = list(FEWSHOT)
+    if variant != "base":
+        for i, x in enumerate(EXTRA_SHOTS):  # spread through the examples
+            shots.insert(3 + 4 * i, x)
+
+    def user(t):
+        return t.strip() if variant != "hint" else f"Instruction: {t.strip()}\nParser guess: {rule_guess(t)}"
+
+    msgs = [{"role": "system", "content": SYSTEM + (HINT_NOTE if variant == "hint" else "")}]
+    for text, ordered, goals in shots:
+        msgs += [{"role": "user", "content": user(text)}, {"role": "assistant", "content": _dump(ordered, goals)}]
+    msgs.append({"role": "user", "content": user(instruction)})
     return msgs
 
 
@@ -366,8 +399,15 @@ def in_vocab(instruction: str) -> bool:
 
 def combine(instruction: str, llm_fn, mode: str = "hybrid") -> dict:
     """mode "hybrid": known wording -> rules; new wording -> LLM, rules if the LLM output is invalid.
-    mode "llm": always LLM, rules if invalid. mode "rules": rules only. llm_fn(text) -> validated dict or None."""
+    mode "llm": always LLM, rules if invalid. mode "rules": rules only. mode "assist": the LLM confirms or corrects
+    the rules' guess (prompt "hint"), or reads the instruction alone when the rules return nothing (prompt "extra");
+    rules if the LLM output is invalid. llm_fn(text[, variant]) -> validated dict or None."""
     rules = validate(rule_parse(instruction))
+    if mode == "assist":
+        res = llm_fn(instruction, "extra" if rules is None else "hint")
+        if res is not None:
+            return dict(res, source="llm")
+        return dict(rules or {"goals": [], "ordered": False}, source="rules_fallback")
     if mode == "rules" or (mode == "hybrid" and rules is not None and in_vocab(instruction)):
         res = rules or {"goals": [], "ordered": False}
         return dict(res, source="rules")
@@ -421,43 +461,45 @@ class Normaliser:
             self.load_error = f"{type(e).__name__}: {e}"
             return False
 
-    def _render(self, instruction: str) -> str:
+    def _render(self, instruction: str, variant: str = "base") -> str:
         try:
-            return self.tok.apply_chat_template(build_messages(instruction), tokenize=False,
+            return self.tok.apply_chat_template(build_messages(instruction, variant), tokenize=False,
                                                 add_generation_prompt=True, enable_thinking=False)
         except TypeError:
-            return self.tok.apply_chat_template(build_messages(instruction), tokenize=False,
+            return self.tok.apply_chat_template(build_messages(instruction, variant), tokenize=False,
                                                 add_generation_prompt=True)
 
-    def _prefix_cache(self):
+    def _prefix_cache(self, variant: str = "base"):
         """Key/value cache of the fixed part of the prompt (system text + few-shot examples), computed once.
         Each call then only runs the new instruction and the answer through the model."""
         import torch
 
         if self._prefix is None:
-            a = self.tok(self._render("Put the bolt in the tray."), return_tensors="pt")["input_ids"][0]
-            b = self.tok(self._render("Seat each nut."), return_tensors="pt")["input_ids"][0]
+            self._prefix = {}
+        if variant not in self._prefix:
+            a = self.tok(self._render("Put the bolt in the tray.", variant), return_tensors="pt")["input_ids"][0]
+            b = self.tok(self._render("Seat each nut.", variant), return_tensors="pt")["input_ids"][0]
             n = 0
             while n < min(len(a), len(b)) and a[n] == b[n]:
                 n += 1
             ids = a[:n].unsqueeze(0).to(self.device)
             with torch.inference_mode():
                 pkv = self.model(input_ids=ids, use_cache=True).past_key_values
-            self._prefix = (ids, pkv)
-        return self._prefix
+            self._prefix[variant] = (ids, pkv)
+        return self._prefix[variant]
 
-    def generate(self, instruction: str) -> str:
+    def generate(self, instruction: str, variant: str = "base") -> str:
         import copy
 
         import torch
 
-        enc = self.tok(self._render(instruction), return_tensors="pt").to(self.device)
+        enc = self.tok(self._render(instruction, variant), return_tensors="pt").to(self.device)
         kw = dict(do_sample=False, max_new_tokens=MAX_NEW_TOKENS, max_time=self.timeout_s,
                   pad_token_id=self.tok.eos_token_id, temperature=None, top_p=None, top_k=None)
         out = None
         if self.use_prefix_cache:
             try:
-                ids, pkv = self._prefix_cache()
+                ids, pkv = self._prefix_cache(variant)
                 n = ids.shape[1]
                 if enc["input_ids"].shape[1] > n and torch.equal(enc["input_ids"][:, :n], ids):
                     with torch.inference_mode():
@@ -471,14 +513,14 @@ class Normaliser:
                 out = self.model.generate(**enc, **kw)
         return self.tok.decode(out[0, enc["input_ids"].shape[1]:], skip_special_tokens=True)
 
-    def _llm(self, instruction: str) -> dict | None:
+    def _llm(self, instruction: str, variant: str = "base") -> dict | None:
         if not self.load():
             return None
         box = {}
 
         def run():
             try:
-                box["text"] = self.generate(instruction)
+                box["text"] = self.generate(instruction, variant)
             except Exception as e:
                 box["err"] = f"{type(e).__name__}: {e}"
 
@@ -541,6 +583,9 @@ def warmup() -> dict:
     ok = _DEFAULT.load()
     t = time.time()
     r = _DEFAULT._llm("Stow the hex nut in the bin.") if ok else None  # goes through the model, not the rules
+    if ok and _DEFAULT.mode == "assist":  # build both prompts' prefix caches now, not inside the first episode
+        _DEFAULT._llm("Stow the hex nut in the bin.", "hint")
+        r = _DEFAULT._llm("The bin is where the hex nut belongs.", "extra")
     return {"llm": ok, "load_s": _DEFAULT.load_s, "load_error": _DEFAULT.load_error,
             "first_call_s": round(time.time() - t, 3), "llm_output_valid": r is not None, "mode": _DEFAULT.mode}
 

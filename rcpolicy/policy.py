@@ -44,9 +44,24 @@ class CodePolicy(Policy):
         self.perceiver = Perceiver(self.robot, self.segmenter, log=_log)
         self.agent = Agent(self.robot, self.perceiver, log=_log)
         self._setup_twin(wd)
+        self._warm_reader(wd)
         self._last: dict = {}
         self._expected_step = None
         _log(f"[policy] loaded in {time.time() - t0:.1f}s (device {self.segmenter.device})")
+
+    def _warm_reader(self, wd: Path) -> None:
+        """Instruction reader: load the LLM now if its folder is in the weights (otherwise the rules, no cost)."""
+        try:
+            os.environ.setdefault("RC_LLM_DIR", str(wd / "llm_parse"))
+            if not (wd / "llm_parse").is_dir() or os.environ.get("RC_LLM_DISABLE") == "1":
+                _log("[policy] instruction reader: rules (no llm_parse folder in the weights)")
+                return
+            os.environ.setdefault("RC_LLM_MODE", "assist")
+            os.environ.setdefault("RC_LLM_TIMEOUT", "6")
+            from . import normalise
+            _log(f"[policy] instruction reader: {normalise.warmup()}")
+        except Exception as e:  # noqa: BLE001 - never fail the load over the reader
+            _log(f"[policy] instruction reader failed to warm ({type(e).__name__}: {e}); rules")
 
     def _setup_twin(self, wd: Path) -> None:
         """Engine code from the repo + engine assets from /weights, assembled under /scratch (writable)."""

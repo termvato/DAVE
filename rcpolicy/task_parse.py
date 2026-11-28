@@ -44,7 +44,11 @@ def parse(instruction: str) -> list[dict]:
     our own keyword parser when it finds more goals (e.g. washer on / bolt through)."""
     mine = parse_kw(instruction)
     try:
-        os.environ.setdefault("RC_LLM_MODE", "rules")
+        # the LLM reader is on only when its model folder is in the weights; without it this is the rules, as before
+        have_llm = os.path.isdir(os.environ.get("RC_LLM_DIR", "/weights/llm_parse")) and \
+            os.environ.get("RC_LLM_DISABLE") != "1"
+        os.environ.setdefault("RC_LLM_MODE", "assist" if have_llm else "rules")
+        os.environ.setdefault("RC_LLM_TIMEOUT", "6")  # seconds of the 90 s /act budget, once per episode at most
         from .normalise import parse as nparse
         out = nparse(instruction)
     except Exception:  # noqa: BLE001
@@ -70,7 +74,9 @@ def parse(instruction: str) -> list[dict]:
         if dest == "on":
             m["on_kind"] = "bolt"
         conv.append(m)
-    if len(mine) > len(conv) or any(m.get("dest") == "through" or m.get("standing") for m in mine):
+    if any(m.get("dest") == "through" or m.get("standing") for m in mine):
+        return mine
+    if len(mine) > len(conv) and out.get("source") != "llm":  # an LLM answer is not outvoted by a longer keyword list
         return mine
     return conv
 
