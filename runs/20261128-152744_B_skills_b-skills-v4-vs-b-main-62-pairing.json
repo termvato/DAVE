@@ -1,0 +1,37 @@
+{
+ "run_id": "20261128-152744_B_skills_b-skills-v4-vs-b-main-62-pairing",
+ "track": "B",
+ "kind": "bench",
+ "owner": "skills",
+ "what": "B-skills v4 vs B main: 62 pairings x 30 seeds, normal + RC_SAFETY_STOP=enforce, in-process true state",
+ "status": "done",
+ "device": "Modal CPU x4",
+ "data": null,
+ "config": {},
+ "parent": null,
+ "started": "2026-11-28T15:27:44+01:00",
+ "ended": "2026-11-28T15:27:44+01:00",
+ "gpu_hours": null,
+ "cost_usd": 1.5,
+ "checkpoint": null,
+ "metrics": {
+  "success": {
+   "k": 1821,
+   "n": 1860,
+   "rate": 0.979,
+   "wilson95": [
+    0.9715,
+    0.9846
+   ]
+  }
+ },
+ "leaderboard": null,
+ "summary": "skills v4 vs B main 370a9fc (same seeds 4000-4029): mean points 85.4 -> 96.9 normal, 81.1 -> 96.7 enforce; successes 1632 -> 1821 (enforce 1538 -> 1816) of 1860; reps over a UR12e limit 222 -> 5; no pairing worse by > 4 pts (washer normal -2..-4 for +10 steps). Table tracks/B_skills/logs/compare_v4.txt, branch track/B-skills bb2b228.",
+ "notes": [],
+ "git": {
+  "commit": "540e088",
+  "dirty": true
+ },
+ "extra": {},
+ "schema_version": 1
+}
