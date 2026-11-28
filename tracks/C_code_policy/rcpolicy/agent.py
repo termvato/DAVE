@@ -403,6 +403,109 @@ class Agent:
         self.log(f"[agent] in-hand shift applied to plan steps {i}-{end}")
         return out_a, out_p
 
+    def _twin_place_errs(self, world, pr, step, actions, ordered):
+        """Replay `actions` in the nominal twin: per goal part in a hole or pocket, its final xy minus its seat's
+        (twin) xy, plus success. No ground truth: the twin is built from the perceived world."""
+        from .twin import replay, safe_name
+        env, names = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+        if env is None:
+            return None, False
+        ok = replay(env, actions)
+        errs = {}
+        for pn, seat in world.goals:
+            sid = seat.split("+")[0]
+            sn = names.get(pn)
+            if sn is None or sid not in env.seats or env.seats[sid].kind == "tray":
+                continue
+            fxy = env.part_pose(sn)[0][:2]
+            errs[sn] = np.asarray(fxy, float) - np.asarray(env.seats[sid].xy, float)
+            te = getattr(self, "_truth_env", None)
+            if os.environ.get("RCP_RETARGET_ORACLE") == "1" and te is not None and sid in te.seats:
+                # dev oracle (offline only): also remove the perceived seat's error against the true seat
+                errs[sn] = errs[sn] + np.asarray(env.seats[sid].xy, float) - np.asarray(te.seats[sid].xy, float)
+        return errs, ok
+
+    def _shift_base(self, acts, pred, a, end, d):
+        """Plan steps a..end-1 with the tool moved by -d (base frame xy), blended back over 10 steps after."""
+        tq = [np.asarray(pred[j][2], float) for j in range(len(pred))]
+        out_a, out_p = list(acts), list(pred)
+        last = tq[a - 1].copy() if a > 0 else tq[0] - np.asarray(acts[0][0], float)
+        qs = last.copy()
+        new_t = []
+        for j in range(a, end):
+            # ramp the shift in over the first 10 steps (in the air, during the transit)
+            w = min(1.0, (j - a + 1) / 10.0)
+            p, R = self.robot.tcp(tq[j])
+            qn, ok = self.robot.ik(p - w * np.array([d[0], d[1], 0.0]), R, qs, iters=60)
+            if not ok:
+                return None
+            new_t.append(qn)
+            qs = qn
+        for k_, j in enumerate(range(a, end)):
+            qn = new_t[k_]
+            out_a[j] = (list(qn - last), acts[j][1])
+            out_p[j] = (np.asarray(pred[j][0], float) + (qn - tq[j]), pred[j][1], qn)
+            last = qn
+        for k_, j in enumerate(range(end, min(len(acts), end + 10))):
+            w = 1.0 - (k_ + 1) / 10.0
+            qn = tq[j] + w * (new_t[-1] - tq[end - 1])
+            out_a[j] = (list(qn - last), acts[j][1])
+            out_p[j] = (np.asarray(pred[j][0], float) + (qn - tq[j]), pred[j][1], qn)
+            last = qn
+        if end + 10 < len(acts):
+            j = end + 10
+            out_a[j] = (list(tq[j] - last), acts[j][1])
+        return out_a, out_p
+
+    def _retarget(self, plan, world, pr, step0):
+        RETARGET_MIN = float(os.environ.get("RCP_RETARGET_MIN", "0.0003"))
+        """RCP_RETARGET: the twin's own placement residual (where the replayed plan leaves each seated part vs its
+        seat) is removed by shifting that part's transit + release by minus the residual. Kept only when a
+        re-replay of the shifted plan succeeds and shrinks the largest residual (a bad shift never runs)."""
+        import time as _t
+        if not plan.get("success") or plan.get("checkpoint") or self.budget_left() < 15.0:
+            return plan
+        t0 = _t.time()
+        ordered = bool(getattr(self.perceiver, "ordered", False))
+        acts, pred = list(plan["actions"]), list(plan["pred"])
+        errs, ok = self._twin_place_errs(world, pr, step0, acts, ordered)
+        if not errs or not ok:
+            return plan
+        ph = list(plan.get("phases") or [])
+        s0 = int(step0)
+        new_a, new_p, shifted = acts, pred, []
+        for sn, e in errs.items():
+            n = float(np.linalg.norm(e))
+            if not (RETARGET_MIN < n < 0.003):
+                continue
+            # the last transit of that part up to the end of its release
+            a = end = None
+            for k_, (ps, name) in enumerate(ph):
+                if name == f"transit {sn}":
+                    a = ps - s0
+                if name == f"release {sn}" and a is not None:
+                    end = (ph[k_ + 1][0] - s0) if k_ + 1 < len(ph) else len(acts)
+            if a is None or end is None or not (0 < a < end <= len(acts)):
+                continue
+            r = self._shift_base(new_a, new_p, a, end, e)
+            if r is None:
+                continue
+            new_a, new_p = r
+            shifted.append((sn, np.round(e * 1000, 2).tolist()))
+        if not shifted:
+            return plan
+        errs2, ok2 = self._twin_place_errs(world, pr, step0, new_a, ordered)
+        m1 = max(float(np.linalg.norm(e)) for e in errs.values())
+        m2 = max((float(np.linalg.norm(e)) for e in (errs2 or {}).values()), default=9.9)
+        keep = bool(ok2 and errs2 and m2 < 0.8 * m1)
+        self.log(f"[agent] retarget {shifted}: twin residual max {m1 * 1000:.2f} -> {m2 * 1000:.2f} mm, "
+                 f"{'kept' if keep else 'dropped'} ({_t.time() - t0:.1f}s)")
+        if not keep:
+            return plan
+        out = dict(plan)
+        out["actions"], out["pred"] = new_a, new_p
+        return out
+
     def seatdbg(self, te):
         """Dev: decompose the last plan's seat errors against the true env (seat, twin placement, real vs twin)."""
         from .twin import safe_name
@@ -925,6 +1028,11 @@ class Agent:
                 world = yield from self._init_world((yield OBS))
                 self.world = world
                 continue
+            if os.environ.get("RCP_RETARGET", "0") == "1" and self.twin is not None:
+                try:
+                    plan = self._retarget(plan, world, obs["proprio"], step0)
+                except Exception as exc:  # noqa: BLE001
+                    self.log(f"[agent] retarget failed: {exc!r}"[:200])
             acts, pred = plan["actions"], plan["pred"]
             self.FLANGE_CAP = plan.get("fcap", type(self).FLANGE_CAP)
             self._last_plan = (plan, {n_: p_.part_id for n_, p_ in world.parts.items()})

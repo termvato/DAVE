@@ -622,6 +622,15 @@ class Perceiver:
             img, lab, cp, cR = self.look(obs)
             K = self.robot.K_wrist
             fixture, iou = fit_fixture_any(img, lab, K, cp, cR)
+        fr = getattr(self, "_fixture_fine", None)
+        if (os.environ.get("RCP_RETARGET", "0") == "1" and fr is not None and fr[0] == obs.get("episode_id")
+                and fixture is not None and math.hypot(fixture[0] - fr[1][0], fixture[1] - fr[1][1]) < 0.006
+                and abs(fixture[2] - fr[1][2]) < math.radians(1.5)):
+            # the fixture does not move during an episode: a later survey keeps this episode's close-look fit
+            # (survey fits are 1-2 mm off; the close look 0.3-0.5 mm; nut seats placed after a re-survey had
+            # 1-1.9 mm seat error from the survey fit)
+            self.log(f"[perc] survey fixture {np.round(fixture, 4)} -> close-look fixture {np.round(fr[1], 4)}")
+            fixture = tuple(fr[1])
         self.fixture = fixture
         self.log(f"[perc] fixture {np.round(fixture, 4) if fixture else None} iou {iou:.3f}")
         if fixture is None:
@@ -794,8 +803,11 @@ class Perceiver:
                 goals.append((n, seat))
         self.log(f"[perc] goals {goals}")
         if any(seat != "tray" for _n, seat in goals) and not getattr(self, "_fixture_refined", None) == obs.get("episode_id"):
+            f0 = fixture
             fixture = yield from self.refine_fixture(agent, fixture)
             self._fixture_refined = obs.get("episode_id")
+            if fixture is not f0:
+                self._fixture_fine = (obs.get("episode_id"), tuple(fixture))
         self.debug.update(survey=(img, lab), fixture=fixture, parts=parts)
         return G.World(fixture, parts, goals)
 

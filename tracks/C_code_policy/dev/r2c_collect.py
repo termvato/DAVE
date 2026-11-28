@@ -21,6 +21,7 @@ import numpy as np  # noqa: E402
 from rcpolicy import perception as PC  # noqa: E402
 
 REC: list = []
+FIX: list = []
 _LAST = {}
 ENV = [None]
 
@@ -52,6 +53,17 @@ def install():
                             truth=t))
         return st
 
+    orig_rfix = PC.Perceiver.refine_fixture
+
+    def rfix(self, agent, fixture, *a, **k):
+        f2 = yield from orig_rfix(self, agent, fixture, *a, **k)
+        lab, cp, cR, q = _LAST["look"]
+        FIX.append(dict(task=ENV[0].spec.task_id, lab=lab.astype(np.uint8), cp=cp, cR=cR, K=self.robot.K_wrist, q=q,
+                        before=tuple(fixture), after=tuple(f2), truth=sim.truth(ENV[0])["fixture"],
+                        seats={k_: (np.array(v.xy, float), v.kind) for k_, v in ENV[0].seats.items()}))
+        return f2
+
+    PC.Perceiver.refine_fixture = rfix
     PC.Perceiver.look = look
     PC.estimate_part = est
     PC.Perceiver._refine = refine
@@ -92,6 +104,8 @@ def main():
               "frames", len(REC) - n0, flush=True)
     with open(a.out, "wb") as f:
         pickle.dump(REC, f)
+    with open(a.out.replace(".pkl", "_fix.pkl"), "wb") as f:
+        pickle.dump(FIX, f)
 
 
 if __name__ == "__main__":
