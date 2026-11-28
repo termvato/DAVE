@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import base64
 import io
 import json
@@ -155,7 +156,14 @@ def main():
     log = (lambda *a, **k: None) if args.quiet else print
     from rcpolicy.perception import Perceiver
     from rcpolicy.segnet import Segmenter
-    perc = None if args.oracle else Perceiver(robot, Segmenter(args.segnet), log=log)
+    if "," in args.segnet:
+        from rcpolicy.segnet import DualSegmenter
+        a_, b_ = args.segnet.split(",", 1)
+        b_ = b_ if os.path.isabs(b_) else os.path.join(os.path.dirname(a_), b_)
+        segm = DualSegmenter(Segmenter(a_), Segmenter(b_))
+    else:
+        segm = Segmenter(args.segnet)
+    perc = None if args.oracle else Perceiver(robot, segm, log=log)
     agent = Agent(robot, perc, log=log)
     if args.twin:
         from rcpolicy.twin import Twin

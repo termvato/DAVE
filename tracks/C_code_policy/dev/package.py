@@ -19,6 +19,7 @@ ASSETS = PACK / "engine" / "rc_engine" / "assets"
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--segnet", default=str(HERE / "data/segnet_v1.safetensors"))
+    ap.add_argument("--segnet-robust", default=str(HERE / "data/segnet_v3.safetensors"))
     ap.add_argument("--out", default=str(HERE / "build"))
     a = ap.parse_args()
     out = Path(a.out)
@@ -45,6 +46,8 @@ def main():
     for sub in ("ur12e", "robotiq_2f140", "wrist_mount"):
         shutil.copytree(ASSETS / sub, weights / "assets" / sub, ignore=shutil.ignore_patterns("*.py", "__pycache__"))
     shutil.copy(a.segnet, weights / "segnet.safetensors")
+    if a.segnet_robust:
+        shutil.copy(a.segnet_robust, weights / "segnet_robust.safetensors")
     n = sum(1 for _ in weights.rglob("*") if _.is_file())
     size = sum(p.stat().st_size for p in weights.rglob("*") if p.is_file()) / 1e6
     print(f"repo {repo}\nweights {weights}: {n} files, {size:.1f} MB")

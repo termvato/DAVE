@@ -39,8 +39,13 @@ class CodePolicy(Policy):
         t0 = time.time()
         self.robot = Robot(str(wd / "assets"))
         self.segmenter = Segmenter(str(wd / "segnet.safetensors"))
+        if (wd / "segnet_robust.safetensors").is_file():
+            from .segnet import DualSegmenter
+            self.segmenter = DualSegmenter(self.segmenter, Segmenter(str(wd / "segnet_robust.safetensors")))
         import numpy as np
         self.segmenter(np.zeros((360, 640, 3), np.uint8))  # warm up
+        if hasattr(self.segmenter, "robust"):
+            self.segmenter.robust(np.zeros((360, 640, 3), np.uint8))
         self.perceiver = Perceiver(self.robot, self.segmenter, log=_log)
         self.agent = Agent(self.robot, self.perceiver, log=_log)
         self._setup_twin(wd)

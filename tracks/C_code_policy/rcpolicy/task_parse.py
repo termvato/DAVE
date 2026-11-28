@@ -39,7 +39,69 @@ def _size(pid: str) -> float:
     return {"bolt": k.get("L", 0) + k.get("hh", 0), "nut": k.get("af", 0), "washer": k.get("od", 0)}[k["shape"]]
 
 
+_NP = r"(?:the\s+|a\s+|an\s+|any\s+)?((?:(?:m\d+|small(?:er|est)?|large(?:r|st)?|big(?:ger|gest)?|short(?:er|est)?|long(?:er|est)?|middle|medium|\d+\s*mm)\s+)*(?:bolts?|nuts?|washers?|screws?))"
+_EXCL = [
+    r"\b(?:do\s+not|don'?t|never|without)\s+(?:move|moving|touch|touching|pick\s+up|disturb|use|using)\s+" + _NP,
+    r"\b(?:leave|keep|ignore|skip)\s+" + _NP,
+    r"\bexcept(?:\s+for)?\s+" + _NP,
+    r"\bbut\s+not\s+" + _NP,
+    r"\bother\s+than\s+" + _NP,
+]
+
+
+def _desc(np_text: str) -> tuple:
+    toks = np_text.lower().split()
+    kind = PART_WORDS.get(toks[-1], "any")
+    mod = None
+    for t in toks[:-1]:
+        if t in SMALL or t.startswith("small") or t.startswith("short"):
+            mod = "small"
+        elif t in LARGE or t.startswith("larg") or t.startswith("big") or t.startswith("long"):
+            mod = "large"
+        elif t in MID:
+            mod = "mid"
+        elif re.fullmatch(r"m\d+", t):
+            mod = int(t[1:])
+    return kind, mod
+
+
+def exclusions(instruction: str) -> tuple[str, list]:
+    """Negated parts ("except the washer", "don't move the bolt", "leave the small bolt", "but not the nut"):
+    returns (instruction with those clauses cut out, [(kind, mod)])."""
+    text = instruction
+    excl = []
+    for pat in _EXCL:
+        for m in list(re.finditer(pat, text, flags=re.I)):
+            excl.append(_desc(m.group(1)))
+        text = re.sub(pat + r"(?:\s+(?:alone|where\s+it\s+is|in\s+place|untouched|as\s+it\s+is))?", " ", text, flags=re.I)
+    text = re.sub(r"\s+([,;.])", r"\1", re.sub(r"\s{2,}", " ", text)).strip(" ,;")
+    return text, excl
+
+
 def parse(instruction: str) -> list[dict]:
+    """Negations first (cut out, kept as exclusions on every mention), then the parsers below. "everything /
+    all (the) parts except X" becomes one any-kind mention for all parts."""
+    text, excl = exclusions(instruction)
+    out = _parse(text)
+    if excl:
+        out = [m for m in out if not any(m["kind"] == k and (mod is None or m.get("mod") == mod) and m["kind"] != "any"
+                                         and (mod is not None or m.get("mod") is None) for k, mod in excl)]
+        for m in out:
+            m["exclude"] = excl
+    # "the bolt that is not the largest" / "a nut other than the smallest"
+    mneg = re.search(r"\b(?:that\s+is\s+|which\s+is\s+)?not\s+the\s+(smallest|largest|biggest|shortest|longest)\b",
+                     text, flags=re.I)
+    if mneg:
+        w = mneg.group(1).lower()
+        neg = "small" if w in ("smallest", "shortest") else "large"
+        for m in out:
+            if m.get("mod") == neg:
+                m["mod"] = None
+            m["not_mod"] = neg
+    return out
+
+
+def _parse(instruction: str) -> list[dict]:
     """Mentions from the team's rule normaliser (C_llm_parse, rules mode: 93.9 % on 312 held-out paraphrases);
     our own keyword parser when it finds more goals (e.g. washer on / bolt through)."""
     mine = parse_kw(instruction)
@@ -208,14 +270,35 @@ def _pick(cands, key, alt: bool, reverse: bool = False):
     return srt[1] if alt and len(srt) > 1 else srt[0]
 
 
+LAST_EXCLUDED: set = set()  # part names the instruction says to leave alone (goal-view merge skips them)
+
+
 def resolve(mentions: list[dict], parts: dict, fixture, alt: bool = False) -> list[tuple[str, str]]:
     """Map mentions to (part_name, seat_id) using the detected parts {name: PartState}."""
     seats = G.seats(fixture)
     goals = []
     used = set()
+    excluded = set()
+    for m in mentions:
+        for k, mod in m.get("exclude", []):
+            ks = [n for n, p in parts.items() if p.part_id in G.KIT and (k == "any" or G.KIT[p.part_id]["shape"] == k)]
+            if not ks:
+                continue
+            if mod is None:
+                excluded |= set(ks)
+            elif mod in ("small", "large"):
+                excluded.add(_pick(ks, lambda n: _size(parts[n].part_id), False, reverse=(mod == "large")))
+            elif isinstance(mod, int):
+                excluded.add(min(ks, key=lambda n: abs(int((re.findall(r"m(\d+)", parts[n].part_id) or [0])[0]) - mod)))
+        break
+    used |= excluded
+    LAST_EXCLUDED.clear()
+    LAST_EXCLUDED.update(excluded)
     for m in mentions:
         cands = [n for n, p in parts.items() if p.part_id in G.TARGET_PARTS and n not in used
                  and (m["kind"] == "any" or G.KIT[p.part_id]["shape"] == m["kind"])]
+        if m.get("not_mod") and len(cands) > 1:
+            cands.remove(_pick(cands, lambda n: _size(parts[n].part_id), False, reverse=(m["not_mod"] == "large")))
         if not cands:
             # nothing classified as this kind: take the unused target-size part closest in size (the close-up
             # refine view then measures it)
