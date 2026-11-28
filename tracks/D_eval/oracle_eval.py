@@ -20,7 +20,7 @@ from pathlib import Path
 import modal
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[1] if len(HERE.parents) > 1 else HERE  # in the container the file sits in /root
 ENGINE = ROOT / "reality-check-contestant-pack" / "reality-check-practice" / "engine"
 CSNAP = os.environ.get("D_CSNAP", "")
 BSNAP = os.environ.get("D_BSNAP", "")
