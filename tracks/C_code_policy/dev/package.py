@@ -12,7 +12,7 @@ import shutil
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
-PACK = Path("/home/termvato/VatoLabs/reality-check-hack/reality-check-contestant-pack/reality-check-practice")
+PACK = Path("/home/termvato/VatoLabs/rc-trackC/reality-check-contestant-pack/reality-check-practice")
 ASSETS = PACK / "engine" / "rc_engine" / "assets"
 
 

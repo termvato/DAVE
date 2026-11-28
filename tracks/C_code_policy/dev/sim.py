@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 os.environ.setdefault("MUJOCO_GL", "egl")
-ENGINE = Path(os.environ.get("RC_ENGINE_DIR", "/home/termvato/VatoLabs/reality-check-hack/reality-check-contestant-pack/reality-check-practice/engine"))
+ENGINE = Path(os.environ.get("RC_ENGINE_DIR", "/home/termvato/VatoLabs/rc-trackC/reality-check-contestant-pack/reality-check-practice/engine"))
 ASSETS = ENGINE / "rc_engine" / "assets"
 sys.path.insert(0, str(ENGINE))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))

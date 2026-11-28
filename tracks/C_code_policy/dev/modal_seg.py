@@ -14,7 +14,7 @@ from pathlib import Path
 import modal
 
 HERE = Path(__file__).resolve().parent.parent
-ENGINE = Path("/home/termvato/VatoLabs/reality-check-hack/reality-check-contestant-pack/reality-check-practice/engine")
+ENGINE = Path("/home/termvato/VatoLabs/rc-trackC/reality-check-contestant-pack/reality-check-practice/engine")
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -35,10 +35,12 @@ app = modal.App("rc-track-c", image=image)
 vol = modal.Volume.from_name("rc-trackc", create_if_missing=True)
 
 
-@app.function(gpu="L4", cpu=8, memory=32768, timeout=3600, volumes={"/vol": vol})
+@app.function(cpu=8, memory=32768, timeout=3600, volumes={"/vol": vol})
 def gen_one(name: str, cidx: int, per: int, procs: int = 4, seed0: int = 0) -> int:
     import subprocess
     os.chdir("/c")
+    os.environ["MUJOCO_GL"] = "osmesa"
+    os.environ["PYOPENGL_PLATFORM"] = "osmesa"
     out = f"/vol/{name}/data"
     os.makedirs(out, exist_ok=True)
     t = time.time()
@@ -125,6 +127,11 @@ def evaluate(tasks: str = "bolt_and_nut_to_fixture", seeds: str = "0-3", segnet:
     for t, rs in sorted(by.items()):
         sc = [r["score"] for r in rs]
         print(f"TASK {t} n={len(sc)} success={sum(r['success'] for r in rs)}/{len(sc)} mean_score={np.mean(sc):.2f}")
+    stops = {}
+    for r in res:
+        if r.get("stop"):
+            stops[r["stop"]["limit"]] = stops.get(r["stop"]["limit"], 0) + 1
+    print("PROTECTIVE STOPS by limit:", stops)
     sc = [r["score"] for r in res]
     print(f"EVAL {tag} n={len(sc)} success={sum(r['success'] for r in res)}/{len(sc)} mean={np.mean(sc):.2f} "
           f"minutes={(time.time() - t0) / 60:.1f}")

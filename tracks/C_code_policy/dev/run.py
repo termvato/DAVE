@@ -76,7 +76,37 @@ class LazyImages(dict):
         return dict.__getitem__(self, k)
 
 
+def install_tint(env):
+    """RCP_TINT=1: recolour fixture, parts and table per episode (any hue), current AND goal views."""
+    import colorsys
+    import os
+    if os.environ.get("RCP_TINT") != "1" or getattr(env, "_tint_installed", False):
+        return
+    orig = env._apply_visuals
+
+    def apply(ep):
+        orig(ep)
+        rng = np.random.default_rng(int(ep.seed) + 12345)
+        m = env.model
+
+        def rgb(smin=0.3):
+            return colorsys.hsv_to_rgb(rng.uniform(0, 1), rng.uniform(smin, 0.9), rng.uniform(0.35, 1.0))
+        m.mat_rgba[m.material("mat_fixture_body").id, :3] = rgb()
+        part_rgb = rgb()
+        for nm in env._parts:
+            try:
+                m.mat_rgba[m.material(f"mat_{nm}").id, :3] = part_rgb
+            except Exception:  # noqa: BLE001
+                pass
+        if rng.random() < 0.5:
+            m.mat_rgba[m.material("table_mat").id, :3] = rgb(0.0)
+    env._apply_visuals = apply
+    env._tint_installed = True
+
+
 def run_episode(env, agent, seed: int, oracle: bool, frames: list | None = None, verbose=False, jpeg=True):
+    install_tint(env)
+    env._goal_episode = None
     env.render = True
     raw = env.reset(seed)
     env.render = frames is not None
@@ -140,7 +170,8 @@ def main():
                  quality=round(res.quality or 0, 3), limit=res.quality_limit, act_s=round(t_act, 1),
                  wall_s=round(time.time() - t0, 1),
                  goals=[(g.goal.part, g.pose_ok, g.released, g.at_rest, g.wrong_seat if hasattr(g, "wrong_seat") else None) for g in ev.goals] if ev else None,
-                 violations=ev.violations if ev else None)
+                 violations=ev.violations if ev else None,
+                 stop=(res.limits or {}).get("protective_stop") if res is not None else None)
         print(json.dumps(r), flush=True)
         results.append(r)
         if frames:

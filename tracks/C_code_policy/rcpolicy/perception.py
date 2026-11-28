@@ -412,16 +412,19 @@ def relabel_nuts(insts: list, K, cp, cR) -> list:
     return insts
 
 
-GOAL_ARM_Q = np.array([-0.5729, -1.8367, 1.9775, -1.9350, -1.1251, 1.8863 - 7 * math.pi / 8])  # engine capture pose
+# Goal pictures are taken with the arm at HOME (contestant pack a4979fc; the real-arm final photographs its goal
+# with the arm at its start pose). The older engine used a separate capture pose; it is kept as a fallback.
+GOAL_ARM_Q = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307])
+_OLD_GOAL_ARM_Q = np.array([-0.5729, -1.8367, 1.9775, -1.9350, -1.1251, 1.8863 - 7 * math.pi / 8])
 
 
 def goal_view_seats(img, lab, robot) -> tuple[set, tuple | None]:
     """Seats filled in the goal wrist view (camera at the engine's fixed capture pose; wrist 3 is turned 0.4 rad
     for stacked goals, so both are tried). Returns ({seat ids, 'bore_x:washer', 'tray'}, fixture pose)."""
     best = None
-    for dq in (0.0, -0.4):
-        q = GOAL_ARM_Q.copy()
-        q[5] += dq
+    for q in (GOAL_ARM_Q, _OLD_GOAL_ARM_Q, _OLD_GOAL_ARM_Q + np.array([0, 0, 0, 0, 0, -0.4])):
+        if best is not None and best[1] > 0.9:
+            break
         cp, cR = robot.wrist_cam(q)
         fx, iou = fit_fixture_any(img, lab, robot.K_wrist, cp, cR)
         if fx is not None and (best is None or iou > best[1]):

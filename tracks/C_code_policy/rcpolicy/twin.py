@@ -42,6 +42,7 @@ class Twin:
     def __init__(self, engine_dir: str | None = None, expert_dir: str | None = None, log=print):
         _import_engine(engine_dir)
         self.el, self.ex = _import_expert(expert_dir)
+        install_safety(self.el)
         self.log = log
         self._cache = {}
 
@@ -427,3 +428,71 @@ class LiveRun:
         self.inp.put(None)
         self.thread.join(timeout=10.0)
         self.env.__dict__.pop("step", None)
+
+
+FLANGE_CAP = 0.45  # m/s (always-on protective stop at 0.6 m/s)
+_J1 = (-2.932028 - math.radians(87), -2.932028 + math.radians(87))
+_J3 = (math.radians(-157), math.radians(-33))
+_BOX = dict(bottom=-0.18, left=0.43, right=-0.58, back=-0.48, front=0.93)  # 2 cm inside the safety box
+
+
+def install_safety(el) -> None:
+    """Make Track B's controller respect the always-on safety limits (contestant SAFETY.md): every step's commanded
+    flange speed under FLANGE_CAP (split into sub-steps, same final target), IK kept inside J1/J3 ranges, and
+    joint origins outside the box treated as collisions by the planners."""
+    if getattr(el, "_c_safety", False):
+        return
+    Ctl, Kin = el.Ctl, el.Kin
+    orig_step_to = Ctl.step_to
+    orig_kin_init = Kin.__init__
+    orig_contacts = Kin.contacts
+
+    def kin_init(self, env, *a, **k):
+        orig_kin_init(self, env, *a, **k)
+        self.lo = self.lo.copy()
+        self.hi = self.hi.copy()
+        self.lo[0], self.hi[0] = max(self.lo[0], _J1[0]), min(self.hi[0], _J1[1])
+        self.lo[2], self.hi[2] = max(self.lo[2], _J3[0]), min(self.hi[2], _J3[1])
+        m = self.m
+        self._flange = m.body("tool0").id
+        self._base = m.body("base_link").id
+        self._boxb = [m.body(b).id for b in ("shoulder_link", "upper_arm_link", "forearm_link", "wrist_1_link",
+                                              "wrist_2_link", "wrist_3_link", "tool0")]
+        self._dofs = [int(m.jnt_dofadr[m.joint(j).id]) for j in ("shoulder_pan_joint", "shoulder_lift_joint",
+                                                                   "elbow_joint", "wrist_1_joint", "wrist_2_joint",
+                                                                   "wrist_3_joint")]
+        self._jf = np.zeros((3, m.nv))
+        self._sd = mujoco.MjData(m)
+
+    def contacts(self, q, *a, **k):
+        out = orig_contacts(self, q, *a, **k)
+        d = self.d  # orig_contacts ran mj_forward at q on this data
+        pts = d.xpos[self._boxb] - d.xpos[self._base]
+        if ((pts[:, 2] < _BOX["bottom"]).any() or (pts[:, 1] > _BOX["left"]).any() or (pts[:, 1] < _BOX["right"]).any()
+                or (pts[:, 0] < _BOX["back"]).any() or (pts[:, 0] > _BOX["front"]).any()
+                or not (_J1[0] <= q[0] <= _J1[1]) or not (_J3[0] <= q[2] <= _J3[1])):
+            out = list(out) + [("safety_box", "joint_origin", -0.01)]
+        return out
+
+    def flange_speed(kin, target, dq):
+        sd = kin._sd
+        sd.qpos[:6] = target
+        mujoco.mj_kinematics(kin.m, sd)
+        mujoco.mj_comPos(kin.m, sd)
+        mujoco.mj_jacBody(kin.m, sd, kin._jf, None, kin._flange)
+        return float(np.linalg.norm(kin._jf[:, kin._dofs] @ dq)) / 0.05
+
+    def step_to(self, q_des, grip=None):
+        t0 = self.env.target.copy()
+        delta = np.clip(np.asarray(q_des, float) - t0, -0.049, 0.049)
+        v = flange_speed(self.kin, t0 + delta, delta)
+        n = int(math.ceil(v / FLANGE_CAP))
+        if n <= 1:
+            return orig_step_to(self, q_des, grip)
+        for k in range(1, n + 1):
+            orig_step_to(self, t0 + delta * k / n, grip)
+
+    Kin.__init__ = kin_init
+    Kin.contacts = contacts
+    Ctl.step_to = step_to
+    el._c_safety = True

@@ -66,7 +66,14 @@ class Robot:
         lo = m.jnt_range[[m.joint(j).id for j in emb.ARM_JOINTS]]
         self.q_lo = np.array([-6.28319] * 6)
         self.q_hi = np.array([6.28319] * 6)
-        self.q_lo[2], self.q_hi[2] = -ELBOW_LIMIT, ELBOW_LIMIT
+        # always-on safety limits (contestant SAFETY.md) with a 3 deg margin: J1 = HOME +- 90 deg, J3 in [-160, -30]
+        self.q_lo[0], self.q_hi[0] = HOME_Q[0] - math.radians(87), HOME_Q[0] + math.radians(87)
+        self.q_lo[2], self.q_hi[2] = math.radians(-157), math.radians(-33)
+        self.flange = m.body("tool0").id
+        self.base = m.body("base_link").id
+        self.box_bodies = [m.body(b).id for b in ("shoulder_link", "upper_arm_link", "forearm_link", "wrist_1_link",
+                                                    "wrist_2_link", "wrist_3_link", "tool0")]
+        self._jf = np.zeros((3, m.nv))
         del lo
         self._jp = np.zeros((3, m.nv))
         self._jr = np.zeros((3, m.nv))
@@ -141,6 +148,19 @@ class Robot:
                 dq *= 0.3 / n
             q = np.clip(q + dq, self.q_lo, self.q_hi)
         return q, ok
+
+    def flange_speed(self, target, dq) -> float:
+        """Commanded flange (tool0) speed, m/s, of joint step dq ending at target (the safety stop is 0.6 m/s)."""
+        self.fk(target)
+        mujoco.mj_jacBody(self.model, self.data, self._jf, None, self.flange)
+        return float(np.linalg.norm(self._jf[:, self.dofs] @ np.asarray(dq))) / CONTROL_DT
+
+    def box_margin(self, q) -> float:
+        """Smallest distance (m) of any UR joint origin to the safety box planes (negative = outside)."""
+        self.fk(q)
+        pts = self.data.xpos[self.box_bodies] - self.data.xpos[self.base]
+        return float(min((pts[:, 2] + 0.20).min(), (0.45 - pts[:, 1]).min(), (pts[:, 1] + 0.60).min(),
+                         (pts[:, 0] + 0.50).min(), (0.95 - pts[:, 0]).min()))
 
     def speeds(self, target, dq) -> tuple[float, float]:
         """Commanded TCP and elbow speed (m/s) of a joint step dq ending at target (engine's SpeedScaler)."""
