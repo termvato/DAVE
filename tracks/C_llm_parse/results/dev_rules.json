@@ -1,0 +1,37 @@
+{
+ "split": "dev",
+ "results": [
+  {
+   "name": "Track C rules",
+   "n": 168,
+   "correct": 150,
+   "acc": 0.8929,
+   "by_cat": {
+    "public": "13/13",
+    "hand": "9/12",
+    "single": "63/63",
+    "two_unordered": "33/40",
+    "two_ordered": "32/40"
+   },
+   "lat_mean_s": 0.0016,
+   "lat_p50_s": 0.0001,
+   "lat_max_s": 0.2554
+  },
+  {
+   "name": "fallback rules (normalise.rule_parse)",
+   "n": 168,
+   "correct": 168,
+   "acc": 1.0,
+   "by_cat": {
+    "public": "13/13",
+    "hand": "12/12",
+    "single": "63/63",
+    "two_unordered": "40/40",
+    "two_ordered": "40/40"
+   },
+   "lat_mean_s": 0.0,
+   "lat_p50_s": 0.0,
+   "lat_max_s": 0.0005
+  }
+ ]
+}

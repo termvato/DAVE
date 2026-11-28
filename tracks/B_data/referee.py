@@ -284,7 +284,7 @@ def main(argv: list[str] | None = None) -> int:
         params = {"task_pack": str(Path(args.task_pack).resolve())} if args.task_pack else {}
         for kv in args.param:
             k, v = kv.split("=", 1)
-            params[k] = float(v)
+            params[k] = int(v) if v.lstrip('-').isdigit() else float(v)
         rows = run_expert(tasks, seeds, args.workers, params)
         extra = {"params": params}
     else:

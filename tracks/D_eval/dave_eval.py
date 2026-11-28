@@ -13,6 +13,10 @@ Sets: "dev" = tracks/D_eval/packs_dev (built from Track B's and C's task packs, 
       "sealed" = ~/VatoLabs/dave_sealed (outside the repo; only track D runs it; own tasks, own seeds);
       "blind" = ~/VatoLabs/dave_sealed/blind (sealed too): instructions worded outside the public pool (size names,
       hexagon, middle/medium, both/each, "after ...", pocket called a hole, ordered, decoys). Gates submissions.
+      "practice" = a fresh draw from Track B's tasks_gen (59 pairings) per --practice-round N (--per-group K tasks per group,
+      new seeds each round): for failure mining and tuning (tracks/D_eval/fail_mine.py). Never gates.
+      "hard" = tracks/D_eval/packs_hard (gen_hard.py: variants, same-type decoys, standing/on-edge starts, stacks,
+      2-3 part and ordered tasks): calibrated against the JUDGED totals (tracks/D_eval/predict.py).
 Score: per task mean points (judged formula, engine-v2), successes with Wilson 95 %, precision, steps;
       group = mean of its tasks; PROXY = (public1 + public2 + 1.5 x (H1 + H2 + H3 + H4)) / 8.
       --safety also runs every episode with RC_SAFETY_STOP=enforce (a second proxy).
@@ -65,12 +69,20 @@ app = modal.App("rc-track-d")
 
 # ------------------------------------------------------------------------------------------------ container side
 def _wait_ready(url: str, key: str) -> bool:
+    """True when the route answers 200 and, for /readyz, reports ready (JSON parsed: rc_runtime writes
+    '"ready":true' without a space, rc_sdk with one)."""
     import urllib.request
 
     try:
-        return key in urllib.request.urlopen(url, timeout=3).read().decode()
+        body = urllib.request.urlopen(url, timeout=3).read().decode()
     except Exception:  # noqa: BLE001
         return False
+    if "readyz" in url:
+        try:
+            return json.loads(body).get("ready") is True
+        except ValueError:
+            return False
+    return key in body
 
 
 _PREP_LOCK = None
@@ -148,15 +160,23 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
         eng_env["RC_SAFETY_STOP"] = "enforce"
     eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", str(ep), "--task-packs", str(packs)],
                            cwd="/pk/engine", env=eng_env, stdout=open(elog, "w"), stderr=subprocess.STDOUT)
-    pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "TMPDIR": "/scratch/tmp"}
+    # each slot gets its own writable scratch (policies assemble files under RC_SCRATCH; shared paths collide)
+    scr = f"/scratch/slot{slot}"
+    for d in ("tmp", "home", "hf", "pycache", "triton", "inductor", "xdg"):
+        os.makedirs(f"{scr}/{d}", exist_ok=True)
+    pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "RC_SCRATCH": scr, "TMPDIR": f"{scr}/tmp", "HOME": f"{scr}/home",
+               "HF_HOME": f"{scr}/hf", "PYTHONPYCACHEPREFIX": f"{scr}/pycache", "TRITON_CACHE_DIR": f"{scr}/triton",
+               "TORCHINDUCTOR_CACHE_DIR": f"{scr}/inductor", "XDG_CACHE_HOME": f"{scr}/xdg"}
     pol = subprocess.Popen([sys.executable, "-m", "rc_runtime", "--submission", str(sub), "--port", str(pp),
                             "--host", "0.0.0.0"], cwd=str(sub), env=pol_env, stdout=open(plog, "w"),
                            stderr=subprocess.STDOUT)
     out = {"build": build, "task": task_id, "seeds": seeds, "eval_seeds": eval_seeds, "safety": safety}
     while not (_wait_ready(f"http://127.0.0.1:{pp}/readyz", '"ready": true')
                and _wait_ready(f"http://127.0.0.1:{ep}/tasks", "tasks")):
-        if pol.poll() is not None or eng.poll() is not None or time.time() - t0 > 1800:
-            out["error"] = "startup failed"
+        if pol.poll() is not None or eng.poll() is not None or time.time() - t0 > 900:
+            out["error"] = (f"startup failed: policy exit {pol.poll()}, engine exit {eng.poll()}, "
+                            f"{time.time() - t0:.0f} s, readyz {_wait_ready(f'http://127.0.0.1:{pp}/readyz', '')}, "
+                            f"engine {_wait_ready(f'http://127.0.0.1:{ep}/tasks', 'tasks')}")
             out["policy_log"] = Path(plog).read_text()[-3000:]
             out["engine_log"] = Path(elog).read_text()[-3000:]
             pol.kill(); eng.kill()
@@ -164,30 +184,37 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
         time.sleep(2)
     out["load_s"] = round(time.time() - t0, 1)
     eps = []
+
+    def _plines() -> list[str]:
+        return [ln for ln in Path(plog).read_text(errors="replace").splitlines()
+                if "/act" not in ln and "readyz" not in ln and "healthz" not in ln]
+
+    # one runner call per seed, so each episode carries exactly its own policy log lines (failure mining)
     for group, opts in ((seeds, None), (eval_seeds, {"profile": "eval"})):
-        if not group:
-            continue
         env = {**base, "PYTHONPATH": "/pk/runner:/pk/checks"}
         if opts:
             env["DAVE_EPISODE_OPTIONS"] = json.dumps(opts)
-        r = subprocess.run([sys.executable, "/pk/runner/d_runner.py", "--engine", f"http://127.0.0.1:{ep}",
-                            "--policy", f"http://127.0.0.1:{pp}", "--tasks", task_id,
-                            "--seeds", ",".join(map(str, group)), "--judged"],
-                           cwd="/pk/runner", env=env, capture_output=True, text=True)
-        js = [ln for ln in r.stdout.splitlines() if ln.startswith("{")]
-        if js:
-            for e in json.loads(js[-1]).get("episodes", []):
-                e["profile"] = "eval" if opts else "public"
-                eps.append(e)
-        else:
-            out.setdefault("runner_errors", []).append((r.stdout + r.stderr)[-2000:])
+        for s in group:
+            n0 = len(_plines())
+            r = subprocess.run([sys.executable, "/pk/runner/d_runner.py", "--engine", f"http://127.0.0.1:{ep}",
+                                "--policy", f"http://127.0.0.1:{pp}", "--tasks", task_id,
+                                "--seeds", str(s), "--judged"],
+                               cwd="/pk/runner", env=env, capture_output=True, text=True)
+            seg = _plines()[n0:]
+            js = [ln for ln in r.stdout.splitlines() if ln.startswith("{")]
+            if js:
+                for e in json.loads(js[-1]).get("episodes", []):
+                    e["profile"] = "eval" if opts else "public"
+                    e["log"] = seg[:60] + (["..."] if len(seg) > 360 else []) + seg[max(60, len(seg) - 300):]
+                    eps.append(e)
+            else:
+                out.setdefault("runner_errors", []).append((r.stdout + r.stderr)[-2000:])
     pol.terminate(); eng.terminate()
     out["episodes"] = eps
     out["wall_s"] = round(time.time() - t0, 1)
-    lines = [ln for ln in Path(plog).read_text().splitlines()
-             if "/act" not in ln and "readyz" not in ln and "healthz" not in ln]
+    lines = _plines()
     out["policy_log_tail"] = lines[-8:]
-    out["policy_log"] = lines[-600:]  # for failure mining (episode boundaries: the policy's own step-0 lines)
+    out["policy_log"] = lines[:40]  # load lines; per-episode lines are in each episode's "log"
     return out
 
 
@@ -216,22 +243,49 @@ def _wilson(k: int, n: int, z: float = 1.96) -> list[float]:
     return [round(c - h, 3), round(c + h, 3)]
 
 
+ALL_EVAL = False  # set by --cam-jitter: every repetition plays the (jittered) eval profile
+ROUND, PER_GROUP = 0, 4  # practice set: draw number and tasks per group
+TASKS_GEN = ROOT / "tracks" / "B_data" / "tasks_gen"
+
+
+def _practice_group(task_id: str) -> str:
+    """tasks_gen id -> hidden-like group (H1 bolt->hole, H2 nut->pocket, H3 tray/washer, H4 two-part)."""
+    t = task_id
+    if t.endswith("_tray") or t.startswith("g_w33") or "washer" in t:
+        return "H3"
+    if t.startswith("g_b") and ("n" in t[4:7] or "thru" in t):
+        return "H4"
+    if t.startswith("g_b"):
+        return "H1"
+    return "H2"
+
+
 def _seeds(set_name: str, task_id: str, reps: int) -> tuple[list[int], list[int]]:
     """Deterministic per-task seeds (like the judged plan: hash of a secret + task id), 1 of every 4 on 'eval'."""
     secret = (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists() else "dave-sealed-v1"
-    salt = {"dev": "dave-dev-v1", "sealed": secret, "blind": secret + ":blind"}[set_name]
+    salt = {"dev": "dave-dev-v1", "sealed": secret, "blind": secret + ":blind",
+            "practice": f"dave-practice-r{ROUND}", "hard": "dave-hard-v1"}[set_name]
     seeds, ev = [], []
     for i in range(reps):
         s = int.from_bytes(hashlib.sha256(f"{salt}:{task_id}:{i}".encode()).digest()[:4], "big") & 0x7FFFFFFF
-        (ev if i % 4 == 3 else seeds).append(s)
+        (ev if (ALL_EVAL or i % 4 == 3) else seeds).append(s)
     return seeds, ev
 
 
 def _load_set(set_name: str) -> dict[str, list[tuple[str, dict]]]:
+    if set_name == "practice":  # fresh draw per round from tasks_gen, K per group (deterministic in the round)
+        allt: dict[str, list[str]] = {g: [] for g in GROUPS}
+        for f in sorted(TASKS_GEN.glob("*.json")):
+            allt[_practice_group(f.stem)].append(f.stem)
+        pick = {}
+        for g, ts in allt.items():
+            ts = sorted(ts, key=lambda t: hashlib.sha256(f"r{ROUND}:{t}".encode()).hexdigest())
+            pick[g] = [(t, json.loads((TASKS_GEN / f"{t}.json").read_text())) for t in ts[:PER_GROUP]]
+        return pick
     if set_name == "dev":
         d = HERE / "packs_dev"
         return {g: [(t, json.loads((d / f"{t}.json").read_text())) for t in ts] for g, ts in DEV.items()}
-    root = SEALED if set_name == "sealed" else SEALED / "blind"  # "blind": unseen instruction wording
+    root = {"sealed": SEALED, "blind": SEALED / "blind", "hard": HERE / "packs_hard"}[set_name]
     groups = json.loads((root / "groups.json").read_text())
     return {g: [(t, json.loads((root / "packs" / f"{t}.json").read_text())) for t in ts] for g, ts in groups.items()}
 
@@ -280,11 +334,21 @@ def _summarise(eps: list[dict]) -> dict:
 @app.local_entrypoint()
 def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = "", hf: str = "", revision: str = "",
          set: str = "dev", reps: int = 4, safety: bool = False, groups: str = "H1,H2,H3,H4", public: bool = True,
-         post: bool = True, skip_upload: bool = False, per_container: int = 6):
+         post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = "",
+         practice_round: int = 0, per_group: int = 4):
     build = build or tag or Path(code_dir).resolve().parent.name
+    global ROUND, PER_GROUP
+    ROUND, PER_GROUP = practice_round, per_group
     if not skip_upload:
         _upload_build(build, code_dir, weights_dir, tag, hf, revision)
     profile = json.loads((HERE / "profiles" / "eval.json").read_text())
+    if cam_jitter:  # CAMERA-JITTER column: e.g. "0.03,3" = side cameras +-3 cm / +-3 deg on EVERY repetition
+        global ALL_EVAL
+        ALL_EVAL = True
+        pos, rot = (float(x) for x in cam_jitter.split(","))
+        pub = json.loads((PACK / "engine" / "rc_engine" / "assets" / "variation" / "public.json").read_text())
+        pub.pop("notes", None)  # public ranges, only the side cameras widened (isolates camera robustness)
+        profile = {**pub, "profile": "eval", "camera_jitter": {"pos_m": pos, "rot_deg": rot}}
     tasks = _load_set(set)
     jobs, meta = [], []
     for safe in ([False, True] if safety else [False]):
@@ -306,7 +370,7 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     res = []
     for bj, b in zip(batches, run_batch.map(batches, return_exceptions=True)):
         res += b if isinstance(b, list) else [b] * len(bj)
-    report = {"build": build, "set": set, "reps": reps, "wall_s": round(time.time() - t0), "variants": {}}
+    report = {"build": build, "set": set, "reps": reps, "round": practice_round if set == "practice" else None, "wall_s": round(time.time() - t0), "variants": {}}
     for safe in ([False, True] if safety else [False]):
         key = "safety_enforce" if safe else "normal"
         per_task, errors = {}, []
@@ -326,14 +390,18 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
         p = [per_task[t]["points"] if t in per_task else 0.0 for t in PUBLIC]
         hs = [grp[g] for g in GROUPS if grp[g] is not None]
         proxy = round((sum(p) + 1.5 * sum(hs) * (4 / len(hs) if hs else 0)) / 8, 2) if public else None
+        if errors:  # an errored task would count as 0 points: never report that as a score
+            proxy = f"INVALID ({len(errors)} tasks errored)"
         report["variants"][key] = {"proxy": proxy, "public": dict(zip(PUBLIC, p)), "groups": grp,
                                    "tasks": per_task, "errors": errors}
-    out = HERE / "results" / f"{build}_{set}_r{reps}{'_safe' if safety else ''}_{time.strftime('%H%M%S')}.json"
+    jit = f"_cam{cam_jitter.replace(',', '-')}" if cam_jitter else ""
+    jit += f"_round{practice_round}" if set == "practice" else ""
+    out = HERE / "results" / f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"report": report, "raw": [r if not isinstance(r, Exception) else repr(r)
                                                           for r in res]}, indent=1, default=str))
     for key, v in report["variants"].items():
-        line = (f"D eval {build} [{set}, {reps} reps, {key}]: PROXY {v['proxy']} | public "
+        line = (f"D eval {build} [{set}, {reps} reps, {key}{', cam jitter ' + cam_jitter if cam_jitter else ''}]: PROXY {v['proxy']} | public "
                 f"{v['public']['bolt_to_tray']:.1f} / {v['public']['bolt_and_nut_to_fixture']:.1f} | hidden-like "
                 + " ".join(f"{g} {v['groups'][g]}" for g in GROUPS) + f" | errors {len(v['errors'])}")
         print(line)

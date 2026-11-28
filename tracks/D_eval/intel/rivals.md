@@ -131,3 +131,101 @@ Not related despite the name: theGcmd/reality-check (time-series audits), FHL-08
   VLA alone is unlikely to beat it today; the winning margin is in hidden_2 / hidden_4-type tasks (what failed for
   w3joe) and in speed (the log2 time term), on top of a scripted base.
 - Goal-image parsing with a VLM (Qwen3-VL-8B) to produce the plan is the pattern two stacks use (w3joe, FHL-08 brain).
+
+## Refresh: 55.47 (Sat 28 Nov, 13:55-14:05 UTC)
+
+Leaderboard maths [read: our sub-04 and vikkash27 run #33]: score = (sum of 2 public task means + 1.5 x sum of 4
+hidden task means) / 8. So 55.47 needs about 444 weighted points: roughly both public tasks near 100 AND hidden tasks
+averaging ~45-50. Only a scripted/IK + perception stack that handles nuts, washers and ordering can do that today.
+Timing: #1 was 31.02 at 13:05 UTC, we took 31.06 at 13:44 UTC, 55.47 appeared after that; with ~40-45 min per judged
+run, the 55.47 entry was submitted around 13:00-13:15 UTC [inference].
+
+### Who is 55.47 (ranked by likelihood)
+
+1. **tng4480, now renamed `tng4480/kestrel-loop` (GitHub and HF)** [read]. At 13:46 UTC, minutes after the 55.47
+   appeared, they renamed both repos from `reality-check-submission` to `kestrel-loop`, squashed GitHub and HF history to
+   one commit each, and scrubbed every "Reality Check" mention and teammate name ("Tejas") from comments and README
+   [read: tree diff cdc328c -> 894d3fa, only README/comment text changed]. That is de-identification after a result,
+   the strongest behavioural signal of any rival [inference]. Code is functionally the same as their 11:35
+   "Submission 1" (which may have been the earlier 31.02 [inference]); they also have a private dev repo (commit message
+   cites dev 41cc0e8; code mentions `tools/build_teacher_submission.py`, "Ian's" planner) [read], so the 55.47 SHA may
+   be one they have since force-pushed away [inference, not checkable]. Stack: w3joe classical vision (Apache-2.0,
+   vendored) + their own YOLO11s-pose part detector (20 MB) + a ~1,200-line scripted teacher + goal planner.
+2. **FHL-08 `reality_check_brain`** (same team as `reality_check_learn`, azarath-faisal, king1atilade) [read]. Commit at
+   13:07 UTC "benchmark report and submission snapshot", self-test ALL PASS, entry
+   `submission/policy/reality_check_policy.py:RealityCheckPolicy` [read]. Own `rc_engine` numbers: bolt_to_tray 6/6,
+   mean 107.05; bolt_and_nut 1/6, mean 18.88 [read, their claim]. Weak bolt+nut makes 55.47 less likely unless hidden
+   tasks favour their washer/tray skills [inference].
+3. Not plausible for 55.47: Kazybekkh + vikkash27 (team "Dexterous", VisionIK bolt-to-tray only): their run #33 scored
+   **6.40** (tray 50.27, fixture 0, hidden 0/0.62/0/0) [read: vikkash27 TASK_BOARD 13:42 UTC]. All SmolVLA/pi0.5/FLUX
+   entries (AshuMaths1729, CHANCHIPUI/Martin2115, nibagon, Stanleyhoo1, neomatrix369, cheongbowen07 empty, Harrishayy
+   starter) are pipeline-level [read]. w3joe (organiser) is the most advanced stack (v3 branches, see below) but the HF
+   model is still private, so it cannot have been submitted from there [read].
+
+### Pipelines of the top 2 (8 lines each)
+
+**tng4480 / kestrel-loop** [read unless marked]
+- Perception: w3joe calibrated multi-view classical vision (colour/shape, triangulation, fixture fit) plus a learned
+  YOLO11s-pose part detector (`perception/detector.pt`, AGPL, trained on sim renders [inference]) feeding one state.
+- Size disambiguation: parts carry a `kit_id` (across-flats, diameter, width) from the detector/classifier; grasp check
+  from proprio compares the finger gap to the kit width (gap reads ~10 mm under true width while squeezing).
+- Goal reading: vendored rule planner turns the instruction + seen seats into goals, including "washer over bore",
+  "washer on standing bolt", "bolt through washer", and keeps stated order; no VLM at judge time.
+- Insertion: places the PART, not the gripper: in-hand part frame fixed at grasp from geometry, site pose solved from
+  the desired seated part pose; nut flats aligned mod 60 deg in pockets; bolt released head-up with pads clear of block.
+- Pose handling: skills per pose class (bolt lying / standing coaxial / leaning side grasp; nut on edge tipped flat by a
+  push; washer across outer diameter), free-direction search so pushes do not hit neighbours.
+- Speed: joint-space carry at 0.55 of step limits (0.45 with a heavy bolt), 2.5 rad/s free rotation.
+- Recovery: re-plan from the live state after every attempt; `verify_look` + a deliberately loose seat test decide
+  retries; trusts its own placement when the part is occluded.
+- Runtime: act() memoised per (episode, step), resets on step 0, holds still with gripper open on any exception.
+
+**FHL-08 reality_check_brain** [read, from their report snapshot]
+- Perception: table-polygon masking from `cell.json`, adaptive CIE-Lab + wood-saturation background subtraction
+  (robust to wood/steel/brass/aluminium), static goal-seat occupancy from tripod and wrist views; optional DepthAnythingV2.
+- Size disambiguation: overhead wrist measurement (aspect, centre hole) scored against seat kinds; wrist-verified seat
+  re-matching.
+- Goal reading: offline Qwen3-VL-4B with Set-of-Mark [1]..[K] overlays for unseen/ordered tasks, cross-checked by
+  geometric goal occupancy.
+- Insertion: InsertBoltVertical (hex-head grasp, -90 deg wrist pitch, pinch z 0.258 m, Archimedean spiral search);
+  LayNutFlatInPocket + "Tamp-Flush" closed-jaw tamp; WasherOnHole; PlaceInTray.
+- Pose handling: LayFlatAndRegrasp for leaning/standing head-down bolts; on-edge nuts laid flat.
+- Speed: tray in 117-161 steps (6-8 s) [their claim].
+- Recovery: closed-loop post-release recovery; SVD singularity damping; a small learned "viability" net gates motions.
+- Weak spot: bolt+nut seating quality (1/6, Q 0.06 mean) [their claim].
+
+### Ideas we lack (ideas only, no code taken)
+
+1. Place the part, not the tool: fix the in-hand part pose at grasp from geometry, then solve the wrist pose from the
+   wanted seated part pose (tng4480). Directly targets our bolt_m16x50 / nut_m30 position-limited quality.
+2. Planner grammar for stacking and order: washer over bore, washer on standing bolt, bolt through washer,
+   "first/then" (tng4480, w3joe v3 `665c1ab`, `1e937af`). w3joe v3 commits tune M24 and M36 nuts and washer stacking,
+   a strong hint at what the hidden tasks contain [inference].
+3. Nut seating by depth: sweep yaw over the 60 deg hex period in 7.5 deg steps, accept when the nut drops to pocket
+   depth (depth proves flats aligned), then XY ring probe (w3joe v3 `ea1b445`/size-parametric commit); FHL tamp-flush.
+4. Pose-class skills: on-edge nut tip-flat push, leaning/standing bolt lay-flat-and-regrasp, coaxial grasp for
+   standing bolts (tng4480, FHL, krishnanefx).
+5. Verify-and-retry loop: look after release with a loose seat test, re-plan from live state, plus a proprio grasp
+   check on finger gap vs part width (tng4480). Also a learned 20 MB keypoint detector as a second perception source.
+
+### Ranking of rival teams by substance (code, policy, perception, skills, eval, data, velocity)
+
+1. **tng4480 / kestrel-loop**: ~10k lines public (scripted teacher, planner, w3joe perception, own YOLO-pose
+   detector) + a private dev repo; most complete submitted camera-only skill stack; likely 55.47.
+2. **FHL-08 (brain + learn; azarath-faisal, king1atilade)**: two tracks: generalised skill stack with VLM goal
+   reading and spiral/tamp seating, plus pi0.5 and FLUX 3 Action (LoRA, 1,267 own Isaac episodes); high velocity.
+3. **krishnanefx**: privileged MuJoCo expert (claims 93/96 tray, 74/96 bolt+nut), demo datasets on the Hub, pi0.5
+   adapter, real-camera perception check (PR #2), and open PRs at 13:48-13:55 for 40 hand-labelled real frames, a
+   watchdog with /act budget accounting, and **32 blind hidden-style tasks + red-team benchmark** [read: PR titles].
+   No submitted policy seen yet.
+4. **vikkash27 + Kazybekkh (team Dexterous)**: biggest process/eval tooling (playground, seed banks, FLUX fit, replay
+   journals), but official 6.40 with VisionIK bolt-to-tray only.
+5. **Shawn404**: classical random-forest pixel masks + known goal-camera pose (HF only, code private); maturity
+   unknown since 12:22.
+Not ranked: w3joe (organiser reference; v3 branches pushed up to 13:37 UTC: real-cell PnP extrinsics, +157.5 deg wrist
+bracket, size-parametric nuts, washer stacking; v2 judged 46-67 points, 16/24). Everyone else is SmolVLA/pi0.5
+pipeline checks or scaffolding.
+
+Watcher note: tng4480 repos now live at `tng4480/kestrel-loop` on GitHub and HF (old names redirect). New HF names
+since 13:30: Kazybek/dexterous-visionik-v1, EddieSemenov/rc-picker (README only), Stanleyhoo1/rc-smolvla,
+cheongbowen07/pi05-rc-stock (empty), JobSeekers/mhagog/jimmytyt28/Krishnan231 (starter-size safetensors).
