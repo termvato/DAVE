@@ -18,4 +18,20 @@ def _patched(*a, **k):
 
 
 P.practice = _patched
+
+# Which safety limit ended a repetition: the engine says so in /step info.protective_stop ({limit, value, step}),
+# but the runner's episode summary keeps only end_reason. Print it on stderr for dave_eval to collect.
+import rc_runner.episode as _E  # noqa: E402
+
+_orig_capture = _E._capture_metrics
+
+
+def _capture(result, payload, *a, **k):
+    ps = (payload.get("info") or {}).get("protective_stop") if isinstance(payload, dict) else None
+    if isinstance(ps, dict):
+        print("DAVE_PSTOP " + json.dumps(ps), file=sys.stderr, flush=True)
+    return _orig_capture(result, payload, *a, **k)
+
+
+_E._capture_metrics = _capture
 sys.exit(P.main())

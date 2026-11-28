@@ -280,8 +280,8 @@ def package(build: str, run: str = "", step: str = "last", ema: bool = True, ste
     print(json.dumps(package_remote.remote(run, step, build, ema, st), indent=1))
 
 
-@app.function(image=image, volumes={"/vol": VOL, "/vold": VOL_D}, gpu=["H100", "H200"], cpu=8, memory=65536,
-              timeout=3600)
+@app.function(image=image, volumes={"/vol": VOL, "/vold": VOL_D, "/simvol": SIMVOL}, gpu=["H100", "H200"], cpu=8,
+              memory=65536, timeout=3600)
 def infer_test_remote(build: str, data: str, n: int, seed: int) -> dict:
     """Open-loop check of a packaged build on dataset frames, through the same code the judged policy runs
     (policy/dave_flux.py build_policy + predict). Reports, per sampler setting: joint error against the recorded
@@ -301,8 +301,9 @@ def infer_test_remote(build: str, data: str, n: int, seed: int) -> dict:
     policy = df.build_policy(w, st)
     res: dict = {"build": build, "gpu": torch.cuda.get_device_name(0), "load_s": round(time.time() - t0, 1),
                  "has_adapter": (w / "adapter").is_dir()}
-    root = f"/vol/data/{data}"
-    ds = LeRobotDataset(f"local/{data}", root=root, delta_timestamps={"action": [i / 20 for i in range(32)]})
+    root = data if data.startswith("/") else f"/vol/data/{data}"
+    ds = LeRobotDataset(f"local/{Path(root).name}", root=root,
+                        delta_timestamps={"action": [i / 20 for i in range(32)]})
     ep = np.asarray(ds.hf_dataset["episode_index"])
     ok = [i for i in range(len(ep) - 32) if ep[i] == ep[i + 31]]
     random.seed(seed)

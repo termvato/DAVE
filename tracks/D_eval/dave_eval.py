@@ -206,6 +206,9 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
                                 "--seeds", str(s), "--judged"],
                                cwd="/pk/runner", env=env, capture_output=True, text=True)
             seg = _plines()[n0:]
+            for ln in r.stderr.splitlines():  # d_runner.py: which safety limit ended a repetition
+                if ln.startswith("DAVE_PSTOP "):
+                    out.setdefault("protective_stops", []).append({"seed": s, **json.loads(ln[11:])})
             js = [ln for ln in r.stdout.splitlines() if ln.startswith("{")]
             if js:
                 for e in json.loads(js[-1]).get("episodes", []):
