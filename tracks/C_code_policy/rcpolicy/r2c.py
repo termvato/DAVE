@@ -379,7 +379,7 @@ def _seed_state(st: G.PartState, mode: str, fixture) -> G.PartState | None:
 
 
 def refine_state(st: G.PartState, mask, lab, K, cp, cR, fixture=None, force: str | None = None,
-                 near_fixture: bool = False, log=None) -> G.PartState:
+                 near_fixture: bool = False, log=None, alt_modes: bool = True) -> G.PartState:
     """The close look's heuristic state replaced by its render-and-compare fit. For a bolt (no forced pose) the
     other resting modes are fitted too and win only with a clearly better silhouette (+0.03 soft IoU)."""
     if G.KIT.get(st.part_id) is None or model(st.part_id) is None or mask.sum() < 30:
@@ -389,7 +389,7 @@ def refine_state(st: G.PartState, mask, lab, K, cp, cR, fixture=None, force: str
     f0, i0 = fit_state(st, mask, lab, K, cp, cR, fixture)
     if i0:
         fits.append((i0["iou"], hmode, f0))
-    if G.KIT[st.part_id]["shape"] == "bolt" and force is None:
+    if G.KIT[st.part_id]["shape"] == "bolt" and force is None and alt_modes:
         alts = ["lying", "standing"] + (["leaning"] if near_fixture else [])
         for m in alts:
             if m == hmode:

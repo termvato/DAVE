@@ -1182,7 +1182,15 @@ class Perceiver:
         st = estimate_part(best, K, cp, cR, getattr(self, 'fixture', None), force=force)
         if st is None:
             return part
-        if os.environ.get("RCP_R2C", "0") == "1":
+        r2c_refine_only = os.environ.get("RCP_R2C_MODE", "") == "refine"
+        if r2c_refine_only and (force is not None or st.part_id == "bolt_m16x50" or st.extra.get("pose") == "leaning"
+                                or st.extra.get("lean_fit") is not None):
+            pass  # refine-only R2C: forced / lean-fit poses, leaning bolts and M16s keep the heuristic estimate
+        elif r2c_refine_only and os.environ.get("RCP_R2C", "0") == "1":
+            from . import r2c
+            st = r2c.refine_state(st, best["mask"], lab, K, cp, cR, getattr(self, 'fixture', None), force=None,
+                                  near_fixture=False, log=self.log, alt_modes=False)
+        elif os.environ.get("RCP_R2C", "0") == "1":
             # R2C: render-and-compare fit of the part's own mesh to its silhouette (rcpolicy/r2c.py)
             from . import r2c
             fx_ = getattr(self, 'fixture', None)
