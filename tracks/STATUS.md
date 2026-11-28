@@ -10,7 +10,7 @@ sub-04 (C build 2) ready / being submitted: local public 82.6; 50.2 with the saf
 Order: fixture seating for every part x seat -> hidden-task goal reading -> contact forces (real arm) -> speed.
 
 ## Decisions (Vato, 14:25 CET)
-- No pi0.5. Scripted policy is the path to win; small models (SmolVLA) only to test data recipes.
+- No pi0.5 or VLA work by the lead's agents; scripted policy is the path to win. Daniel keeps a VLA / real-video backup track.
 - Vato: lead, submissions, synthetic data choices; coordinates through the lead session + Discord.
 
 ## Who owns what
