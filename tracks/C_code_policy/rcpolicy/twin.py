@@ -7,6 +7,7 @@ real proprio triggers a re-perception and re-plan.
 from __future__ import annotations
 
 import math
+import os
 import re
 import sys
 
@@ -168,6 +169,9 @@ class Twin:
         except Exception as exc:  # noqa: BLE001 - ExpertFailure or IK trouble: keep what was planned
             ok, err = False, repr(exc)
         success = bool(ctl.last is not None and ctl.last.success)
+        stop = (getattr(ctl.last, "limits", None) or {}).get("protective_stop") if ctl.last is not None else None
+        if stop and err is None:
+            err = f"protective_stop {stop}"
         return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=ctl.log.phases)
 
 
@@ -434,6 +438,7 @@ FLANGE_CAP = 0.45  # m/s (always-on protective stop at 0.6 m/s)
 _J1 = (-2.932028 - math.radians(87), -2.932028 + math.radians(87))
 _J3 = (math.radians(-157), math.radians(-33))
 _BOX = dict(bottom=-0.18, left=0.43, right=-0.58, back=-0.48, front=0.93)  # 2 cm inside the safety box
+_BOX_LINE = dict(bottom=-0.195, left=0.445, right=-0.595, back=-0.495, front=0.945)  # lines: 5 mm inside
 
 
 def install_safety(el) -> None:
@@ -484,6 +489,15 @@ def install_safety(el) -> None:
 
     def step_to(self, q_des, grip=None):
         t0 = self.env.target.copy()
+        if os.environ.get("RCP_BOXDBG") == "1":
+            sd = self.kin._sd
+            sd.qpos[:6] = np.asarray(q_des, float)
+            mujoco.mj_kinematics(self.kin.m, sd)
+            pts = sd.xpos[self.kin._boxb] - sd.xpos[self.kin._base]
+            bad = [(i, np.round(p_, 3).tolist()) for i, p_ in enumerate(pts) if p_[1] < -0.59 or p_[1] > 0.44
+                   or p_[0] > 0.94 or p_[2] < -0.19]
+            if bad:
+                print("[boxdbg]", self.log.phases[-1] if self.log.phases else None, bad, np.round(q_des, 3).tolist())
         delta = np.clip(np.asarray(q_des, float) - t0, -0.049, 0.049)
         v = flange_speed(self.kin, t0 + delta, delta)
         n = int(math.ceil(v / FLANGE_CAP))
@@ -492,7 +506,134 @@ def install_safety(el) -> None:
         for k in range(1, n + 1):
             orig_step_to(self, t0 + delta * k / n, grip)
 
+    orig_plan_line = Ctl.plan_line
+
+    def out_of_box(kin, qs) -> bool:
+        sd = kin._sd
+        for q in qs[::2] + qs[-1:]:
+            sd.qpos[:6] = q
+            mujoco.mj_kinematics(kin.m, sd)
+            pts = sd.xpos[kin._boxb] - sd.xpos[kin._base]
+            B = _BOX_LINE
+            if ((pts[:, 2] < B["bottom"]).any() or (pts[:, 1] > B["left"]).any()
+                    or (pts[:, 1] < B["right"]).any() or (pts[:, 0] < B["back"]).any()
+                    or (pts[:, 0] > B["front"]).any() or not (_J1[0] <= q[0] <= _J1[1])
+                    or not (_J3[0] <= q[2] <= _J3[1])):
+                return True
+        return False
+
+    def plan_line(self, p1, R1, q0=None, **kw):
+        """A straight line that sweeps a joint origin out of the box (typically: a held bolt turned upright while
+        the arm crosses from the right edge, wrist 2 swinging out): split the rotation from the translation."""
+        qs = orig_plan_line(self, p1, R1, q0, **kw)
+        if os.environ.get("RCP_LINEFIX", "0") != "1" or not out_of_box(self.kin, qs):
+            return qs
+        q0_ = self.q if q0 is None else q0
+        p0, R0 = self.kin.fk(q0_)
+        p1 = np.asarray(p1, float)
+        mid = 0.5 * (p0 + p1)
+        for way in ((p1, R0), (p0, R1), (mid, R0)):
+            try:
+                a = orig_plan_line(self, way[0], way[1], q0_, **kw)
+                if way[0] is mid:
+                    b = orig_plan_line(self, mid, R1, a[-1], **kw)
+                    a = a + b
+                rest = orig_plan_line(self, p1, R1, a[-1], **kw)
+            except el.ExpertFailure:
+                continue
+            if not out_of_box(self.kin, a + rest):
+                return a + rest
+        # free-space joint interpolation to an IK solution of the end pose (start and end inside the box)
+        try:
+            q1, err = self.kin.ik(p1, R1, q0_, iters=200)
+            if err < 0.002:
+                q1[5] = q0_[5] + ((q1[5] - q0_[5] + math.pi) % (2 * math.pi) - math.pi)
+                n = int(max(8, math.ceil(np.max(np.abs(q1 - q0_)) / 0.01)))
+                js = [q0_ + (q1 - q0_) * (i / n) for i in range(1, n + 1)]
+                if not out_of_box(self.kin, js) and not any(self.collides(q, False, ("safety_box",)) for q in js[::4]):
+                    if os.environ.get("RCP_BOXDBG") == "1":
+                        print("[boxdbg] line -> joint move", np.round(p0, 3).tolist(), np.round(p1, 3).tolist())
+                    return js
+        except Exception:  # noqa: BLE001
+            pass
+        if os.environ.get("RCP_BOXDBG") == "1":
+            def wy(q):
+                sd = self.kin._sd
+                sd.qpos[:6] = q
+                mujoco.mj_kinematics(self.kin.m, sd)
+                return np.round((sd.xpos[self.kin._boxb] - sd.xpos[self.kin._base])[:, 1].min(), 3)
+            try:
+                q1d, e1d = self.kin.ik(p1, R1, q0_, iters=200)
+            except Exception:  # noqa: BLE001
+                q1d, e1d = q0_, -1
+            print("[boxdbg] line fix failed", np.round(p0, 3).tolist(), np.round(p1, 3).tolist(), "start ymin", wy(q0_),
+                  "end ymin", wy(q1d), "basemat", np.round(self.kin._sd.xmat[self.kin._base], 2).tolist(), "pts", np.round(self.kin._sd.xpos[self.kin._boxb] - self.kin._sd.xpos[self.kin._base], 3).tolist(), "ik err", round(float(e1d), 4), "q0", np.round(q0_, 2).tolist(), "q1", np.round(q1d, 2).tolist())
+        return qs
+
     Kin.__init__ = kin_init
     Kin.contacts = contacts
     Ctl.step_to = step_to
+    Ctl.plan_line = plan_line
     el._c_safety = True
+
+
+RELOC_SPOTS = [(0.70, -0.25), (0.64, -0.30), (0.76, -0.32), (0.70, -0.36), (0.62, -0.22), (0.78, -0.22)]
+
+
+def relocate_expert(ex, el, name: str, state: dict):
+    """Pose change when no plan reaches a goal: a leaning/standing bolt is laid down, a nut on edge toppled;
+    otherwise the part is picked and set down flat on a free central table spot (away from the box edges and
+    the fixture), so the goal plan can start from an easy pose next time."""
+    import types
+
+    def run(ctl):
+        env = ctl.env
+        sc = ex.Scene(env)
+        part = sc.part(name)
+        pos, R = sc.pose(name)
+        if part.shape == "bolt" and abs(R[2, 0]) > 0.5:
+            ex._c_checkpoints = False
+            ex.lay_down_leaning_bolt(ctl, sc, name)
+            state["done"] = "laid down"
+            ctl.hold(8, grip=1.0)
+            return
+        if part.shape == "nut" and ex.is_on_edge(sc, name):
+            ex._c_checkpoints = False
+            ex.topple_nut(ctl, sc, name)
+            state["done"] = "toppled"
+            ctl.hold(8, grip=1.0)
+            return
+        others = [sc.pose(n)[0][:2] for n in env.part_body
+                  if n != name and (not n.startswith("clutter") or n in env.active_clutter)]
+        fx = np.array([env.fixture_pose.x, env.fixture_pose.y])
+
+        def free(xy):
+            xy = np.asarray(xy)
+            d = min([np.linalg.norm(xy - o) for o in others] + [1.0])
+            return min(d, np.linalg.norm(xy - fx) - 0.12) - 0.3 * np.linalg.norm(xy - pos[:2])
+        spot = max(RELOC_SPOTS, key=free)
+        if np.linalg.norm(np.asarray(spot) - pos[:2]) < 0.06:
+            raise el.ExpertFailure("already at the relocation spot")
+        if part.shape == "bolt":
+            ex.pick_bolt(ctl, sc, name)
+        elif part.shape == "nut":
+            ex.pick_nut(ctl, sc, name)
+        else:
+            ex.pick_washer(ctl, sc, name)
+        tray = sc.seat("tray")
+        fake = types.SimpleNamespace(**{k: getattr(tray, k) for k in dir(tray) if not k.startswith("__")})
+        fake.xy = np.array(spot, float)
+        fake.floor_z = 0.0
+        orig_seat = sc.seat
+        sc.seat = lambda s, _o=orig_seat: fake if s == "tray" else _o(s)
+        try:
+            ex.tray_place(ctl, sc, name)
+        finally:
+            sc.seat = orig_seat
+        ex.retreat(ctl)
+        p_new = sc.pose(name)[0]
+        if np.linalg.norm(p_new[:2] - np.asarray(spot)) > 0.06:
+            raise el.ExpertFailure("relocation missed the spot")
+        state["done"] = f"moved to {spot}"
+        ctl.hold(8, grip=1.0)
+    return run
