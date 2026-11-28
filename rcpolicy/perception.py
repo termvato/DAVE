@@ -258,7 +258,9 @@ def estimate_part(inst: dict, K, cam_pos, cam_R, fixture=None, force: str | None
     near_fixture = fixture is not None and min_fixture_dist(fixture, pts) < 0.015
     compact = length < 0.6 * tot and ev[0] / max(ev[1], 1e-12) > 0.35
     # bolts that are not lying either lean on the block face (always against the fixture) or stand on their head
-    if force == "standing" or ((compact or length < 0.85 * tot) and not near_fixture):
+    if force == "lying":
+        near_fixture = False  # a grasp for a standing/leaning bolt closed on nothing: it lies (agent retry)
+    elif force == "standing" or ((compact or length < 0.85 * tot) and not near_fixture):
         # compact: standing on its head (tip up)
         pts2 = mask_points(inst["mask"], K, cam_pos, cam_R, TABLE_Z + 0.5 * tot)
         c = pts2.mean(0)
@@ -596,6 +598,8 @@ class Perceiver:
         parts = {}
         self._inst_centroid = {}
         insts = relabel_nuts(relabel_bolts(part_instances(lab), K, cp, cR), K, cp, cR)
+        from . import plausible
+        insts = plausible.filter_instances(insts, K, cp, cR, fixture, log=self.log, lab=lab)
         # grey PLA only: drop coloured blobs (tape, cables, reflections on the real cell)
         hsv_img = hsv(img)
         del hsv_img  # (no colour filter: parts may be tinted in judged scenes)
@@ -625,6 +629,7 @@ class Perceiver:
             obs2 = yield from agent.wait_obs()
             img2, lab2, cp2, cR2 = self.look(obs2)
             insts2 = relabel_nuts(relabel_bolts(part_instances(lab2), K, cp2, cR2), K, cp2, cR2)
+            insts2 = plausible.filter_instances(insts2, K, cp2, cR2, fixture, log=self.log, lab=lab2)
             hsv2 = hsv(img2)
             del hsv2
             added = []

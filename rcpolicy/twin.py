@@ -47,6 +47,9 @@ class Twin:
         if os.environ.get("RCP_C2LAY", "1") == "1":
             from . import c2plan
             c2plan.install(self.ex, self.el)
+        if os.environ.get("RCP_TRAY_SLOW", "1") == "1":
+            from . import c2plan
+            c2plan.install_tray_slow(self.ex)
         self.log = log
         self._cache = {}
 
@@ -198,6 +201,7 @@ class Twin:
         except Checkpoint as exc:
             ctl.hold(4, grip=1.0)
             return dict(actions=actions, pred=pred, ok=True, err=None, success=False, checkpoint=str(exc),
+                        force=float(getattr(env, "safety_peaks", {}).get("tcp_force_n", 0.0)),
                         phases=ctl.log.phases)
         except Exception as exc:  # noqa: BLE001 - ExpertFailure or IK trouble: keep what was planned
             ok, err = False, repr(exc)
@@ -205,7 +209,8 @@ class Twin:
         stop = (getattr(ctl.last, "limits", None) or {}).get("protective_stop") if ctl.last is not None else None
         if stop and err is None:
             err = f"protective_stop {stop}"
-        return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=ctl.log.phases)
+        return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=ctl.log.phases,
+                    force=float(getattr(env, "safety_peaks", {}).get("tcp_force_n", 0.0)))
 
 
 def _profiles():
@@ -679,3 +684,32 @@ def relocate_expert(ex, el, name: str, state: dict, rank: int = 0, then=None):
         if then is not None:
             then(ctl)
     return run
+
+
+class gentle:
+    """Context: Track B's expert at about half speed near contacts (pushes, descents, placing), for plans whose
+    twin run shows a TCP force near the 150 N protective stop."""
+    ENV = {"SK_TOPV": "0.04"}
+    P_KEYS = ("v_near", "v_place", "v_contact", "topple_v")
+
+    def __init__(self, ex, factor: float = 0.5):
+        self.ex, self.f = ex, factor
+
+    def __enter__(self):
+        self.old_env = {k: os.environ.get(k) for k in self.ENV}
+        os.environ.update(self.ENV)
+        P = self.ex.P
+        self.old_p = {k: getattr(P, k) for k in self.P_KEYS if hasattr(P, k)}
+        for k, v in self.old_p.items():
+            setattr(P, k, v * self.f)
+        return self
+
+    def __exit__(self, *a):
+        for k, v in self.old_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        for k, v in self.old_p.items():
+            setattr(self.ex.P, k, v)
+        return False

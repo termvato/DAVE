@@ -253,13 +253,20 @@ class Agent:
                 continue
             if first is None:
                 first = rank
+                first_kind = str(state.get("done"))
             if full["success"]:
                 chosen = rank
                 break
             if state.get("done") in ("laid down", "toppled"):
                 break  # pose changes have no spot to vary
-        if first is None:
-            return None
+        if first is None or (chosen is None and first_kind.startswith("moved")):
+            return None  # a move the twin cannot show to help is a waste of episode time
+        if chosen is not None and first_kind.startswith("moved") and os.environ.get("RCP_RELOC_FULL", "1") == "1":
+            # moved flat to a free spot, then the goal, in one go: no extra survey between (episode time);
+            # the grasp checks along the plan still catch a part that did not land where the twin put it
+            full["goals"] = [(pname, seat)]
+            self.log(f"[agent] relocate {pname} and do its goal in one plan ({len(full['actions'])} steps)")
+            return full
         env, names = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step)
         if env is None or pname not in names:
             return None
@@ -273,7 +280,34 @@ class Agent:
         plan["checkpoint"] = state["done"]
         return plan
 
+    FORCE_SOFT = 135.0  # N: twin peak above this -> try the gentle expert (protective stop at 150 N)
+
     def _twin_plan(self, world, pr, step, tried):
+        plan = self._twin_plan_raw(world, pr, step, tried)
+        if (plan is None or plan.get("force", 0.0) <= self.FORCE_SOFT or not plan.get("goals")
+                or os.environ.get("RCP_GENTLE", "1") != "1" or self.budget_left() < 15.0):
+            return plan
+        import copy
+        from .twin import generic_expert, gentle
+        ordered = bool(getattr(self.perceiver, "ordered", False))
+        w = copy.copy(world)
+        w.goals = plan["goals"]
+        env, _n = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+        if env is None:
+            return plan
+        with gentle(self.twin.ex):
+            alt = self.twin.plan(env, generic_expert(self.twin.ex, self.twin.el, ordered=ordered))
+        self.twin.ex._c_checkpoints = True
+        self.log(f"[agent] twin force {plan['force']:.0f} N: gentle plan force {alt.get('force', 0):.0f} N, "
+                 f"success {alt['success']}, checkpoint {alt.get('checkpoint')}")
+        ok_kind = (alt["success"] and (plan["success"] or plan.get("checkpoint"))) or \
+                  (alt.get("checkpoint") and plan.get("checkpoint"))
+        if ok_kind and alt.get("force", 1e9) < plan["force"] and not alt["err"]:
+            alt["goals"] = plan["goals"]
+            return alt
+        return plan
+
+    def _twin_plan_raw(self, world, pr, step, tried):
         """Full plan if the twin says it succeeds; else (unordered) the shortest single-goal plan that succeeds,
         (ordered) only the first goal. A plan the twin predicts to fail runs at most once per goal set."""
         import copy
@@ -308,8 +342,8 @@ class Agent:
             plan = self.twin.plan(env, expert)
             plan["goals"] = goals
             self.log(f"[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, "
-                     f"err {plan['err']}, {(_t.time() - t1):.1f}s")
-            if not plan["success"] and not plan.get("checkpoint"):
+                     f"err {plan['err']}, {(_t.time() - t1):.1f}s, force {plan.get('force', 0):.0f} N")
+            if (not plan["success"] and not plan.get("checkpoint")) or os.environ.get("RCP_FORCEDBG") == "1":
                 self.log(f"[agent] twin phases {str(plan.get('phases'))[-300:]}")
             if plan.get("checkpoint"):
                 self.log(f"[agent] twin checkpoint: {plan['checkpoint']}")
@@ -325,6 +359,26 @@ class Agent:
                     best = plan
             elif tuple(goals) not in tried and fallback is None and plan["actions"]:
                 fallback = (tuple(goals), plan)
+        if best is None and _t.time() - t0 < cap and os.environ.get("RCP_HOMEFIRST", "1") == "1":
+            # the expert's moves can depend on where the arm starts (after a close look it hangs over a part,
+            # often by a box edge): the full goal set again, starting with a joint move back to HOME
+            w = copy.copy(world)
+            w.goals = options[0]
+            env, _names = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step,
+                                          ordered=ordered)
+            if env is not None:
+                el = self.twin.el
+
+                def home_first(ctl, _x=expert, _el=el):
+                    import numpy as _np
+                    ctl.joint_move(_np.array(_el.HOME_Q, float), grip=1.0)
+                    _x(ctl)
+                plan = self.twin.plan(env, home_first)
+                plan["goals"] = options[0]
+                self.log(f"[agent] twin plan from HOME {options[0]}: {len(plan['actions'])} steps, "
+                         f"success {plan['success']}, err {plan['err']}")
+                if plan.get("checkpoint") or plan["success"]:
+                    return plan
         if best is not None:
             if (best.get("goals") and best["goals"][0] != goals_all[0] and os.environ.get("RCP_RELOC", "1") == "1"
                     and self._reloc_count(goals_all[0][1]) < 2):
@@ -493,7 +547,8 @@ class Agent:
             ep = obs.get("episode_id") if isinstance(obs, dict) else None
             if getattr(self, "_placed_ep", None) != ep:
                 self._placed_ep, self._placed = ep, set()
-            for n_, s_ in [g for g in world.goals if g[0].endswith("@last") and g[1] in self._placed]:
+            for n_, s_ in [g for g in world.goals if g[0].endswith("@last") and g[1] in self._placed
+                           and g[1] != "on"]:
                 world.goals.remove((n_, s_))
                 world.parts.pop(n_, None)
                 self.log(f"[agent] {n_} unseen but {s_} was filled by a completed plan: goal done")
@@ -515,7 +570,9 @@ class Agent:
                 continue
             for gi, (pname, seat) in enumerate(list(world.goals)):
                 if pname in world.parts and hasattr(self.perceiver, "refine"):
-                    st = yield from self.perceiver.refine(self, world.parts[pname])
+                    lay_div = getattr(self, "_lay_div", {}).get((getattr(self, "_placed_ep", None), seat), 0)
+                    st = yield from self.perceiver.refine(self, world.parts[pname],
+                                                          force="lying" if lay_div >= 2 else None)
                     world.parts[pname] = st
                     if st.extra.get("retyped_from") and seat in G.SEAT_PART:
                         world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
@@ -534,7 +591,8 @@ class Agent:
                     st.extra["pose"] = "standing"
                     world.parts[b] = st
             obs = yield OBS
-            plan = self._twin_plan(world, obs["proprio"], obs.get("step", 0), tried)
+            step0 = obs.get("step", 0)
+            plan = self._twin_plan(world, obs["proprio"], step0, tried)
             if plan is None and os.environ.get("RCP_RELOC", "1") == "1":
                 plan = self._relocate_plan(world, obs["proprio"], obs.get("step", 0))
             if plan is None:
@@ -560,6 +618,20 @@ class Agent:
                 self.world = world
                 continue
             acts, pred = plan["actions"], plan["pred"]
+            # contact windows: descents, seating, releases and the end of each transit (where a held part goes
+            # down into the tray or a seat): short chunks and a tight tracking check, so an unexpected contact
+            # (the real part sits a few mm off in the hand) stops the plan before the push builds to 150 N
+            guard = np.zeros(len(acts), bool)
+            if os.environ.get("RCP_GUARD", "1") == "1":
+                ph = list(plan.get("phases") or [])
+                s0 = int(step0)
+                for k_, (ps, name) in enumerate(ph):
+                    pe = ph[k_ + 1][0] if k_ + 1 < len(ph) else s0 + len(acts)
+                    a_, b_ = ps - s0, pe - s0
+                    if name.startswith(("descend", "seat", "release", "insert", "place", "laydown", "topple")):
+                        guard[max(0, a_):max(0, b_)] = True
+                    elif name.startswith("transit"):
+                        guard[max(0, b_ - 20):max(0, b_)] = True
             # check points: 8 steps after every gripper close command (grasp check from proprio)
             checks = set()
             for k in range(1, len(acts)):
@@ -569,6 +641,8 @@ class Agent:
             diverged = False
             while i < len(acts):
                 n = min(16, len(acts) - i)
+                if guard[i:i + n].any():
+                    n = min(n, 4)
                 nxt = [c for c in checks if i < c <= i + n]
                 if nxt:
                     n = min(nxt) - i
@@ -583,23 +657,39 @@ class Agent:
                 g = obs["proprio"]["gripper"]
                 qp, gp, _t = pred[i - 1]
                 tol_g = 0.06 if i in checks else 0.1
-                if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > 0.08:
+                tol_q = 0.025 if guard[i - 1] else 0.08
+                if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > tol_q:
                     self.log(f"[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}")
                     diverged = True
                     # the same plan diverging again and again (e.g. a grasp on a part that is not there) must not
                     # use the episode up: count it like a failed attempt (twice: goes last; three times: skipped)
+                    sig = (tuple(plan.get("goals") or ()), i, plan.get("checkpoint"))
+                    ds = self.__dict__.setdefault("_divsig", {})
+                    ds[(self._placed_ep, sig)] = ds.get((self._placed_ep, sig), 0) + 1
                     for _n, sg in (plan.get("goals") or [])[:1]:
                         fails[sg] = fails.get(sg, 0) + 1
+                        if ds[(self._placed_ep, sig)] >= 2:
+                            fails[sg] += 3  # the same plan diverged at the same step twice: never run it a third time
+                            self.log(f"[agent] same divergence twice ({sg} at step {i}): skip that goal this round")
+                        if plan.get("checkpoint") == "bolt laid down":
+                            # closed on nothing grasping a 'standing' bolt: after twice, re-measure it as lying
+                            ld = self.__dict__.setdefault("_lay_div", {})
+                            ld[(self._placed_ep, sg)] = ld.get((self._placed_ep, sg), 0) + 1
                     break
             if not diverged and plan.get("success") and plan.get("goals"):
                 self._placed.update(sg for _n, sg in plan["goals"])
             if not diverged and not plan.get("checkpoint"):
                 self.log("[agent] plan finished but episode continues: re-survey")
             # recover: open, lift, re-perceive
+            if diverged and os.environ.get("RCP_RESYNC", "1") == "1":
+                # the arm is not where the plan put it (blocked, or a part in the way): bring the commanded target
+                # back to the measured joints first, so the lift does not start with a snap toward the old target
+                # (that snap gave flange-speed protective stops)
+                yield self.motion.joint_move(np.array(obs["proprio"]["joint_pos"]), grip=None)
             p, R = self.motion.pose()
             yield self.motion.hold(4, grip=1.0)
             try:
-                yield self.motion.line(p + np.array([0, 0, 0.10]), R, vmax=0.6, grip=1.0)
+                yield self.motion.line(p + np.array([0, 0, 0.10]), R, vmax=0.3 if diverged else 0.6, grip=1.0)
             except IKError:
                 pass
             world = yield from self._init_world((yield OBS))
