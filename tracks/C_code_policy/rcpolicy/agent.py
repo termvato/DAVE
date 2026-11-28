@@ -495,7 +495,64 @@ class Agent:
                     best, best_n = alt, n
         self.log(f"[agent] robustness: plan holds in {base}/{k} perturbed twins; chosen {best_n}/{k} "
                  f"({_t.time() - t0:.1f}s)")
+        if os.environ.get("RCP_SPEEDSEARCH", "0") == "1" and best_n == k and best.get("success") \
+                and not best.get("checkpoint") and self.budget_left() > 25.0:
+            best = self._speed_search(best, world, pr, step, ordered, expert, score, k)
         return best
+
+    # faster profiles for B's expert in the twin, most aggressive first; contact / descent / seating knobs untouched
+    SPEED_PROFILES = [
+        (0.55, dict(corner_tol=0.06, servo_max_high=6, v_near=0.32, approach_h=0.045, lift_h=0.06)),
+        (0.55, dict(corner_tol=0.05, servo_max_high=8)),
+        (0.52, dict()),
+    ]
+
+    def _speed_search(self, plan, world, pr, step, ordered, expert, score, k):
+        """Lever 5: re-plan with faster transit/approach profiles; keep the first that succeeds in the nominal twin
+        AND in all k perturbed twins, is shorter, keeps the predicted flange speed < 0.55 m/s and the twin's
+        peak force no higher than the base plan (or 135 N)."""
+        import time as _t
+        from . import twin as T
+        t0 = _t.time()
+        P = self.twin.ex.P
+        cap0 = T.FLANGE_CAP
+        for cap, knobs in self.SPEED_PROFILES:
+            if _t.time() - t0 > 6.0 or self.budget_left() < 25.0:
+                break
+            old = {k_: getattr(P, k_) for k_ in knobs}
+            try:
+                T.FLANGE_CAP = cap
+                for k_, v_ in knobs.items():
+                    setattr(P, k_, type(old[k_])(v_))
+                env, _ = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, step,
+                                         ordered=ordered)
+                if env is None:
+                    continue
+                alt = self.twin.plan(env, expert)
+            finally:
+                T.FLANGE_CAP = cap0
+                for k_, v_ in old.items():
+                    setattr(P, k_, v_)
+            if not alt["success"] or alt.get("checkpoint") or len(alt["actions"]) >= len(plan["actions"]) - 3:
+                continue
+            if alt.get("force", 0) > max(plan.get("force", 0), 135.0):
+                continue
+            prev = np.asarray(self.motion.target, float)
+            vmax = 0.0
+            for _q, _g, tgt in alt["pred"]:
+                vmax = max(vmax, self.robot.flange_speed(tgt, np.asarray(tgt) - prev))
+                prev = np.asarray(tgt, float)
+            if vmax >= 0.53:  # 0.6 m/s stop; margin for tracking overshoot
+                continue
+            n = score(alt)
+            if n < k:
+                continue
+            alt["fcap"] = min(0.55, max(cap, vmax + 0.02))
+            alt["goals"] = plan.get("goals")
+            self.log(f"[agent] speed search: {len(plan['actions'])} -> {len(alt['actions'])} steps (cap {cap}, "
+                     f"peak flange {vmax:.2f} m/s, holds {n}/{k}, {_t.time() - t0:.1f}s)")
+            return alt
+        return plan
 
     def press_seats(self, world):
         """Closed fingers straight down onto each seated part (bolt head, nut face), slowly, then back up."""
@@ -618,6 +675,7 @@ class Agent:
                 self.world = world
                 continue
             acts, pred = plan["actions"], plan["pred"]
+            self.FLANGE_CAP = plan.get("fcap", type(self).FLANGE_CAP)
             # contact windows: descents, seating, releases and the end of each transit (where a held part goes
             # down into the tray or a seat): short chunks and a tight tracking check, so an unexpected contact
             # (the real part sits a few mm off in the hand) stops the plan before the push builds to 150 N
@@ -680,6 +738,7 @@ class Agent:
                     break
             if not diverged and plan.get("success") and plan.get("goals"):
                 self._placed.update(sg for _n, sg in plan["goals"])
+            self.FLANGE_CAP = type(self).FLANGE_CAP
             if not diverged and not plan.get("checkpoint"):
                 self.log("[agent] plan finished but episode continues: re-survey")
             # recover: open, lift, re-perceive
