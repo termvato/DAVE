@@ -5,6 +5,7 @@ lines and logs them. The log prints abbreviated step counts ("2K"), so the step 
 times --log-freq.
 
   WANDB_API_KEY=... uv run --with wandb python tracks/F_flux/wandb_forward.py r1b=ap-XXXX r3-sim=ap-YYYY
+  ... wandb_forward.py f4=rc-f-flux::fc-01ABC...      # one job of a deployed app, by function-call id
 """
 from __future__ import annotations
 
@@ -30,8 +31,11 @@ def forward(name: str, app_id: str) -> None:
 
     import wandb
 
-    run = wandb.init(project=PROJECT, name=name, id=f"{name}-{app_id[-6:]}-v2", resume="allow",
-                     config={"modal_app": app_id, "model": "flux-3-action-droid + LoRA r32"})
+    # "app" or "app::fc-..." (a deployed app runs several jobs: pick one by its function-call id)
+    app_id, _, call_id = app_id.partition("::")
+    sel = ["--function-call", call_id] if call_id else []
+    run = wandb.init(project=PROJECT, name=name, id=f"{name}-{(call_id or app_id)[-6:]}-v2", resume="allow",
+                     config={"modal_app": app_id, "function_call": call_id, "model": "flux-3-action-droid"})
     seen: set[str] = set()
     n = 0
 
@@ -47,14 +51,14 @@ def forward(name: str, app_id: str) -> None:
                 n += 1
                 run.log({k: float(v) for k, v in zip(NAMES, m.groups())}, step=n * LOG_FREQ)
 
-    out = subprocess.run(["modal", "app", "logs", app_id, "--since", "12h"], capture_output=True, text=True,
+    out = subprocess.run(["modal", "app", "logs", app_id, "--since", "12h"] + sel, capture_output=True, text=True,
                          errors="ignore").stdout
     feed([out])
     print(f"[{name}] backfilled {n} points", flush=True)
     idle = 0
     while idle < 5:  # the follow stream ends when the app stops (or drops): retry a few times, then finish
         before = n
-        p = subprocess.Popen(["modal", "app", "logs", app_id, "-f"], stdout=subprocess.PIPE,
+        p = subprocess.Popen(["modal", "app", "logs", app_id, "-f"] + sel, stdout=subprocess.PIPE,
                              stderr=subprocess.DEVNULL, text=True, errors="ignore")
         feed(p.stdout)
         p.wait()
