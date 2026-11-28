@@ -4,19 +4,32 @@ PLAN_EXEC item 8, second half ("real-frame test: 1-3 parts per frame"). Everythi
 organisers' real recordings with the policy's own perception code (`submit` at sub-10, weights `sub-10`) and the real
 wrist camera (`dataset_check/WRIST_CAMERA.md`), unless marked otherwise.
 
-## Result
-| on real frames, colour-robust segmenter (the one the colour gate picks in 86 of 90 real home frames) | as built | with the filter |
-|---|---|---|
-| detections per frame (median) | 7 | 1 |
-| false detections per frame | 6.8 | 0.3 |
-| frames with 1 to 3 detections | 25 / 270 | 238 / 270 |
-| the real part is found (within 6 cm) | 116 / 123 (94 %) | 111 / 123 (90 %) |
+## Result (corrected 19:20 UK: compared against the filter Track C already ships)
+Track C's own real-frame blob filter (`rcpolicy/plausible.py`, geometry only) has been in the build since sub-11.
+My first version of this page compared against a pipeline without it. Measured again on the sub-12 code:
 
-Plain segmenter: false per frame 17.3 -> 2.0, frames with 1 to 3 detections 2 -> 166 of 270, real part found
-115 -> 111 of 123. Fixture at home with the real camera, full pipeline: within 10 mm in 78-79 of 90 frames.
+Colour-robust segmenter (the colour gate picks it in 86 of 90 real home frames):
+| | false detections per frame | real part found (within 6 cm) | frames with 1 to 3 detections |
+|---|---|---|---|
+| no filter | 6.9 | 116 / 123 | 25 / 270 |
+| `plausible.py` (sub-12 as is) | 0.9 | 110 / 123 | 236 / 270 |
+| `plausible.py` + `real_arm_keep` (PR #4) | 0.3 | 109 / 123 | 229 / 270 |
 
-The filter is on branch `dan/real-part-filter` (based on `submit` at sub-10): one function, `real_arm_keep`, called
-in both survey loops only when `robot.real_cam` is set. The simulator path is unchanged. Not merged.
+Plain segmenter:
+| | false detections per frame | real part found | frames with 1 to 3 detections |
+|---|---|---|---|
+| no filter | 17.3 | 115 / 123 | 2 / 270 |
+| `plausible.py` (sub-12 as is) | 3.1 | 100 / 123 | 142 / 270 |
+| `plausible.py` + `real_arm_keep` (PR #4) | 1.3 | 99 / 123 | 226 / 270 |
+
+- The shipped filter already does most of the work. PR #4 removes about two thirds of what is left, for one lost
+  real detection in 123. A modest gain.
+- Separate observation: on the plain segmenter `plausible.py` drops 15 real parts the segmenter had found
+  (115 -> 100 of 123); on the robust segmenter 6.
+- Fixture at home with the real camera, full pipeline: within 10 mm in 78-79 of 90 frames.
+
+PR #4 (`dan/real-part-filter`, based on `submit` at sub-12): one function, `real_arm_keep`, called in both survey
+loops only when `robot.real_cam` is set. The simulator path is unchanged. Not merged.
 
 ## How it was measured
 - Frames: for each of the 90 real episodes, the wrist frame at step 0 (home) and at 50 % and 80 % of the way to the
@@ -25,7 +38,8 @@ in both survey loops only when `robot.real_cam` is set. The simulator path is un
   Used only where the gripper is within about 14 degrees of vertical and the point is in view: 123 frames.
 - Pipeline: segmenter -> `part_instances` -> `relabel_bolts` / `relabel_nuts` -> `estimate_part` -> the reachable
   area check, as in `Perceiver.initial`.
-- Code: `tracks/E_real_video/modal_real.py::realparts` (Modal), scores with `real_parts/score.py`.
+- Code: `tracks/E_real_video/modal_real.py::realparts` (Modal), scores with `real_parts/score_vs_plausible.py`
+  (and `real_parts/score.py` for the first version).
 
 ## What the false detections are (from the overlays)
 Hazard tape on the table, glare from the ceiling lights on the varnished wood, the gripper's own fingers at the
