@@ -32,6 +32,17 @@ Gate (rc-gate): dev PROXY up normal and safety; no 4/4 task below 3/4; act OK; s
 hd_b30_thru_w33 3/4 -> 0/4 (twin finds no plan for bolt through washer), g_b16n24 3/4 -> 2/4 (safety 1/4).
 Blind (16 unseen wordings) PROXY sub-05 76.1 vs sub-04 63.6 (H4 53.9 vs 21.9). Camera jitter 0.03 m / 3 deg on every rep: 80.6 vs 77.2 (no loss vs no jitter). rc-gate: PASS (dev and blind both higher). Jitter 0.05 m / 5 deg: 81.7 vs 77.3. Note: C's policy perceives from the wrist camera only, so side-camera jitter barely moves it (sub-04 0.03 and 0.05 runs gave identical task scores); the column only matters for builds that use the side cameras. Failure tables: tracks/D_eval/results/failures_sub-05_hard.md, failures_sub-04_hard.md.
 
+## Blind-spot sweep (track D, 15:50 CET) [measured, 4 reps, normal; tracks/D_eval/packs_sweep, gen_sweep.py]
+26 never-scored combinations x sub-03/04/05. Failed by EVERY build (0 successes):
+- bolt lying -> "stand on its head in the tray" (M16, M30): parts land lying in the tray, policy believes done; score
+  3.5-3.9 on every build (progress only)
+- washer near the robot on the +y side (x 0.45, y 0.30) -> tray: never detected (outside the survey view); a bolt there
+  (s_loc_ypos_near) 1/4 on every build
+- 4 parts -> tray ("Put all the parts in the tray"): 0; M24 bolt through the washer into its hole: 0 (no twin plan)
+Regression: nut on edge -> tray sub-03 4/4, sub-04 1/4, sub-05 0/4 (nut lost from view after a failed grasp).
+Now fixed by sub-05: washer on standing M24 bolt (0 -> 4/4), three nuts (0 -> 4/4), mixed-kind variants (0 -> 2/4).
+Weak: M24 leaning start 2/4, M16 standing start 3/4, three bolts 2/4. Table: tracks/D_eval/results/failures_sub-05_sweep.md.
+
 ## Who owns what
 | track | owner | now | hands to |
 |---|---|---|---|
