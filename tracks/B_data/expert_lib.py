@@ -507,7 +507,7 @@ class Ctl:
         s = v = 0.0
         self.noise_active = True
         try:
-            for _ in range(int(3 * T + 4 * ramp) + 20):
+            for _ in range(int(3 * T / max(float(V.min()), 0.05) + 4 * ramp) + 20):  # budget scales with vcap
                 if s >= T - 1e-9 or self.done:
                     break
                 v = min(1.0, v + a, math.sqrt(2 * a * max(T - s, 0.0)) + 0.5 * a)  # in cap units per step
