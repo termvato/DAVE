@@ -1108,3 +1108,16 @@ def run_expert(ctl: Ctl) -> dict:
     return {"success": bool(res.success) if res else False, "score": float(res.score) if res else 0.0,
             "quality": float(res.quality) if res else 0.0, "quality_limit": res.quality_limit if res else None,
             "steps": ctl.env.step_count, "error": err, "phases": ctl.log.phases}
+
+
+# ----------------------------------------------------------------------------- skills (merged from track/B-skills v4)
+# The skills agent's drop-in replacements (insert_bolt -> insert_bolt_centred, bolt_corner, bolt_tip_depth,
+# bolt_grasp_pose, topple_nut, place_washer), installed into this module on import. Set RC_NO_SKILLS=1 to run
+# the pre-merge expert. Packaging: ship skills.py next to experts.py and expert_lib.py.
+if not os.environ.get("RC_NO_SKILLS"):
+    try:
+        import skills as _skills  # noqa: E402  (imports this module back; every name above is defined)
+
+        _skills.install()
+    except ImportError:  # a package without skills.py keeps the pre-merge expert
+        pass
