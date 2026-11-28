@@ -30,6 +30,8 @@ cannot lower us (best counts), so a "same" build may still go in for hidden-task
 - Never try to learn hidden task contents (rules); build for every part x seat instead.
 - Vato submits (he presses the button); lead packages (skill rc-package). Lead never logs in or enters tokens.
 
+## Usage cut (Vato 15:50): only C (main), D (gate build 4) active; B finishes current item; explorations stopped.
+
 ## Agents running (lead session subagents; message with SendMessage to the id)
 | id | role | doing now |
 |---|---|---|
