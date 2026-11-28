@@ -199,10 +199,12 @@ class SideViews:
         self.ep = None
         self.cal = {}
         self.probes = []  # (xy, result part name or None)
+        self.labs, self.ref, self.ref_unk, self._sil_now = {}, None, {}, {}  # MV2: latest side labels per camera; reference scene
 
     def reset_if_new(self, ep):
         if ep != self.ep:
             self.ep, self.cal, self.probes = ep, {}, []
+            self.labs, self.ref, self.ref_unk, self._sil_now = {}, None, {}, {}
 
     def views(self, obs, fixture, get_image):
         """name -> (blobs, pos, R, K) for the side cameras of this observation (calibrated on first use)."""
@@ -238,12 +240,102 @@ class SideViews:
             pc, Rc, net = self.cal[c]
             if lab is None:
                 lab = net(img)
+            self.labs[c] = lab
+            try:
+                self.labs_q = np.array(obs["proprio"]["joint_pos"], float)
+            except Exception:  # noqa: BLE001
+                self.labs_q = None
             out[c] = (blobs(lab, pc, Rc, Kc, fixture), pc, Rc, Kc)
         return out
+
+    # ------------------------------------------------------------ MV2: side-view change detection
+    def calibrated(self) -> bool:
+        return all(self.cal.get(c) is not None for c in ("left", "right"))
+
+    def snapshot(self, robot=None) -> None:
+        """Keep the current side labels as the reference scene (taken right after a wrist survey); ref_unk marks
+        where the arm hid the table in it."""
+        self.ref = {c: l.copy() for c, l in self.labs.items() if self.cal.get(c) is not None}
+        q = getattr(self, "labs_q", None)
+        self.ref_unk = {}
+        for c, l in self.ref.items():
+            u = (l == 2).astype(np.uint8)
+            if robot is not None and q is not None:
+                pc, Rc, _n = self.cal[c]
+                u |= robot.silhouette(q, K(c), pc, Rc, l.shape)
+            self.ref_unk[c] = u
+
+    def changes(self, obs, fixture, ignore: list, robot=None, r: float = 0.05, min_px: int = None) -> list | None:
+        """Part pixels that appeared or vanished in either side view since the reference, outside the robot, the
+        fixture (seats and tray: placements land there) and discs of radius r around the `ignore` table points
+        (where a part was moved from or to on purpose). Returns change blobs [(camera, px, table xy)] or None when
+        the side views cannot judge (not calibrated, no reference)."""
+        import cv2
+        from .perception import CLASS_OFFSET, render_fixture
+        from .robot import TABLE_Z, backproject_plane, project
+        if not self.ref or not self.calibrated():
+            return None
+        min_px = min_px or int(os.environ.get("RCP_MV2_MINPX", "40"))
+        self.labs = {}
+        self._sil_now = {}
+        self.views(obs, fixture, _get_image)
+        out = []
+        for c, l0 in self.ref.items():
+            l1 = self.labs.get(c)
+            if l1 is None:
+                return None
+            pc, Rc, _net = self.cal[c]
+            Kc = K(c)
+            p0, p1 = l0 >= CLASS_OFFSET, l1 >= CLASS_OFFSET
+            k15 = np.ones((15, 15), np.uint8)
+            now = (l1 == 2).astype(np.uint8)
+            if robot is not None and getattr(self, "labs_q", None) is not None:
+                now |= robot.silhouette(self.labs_q, Kc, pc, Rc, l0.shape)
+            self._sil_now[c] = now
+            mask = cv2.dilate(now | self.ref_unk.get(c, np.zeros_like(now)), k15)
+            mask |= cv2.dilate(render_fixture(fixture, Kc, pc, Rc, 1.0).astype(np.uint8), np.ones((11, 11), np.uint8))
+            ang = np.linspace(0, 2 * math.pi, 16, endpoint=False)
+            for xy in ignore:
+                pts = np.array([[xy[0] + r * math.cos(a), xy[1] + r * math.sin(a), TABLE_Z + z]
+                                for a in ang for z in (0.0, 0.06)])
+                uv = project(Kc, pc, Rc, pts)
+                if not np.all(np.isfinite(uv)):
+                    continue
+                cv2.fillConvexPoly(mask, cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
+            diff = ((p0 ^ p1) & (mask == 0)).astype(np.uint8)
+            diff = cv2.morphologyEx(diff, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+            if os.environ.get("RCP_MV2_DBG"):
+                import time as _t
+                vis = np.concatenate([(p0 * 120 + (l0 == 2) * 60), (p1 * 120 + (l1 == 2) * 60),
+                                      diff * 255 + mask * 40], 0).astype(np.uint8)
+                img = _get_image(obs, c)
+                cv2.imwrite(f"{os.environ['RCP_MV2_DBG']}/{c}_{int(_t.time() * 1000)}.png",
+                            np.concatenate([cv2.cvtColor(vis, cv2.COLOR_GRAY2BGR), img[..., ::-1]], 0))
+            n, cc, st, cent = cv2.connectedComponentsWithStats(diff, connectivity=8)
+            for i in range(1, n):
+                if st[i, cv2.CC_STAT_AREA] >= min_px:
+                    xyz = backproject_plane(Kc, pc, Rc, np.array([cent[i]]), TABLE_Z + 0.01)[0]
+                    xy = xyz[:2]
+                    if (xyz - pc) @ (-Rc[:, 2]) <= 0 or not (TABLE_XY[0][0] <= xy[0] <= TABLE_XY[0][1]
+                                                            and TABLE_XY[1][0] <= xy[1] <= TABLE_XY[1][1]):
+                        continue  # beyond the table (the room behind it): not where parts are
+                    out.append((c, int(st[i, cv2.CC_STAT_AREA]), np.round(xy, 3).tolist()))
+        return out
+
+    def accept(self) -> None:
+        """The current side labels become the reference, except where the robot hides the table now."""
+        if not self.ref:
+            return
+        for c, l1 in self.labs.items():
+            if c in self.ref and c in self._sil_now:
+                hid = self._sil_now[c].astype(bool)
+                self.ref[c] = np.where(hid, self.ref[c], l1)
+                self.ref_unk[c] = (hid & self.ref_unk[c].astype(bool)).astype(np.uint8)
 
     def unexplained(self, obs, fixture, known_xy, min_dist: float = 0.07) -> list[dict]:
         """Side detections of parts far from every part the wrist camera found and off the fixture."""
         from .perception import min_fixture_dist
+        self.labs = {}
         vw = self.views(obs, fixture, _get_image)
         if not vw:
             return []

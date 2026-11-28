@@ -765,6 +765,8 @@ class Perceiver:
                 self.log(f"[perc] second survey adds {added}")
         if os.environ.get("RCP_SIDECAM", "0") == "1":
             yield from self._side_probe(agent, obs, fixture, parts)
+            if os.environ.get("RCP_MV2", "0") == "1" and getattr(self, "side", None) is not None:
+                self.side.snapshot(self.robot)  # MV2: the side views of the scene this wrist survey mapped
         self.log(f"[perc] parts {[(n, np.round(p.pos, 3).tolist(), p.extra.get('pose')) for n, p in parts.items()]}")
         # parts on the fixture (seated, or in the tray) are not table parts to pick: their xy estimated at table
         # height lies inside the footprint, or the blob sits on the block top face (seated parts stand above it)
