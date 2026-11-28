@@ -207,6 +207,7 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
 
 def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
     """Up to a safe height; if the straight line has no IK, a joint move to a top-down pose above."""
+    ctl.kin.held = None
     p, R = ctl.cmd_pose()
     try:
         ctl.line(np.array([p[0], p[1], max(z, p[2])]), R, vmax=P.v_free)
@@ -725,6 +726,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} not in hand before insertion")
     p_l, R_l = in_hand(ctl, sc, name)
+    ctl.kin.held = (name, p_l, R_l)  # collision checks carry the bolt (and see seated parts)
     cands, pres = [], []
     for k in range(24):
         R_part = Rz(k * math.pi / 12) @ _HEAD_UP
@@ -805,6 +807,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
     off = ctl.env.target - q_pre  # keep the servo offset found at the pre pose while descending
     ctl.follow([q + off for q in qs], vmax=P.v_contact)
     ctl.servo(qs[-1], tol=P.servo_tol_pre, max_n=P.servo_max_ins)
+    ctl.kin.held = None
     ctl.phase(f"release {name}")
     release(ctl, 0.5)
     ctl.hold(2)

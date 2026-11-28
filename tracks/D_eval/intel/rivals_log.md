@@ -129,3 +129,17 @@ Appended by watch_rivals.py. Times UTC.
 - NEW HF model revision https://huggingface.co/azarath-faisal/reality-check-ur12e-flux3 sha 7eb6f2ff at 2026-11-28T13:31
 - NEW HF model revision https://huggingface.co/nibagon/rc-smolvla-base sha 9233d1a9 at 2026-11-28T13:30
 - NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__flux-3-action-base created 2026-11-28T13:30
+
+## 2026-11-28T14:03:06Z
+- NEW GitHub repo (team) https://github.com/AhmedZekry04/Zero-Shot-Reality-Check-Hack :  | last: 2026-11-28T12:03:42Z Zero-Shot setup: v13 starter, scripted expert, BC policy pipeline
+- NEW commit https://github.com/AshuMaths1729/reality-check-policy : 2026-11-28T13:48:52Z Merge pull request #2 from AshuMaths1729/devin/1795873648-gripper-scale (+1 more)
+- NEW GitHub repo (team) https://github.com/HanshangZhu/reality-check-policy : Reality Check hackathon policy (submission repo) | last: 2026-11-28T13:59:22Z Starter policy from the Reality Check contestant pack (plumbing submission)
+- NEW commit https://github.com/Ice-Citron/Reality-Check-Hackathon : 2026-11-28T12:42:02Z Remove pack zip and duplicates of the starter (+3 more)
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T14:00:11Z Upload: skip SmolVLM2's ONNX exports (~5.9 GB the policy never loads) (+8 more)
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T11:35:13Z Submission 1
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T14:02:18Z Add Rerun review of practice-runner episode journals (+9 more)
+- NEW HF model (team) https://huggingface.co/Stanleyhoo1/rc-smolvla created 2026-11-28T13:48
+- NEW HF model (team) https://huggingface.co/cheongbowen07/pi05-rc-stock created 2026-11-28T13:55
+- NEW HF model (team) https://huggingface.co/digital-twins-rc/smolvla created 2026-11-28T13:59
+- NEW HF model (team) https://huggingface.co/hz1919810/reality-check-flux created 2026-11-28T13:59
+- NEW HF model revision https://huggingface.co/tng4480/reality-check-submission sha 0a8139cc at 2026-11-28T13:46

@@ -129,6 +129,7 @@ class Kin:
                                       for g in range(m.ngeom)])
         self.jacp = np.zeros((3, m.nv))
         self.jacr = np.zeros((3, m.nv))
+        self.held = None  # (part name, p_local, R_local) while carrying a part (see contacts)
 
     def sync(self) -> None:
         self.d.qpos[:] = self.env.data.qpos
@@ -174,22 +175,44 @@ class Kin:
 
     def contacts(self, q: np.ndarray, grip_q: float | None = None, ignore_parts: bool = True,
                  clearance: bool = False) -> list[tuple[str, str, float]]:
-        """Robot-vs-world contacts at arm configuration q (parts at their live poses)."""
+        """Robot-vs-world contacts at arm configuration q (parts at their live poses).
+
+        With `self.held` = (part name, p_local, R_local) set, that part moves rigidly with the gripper and counts
+        as robot: it is checked against the fixture, the table and the OTHER parts (e.g. a nut already seated),
+        while the other parts are checked even when ignore_parts is True."""
         self.sync()
         self.d.qpos[:6] = q
+        held_body = None
+        if self.held is not None:
+            name, p_l, R_l = self.held
+            mujoco.mj_kinematics(self.m, self.d)
+            pg = self.d.site_xpos[self.site].copy()
+            Rg = self.d.site_xmat[self.site].reshape(3, 3).copy()
+            adr = int(self.env.part_qpos[name])
+            quat = np.zeros(4)
+            mujoco.mju_mat2Quat(quat, (Rg @ R_l).ravel())
+            self.d.qpos[adr:adr + 3] = pg + Rg @ p_l
+            self.d.qpos[adr + 3:adr + 7] = quat
+            held_body = self.env.part_body[name]
         mujoco.mj_forward(self.m, self.d)
         out = []
         for c in self.d.contact[:self.d.ncon]:
             g1, g2 = int(c.geom1), int(c.geom2)
-            r1, r2 = self.robot_geom[g1], self.robot_geom[g2]
+            h1 = held_body is not None and self.m.geom_bodyid[g1] == held_body
+            h2 = held_body is not None and self.m.geom_bodyid[g2] == held_body
+            r1, r2 = self.robot_geom[g1] or h1, self.robot_geom[g2] or h2
             if r1 and r2:  # self-collision (e.g. forearm vs wrist 3 in folded poses), not inside the gripper
+                if (h1 or h2):
+                    continue  # the held part touches the pads by design
                 if not (self.gripper_geom[g1] and self.gripper_geom[g2]) and c.dist < -0.001:
                     out.append((self.m.geom(g1).name, self.m.geom(g2).name, float(c.dist)))
                 continue
             if not (r1 or r2):
                 continue
             other = g2 if r1 else g1
-            if ignore_parts and self.part_geom[other]:
+            if (h1 or h2) and not self.part_geom[other]:
+                continue  # the held part vs fixture/table is the task itself (insertion), not a collision
+            if ignore_parts and self.part_geom[other] and held_body is None:
                 continue
             limit = FIXTURE_CLEARANCE - 0.002 if (clearance and self.fixture_geom[other]) else -0.001
             if c.dist < limit:
