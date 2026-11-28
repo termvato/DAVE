@@ -750,7 +750,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
     ctl.servo(q_high, tol=0.002, max_n=30)
     # the bolt may have turned in the grip on the way: re-measure and straighten it before going down
     # (plain moves from the nominal target; no integral correction here)
-    for _ in range(2):
+    for _ in range(int(os.environ.get("RC_STRAIGHTEN", "2")) if heavy else 0):  # helps M24/M30, hurts M16
         p_l, R_l = in_hand(ctl, sc, name)
         _pt, Rt = ctl.tcp()
         a_w = Rt @ R_l[:, 0]
@@ -847,7 +847,7 @@ def expert_bolt_and_nut(ctl: Ctl) -> None:
     ctl.hold(10)
 
 
-def _do_goal(ctl: Ctl, sc: Scene, goal) -> None:
+def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
     """One goal of any task: part -> seat, for the seat kinds the expert knows."""
     name = goal.part
     part = sc.part(name)
@@ -889,20 +889,28 @@ def _do_goal(ctl: Ctl, sc: Scene, goal) -> None:
         raise ExpertFailure(f"no skill for {part.shape} -> {seat.kind}")
 
 
-def expert_generic(ctl: Ctl) -> None:
-    """Goal-driven expert for engine tasks (public or generated): goals in task order, tray goals last
-    (a carried part never passes over a seated one twice), up to 3 attempts per goal."""
+def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] | None = None) -> None:
+    """Goal-driven expert for any engine task (public or generated), up to 3 attempts per goal.
+
+    Order: `goal_order` (part names, e.g. from the instruction) if given; else the task's goal order when
+    `ordered` (default: the task's own `ordered` flag); else washers onto holes first (a bolt may go through
+    them), then bolts, then nuts, tray goals last."""
     env = ctl.env
     sc = Scene(env)
     goals = list(env.task.goals)
-    if not env.task.ordered:
-        goals.sort(key=lambda g: (g.seat == "tray", sc.part(g.part).shape != "bolt"))
+    ordered = env.task.ordered if ordered is None else ordered
+    if goal_order:
+        rank = {n: i for i, n in enumerate(goal_order)}
+        goals.sort(key=lambda g: rank.get(g.part, len(rank)))
+    elif not ordered:
+        goals.sort(key=lambda g: (g.seat == "tray", not (sc.part(g.part).shape == "washer" and g.seat),
+                                  sc.part(g.part).shape != "bolt", bool(g.on)))
     for goal in goals:
         for attempt in range(3):
             if env._goal_ok(goal):
                 break
             try:
-                _do_goal(ctl, sc, goal)
+                do_goal(ctl, sc, goal)
                 b = env.part_body[goal.part]
                 for _ in range(25):  # let it settle
                     if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
@@ -919,6 +927,8 @@ def expert_generic(ctl: Ctl) -> None:
                 safe_retreat(ctl)
     ctl.hold(10)
 
+
+_do_goal = do_goal  # old name
 
 EXPERTS = {"bolt_to_tray": expert_bolt_to_tray, "bolt_and_nut_to_fixture": expert_bolt_and_nut}
 

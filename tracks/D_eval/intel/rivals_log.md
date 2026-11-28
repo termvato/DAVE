@@ -105,3 +105,15 @@ Appended by watch_rivals.py. Times UTC.
 - NEW GitHub repo (team) https://github.com/londrwus/tabletop-ctrl-48ff : Control policy. | last: 2026-11-28T12:54:21Z initial
 - NEW GitHub repo (team) https://github.com/nibagon/starter :  | last: 2026-11-28T13:06:04Z correction
 - NEW HF model (team) https://huggingface.co/ashuMaths/reality-check-smolvla created 2026-11-28T13:04
+
+## 2026-11-28T13:29:06Z
+- NEW GitHub repo (team) https://github.com/AshuMaths1729/reality-check-policy : Reality Check submission: SmolVLA policy (weights on HF ashuMaths/reality-check-smolvla) | last: 2026-11-28T13:15:20Z SmolVLA Reality Check policy (weights: ashuMaths/reality-check-smolvla)
+- NEW commit https://github.com/Harrishayy/rc-policy : 2026-11-28T13:26:17Z Submission snapshot of 8227ac98529d
+- NEW commit https://github.com/lukaschudy/reality-check-policy : 2026-11-28T13:12:51Z Add LaTeX architecture & training setup spec (tex + pdf)
+- NEW GitHub repo (team) https://github.com/neomatrix369/digital-twins :  | last: 2026-11-28T13:15:15Z Merge pull request #1 from neomatrix369/emilija/policy-baseline
+- NEW GitHub repo (team) https://github.com/vikkash27/reality-check-hack :  | last: 2026-11-28T13:24:21Z Merge branch 'eval/use-team-visionik-release'
+- NEW HF model (team) https://huggingface.co/HiPeople/reality_check created 2026-11-28T13:22
+- NEW HF model (team) https://huggingface.co/azarath-faisal/reality-check-ur12e-flux3 created 2026-11-28T13:21
+- NEW HF model (team) https://huggingface.co/nibagon/rc-smolvla-base created 2026-11-28T13:25
+- NEW HF model revision https://huggingface.co/tomandethan-rc/rc-policy sha 6f68104b at 2026-11-28T13:26
+- NEW HF dataset (team) https://huggingface.co/datasets/Krishnan231/reality-check-perception-sample created 2026-11-28T13:13

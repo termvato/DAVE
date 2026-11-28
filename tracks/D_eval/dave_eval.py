@@ -184,8 +184,10 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
     pol.terminate(); eng.terminate()
     out["episodes"] = eps
     out["wall_s"] = round(time.time() - t0, 1)
-    out["policy_log_tail"] = [ln for ln in Path(plog).read_text().splitlines()
-                              if "/act" not in ln and "readyz" not in ln and "healthz" not in ln][-8:]
+    lines = [ln for ln in Path(plog).read_text().splitlines()
+             if "/act" not in ln and "readyz" not in ln and "healthz" not in ln]
+    out["policy_log_tail"] = lines[-8:]
+    out["policy_log"] = lines[-600:]  # for failure mining (episode boundaries: the policy's own step-0 lines)
     return out
 
 

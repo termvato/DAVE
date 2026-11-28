@@ -9,6 +9,7 @@ robot against table and fixture.
 """
 from __future__ import annotations
 
+import copy
 import math
 import sys
 from dataclasses import dataclass, field
@@ -26,6 +27,7 @@ from rc_engine.schema import JointDelta  # noqa: E402
 from rc_engine.tasks.tabletop import TabletopEnv  # noqa: E402
 
 DT = 0.05
+FIXTURE_CLEARANCE = 0.012  # m: planned robot poses keep ~1 cm off the fixture (touching it costs >150 N)
 STEP_MAX = 0.05  # rad per control step (API clamp)
 STEP_SAFE = 0.049  # stay just under the clamp
 
@@ -104,7 +106,15 @@ class Kin:
 
     def __init__(self, env: TabletopEnv):
         self.env = env
-        self.m = env.model
+        # private model copy with collision margins on the fixture, so checks keep a clearance (cached per env)
+        if getattr(env, "_kin_model_src", None) is not env.model:
+            mk = copy.copy(env.model)
+            fixture = env.model.body("fixture").id
+            self.fixture_geom = np.array([env.model.geom_bodyid[g] == fixture for g in range(env.model.ngeom)])
+            mk.geom_margin[self.fixture_geom] = FIXTURE_CLEARANCE
+            env._kin_model, env._kin_model_src, env._kin_fixture_geom = mk, env.model, self.fixture_geom
+        self.fixture_geom = env._kin_fixture_geom
+        self.m = env._kin_model
         self.d = mujoco.MjData(self.m)
         self.site = env.tip
         self.lo = env.ctrl_range[:6, 0].copy()
@@ -120,6 +130,8 @@ class Kin:
 
     def sync(self) -> None:
         self.d.qpos[:] = self.env.data.qpos
+        self.d.mocap_pos[:] = self.env.data.mocap_pos  # the episode's fixture pose
+        self.d.mocap_quat[:] = self.env.data.mocap_quat
         self.d.qvel[:] = 0
 
     def fk(self, q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -158,7 +170,8 @@ class Kin:
         err = float(np.linalg.norm(p - pc) + 0.05 * np.linalg.norm(rot_err(R, Rc)))
         return q, err
 
-    def contacts(self, q: np.ndarray, grip_q: float | None = None, ignore_parts: bool = True) -> list[tuple[str, str, float]]:
+    def contacts(self, q: np.ndarray, grip_q: float | None = None, ignore_parts: bool = True,
+                 clearance: bool = False) -> list[tuple[str, str, float]]:
         """Robot-vs-world contacts at arm configuration q (parts at their live poses)."""
         self.sync()
         self.d.qpos[:6] = q
@@ -172,7 +185,8 @@ class Kin:
             other = g2 if r1 else g1
             if ignore_parts and self.part_geom[other]:
                 continue
-            if c.dist < -0.001:
+            limit = FIXTURE_CLEARANCE - 0.002 if (clearance and self.fixture_geom[other]) else -0.001
+            if c.dist < limit:
                 out.append((self.m.geom(g1).name, self.m.geom(g2).name, float(c.dist)))
         return out
 
@@ -346,15 +360,15 @@ class Ctl:
                 best, best_cost = q, cost
         if best is None:
             return False
-        for t in np.linspace(0, 1, n_check)[1:-1]:
-            if self.collides(q0 + t * (best - q0), check_parts, ignore):
+        for t in np.linspace(0, 1, max(n_check, 16))[1:-1]:  # free-space path: keep a clearance to the fixture
+            if self.collides(q0 + t * (best - q0), check_parts, ignore, clearance=True):
                 return False
         self.last_goto = best.copy()
         self.joint_move(best, grip, step)
         return True
 
-    def collides(self, q: np.ndarray, check_parts: bool, ignore: tuple = ()) -> bool:
-        hits = self.kin.contacts(q, ignore_parts=not check_parts)
+    def collides(self, q: np.ndarray, check_parts: bool, ignore: tuple = (), clearance: bool = False) -> bool:
+        hits = self.kin.contacts(q, ignore_parts=not check_parts, clearance=clearance)
         hits = [h for h in hits if not any(n in h[0] or n in h[1] for n in ignore)]
         return bool(hits)
 
