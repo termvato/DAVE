@@ -135,6 +135,8 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
         safe_retreat(ctl, max(0.30, high[2]))
         if not ctl.goto(high, R, grip=grip):
             ctl.line(high, R, vmax=P.v_free, grip=grip)
+    if _near_fixture(sc, high, high, 0.03):
+        ctl.settle(tol=P.corner_tol, max_n=8)  # no corner cutting down onto the block edge
     ctl.line(p_target, R, vmax=P.v_free, grip=grip)
 
 
