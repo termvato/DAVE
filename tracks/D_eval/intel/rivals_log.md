@@ -1,0 +1,81 @@
+# Rival watch log
+
+Appended by watch_rivals.py. Times UTC.
+
+## 2026-11-28T11:57:02Z (first run: baseline)
+- NEW GitHub repo (team) https://github.com/686f6c61/radar-huggingface-dataset : Dataset abierto de modelos de HuggingFace: metadatos curados y normalizados, licencias clasificadas, parámetros reales, tumbas de modelos retirados y ficha técnica en castellano por modelo. Actualización incremental 3 veces al día. | last: 2026-11-28T05:07:14Z data: +818 ~7696 -0 (2026-11-28 05:07 UTC)
+- NEW GitHub repo (team) https://github.com/EddieSemenov/aiengine-nov26 :  | last: 2026-11-28T11:35:01Z Configurable cameras and state/action dims (CAMERAS, STATE_DIM, ACTION_DIM, JOINTS)
+- NEW GitHub repo (team) https://github.com/EsisarProjects/CommandePredictiveRobotique : Implementation of techniques for robotic systems, developed as part of the Commande Prédictive Robotique course at Grenoble INP – Esisar. | last: 2026-11-23T07:58:29Z Initial commit
+- NEW empty GitHub repo (team) https://github.com/Ezzaim02/Robotique
+- NEW GitHub repo (team) https://github.com/FHL-08/reality_check_brain :  | last: 2026-11-27T23:10:31Z feat: 3-camera rig (left, right, wrist), ghost-pick purge, and closed-jaw Tactile Tamp-Flu
+- NEW GitHub repo (team) https://github.com/FHL-08/reality_check_learn :  | last: 2026-11-28T10:39:28Z Fix CompetitionPolicyAdapter.from_server/from_checkpoint config= kwarg and increase Modal 
+- NEW GitHub repo (team) https://github.com/GaelL-33/Vision_robotique_final_project :  | last: 2026-11-23T20:34:02Z setup scene + set up avancée
+- NEW GitHub repo (team) https://github.com/Harrishayy/rc-policy : Reality Check hackathon policy submission | last: 2026-11-28T11:52:52Z Submission snapshot of 50a63f4bbbb3
+- NEW GitHub repo (team) https://github.com/Harrishayy/tomandethan :  | last: 2026-11-28T11:52:45Z Team rules, repo consistency, submit and pack-update process; move log to SUBMISSIONS.md
+- NEW GitHub repo (team) https://github.com/Jhidown/Projet-Bras-robotique : Projet personnel de construction et programmation de bras robotisé | last: 2026-11-23T14:10:37Z Enhance project description in README
+- NEW GitHub repo (team) https://github.com/JithinLalPradeepK/fr3-duo-gello-teleop : Bimanual Franka FR3 teleoperation with GELLO Duo, Robotiq grippers, cameras, foot pedal and PyQt GUI (ROS 2 Humble) | last: 2026-11-21T14:10:13Z Demo state after the 2026-11-21 hardware sessions: pedals, HOME planner, depth feeds, GUI 
+- NEW GitHub repo (team) https://github.com/Odia14/Connect-4 : Robot Mechanics and Control modelling  playing Connect 4 using UR12e | last: 2026-11-28T03:20:02Z Implement interactive human versus AI MuJoCo game
+- NEW GitHub repo (team) https://github.com/Robopoly/kit_bras_robotique :  | last: 2026-11-23T23:15:24Z Merge pull request #2 from Robopoly/repo-cleanup
+- NEW GitHub repo (team) https://github.com/Zakee47/reality-check-contestants : Reality Check contestant pack: rules, starter, practice tool. Generated from the organizer monorepo; file issues here. | last: 2026-11-27T11:57:12Z Merge pull request #1 from lucasucal/docs/gated-model-submissions
+- NEW empty GitHub repo (team) https://github.com/aryapandey0622-ctrl/-Screenshot-Reality-Checker
+- NEW empty GitHub repo (team) https://github.com/aryapandey0622-ctrl/ProofLens-AI-Screenshot-Reality-Checker
+- NEW empty GitHub repo (team) https://github.com/aryapandey0622-ctrl/Reality-Checker
+- NEW GitHub repo (team) https://github.com/bmouale03/IA-Robotique :  | last: 2026-11-26T16:52:56Z first commit
+- NEW GitHub repo (team) https://github.com/desmondzee/ai-engine-hackathon-2026 :  | last: 2026-11-26T16:25:44Z Reduce episode length to 30s and make camera consumed by default
+- NEW GitHub repo (team) https://github.com/fataAmD/projet_robotique_mobile :  | last: 2026-11-27T14:03:05Z Initial commit
+- NEW empty GitHub repo (team) https://github.com/janhavizanjal67-cmd/reality_check
+- NEW GitHub repo (team) https://github.com/kszeto-projects/ur5e-lerobot : UR5e + Robotiq 2F gripper integration with LeRobot for imitation learning data collection | last: 2026-11-25T21:44:09Z Add README with setup and usage documentation
+- NEW GitHub repo (team) https://github.com/lisa-boulard/Projet-Robotique-Lidar :  | last: 2026-11-27T13:14:20Z Remove Rapport section from README
+- NEW GitHub repo (team) https://github.com/liuxjerry/awesome-frontier-models-as-robot-policies : Frontier LLMs/VLMs (GPT, Claude, Gemini, Qwen) as robot policies: robot-use agents, agent-as-policy, code-as-policy, and what's left for System 1 VLAs. Leaderboards with who-measured-what. | last: 2026-11-28T01:36:16Z daily: +1 entries, 0 updates, 8 screened (2026-11-28)
+- NEW GitHub repo (organiser) https://github.com/lucasucal/ai-engine-hackathon-2026 :  | last: 2026-11-26T16:25:44Z Reduce episode length to 30s and make camera consumed by default
+- NEW GitHub repo (organiser) https://github.com/lucasucal/policy-a : Small behaviour-cloning MLP robot policy | last: 2026-11-22T18:11:05Z Keep joint increments inside the allowed range
+- NEW GitHub repo (organiser) https://github.com/lucasucal/policy-b :  | last: 2026-11-22T16:59:16Z Load encoder from snapshot, use sdpa, listen on 0.0.0.0
+- NEW GitHub repo (organiser) https://github.com/lucasucal/policy-c : SmolVLA-based robot policy | last: 2026-11-22T17:07:00Z SmolVLA policy
+- NEW GitHub repo (organiser) https://github.com/lucasucal/rc-mock-flux3 :  | last: 2026-11-26T16:21:43Z FLUX 3 Action Reality Check submission (contract v0)
+- NEW GitHub repo (organiser) https://github.com/lucasucal/rc-mock-scripted :  | last: 2026-11-26T16:21:05Z Mock scripted (model-free) Reality Check submission
+- NEW GitHub repo (organiser) https://github.com/lucasucal/rc-mock-smolvla :  | last: 2026-11-27T02:21:23Z Load the SmolVLM2 backbone from the bundled hub cache
+- NEW GitHub repo (organiser) https://github.com/lucasucal/rc-policy-image : Build context mirror for the Reality Check policy image (generated) | last: 2026-11-27T20:46:32Z Sync build context from monorepo b034b4e6110b
+- NEW GitHub repo (organiser) https://github.com/lucasucal/rc-smolvla-example : Reality Check example submission: SmolVLA adapter (dress rehearsal) | last: 2026-11-21T22:09:37Z SmolVLA adapter example submission (dress rehearsal), derived from the Reality Check start
+- NEW GitHub repo (organiser) https://github.com/lucasucal/rc-ur12e-cups-bc : Reality Check contestant policy: UR12e cup-family behavior clone | last: 2026-11-10T18:03:58Z Predict 8-step action chunks (ACT-style) for schema v2 joint_delta.
+- NEW GitHub repo (organiser) https://github.com/lucasucal/rc-ur12e-lifts : Reality Check UR12e lift ACT. Weights: huggingface.co/lucaslim/ur12e-lift-act | last: 2026-11-11T12:46:01Z Keep an empty ckpt directory so the image build has a copy source.
+- NEW GitHub repo (organiser) https://github.com/lucasucal/reality-check-contestants : Reality Check contestant pack: rules, starter, practice tool. Generated from the organizer monorepo; file issues here. | last: 2026-11-28T09:59:41Z Publish contestant pack from reality-check d2d6c871a906
+- NEW GitHub repo (organiser) https://github.com/lucasucal/reality-check-organizer-pi05-test : Private organizer-only PI0.5 submission scaffold for Reality Check | last: 2026-11-21T12:48:57Z Clarify private scaffold setup and status
+- NEW GitHub repo (team) https://github.com/lukaschudy/reality-check-policy : Reality Check Robotics Hackathon — UR12e + Robotiq 2F-140 manipulation policy & Modal live-split pipeline | last: 2026-11-28T10:28:08Z Initialize lean Reality Check team submission & Modal live-split repo
+- NEW GitHub repo (team) https://github.com/marceaubilger/ProjetRobotique :  | last: 2026-11-25T17:35:22Z Projet robotique : missions 1 et 2 et lanceur
+- NEW GitHub repo (team) https://github.com/maritahajj/ROB5_Robotique_Mobile : This is the repository for the Robotique Mobile project  | last: 2026-11-27T15:23:59Z Merge pull request #2 from maritahajj/antoine
+- NEW GitHub repo (team) https://github.com/oueslati-wala/zenith-projet-robotique :  | last: 2026-11-27T10:11:54Z Initial commit
+- NEW empty GitHub repo (team) https://github.com/parimelazhaganes2026cse-create/sip-reality-checker-
+- NEW GitHub repo (team) https://github.com/raphaelcherney/ur7e_robotiq : ROS 2 Lyrical packages for a UR7e with a Robotiq 2F-85 gripper (description, control, MoveIt config) | last: 2026-11-25T00:11:42Z README: public repo - drop collaborator/SSH notes, clone over HTTPS
+- NEW GitHub repo (organiser) https://github.com/shashankdurgad/rc-e2e-fail : Reality Check E2E test: failure cases (temporary) | last: 2026-11-27T17:51:14Z E2E failure cases: starter as published
+- NEW GitHub repo (organiser) https://github.com/shashankdurgad/rc-e2e-openvla : Reality Check policy: OpenVLA-7B (team OpenVLA) | last: 2026-11-27T18:24:24Z Log OpenVLA actions every ~200 steps
+- NEW GitHub repo (organiser) https://github.com/shashankdurgad/rc-e2e-starter :  | last: 2026-11-28T09:48:13Z Update to the schema 3 starter
+- NEW GitHub repo (team) https://github.com/tng4480/reality-check-submission : Reality Check hackathon submission (London, Nov 2026) | last: 2026-11-28T11:35:13Z Submission 1: teacher + perception (dev repo 41cc0e8)
+- NEW GitHub repo (organiser-affiliated?) https://github.com/w3joe/ai-engine-hackathon-2026 :  | last: 2026-11-26T16:25:44Z Reduce episode length to 30s and make camera consumed by default
+- NEW GitHub repo (organiser-affiliated?) https://github.com/w3joe/rc-qwen-visionik-policy : Reality Check policy: Qwen3-VL-8B planner + classical vision-IK + placement-v2 (private until submission) | last: 2026-11-27T03:01:15Z Qwen3-VL-8B planner + classical vision-IK + placement-v2: Reality Check policy
+- NEW GitHub repo (organiser) https://github.com/whistlerobotics/ai-engine-hackathon-2026 :  | last: 2026-11-26T16:25:44Z Reduce episode length to 30s and make camera consumed by default
+- NEW GitHub repo (team) https://github.com/yassinekh36/projet-c-robotique : Projet en langage C pour simuler la gestion des commandes d’un robot, avec deux niveaux de priorité, détection d’obstacles et journal des actions. | last: 2026-11-25T22:58:00Z Add files via upload
+- NEW GitHub repo (team) https://github.com/youchouxl/Supermarket_robotic_picking : Supermarket robotic picking system with ROS 2 Jazzy, MoveIt 2, UR30, Robotiq 3F, YOLOv8 vision, and Web UI | last: 2026-11-24T03:06:30Z Initial commit: Supermarket robotic picking (ROS 2 Jazzy + Web + Vision)
+- NEW PR https://github.com/lucasucal/reality-check-contestants/pull/1 by lucasucal: Clarify gated model submission guidance [closed, 0 comments]
+- NEW PR https://github.com/whistlerobotics/ai-engine-hackathon-2026/pull/8 by w3joe: Consolidate Spark three-camera policy, recording and operator workflow [closed, 0 comments]
+- NEW PR https://github.com/whistlerobotics/ai-engine-hackathon-2026/pull/7 by lucasucal: Add an experimental three-camera adapter for Reality Check [open, 3 comments]
+- NEW PR https://github.com/whistlerobotics/ai-engine-hackathon-2026/pull/1 by alexandervoronov: Policy runner improvements: start pose and gripper limits [closed, 0 comments]
+- NEW PR https://github.com/whistlerobotics/ai-engine-hackathon-2026/pull/6 by Boyu-Chen-CW: Add wrist bracket CAD model; urdf file [closed, 0 comments]
+- NEW PR https://github.com/whistlerobotics/ai-engine-hackathon-2026/pull/5 by alexandervoronov: Implement policy recording [closed, 0 comments]
+- NEW PR https://github.com/whistlerobotics/ai-engine-hackathon-2026/pull/2 by Boyu-Chen-CW: Collecting data in freedrive mode [open, 0 comments]
+- NEW issue https://github.com/whistlerobotics/ai-engine-hackathon-2026/issues/4 by lucasucal: Policy API update: episode length and camera setup [open, 0 comments]
+- NEW PR https://github.com/whistlerobotics/ai-engine-hackathon-2026/pull/3 by Boyu-Chen-CW: Urdf file update, add wrist bracket, wrist camera. [closed, 1 comments]
+- NEW HF model (team) https://huggingface.co/azarath-faisal/reality-check-ur12e-pi05 created 2026-11-28T08:44
+- NEW HF model (team) https://huggingface.co/king1atilade/rc-ur12e-pi05-v1sft created 2026-11-28T11:29
+- NEW HF model (organiser) https://huggingface.co/lucaslim/rc-mock-smolvla-ft created 2026-11-26T16:27
+- NEW HF model (team) https://huggingface.co/tng4480/reality-check-submission created 2026-11-28T11:37
+- NEW HF dataset (team) https://huggingface.co/datasets/azarath-faisal/reality-check-ur12e-fasteners-4img created 2026-11-28T08:44
+- NEW HF dataset (team) https://huggingface.co/datasets/w3joe/reality-check-dataset created 2026-11-28T09:10
+
+## 2026-11-28T11:59:23Z
+- NEW commit https://github.com/FHL-08/reality_check_learn : 2026-11-28T11:57:59Z Add official Reality Check Isaac Sim 6.2 cell, SimReady hardware loader, and FLUX 3 pipeli
+- NEW commit https://github.com/Harrishayy/tomandethan : 2026-11-28T11:57:46Z Ignore personal CLAUDE.local.md
+- NEW PR https://github.com/lucasucal/ai-engine-hackathon-2026/pull/1 by desmondzee: Send Reality Check's three views, instruction and goal from the runner and recorder [open, 2 comments]
+- NEW HF model (organiser) https://huggingface.co/lucaslim/policy-a-weights created 2026-11-22T16:57
+- NEW HF model (organiser) https://huggingface.co/lucaslim/policy-b-weights created 2026-11-22T16:54
+- NEW HF model (organiser) https://huggingface.co/lucaslim/policy-c-weights created 2026-11-22T17:06
+- NEW HF dataset (team) https://huggingface.co/datasets/w3joe/OmniSRE-v2-data created 2026-11-24T09:32
