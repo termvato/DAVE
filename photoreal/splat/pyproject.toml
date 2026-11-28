@@ -1,0 +1,15 @@
+[project]
+name = "venue-splat"
+version = "0.1.0"
+description = "Gaussian-splat background of the venue: frame selection, people masks, video registration, crop and export"
+requires-python = "==3.12.*"
+dependencies = [
+    "numpy>=2.1",
+    "opencv-python-headless>=4.10",
+    "plyfile>=1.1",
+    "torch>=2.8",
+    "torchvision>=0.23",
+]
+
+[tool.uv]
+package = false
