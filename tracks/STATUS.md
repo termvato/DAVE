@@ -25,6 +25,14 @@ Order: fixture seating for every part x seat -> hidden-task goal reading -> cont
 | intel | watcher (every 15 min) | tracks/D_eval/intel/rivals.md | all |
 | research | 2 agents | open-source data/models; independent review + plan | lead |
 
+
+## Exploration bets (Sat 15:00 CET; each on its own branch, gated by D before merging)
+- E1 keypoint pose detector (branch explore/E1-keypoints) — replaces/augments segnet sizing.
+- E2 VLM goal reader once per episode (branch explore/E2-vlm-goals) — hidden-task goals from goal images.
+- E3 place-the-part + wrist visual servo + contact stop (branch explore/E3-servo) — precision + insertion.
+- Rival benchmark: kestrel-loop through our evaluator vs sub-05 (if their licence allows).
+Lead state for continuity: LEAD_STATE.md.
+
 ## Interfaces
 - Submit repo (public): github.com/termvato/dave-policy (tags sub-NN). Weights: huggingface.co/termvato/DAVE-policy (same tags). Only the lead packages; only Vato submits.
 - Team repo termvato/DAVE is PRIVATE. Pull main often; branch per track.
