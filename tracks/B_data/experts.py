@@ -671,7 +671,8 @@ def bolt_tip_depth(part) -> float:
     return max(BOLT_TIP_DEPTH, bolt_corner(part) - 0.035)
 
 
-def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s: float = None) -> None:
+def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s: float = None,
+                     toward_head: bool = False) -> None:
     """Grasp a lying bolt across its shank with the tool tilted `phi` about the closing axis (toward the tip),
     so the later head-up insertion needs the tool only (90 deg - phi) off vertical. `corner_s`: along-shank
     position (from the tip) of the pads' tip-edge centre."""
@@ -684,7 +685,8 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
     h /= np.linalg.norm(h)
     zw = np.array([0, 0, 1.0])
     y = np.cross(zw, h)
-    approach = -math.cos(phi) * zw - math.sin(phi) * h
+    sgn = 1.0 if toward_head else -1.0  # toward the tip: head-up later; toward the head: head-down later
+    approach = -math.cos(phi) * zw + sgn * math.sin(phi) * h
     x = np.cross(y, approach)
     Rg = np.column_stack([x, y, approach])
     tip = pos + a_b * part.tip_x
@@ -698,7 +700,7 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
         for dphi in (math.radians(5), -math.radians(5), math.radians(10), -math.radians(10)):
             for dc in (0.0, -0.004, 0.004):
                 ph = phi + dphi
-                ap = -math.cos(ph) * zw - math.sin(ph) * h
+                ap = -math.cos(ph) * zw + sgn * math.sin(ph) * h
                 xx = np.cross(y, ap)
                 R2 = np.column_stack([xx, y, ap])
                 T2 = tip + a_b * (corner_s + dc)
@@ -869,11 +871,62 @@ def _nut_goal(ctl: Ctl, sc: Scene, nut: str, seat_id: str, met) -> None:
             safe_retreat(ctl)
 
 
+_HEAD_DOWN = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])  # body x -> world -z (standing on its head)
+
+
+def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
+    """Goal pose 'standing' in the tray: the bolt on its head, shank up."""
+    part = sc.part(name)
+    _p, R = sc.pose(name)
+    if abs(R[2, 0]) > math.sin(math.radians(45)):  # already head-down (standing / leaning): carry it hanging
+        pick_bolt(ctl, sc, name)
+        tray_place(ctl, sc, name)  # plumbs a hanging bolt head-down and sets it on its head
+        retreat(ctl)
+        return
+    pick_bolt_tilted(ctl, sc, name, toward_head=True)
+    tray = sc.seat("tray")
+    p_l, R_l = in_hand(ctl, sc, name)
+    ctl.kin.held = (name, p_l, R_l)
+    z_c = tray.floor_z + 0.5 * (part.length + part.head_height) + 0.006
+    cands = []
+    for k in range(24):
+        R_part = Rz(k * math.pi / 12) @ _HEAD_DOWN
+        Rg = R_part @ R_l.T
+        pg = np.array([tray.xy[0], tray.xy[1], z_c]) - Rg @ p_l
+        cands.append((pg, Rg))
+    i = choose_tool(ctl, cands, by_joint=True)
+    if i is None:
+        ctl.kin.held = None
+        raise ExpertFailure("no feasible pose to stand the bolt in the tray")
+    pg, Rg = cands[i]
+    ctl.phase(f"transit {name}")
+    p_now, R_now = ctl.cmd_pose()
+    ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
+    high = pg + np.array([0, 0, 0.06])
+    if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), step=0.02):
+        ctl.line(high, Rg, vmax=P.v_free, wmax=0.6)
+    ctl.settle(tol=0.003, max_n=12)
+    descend_slow(ctl, pg, Rg)
+    ctl.settle(tol=0.002, max_n=10)
+    ctl.kin.held = None
+    ctl.phase(f"release {name}")
+    release(ctl, 0.6)
+    p, Rr = ctl.cmd_pose()
+    try:
+        ctl.line(p - Rr[:, 2] * 0.04 + np.array([0, 0, 0.02]), Rr, vmax=P.v_near)
+    except ExpertFailure:
+        pass
+    safe_retreat(ctl, 0.25)
+
+
 def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
     """One goal of any task: part -> seat, for the seat kinds the expert knows."""
     name = goal.part
     part = sc.part(name)
     seat = sc.seat(goal.seat) if goal.seat else None
+    if goal.pose == "standing" and seat is not None and seat.kind == "tray" and part.shape == "bolt":
+        stand_bolt_in_tray(ctl, sc, name)
+        return
     if goal.pose:
         raise ExpertFailure(f"goal kind not supported: {goal}")
     if seat is None:  # a washer onto a standing bolt
@@ -911,12 +964,20 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
         raise ExpertFailure(f"no skill for {part.shape} -> {seat.kind}")
 
 
+def default_goal_rank(env, sc: Scene, g) -> tuple:
+    """Order when the instruction gives none: holes, then pockets, then tray, then parts stacked on a standing
+    bolt; within a hole a washer before the bolt that goes through it (a stacked part after its base)."""
+    seat = env.seats.get(g.seat) if g.seat else None
+    kind = seat.kind if seat is not None else "stack"
+    rank = {"hole_vertical": 0, "hex_pocket": 1, "tray": 2, "stack": 3}[kind]
+    return (rank, bool(g.on), sc.part(g.part).shape != "washer")
+
+
 def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] | None = None) -> None:
     """Goal-driven expert for any engine task (public or generated), up to 3 attempts per goal.
 
     Order: `goal_order` (part names, e.g. from the instruction) if given; else the task's goal order when
-    `ordered` (default: the task's own `ordered` flag); else washers onto holes first (a bolt may go through
-    them), then bolts, then nuts, tray goals last."""
+    `ordered` (default: the task's own `ordered` flag); else default_goal_rank (holes, pockets, tray, stacks)."""
     env = ctl.env
     sc = Scene(env)
     goals = list(env.task.goals)
@@ -925,8 +986,7 @@ def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] 
         rank = {n: i for i, n in enumerate(goal_order)}
         goals.sort(key=lambda g: rank.get(g.part, len(rank)))
     elif not ordered:
-        goals.sort(key=lambda g: (g.seat == "tray", not (sc.part(g.part).shape == "washer" and g.seat),
-                                  sc.part(g.part).shape != "bolt", bool(g.on)))
+        goals.sort(key=lambda g: default_goal_rank(env, sc, g))
     for goal in goals:
         for attempt in range(3):
             if env._goal_ok(goal):
