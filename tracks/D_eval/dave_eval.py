@@ -216,6 +216,9 @@ def _wilson(k: int, n: int, z: float = 1.96) -> list[float]:
     return [round(c - h, 3), round(c + h, 3)]
 
 
+ALL_EVAL = False  # set by --cam-jitter: every repetition plays the (jittered) eval profile
+
+
 def _seeds(set_name: str, task_id: str, reps: int) -> tuple[list[int], list[int]]:
     """Deterministic per-task seeds (like the judged plan: hash of a secret + task id), 1 of every 4 on 'eval'."""
     secret = (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists() else "dave-sealed-v1"
@@ -223,7 +226,7 @@ def _seeds(set_name: str, task_id: str, reps: int) -> tuple[list[int], list[int]
     seeds, ev = [], []
     for i in range(reps):
         s = int.from_bytes(hashlib.sha256(f"{salt}:{task_id}:{i}".encode()).digest()[:4], "big") & 0x7FFFFFFF
-        (ev if i % 4 == 3 else seeds).append(s)
+        (ev if (ALL_EVAL or i % 4 == 3) else seeds).append(s)
     return seeds, ev
 
 
@@ -280,11 +283,18 @@ def _summarise(eps: list[dict]) -> dict:
 @app.local_entrypoint()
 def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = "", hf: str = "", revision: str = "",
          set: str = "dev", reps: int = 4, safety: bool = False, groups: str = "H1,H2,H3,H4", public: bool = True,
-         post: bool = True, skip_upload: bool = False, per_container: int = 6):
+         post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = ""):
     build = build or tag or Path(code_dir).resolve().parent.name
     if not skip_upload:
         _upload_build(build, code_dir, weights_dir, tag, hf, revision)
     profile = json.loads((HERE / "profiles" / "eval.json").read_text())
+    if cam_jitter:  # CAMERA-JITTER column: e.g. "0.03,3" = side cameras +-3 cm / +-3 deg on EVERY repetition
+        global ALL_EVAL
+        ALL_EVAL = True
+        pos, rot = (float(x) for x in cam_jitter.split(","))
+        pub = json.loads((PACK / "engine" / "rc_engine" / "assets" / "variation" / "public.json").read_text())
+        pub.pop("notes", None)  # public ranges, only the side cameras widened (isolates camera robustness)
+        profile = {**pub, "profile": "eval", "camera_jitter": {"pos_m": pos, "rot_deg": rot}}
     tasks = _load_set(set)
     jobs, meta = [], []
     for safe in ([False, True] if safety else [False]):
@@ -328,12 +338,13 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
         proxy = round((sum(p) + 1.5 * sum(hs) * (4 / len(hs) if hs else 0)) / 8, 2) if public else None
         report["variants"][key] = {"proxy": proxy, "public": dict(zip(PUBLIC, p)), "groups": grp,
                                    "tasks": per_task, "errors": errors}
-    out = HERE / "results" / f"{build}_{set}_r{reps}{'_safe' if safety else ''}_{time.strftime('%H%M%S')}.json"
+    jit = f"_cam{cam_jitter.replace(',', '-')}" if cam_jitter else ""
+    out = HERE / "results" / f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"report": report, "raw": [r if not isinstance(r, Exception) else repr(r)
                                                           for r in res]}, indent=1, default=str))
     for key, v in report["variants"].items():
-        line = (f"D eval {build} [{set}, {reps} reps, {key}]: PROXY {v['proxy']} | public "
+        line = (f"D eval {build} [{set}, {reps} reps, {key}{', cam jitter ' + cam_jitter if cam_jitter else ''}]: PROXY {v['proxy']} | public "
                 f"{v['public']['bolt_to_tray']:.1f} / {v['public']['bolt_and_nut_to_fixture']:.1f} | hidden-like "
                 + " ".join(f"{g} {v['groups'][g]}" for g in GROUPS) + f" | errors {len(v['errors'])}")
         print(line)
