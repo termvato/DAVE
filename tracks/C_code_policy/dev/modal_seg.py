@@ -110,11 +110,14 @@ def eval_one(task: str, seeds: str, segnet: str, twin: bool = True, enforce: boo
         if l.startswith("{"):
             d = dict(json.loads(l), task=task)
             if logs:
-                d["log"] = buf[-80:]
+                d["log"] = buf[-400:]
             out.append(d)
             buf = []
-        elif l.startswith("[agent]"):
-            buf.append(l[:300])
+        else:
+            # log lines carry an '@step' prefix since 1067001: keep agent and perception lines either way
+            l2 = l.split(" ", 1)[1] if l.startswith("@") and " " in l else l
+            if l2.startswith(("[agent]", "[perc]")):
+                buf.append((l.split(" ", 1)[0] + " " if l2 is not l else "") + l2[:300])
     print(task, seeds, "s", round(time.time() - t0), "n", len(out))
     if not out:
         print(r.stdout[-2000:], r.stderr[-3000:])
