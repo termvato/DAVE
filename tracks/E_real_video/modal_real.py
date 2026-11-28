@@ -854,3 +854,46 @@ def v2(out: str = "/tmp/realparts_v2"):
             (Path(out) / f"{n}.jpg").write_bytes(d)
     (Path(out) / "rows.json").write_text(json.dumps(rows))
     print(len(rows), "rows")
+
+
+# ------------------------------------------------------------------------- policy repo self-test (load + act)
+_co = (_here.parents[3] / _os.environ.get("RC_SELFTEST_CHECKOUT", "DAVE-sub09")) if modal.is_local() and len(_here.parents) > 3 else Path("/nonexistent")
+selftest_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("libgl1", "libglib2.0-0", "libegl1", "libosmesa6", "libgl1-mesa-dri", "git")
+    .pip_install("numpy<3", "opencv-python-headless", "pillow", "huggingface_hub", "torch", "torchvision",
+                 "safetensors", "mujoco==4.0.1", "scipy")
+)
+if _co.is_dir():
+    selftest_image = selftest_image.add_local_dir(str(_co), "/repo", ignore=[".git", "**/__pycache__"])
+
+
+@app.function(image=selftest_image, cpu=8, memory=16384, timeout=1800)
+def selftest(weights_rev: str = "sub-10") -> dict:
+    """Run the policy repo's own scripts/selftest.py (load() and act() on a real step-0 observation) on CPU."""
+    import shutil
+    import subprocess
+
+    from huggingface_hub import snapshot_download
+
+    w = snapshot_download("termvato/DAVE-policy", revision=weights_rev)
+    shutil.copytree("/repo", "/work")
+    out = {}
+    for gl in ("egl", "osmesa"):
+        env = {**__import__("os").environ, "CUDA_VISIBLE_DEVICES": "", "RC_SCRATCH": "/tmp/fake_scratch", "MUJOCO_GL": gl}
+        __import__("os").makedirs("/tmp/fake_scratch", exist_ok=True)
+        r = subprocess.run(["python", "scripts/selftest.py", "--weights", w], cwd="/work", env=env, capture_output=True, text=True, timeout=1200)
+        text = (r.stdout + "\n" + r.stderr).strip().splitlines()
+        out[gl] = {"rc": r.returncode, "last": text[-1] if text else "", "tail": text[-25:]}
+        if r.returncode == 0 and "ALL PASS" in out[gl]["last"]:
+            break
+    return out
+
+
+@app.local_entrypoint()
+def runselftest():
+    r = selftest.remote()
+    for gl, v in r.items():
+        print(f"[{gl}] exit {v['rc']}: {v['last']}")
+        if v["rc"] != 0 or "ALL PASS" not in v["last"]:
+            print("\n".join(v["tail"]))
