@@ -290,8 +290,8 @@ def bench(compile: bool = False, n_calls: int = 10, state_dim: int = 8, flex_com
     print(json.dumps(res, indent=1))
 
 
-@app.function(image=image, gpu=["RTX-PRO-6000", "H100", "A100-80GB"], cpu=8, memory=65536, timeout=1800)
-def vae_equiv(h: int = 64, w: int = 96):
+@app.function(image=image, gpu="RTX-PRO-6000", cpu=8, memory=65536, timeout=1800)  # 160x160 eager needs ~85 GiB
+def vae_equiv(h: int = 160, w: int = 160):
     """Random-init VAE, flex-fna eager: is encode(frame repeated to 45)[first latent] == encode_task(frame, T=1)?
 
     Small canvas so the eager 45-frame path fits. The encoder is causal in time, so they should match if the
@@ -315,5 +315,5 @@ def vae_equiv(h: int = 64, w: int = 96):
 
 
 @app.local_entrypoint()
-def equiv(h: int = 64, w: int = 96):
+def equiv(h: int = 160, w: int = 160):
     print(json.dumps(vae_equiv.remote(h=h, w=w), indent=1))

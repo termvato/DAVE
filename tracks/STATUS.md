@@ -9,6 +9,10 @@ sub-04 (C build 2) ready / being submitted: local public 82.6; 50.2 with the saf
 ## Focus (Vato): WIN. Main path = camera-only scripted policy (C) running B's expert in a twin. Hidden tasks = 75 %.
 Order: fixture seating for every part x seat -> hidden-task goal reading -> contact forces (real arm) -> speed.
 
+## Decisions (Vato, 14:25 CET)
+- No pi0.5. Scripted policy is the path to win; small models (SmolVLA) only to test data recipes.
+- Vato: lead, submissions, synthetic data choices; coordinates through the lead session + Discord.
+
 ## Who owns what
 | track | owner | now | hands to |
 |---|---|---|---|

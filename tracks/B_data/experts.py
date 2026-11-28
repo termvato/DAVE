@@ -6,6 +6,7 @@ Usage (in-process):
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
 
@@ -40,7 +41,7 @@ class P:
     lift_h = 0.08
     clear = 0.05       # part clearance over the fixture block top during transit
     corner_tol = 0.03  # rad: wait at path corners until the servo has caught up this far
-    w_bolt = 2.0       # rad/s tool rotation cap while turning a bolt head-up
+    w_bolt = float(os.environ.get("RC_WBOLT", "0.6"))       # rad/s tool rotation cap while turning a bolt head-up
     bolt_pre_h = 0.03  # pre-insert: bolt tip this much above its release depth
     bolt_high_h = 0.06 # transit end point above the pre-insert pose
     z_safe = 0.32      # gripperframe height for free reconfiguration moves
@@ -634,7 +635,7 @@ def tilted_grasp_feasible(ctl: Ctl, part, head_xy: np.ndarray, d: np.ndarray) ->
     Rg = np.column_stack([x, y, approach])
     L = part.length + part.head_height
     tip = np.array([head_xy[0], head_xy[1], 0.0]) + d * L
-    T = tip + h * BOLT_CORNER
+    T = tip + h * bolt_corner(part)
     T[2] = BOLT_PAD_LOW + 0.0135 * math.sin(phi)
     pg = T - approach * tip_depth(g_for_gap(part.diameter))
     return any(feasible(ctl, pg, R) is not None for R in (Rg, Rg @ np.diag([-1.0, -1.0, 1.0])))
@@ -643,7 +644,18 @@ def tilted_grasp_feasible(ctl: Ctl, part, head_xy: np.ndarray, d: np.ndarray) ->
 BOLT_PHI = math.radians(float(__import__("os").environ.get("RC_BOLT_PHI", "15")))  # pick tilt about the closing axis, toward the tip
 BOLT_CORNER = float(__import__("os").environ.get("RC_BOLT_CORNER", "0.033"))  # pads tip-edge centre along the shank from the tip (m)
 BOLT_PAD_LOW = 0.004           # lowest pad point above the table at the grasp (m)
-BOLT_TIP_DEPTH = 0.005         # release with the tip this far below the hole's top face
+BOLT_TIP_DEPTH = 0.005         # release with the tip at least this far below the hole's top face
+
+
+def bolt_corner(part) -> float:
+    """Grasp point along the shank from the tip: 2/3 of the shank (33 mm on the M16, as tuned)."""
+    return {0.05: BOLT_CORNER, 0.07: float(os.environ.get("RC_C24", "0.033")),
+            0.1: float(os.environ.get("RC_C30", "0.033"))}.get(round(part.length, 2), BOLT_CORNER * part.length / 0.05)
+
+
+def bolt_tip_depth(part) -> float:
+    """Insert long bolts deeper before letting go (pads stay ~9 mm above the top face): less drop, less jamming."""
+    return max(BOLT_TIP_DEPTH, bolt_corner(part) - 0.035)
 
 
 def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s: float = None) -> None:
@@ -651,7 +663,7 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
     so the later head-up insertion needs the tool only (90 deg - phi) off vertical. `corner_s`: along-shank
     position (from the tip) of the pads' tip-edge centre."""
     phi = BOLT_PHI if phi is None else phi
-    corner_s = BOLT_CORNER if corner_s is None else corner_s
+    corner_s = bolt_corner(sc.part(name)) if corner_s is None else corner_s
     pos, R = sc.pose(name)
     part = sc.part(name)
     a_b = R[:, 0]
@@ -706,7 +718,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
         R_part = Rz(k * math.pi / 12) @ _HEAD_UP
         Rg = R_part @ R_l.T
         lift_on = sc.part(on).thickness if on else 0.0
-        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - BOLT_TIP_DEPTH])
+        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - bolt_tip_depth(part)])
         p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
         pg = p_part - Rg @ p_l
         cands.append((pg, Rg))
@@ -726,14 +738,36 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
     # straight up first (the joint move would sweep the held bolt through the block), then the joint move
     ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
     ctl.settle(tol=P.corner_tol, max_n=6)
-    if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",)):
-        if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), n_check=20):
+    heavy = sc.env.mass(name) > 0.02
+    rot_step = float(os.environ.get("RC_ROTSTEP", "0.02")) if heavy else 0.049
+    if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), step=rot_step):
+        if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), n_check=20, step=rot_step):
             top = np.array([high[0], high[1], max(high[2], P.z_safe)])
-            if not ctl.goto(top, Rg, check_parts=False, ignore=("pad",), n_check=20):
+            if not ctl.goto(top, Rg, check_parts=False, ignore=("pad",), n_check=20, step=rot_step):
                 raise ExpertFailure("no collision-free path to the insertion pose")
             ctl.line(high, Rg, vmax=P.v_free)
     q_high = ctl.q
     ctl.servo(q_high, tol=0.002, max_n=30)
+    # the bolt may have turned in the grip on the way: re-measure and straighten it before going down
+    for _ in range(2):
+        p_l, R_l = in_hand(ctl, sc, name)
+        _pc, Rc = ctl.cmd_pose()
+        a_w = Rc @ R_l[:, 0]
+        ang = math.acos(min(1.0, float(a_w[2])))
+        if ang < math.radians(1.5):
+            break
+        axis = np.cross(a_w, np.array([0, 0, 1.0]))
+        Rg = axis_angle_R(axis / np.linalg.norm(axis), ang) @ Rc
+        R_part = Rg @ R_l
+        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - bolt_tip_depth(part)])
+        p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
+        pg = p_part - Rg @ p_l
+        pre = pg + np.array([0, 0, P.bolt_pre_h])
+        high = pre + np.array([0, 0, P.bolt_high_h])
+        ctl.phase(f"straighten {name}")
+        ctl.line(high, Rg, vmax=P.v_near, wmax=0.6)
+        q_high = ctl.q
+        ctl.servo(q_high, tol=0.002, max_n=30)
     off = ctl.env.target - q_high  # steady-state servo offset in this pose: keep it while descending
     qs = ctl.plan_line(pre, Rg, q0=q_high)
     ctl.follow([q + off for q in qs], vmax=P.v_near)
@@ -863,7 +897,16 @@ def expert_generic(ctl: Ctl) -> None:
                 break
             try:
                 _do_goal(ctl, sc, goal)
-                break
+                b = env.part_body[goal.part]
+                for _ in range(25):  # let it settle
+                    if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
+                        break
+                    ctl.hold(1)
+                seat = env.seats.get(goal.seat) if goal.seat else None
+                if env._goal_ok(goal) or (seat is not None and env._occupies(goal.part, seat)):
+                    break  # placed, or in its seat but imperfect: leave it (re-grasping a jammed part does harm)
+                ctl.phase(f"retry {goal.part} after: goal not met")
+                safe_retreat(ctl)
             except ExpertFailure as exc:
                 ctl.phase(f"retry {goal.part} after: {exc}")
                 ctl.hold(2, grip=1.0)
