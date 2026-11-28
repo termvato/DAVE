@@ -613,3 +613,60 @@ def loadtest(names: str = "clean,nopeople,nopeople_var1,nopeople_var2,nopeople_v
     repos = [f"DAVE-realityhack/rc-real-{n.replace('_', '-')}-v1" for n in names.split(",")]
     for r in load_test.map(repos, order_outputs=False):
         print(r, flush=True)
+
+
+# ------------------------------------------------------------------------ wrist-camera calibration data (item 8)
+@app.function(volumes={"/vol": VOL}, cpu=8, memory=32768, timeout=1800, max_containers=6)
+def wrist_cyan(fi: int, every: int = 5) -> dict:
+    """Wrist frames of one video file, every Nth: the fixture's cyan mask at half size with the joints at that frame.
+    Uses the same colour threshold as the policy's perception (rcpolicy.perception.cyan_mask)."""
+    import cv2
+    import numpy as np
+    import pandas as pd
+
+    import rv_lib as rv
+
+    VOL.reload()
+    data = pd.concat([pd.read_parquet(f) for f in sorted((SRC / "data").rglob("*.parquet"))]).sort_values("index")
+    by_ep = {int(e): g for e, g in data.groupby("episode_index")}
+    ranges = _ranges(rv, "wrist", fi)
+    at = {}
+    for ep, (a, b) in ranges.items():
+        for k in range(0, b - a, every):
+            at[a + k] = (ep, k)
+    rows, masks, shots = [], [], {}
+    for i, f in enumerate(rv.decode(rv.video_path(SRC, "wrist", fi))):
+        if i not in at:
+            continue
+        ep, k = at[i]
+        h = cv2.cvtColor(f, cv2.COLOR_RGB2HSV)
+        m = ((h[..., 0] >= 82) & (h[..., 0] <= 106) & (h[..., 1] >= 90) & (h[..., 2] >= 50)).astype(np.uint8)
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        if m.sum() < 1500:
+            continue
+        g = by_ep[ep].iloc[k]
+        rows.append({"ep": ep, "frame": k, "q": [float(x) for x in g["observation.state"][:6]],
+                     "qd": [float(x) for x in g["observation.velocity"]], "grip": float(g["observation.state"][6]),
+                     "area": int(m.sum())})
+        masks.append(cv2.resize(m, (320, 180), interpolation=cv2.INTER_NEAREST).astype(bool))
+        if k in (0, 60, 120) and ep % 6 == 0:
+            shots[f"ep{ep:03d}_f{k:03d}"] = cv2.imencode(".jpg", cv2.cvtColor(f, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
+    bits = np.packbits(np.stack(masks), axis=None).tobytes() if masks else b""
+    return {"file": fi, "rows": rows, "bits": bits, "shots": shots}
+
+
+@app.local_entrypoint()
+def wristdata(out: str = "/tmp/wristcal"):
+    import json
+
+    Path(out).mkdir(parents=True, exist_ok=True)
+    rows, bits = [], b""
+    for r in wrist_cyan.map(range(5)):
+        rows += r["rows"]
+        bits += r["bits"]
+        for n, d in r["shots"].items():
+            (Path(out) / f"{n}.jpg").write_bytes(d)
+        print("file", r["file"], len(r["rows"]), "samples", flush=True)
+    (Path(out) / "rows.json").write_text(json.dumps(rows))
+    (Path(out) / "masks.bits").write_bytes(bits)
+    print(len(rows), "samples,", len(bits) // 2**20, "MiB of masks")
