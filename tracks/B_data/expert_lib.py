@@ -448,7 +448,7 @@ class Ctl:
             qs.append(q)
         return qs
 
-    def plan_rounded(self, corners: list[tuple[np.ndarray, np.ndarray]], r: float, res_lin: float = 0.004,
+    def plan_rounded(self, corners: list[tuple[np.ndarray, np.ndarray]], r, res_lin: float = 0.004,
                      res_ang: float = 0.03) -> list[np.ndarray]:
         """Joint path along the polyline through corner poses [(p, R)], corners rounded with radius r; the
         orientation follows the original polyline's arc length (slerp per leg)."""
@@ -468,12 +468,14 @@ class Ctl:
         return self.plan_poses(poses)
 
     def stream(self, qs: list[np.ndarray], grip: float | None = None, step: float | None = None,
-               vfl: float | None = None, ramp: float | None = None, lead: float | None = None) -> None:
+               vfl: float | None = None, ramp: float | None = None, lead: float | None = None,
+               vcap: list[float] | None = None) -> None:
         """Follow a dense joint path continuously, resampled at continuous cap time: every step moves the joints at
         most `step` rad and the flange at most vfl * DT. One speed profile over the whole path (accelerate over
         `ramp` steps, brake so the speed reaches 0 at the end), stopping only at the end. The command stays on the
         path and never leads the measured flange by more than `lead` m (the servo catches up faster than commanded,
-        and the safety stop is on the measured speed)."""
+        and the safety stop is on the measured speed). vcap: per sample of qs, a speed limit as a fraction of the cap
+        (corners: the servo lag cuts a corner by about lag x speed), braked for ahead of time, still no stop."""
         step = _ts("RC_TS_STEP", 0.045) if step is None else step
         vfl = _ts("RC_TS_VFL", 0.445) if vfl is None else vfl
         ramp = max(_ts("RC_TS_RAMP", 3) if ramp is None else ramp, 1.0)
@@ -487,6 +489,11 @@ class Ctl:
             cost.append(cost[-1] + c)
         C = np.array(cost)
         T = float(C[-1])
+        J = np.array(path)
+        dJ = np.diff(J, axis=0)
+        nrm = np.linalg.norm(dJ, axis=1)
+        knots = [C[k] for k in range(1, len(path) - 1)  # sharp junctions (> 10 deg in joint space): land on them
+                 if nrm[k - 1] > 1e-9 and nrm[k] > 1e-9 and dJ[k - 1] @ dJ[k] < math.cos(math.radians(10)) * nrm[k - 1] * nrm[k]]
 
         def at(s: float) -> np.ndarray:
             k = int(np.clip(np.searchsorted(C, s, side="right") - 1, 0, len(path) - 2))
@@ -495,6 +502,8 @@ class Ctl:
             return path[k] + t * (path[k + 1] - path[k])
 
         a = 1.0 / ramp
+        V = np.array([1.0] + ([1.0] * len(qs) if vcap is None else [float(x) for x in vcap]))
+        slow = V < 1.0
         s = v = 0.0
         self.noise_active = True
         try:
@@ -502,7 +511,14 @@ class Ctl:
                 if s >= T - 1e-9 or self.done:
                     break
                 v = min(1.0, v + a, math.sqrt(2 * a * max(T - s, 0.0)) + 0.5 * a)  # in cap units per step
+                if slow.any():  # brake for the slow samples ahead (and hold their limit while on them)
+                    ahead = slow & (C >= s - 1.0)
+                    if ahead.any():
+                        v = min(v, float(np.min(np.sqrt(V[ahead] ** 2 + 2 * a * np.maximum(C[ahead] - s, 0.0)))))
                 s1 = min(T, s + v)
+                kn = [c for c in knots if s + 1e-9 < c < s1]
+                if kn:  # no step cuts a sharp corner of the planned (collision-checked) path
+                    s1 = kn[0]
                 meas = self.kin.flange_pos(self.env.data.qpos[:6].copy())
                 if np.linalg.norm(self.kin.flange_pos(at(s1)) - meas) > lead:
                     lo, hi = s, s1  # largest progress on the path whose flange stays within `lead`
@@ -513,14 +529,11 @@ class Ctl:
                         else:
                             lo = mid
                     s1 = lo
-                    v = s1 - s
+                v = s1 - s
                 s = s1
                 self.step_to(at(s), grip)
-            if self.noise_std <= 0:
-                for _ in range(3):
-                    if np.max(np.abs(path[-1] - self.env.target)) <= 1e-6:
-                        break
-                    self.step_to(path[-1], grip)
+            if s < T - 1e-9 and not self.done:
+                raise ExpertFailure("streamed transit did not reach its end")
         finally:
             self.noise_active = False
 
@@ -531,19 +544,23 @@ def _bezier(a: np.ndarray, c: np.ndarray, b: np.ndarray, n: int) -> list[np.ndar
     return [(1 - t) ** 2 * a + 2 * t * (1 - t) * c + t ** 2 * b for t in np.linspace(0, 1, n + 1)[1:]]
 
 
-def round_polyline(pts: list[np.ndarray], r: float, res: float) -> list[tuple[np.ndarray, float]]:
+def round_polyline(pts: list[np.ndarray], r, res: float) -> list[tuple[np.ndarray, float]]:
     """Dense samples (point, polyline arc length) along pts with every interior corner replaced by a quadratic
     Bezier from r before to r after it (r capped at 0.4 of either leg). The curve stays inside the corner's
-    two legs, within r of the corner; the arc length lets callers interpolate along the original polyline."""
+    two legs, within r of the corner; the arc length lets callers interpolate along the original polyline.
+    r may be one radius per interior corner (0 = sharp)."""
     pts = [np.asarray(p, float) for p in pts]
-    keep = [pts[0]]
-    for p in pts[1:]:
+    rs = list(r) if np.ndim(r) else [float(r)] * max(len(pts) - 2, 0)
+    rs = [0.0] + rs + [0.0]
+    keep, rk = [pts[0]], [0.0]
+    for p, ri in zip(pts[1:], rs[1:]):
         if np.linalg.norm(p - keep[-1]) > 1e-6:
             keep.append(p)
-    pts = keep
+            rk.append(ri)
+    pts, rk = keep, rk[:-1] + [0.0]
     L = [float(np.linalg.norm(pts[i + 1] - pts[i])) for i in range(len(pts) - 1)]
     S = np.concatenate([[0.0], np.cumsum(L)])
-    rr = [0.0] + [min(r, 0.4 * L[i - 1], 0.4 * L[i]) for i in range(1, len(pts) - 1)] + [0.0]
+    rr = [0.0] + [min(rk[i], 0.4 * L[i - 1], 0.4 * L[i]) for i in range(1, len(pts) - 1)] + [0.0]
     out = [(pts[0], 0.0)]
     for i in range(len(pts) - 1):
         u = (pts[i + 1] - pts[i]) / L[i]

@@ -216,25 +216,30 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
 
 
 def transit_stream(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None) -> None:
-    """transit_to as one continuous path: up, across at z_travel, down to `slow_zone` above p_goal, corners
-    rounded (radius at most 0.6 x P.clear, so the rounding stays in the band P.clear - r above the block top and
-    the part keeps that clearance), one speed profile, stop at the end; the last `slow_zone` at v_contact.
-    Plans fully before moving (ExpertFailure means no motion)."""
+    """transit_to as one continuous path: up, across at z_travel, down to `slow_zone` above p_goal, one speed
+    profile, no stop until the end; the last `slow_zone` at v_contact. The up/across corner is rounded (radius at
+    most 0.6 x P.clear, so the part keeps P.clear - r over the block top); the across/down corner stays sharp
+    (the descent is vertical, as in the plain lines) and is passed at RC_TS_VCORNER of the cap so the servo lag does
+    not cut it. Plans fully before moving (ExpertFailure before any motion means no IK)."""
     p, R = ctl.cmd_pose()
     corners = [(p, R)]
+    rs = []
     if p[2] < z_travel - 1e-3:
         corners.append((np.array([p[0], p[1], z_travel]), R))
     top = np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])])
     corners.append((top, R_goal))
     down = p_goal[2] < z_travel - 1e-3
-    if down:
-        L = float(top[2] - p_goal[2])
-        if L > P.slow_zone:
-            corners.append((np.array([p_goal[0], p_goal[1], p_goal[2] + P.slow_zone]), R_goal))
+    if down and float(top[2] - p_goal[2]) > P.slow_zone:
+        corners.append((np.array([p_goal[0], p_goal[1], p_goal[2] + P.slow_zone]), R_goal))
     r = min(float(os.environ.get("RC_TS_ROUND", "0.03")), 0.6 * P.clear)
-    qs = ctl.plan_rounded(corners, r)
-    ctl.stream(qs, grip=grip)
+    rs = [0.0 if np.allclose(c, top) else r for c, _R in corners[1:-1]]
+    qs = ctl.plan_rounded(corners, rs)
+    vc = float(os.environ.get("RC_TS_VCORNER", "0.3"))
+    sharp = [c for (c, _R), ri in zip(corners[1:-1], rs) if ri == 0.0]
+    vcap = [vc if any(np.linalg.norm(ctl.kin.fk(q)[0] - c) < 0.02 for c in sharp) else 1.0 for q in qs]
+    ctl.stream(qs, grip=grip, vcap=vcap)
     if down:
+        ctl.settle(tol=P.corner_tol, max_n=6)
         ctl.line(p_goal, R_goal, vmax=P.v_contact, grip=grip)
 
 
