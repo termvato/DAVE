@@ -255,6 +255,44 @@ def bolt_grasp_pose(ctl: Ctl, sc: Scene, name: str, yaw_ref: float):
 
 # ----------------------------------------------------------------------------- task: bolt_to_tray
 
+def place_washer(ctl: Ctl, sc: Scene, name: str, centre: np.ndarray, guide_top: float | None = None) -> None:
+    """Put a held washer flat with its centre at `centre` (top-down gripper, any yaw), coming down vertically.
+    guide_top: z of a standing shank's top the washer must pass over (descend slowly from above it)."""
+    part = sc.part(name)
+    p_l, R_l = in_hand(ctl, sc, name)
+    _p, R_now = ctl.cmd_pose()
+    a_w = R_now @ R_l[:, 2]  # washer axis, world
+    tgt = np.array([0, 0, 1.0]) if a_w[2] >= 0 else np.array([0, 0, -1.0])
+    axis = np.cross(a_w, tgt)
+    sn = np.linalg.norm(axis)
+    Rfix = np.eye(3) if sn < 1e-6 else axis_angle_R(axis / sn, math.atan2(sn, float(a_w @ tgt)))
+    Rg = Rfix @ R_now
+    pg = centre - Rg @ p_l
+    low = 0.5 * part.thickness
+    z_travel = max(BLOCK_TOP + P.clear + low + 0.01, (guide_top or 0) + low + 0.03) + (pg[2] - centre[2])
+    ctl.phase(f"transit {name}")
+    p, R = ctl.cmd_pose()
+    if p[2] < z_travel:
+        ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free)
+        ctl.settle(tol=P.corner_tol, max_n=6)
+    ctl.line(np.array([pg[0], pg[1], z_travel]), Rg, vmax=P.v_free, wmax=P.w_bolt)
+    ctl.settle(tol=0.002, max_n=20)
+    # correct the in-hand estimate once settled, then come down
+    p_l, R_l = in_hand(ctl, sc, name)
+    pg = centre - Rg @ p_l
+    if guide_top is not None:
+        above = np.array([pg[0], pg[1], guide_top + low + 0.01 + (pg[2] - centre[2])])
+        ctl.line(above, Rg, vmax=P.v_near)
+        ctl.servo(ctl.q, tol=0.001, max_n=20)
+        ctl.line(pg, Rg, vmax=P.v_contact)
+    else:
+        descend_slow(ctl, pg, Rg)
+    ctl.servo(ctl.q, tol=0.001, max_n=15)
+    ctl.phase(f"release {name}")
+    release(ctl, 0.75)
+    retreat(ctl, 0.05)
+
+
 def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
     tray = sc.seat("tray")
     part = sc.part(name)
@@ -657,7 +695,7 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
         raise ExpertFailure(f"{name} dropped on lift")
 
 
-def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> None:
     seat = sc.seat(seat_id)
     part = sc.part(name)
     if not holding(ctl, name):
@@ -667,7 +705,8 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     for k in range(24):
         R_part = Rz(k * math.pi / 12) @ _HEAD_UP
         Rg = R_part @ R_l.T
-        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z - BOLT_TIP_DEPTH])
+        lift_on = sc.part(on).thickness if on else 0.0
+        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - BOLT_TIP_DEPTH])
         p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
         pg = p_part - Rg @ p_l
         cands.append((pg, Rg))
@@ -773,8 +812,16 @@ def _do_goal(ctl: Ctl, sc: Scene, goal) -> None:
     name = goal.part
     part = sc.part(name)
     seat = sc.seat(goal.seat) if goal.seat else None
-    if seat is None or goal.on or goal.pose:
+    if goal.pose:
         raise ExpertFailure(f"goal kind not supported: {goal}")
+    if seat is None:  # a washer onto a standing bolt
+        if part.shape != "washer" or not goal.on:
+            raise ExpertFailure(f"goal kind not supported: {goal}")
+        pick_washer(ctl, sc, name)
+        pts = sc.env.bolt_points(goal.on)
+        c = pts["under_head"] + np.array([0, 0, 0.5 * part.thickness + 0.006])
+        place_washer(ctl, sc, name, c, guide_top=float(pts["tip"][2]))
+        return
     if part.shape == "nut" and is_on_edge(sc, name):
         topple_nut(ctl, sc, name)
     if seat.kind == "tray":
@@ -791,7 +838,10 @@ def _do_goal(ctl: Ctl, sc: Scene, goal) -> None:
         if abs(R[2, 0]) > math.sin(math.radians(45)):
             lay_down_leaning_bolt(ctl, sc, name)
         pick_bolt_tilted(ctl, sc, name)
-        insert_bolt(ctl, sc, name, goal.seat)
+        insert_bolt(ctl, sc, name, goal.seat, on=goal.on)
+    elif seat.kind == "hole_vertical" and part.shape == "washer":
+        pick_washer(ctl, sc, name)
+        place_washer(ctl, sc, name, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.5 * part.thickness + 0.003]))
     elif seat.kind == "hex_pocket" and part.shape == "nut":
         pick_nut(ctl, sc, name)
         place_nut(ctl, sc, name, goal.seat)

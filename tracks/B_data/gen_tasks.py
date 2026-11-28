@@ -28,7 +28,7 @@ NUT_CLUTTER = [{"part": "nut_m12"}, {"part": "nut_m16"}, {"part": "nut_m20"}]
 
 
 def bolt_poses(part: str) -> dict:
-    return {"lying": 2, "leaning": 1, "standing": 1} if part == "bolt_m30x100" else {"lying": 7, "leaning": 3}
+    return {"lying": 2, "leaning": 1, "standing": 1}  # every start mode for every bolt
 
 
 def spawn(xy, part: str, jitter=(0.045, 0.028)) -> dict:
@@ -116,6 +116,29 @@ def generate() -> list[dict]:
                       ["Insert the bolt into its hole first, then seat the nut in its hex pocket."], ordered=True))
         T.append(task(f"g_{short(b)}{short(n)}_nf", parts, [{"part": "nut", "seat": pocket}, {"part": "bolt", "seat": bore}],
                       ["Seat the nut in its hex pocket first, then insert the bolt into its hole."], ordered=True))
+    # washer: flat over each hole (fits all three), on the standing M30 bolt, M30 bolt through it into its hole
+    for bore in ("bore_m16", "bore_m24", "bore_m30"):
+        T.append(task(f"g_w33_{bore.split('_')[1]}", [{"id": "washer", "part": WASHER, "spawn": spawn([0.72, -0.22], WASHER, (0.06, 0.06))}],
+                      [{"part": "washer", "seat": bore}],
+                      [f"Lay the washer flat over the {'smallest' if bore.endswith('16') else ('middle' if bore.endswith('24') else 'largest')} hole.",
+                       "Place the washer over the hole."], clutter=NUT_CLUTTER))
+    standing = {"xy": [0.70, -0.30], "jitter": [0.04, 0.03], "yaw_deg": 0, "yaw_jitter_deg": 30, "pose": {"standing": 1}}
+    T.append(task("g_w33_on_b30", [{"id": "bolt", "part": "bolt_m30x100", "spawn": standing},
+                                   {"id": "washer", "part": WASHER, "spawn": spawn([0.86, -0.10], WASHER, (0.03, 0.03))}],
+                  [{"part": "washer", "on": "bolt"}],
+                  ["Put the washer on the bolt.", "Slide the washer over the standing bolt."], clutter=NUT_CLUTTER))
+    T.append(task("g_b30_thru_w33", [{"id": "bolt", "part": "bolt_m30x100", "spawn": spawn(B, "bolt_m30x100")},
+                                     {"id": "washer", "part": WASHER, "spawn": spawn([0.86, -0.10], WASHER, (0.03, 0.03))}],
+                  [{"part": "washer", "seat": "bore_m30"}, {"part": "bolt", "seat": "bore_m30", "on": "washer"}],
+                  ["Put the washer over the largest hole, then insert the bolt through it.",
+                   "Lay the washer on the bolt's hole and insert the bolt through the washer."], ordered=True,
+                  clutter=NUT_CLUTTER))
+    # cross fits the engine accepts: M24 bolt in the M30 hole; smaller nuts in larger pockets
+    T.append(task("g_b24_in_bore30", [{"id": "bolt", "part": "bolt_m24x70", "spawn": spawn(A, "bolt_m24x70")}],
+                  [{"part": "bolt", "seat": "bore_m30"}], ["Insert the bolt into the largest hole."]))
+    for n, pocket in (("nut_m24", "hex_m30"), ("nut_m24", "hex_m36"), ("nut_m30", "hex_m36")):
+        T.append(task(f"g_{short(n)}_in_{pocket.split('_')[1]}", [{"id": "nut", "part": n, "spawn": spawn(C, n, (0.03, 0.04))}],
+                      [{"part": "nut", "seat": pocket}], [f"Seat the nut in the {'middle' if pocket.endswith('30') else 'largest'} hex pocket."]))
     return T
 
 

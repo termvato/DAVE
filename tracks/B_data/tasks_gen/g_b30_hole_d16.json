@@ -55,8 +55,9 @@
     "yaw_deg": 0,
     "yaw_jitter_deg": 30,
     "pose": {
-     "lying": 7,
-     "leaning": 3
+     "lying": 2,
+     "leaning": 1,
+     "standing": 1
     }
    }
   }
