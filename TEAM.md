@@ -6,6 +6,15 @@
 - Each teammate's Claude Code works only on its own track, reads the shared files, and logs every run (below).
 - Agents never post as a person, never submit, never spend beyond the track's budget without a human yes.
 
+## Roles (Sat 28 Nov)
+| person | role |
+|---|---|
+| Vato | lead (money, submissions) + synthetic data owner (Track B: expert, demo generation, variation, recovery, RL if useful) |
+| teammate with the large Claude budget | skill library for every part x seat (tracks/BRIEF_skills.md) |
+| teammate 3 | Track C camera controller (code-as-policy) |
+| teammate 4 | Track A model (SmolVLA / pi0.5) + Track D eval and packaging |
+Decision (Vato): ONE model/policy for sim and real-arm final (the final runs the best submission unchanged).
+
 ## Tracks and folders (one owner each; merge from the bottom if fewer people)
 | track | owner | folder | what |
 |---|---|---|---|

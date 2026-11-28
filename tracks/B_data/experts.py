@@ -40,6 +40,8 @@ class P:
     lift_h = 0.08
     clear = 0.035      # part clearance over the fixture block top during transit
     w_bolt = 2.0       # rad/s tool rotation cap while turning a bolt head-up
+    bolt_pre_h = 0.03  # pre-insert: bolt tip this much above its release depth
+    bolt_high_h = 0.06 # transit end point above the pre-insert pose
 
 
 # ----------------------------------------------------------------------------- part helpers
@@ -99,7 +101,10 @@ def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarr
     approach = R_grasp[:, 2]
     p_pre = p_grasp - approach * P.approach_h
     ctl.phase(f"approach {name}")
-    ctl.line(p_pre, R_grasp, vmax=P.v_free, grip=g_open)
+    if not ctl.goto(p_pre, R_grasp, grip=g_open):
+        safe_retreat(ctl, max(0.25, p_pre[2]))
+        if not ctl.goto(p_pre, R_grasp, grip=g_open):
+            ctl.line(p_pre, R_grasp, vmax=P.v_free, grip=g_open)
     ctl.phase(f"descend {name}")
     ctl.line(p_grasp, R_grasp, vmax=P.v_near, grip=g_open)
     ctl.settle(tol=0.003, max_n=6)
@@ -439,30 +444,58 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
 
 
 def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
-    """A bolt leaning on its head against the block: lift it off the wall, set its head down clear of the
-    block, and let it fall over (it is past its tip-over angle) onto its side."""
+    """A bolt standing or leaning on its head: grasp the upper shank top-down, lift, tilt the tool so the bolt
+    leans 50 deg toward a free direction, set the head down and let go: it falls onto its side."""
     pos, R = sc.pose(name)
     part = sc.part(name)
-    a = R[:, 0]
-    up = -a  # tip end is up
-    lean = np.array([up[0], up[1], 0.0])
-    lean /= max(1e-6, np.linalg.norm(lean))  # toward the wall
     p, Rg, w = bolt_grasp_pose(ctl, sc, name, cur_yaw(ctl))
     grasp(ctl, sc, name, p, Rg, w)
-    lift(ctl, 0.02, v=P.v_near)
-    pc, Rc = ctl.cmd_pose()
-    away = pc - lean * (part.length + part.head_height + 0.03)
-    away[2] = pc[2]
+    lift(ctl, 0.03, v=P.v_near)
+    if not holding(ctl, name):
+        raise ExpertFailure(f"{name} dropped while lifting to lay it down")
+    p_l, R_l = in_hand(ctl, sc, name)
+    head_now = sc.pose(name)[0] + sc.pose(name)[1][:, 0] * part.head_local_x
+    fix = np.array([sc.env.fixture_pose.x, sc.env.fixture_pose.y])
+    others = [sc.pose(n)[0][:2] for n in sc.env.part_body if n != name and (not n.startswith("clutter") or n in sc.env.active_clutter)]
+    L = part.length + part.head_height
+    best = None
+    for k in range(12):
+        ang = k * math.pi / 6
+        d = np.array([math.cos(ang), math.sin(ang), 0.0])
+        head = head_now[:2] - d[:2] * 0.02 + (head_now[:2] - fix) / max(1e-6, np.linalg.norm(head_now[:2] - fix)) * 0.04
+        seg = [head + d[:2] * t for t in np.linspace(0, L + 0.01, 6)]
+        clear = min(sc.env.fixture_pose.distance(q) for q in seg)
+        clear_o = min([min(np.linalg.norm(q - o) for q in seg) for o in others] or [1.0])
+        reach = np.linalg.norm(head + d[:2] * L)
+        score = min(clear, 0.06) + min(clear_o - 0.03, 0.06) - (0.5 if reach > 0.95 else 0.0)
+        if best is None or score > best[0]:
+            best = (score, d, head)
+    _s, d, head = best
+    theta = math.radians(50)
+    a_target = -math.cos(theta) * np.array([0, 0, 1.0]) - math.sin(theta) * d  # head direction, head down
+    R_part = None
+    _p, R_now = ctl.cmd_pose()
+    a_w = R_now @ R_l[:, 0]
+    axis = np.cross(a_w, a_target)
+    sn = np.linalg.norm(axis)
+    Rfix = np.eye(3) if sn < 1e-6 else axis_angle_R(axis / sn, math.atan2(sn, float(a_w @ a_target)))
+    Rg2 = Rfix @ R_now
+    R_part = Rg2 @ R_l
+    head_l = p_l + R_l @ np.array([part.head_local_x, 0, 0])
+    r_head = 0.5 * part.across_flats
+    head_c = np.array([head[0], head[1], r_head + 0.004])
+    pg = head_c - Rg2 @ head_l
     ctl.phase(f"laydown {name}")
-    ctl.line(away, Rc, vmax=P.v_near)
-    ctl.line(away - np.array([0, 0, 0.018]), Rc, vmax=P.v_near)
+    if not ctl.goto(pg + np.array([0, 0, 0.03]), Rg2, check_parts=False):
+        ctl.line(pg + np.array([0, 0, 0.03]), Rg2, vmax=P.v_near)
+    ctl.line(pg, Rg2, vmax=P.v_near)
     ctl.hold(3, grip=1.0)
-    lift(ctl, 0.06, v=P.v_free)
-    ctl.hold(10)
+    lift(ctl, 0.05, v=P.v_free)
+    ctl.hold(8)
 
 
-BOLT_PHI = math.radians(0)    # pick tilt about the closing axis, toward the tip
-BOLT_CORNER = 0.033            # pads' tip-edge centre, along the shank from the tip (m)
+BOLT_PHI = math.radians(float(__import__("os").environ.get("RC_BOLT_PHI", "30")))  # pick tilt about the closing axis, toward the tip
+BOLT_CORNER = float(__import__("os").environ.get("RC_BOLT_CORNER", "0.035"))  # pads tip-edge centre along the shank from the tip (m)
 BOLT_PAD_LOW = 0.004           # lowest pad point above the table at the grasp (m)
 BOLT_TIP_DEPTH = 0.009         # release with the tip this far below the hole's top face
 
@@ -514,7 +547,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
         p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
         pg = p_part - Rg @ p_l
         cands.append((pg, Rg))
-        pres.append(pg + np.array([0, 0, 0.04]))
+        pres.append(pg + np.array([0, 0, P.bolt_pre_h]))
 
     def pre_ok(i, q):
         return feasible(ctl, pres[i], cands[i][1], q) is not None
@@ -526,10 +559,13 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     pre = pres[i]
     ctl.phase(f"transit {name}")
     p_now, R_now = ctl.cmd_pose()
-    z_travel = max(p_now[2], pre[2])
-    ctl.line(np.array([p_now[0], p_now[1], z_travel]), R_now, vmax=P.v_free)
-    ctl.line(np.array([pre[0], pre[1], z_travel]), Rg, vmax=P.v_free, wmax=P.w_bolt)
-    ctl.line(pre, Rg, vmax=P.v_free)
+    high = pre + np.array([0, 0, P.bolt_high_h])
+    if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",)):
+        z_travel = max(p_now[2], high[2])
+        ctl.line(np.array([p_now[0], p_now[1], z_travel]), R_now, vmax=P.v_free)
+        ctl.line(high, Rg, vmax=P.v_free, wmax=P.w_bolt)
+    ctl.settle(tol=0.01, max_n=10)
+    ctl.line(pre, Rg, vmax=P.v_near)
     ctl.settle(tol=0.002, max_n=10)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped in transit")

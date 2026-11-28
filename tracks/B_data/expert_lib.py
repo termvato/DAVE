@@ -21,6 +21,7 @@ if str(ENGINE) not in sys.path:
 import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 
+from rc_engine.embodiment import HOME_Q  # noqa: E402
 from rc_engine.schema import JointDelta  # noqa: E402
 from rc_engine.tasks.tabletop import TabletopEnv  # noqa: E402
 
@@ -86,6 +87,10 @@ def topdown_R(yaw: float, tilt_axis: np.ndarray | None = None, tilt: float = 0.0
     if tilt:
         R = axis_angle_R(tilt_axis, tilt) @ R
     return R
+
+
+def wrap_angle(a: float) -> float:
+    return (a + math.pi) % (2 * math.pi) - math.pi
 
 
 def wrap(a: float) -> float:
@@ -193,6 +198,7 @@ class Ctl:
         self.log = StepLog()
         self.last = None
         self.done = False
+        self.last_goto = None
 
     # -- state
     @property
@@ -284,6 +290,38 @@ class Ctl:
     def line(self, p1, R1, vmax=0.5, grip=None, wmax=3.0) -> None:
         qs = self.plan_line(np.asarray(p1, float), R1)
         self.follow(qs, vmax, grip, wmax=wmax)
+
+    def goto(self, p: np.ndarray, R: np.ndarray, grip=None, check_parts: bool = True, n_check: int = 10,
+             ignore: tuple = ()) -> bool:
+        """Joint-space move (fastest) to an IK solution of (p, R): several IK seeds, the collision-free one
+        nearest the current target, path sampled for collisions. Returns False (no motion) if none found."""
+        q0 = self.env.target.copy()
+        seeds = [q0, np.array(HOME_Q)]
+        if self.last_goto is not None:
+            seeds.append(self.last_goto)
+        best, best_cost = None, 1e9
+        for s in seeds:
+            q, err = self.kin.ik(np.asarray(p, float), R, s, iters=150)
+            if err > 0.002:
+                continue
+            # wrist 3 has no limit worth using: take the turn nearest the current one
+            q[5] = q0[5] + wrap_angle(q[5] - q0[5])
+            cost = float(np.max(np.abs(q - q0)))
+            if cost < best_cost and not self.collides(q, check_parts, ignore):
+                best, best_cost = q, cost
+        if best is None:
+            return False
+        for t in np.linspace(0, 1, n_check)[1:-1]:
+            if self.collides(q0 + t * (best - q0), check_parts, ignore):
+                return False
+        self.last_goto = best.copy()
+        self.joint_move(best, grip)
+        return True
+
+    def collides(self, q: np.ndarray, check_parts: bool, ignore: tuple = ()) -> bool:
+        hits = self.kin.contacts(q, ignore_parts=not check_parts)
+        hits = [h for h in hits if not any(n in h[0] or n in h[1] for n in ignore)]
+        return bool(hits)
 
     def joint_move(self, q1: np.ndarray, grip=None) -> None:
         """Straight line in joint space at the joint speed limit."""
