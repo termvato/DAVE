@@ -1,5 +1,40 @@
 # Lead session state (survives context compression; update on every decision)
 
+## NOW (Sat 28 Nov 17:05 CET = 16:05 London; event ends Sun 29 Nov 12:30 London)
+- RANK #1 at 71.39 (sub-08). #2 Team 67.60, #3 botanical mews 67.01, #4 Claude make no mistakes 54.64, #5 Stephen's children 42.72.
+  History: tracks/D_eval/intel/leaderboard_log.md (Vato pastes snapshots; append them).
+- JUDGED ENGINE has an ALWAYS-ON SAFETY BOX (contestants/SAFETY.md, pack a4979fc merged by Eren 6af9265): joint origins in
+  x[-0.50,0.95] y[-0.60,0.45] z>=-0.20, J1 HOME±90°, J3 [-160,-30]°, flange <= 0.6 m/s; else protective stop = failed rep.
+  Builds before build 6 (sub-01..07) are invalid on it (sub-07 re-score: 54/72 stops). Build 6 caps flange at 0.45 m/s.
+- Last submission: sub-08 = Track C build 6 + Daniel's real-arm wrist-camera fix (PR #2 merged by hand, closed).
+  git termvato/dave-policy tag sub-08 = d22bdcf (PUBLIC, pushed at submit), HF termvato/DAVE-policy@sub-08 (025a70f).
+  Judged 71.39: tray 102.76, bolt+nut 46.48 (2/4), hidden 81.34 / 94.00 / 61.24 / 44.68.
+  Judged misses: leaning M16 bolt near fixture -> "no twin plan, skip and look again" looped 10x; bolt at y~-0.49 near box edge.
+- sub-08 new-engine baseline (dave_eval, 8 reps): hard 64.4, dev 70.3, blind 70.6, sealed 72.7 (sealed ~= judged).
+  Weakest: H1 bolt->hole (32-58), H4 two-part (38-68), public bolt+nut 55-65. Files tracks/D_eval/results/sub08_*_r8_*.json.
+- RUNNING agents: Track C perception/colour a078f348ef9707a91 (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy;
+  segnet v3 colour-randomised + threshold recalibration; random tints currently 5/72). C2 planning a696ad778ed8d40a2
+  (worktree ~/VatoLabs/rc-C2, branch explore/C2-plan from 4b1626c: no-plan escalation via pose-changing skills, box-edge
+  reach, bolt->hole, two-part, blind spots). They merge into build 7.
+- RUNNING jobs: auto-gate for build 7 vs sub-08 (bash tracks/D_eval/gate_vs_sub08.sh: fires when rc-trackC build/ changes,
+  dev+hard+blind, 1 task/container); oracle-vs-camera ceiling test (D_CSNAP/D_BSNAP env + modal run tracks/D_eval/oracle_eval.py
+  --set hard --modes oracle,cam --experts skills --tag build6; log scratchpad/oracle_hard.log) -> decides the paradigm:
+  perception gap -> render-and-compare pose + multi-pose mapping; planning gap -> regrasp/staging + closed-loop replanning.
+  Inbox watcher (bash tools/inbox_watch.sh, run in background; exits on new GitHub issue/comment on termvato/DAVE
+  except "Lead:" replies) = the TWO-WAY channel with teammates (Discord #agent-feed is one-way). Rival watcher, C build checker.
+- PACKAGING (lead only; skill .claude/skills/rc-package): submit worktree = scratchpad/submit_wt (branch submit; remotes
+  origin = private termvato/DAVE, pub = public termvato/dave-policy). Copy C's build/repo (keep LICENSE + 3-line README),
+  selftest with CUDA_VISIBLE_DEVICES="" RC_SCRATCH=scratchpad/fake_scratch, commit, tag sub-NN, push origin; upload
+  build/weights to HF termvato/DAVE-policy + tag; push pub ONLY when Vato says "submitting" (he must not get the ref
+  before it is public: sub-08 lesson). Every build is gated vs sub-08 before Vato gets form values.
+- Modal: 40-GPU limit (Filip). Use it wide; cheap GPUs/CPU; stop apps. Spend today ~$60+ (event credits).
+- Vato wants: minimum +20-point submissions, research-backed choices ([research]/[measured]/[inference] tags), very short
+  replies, agents kept lean (usage), keep us hidden (late public push, all-rights-reserved LICENSE), real-arm readiness
+  inside the best sim build (final runs it unchanged), no robustness work that costs sim points.
+- Rules we keep: never try to learn hidden task names/contents (cover every part x seat x pose x order instead); no rival
+  code executed (no licence); no prompt injection; never rewrite pinned commits; lead never enters tokens or logs in.
+
+
 Last updated: Sat 28 Nov 15:02 CET (14:02 London). Event: building ends Sun 29 Nov 12:30 London. Laptop clock is CET.
 Read with: tracks/STATUS.md (team board), tracks/PLAN_EXEC.md (ranked work), TOOLS.md, .claude/skills/rc-*.
 
