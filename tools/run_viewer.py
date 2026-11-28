@@ -71,7 +71,7 @@ class State:
         self.lock = threading.Lock()
         self.busy = False
         self.status = "idle: pick a build and a task, then Run"
-        self.episode = 0  # goes up with every engine reset
+        self.episode = 0  # id of the episode on show; changes when a new episode takes its first step
         self.frames: list[dict] = []  # per engine reply of this episode: the three pictures as the engine sent them
         self.steps: list[dict] = []  # per frame: step, done, success, score, precision
         self.goal: dict = {}
@@ -84,6 +84,7 @@ class State:
         self.runner: subprocess.Popen | None = None
         self.stop = False
         self._small: dict[tuple, bytes] = {}
+        self._pending: tuple | None = None
         self._tags: tuple[float, list[str]] = (0.0, [])
 
     def say(self, text: str) -> None:
@@ -96,14 +97,21 @@ class State:
         obs = reply.get("observation")
         if not isinstance(obs, dict) or "images" not in obs:
             return
+        row = {k: reply.get(k) for k in ("step", "done", "success", "score", "quality", "quality_limit")}
         with self.lock:
             if path == "/reset":
-                self.episode += 1
-                self.frames, self.steps, self._small = [], [], {}
-                self.goal = obs.get("goal") or {}
-                self.instruction = obs.get("instruction") or ""
+                # not shown yet: the runner also resets once for its warmup calls (another scene, never stepped)
+                self._pending = (obs, row)
+                return
+            if self._pending is not None:
+                first, first_row = self._pending
+                self._pending = None
+                self.episode = int(time.time() * 1000)  # unique across restarts, so a browser never reuses old pictures
+                self.frames, self.steps, self._small = [first["images"]], [first_row], {}
+                self.goal = first.get("goal") or {}
+                self.instruction = first.get("instruction") or ""
             self.frames.append(obs["images"])
-            self.steps.append({k: reply.get(k) for k in ("step", "done", "success", "score", "quality", "quality_limit")})
+            self.steps.append(row)
 
     def view(self) -> dict:
         with self.lock:
