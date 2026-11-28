@@ -10,7 +10,9 @@ Tasks: the 2 public tasks + 4 hidden-like GROUPS of engine task packs (hidden vi
 policy sees task_id "1".."4" exactly as in judging):
   H1 bolt -> hole   H2 nut -> pocket   H3 tray / washer   H4 two-part (both orders)
 Sets: "dev" = tracks/D_eval/packs_dev (built from Track B's and C's task packs, visible to everyone);
-      "sealed" = ~/VatoLabs/dave_sealed (outside the repo; only track D runs it; own tasks, own seeds).
+      "sealed" = ~/VatoLabs/dave_sealed (outside the repo; only track D runs it; own tasks, own seeds);
+      "blind" = ~/VatoLabs/dave_sealed/blind (sealed too): instructions worded outside the public pool (size names,
+      hexagon, middle/medium, both/each, "after ...", pocket called a hole, ordered, decoys). Gates submissions.
 Score: per task mean points (judged formula, engine-v2), successes with Wilson 95 %, precision, steps;
       group = mean of its tasks; PROXY = (public1 + public2 + 1.5 x (H1 + H2 + H3 + H4)) / 8.
       --safety also runs every episode with RC_SAFETY_STOP=enforce (a second proxy).
@@ -167,8 +169,8 @@ def _wilson(k: int, n: int, z: float = 1.96) -> list[float]:
 
 def _seeds(set_name: str, task_id: str, reps: int) -> tuple[list[int], list[int]]:
     """Deterministic per-task seeds (like the judged plan: hash of a secret + task id), 1 of every 4 on 'eval'."""
-    salt = {"dev": "dave-dev-v1", "sealed": (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists()
-            else "dave-sealed-v1"}[set_name]
+    secret = (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists() else "dave-sealed-v1"
+    salt = {"dev": "dave-dev-v1", "sealed": secret, "blind": secret + ":blind"}[set_name]
     seeds, ev = [], []
     for i in range(reps):
         s = int.from_bytes(hashlib.sha256(f"{salt}:{task_id}:{i}".encode()).digest()[:4], "big") & 0x7FFFFFFF
@@ -180,8 +182,9 @@ def _load_set(set_name: str) -> dict[str, list[tuple[str, dict]]]:
     if set_name == "dev":
         d = HERE / "packs_dev"
         return {g: [(t, json.loads((d / f"{t}.json").read_text())) for t in ts] for g, ts in DEV.items()}
-    groups = json.loads((SEALED / "groups.json").read_text())
-    return {g: [(t, json.loads((SEALED / "packs" / f"{t}.json").read_text())) for t in ts] for g, ts in groups.items()}
+    root = SEALED if set_name == "sealed" else SEALED / "blind"  # "blind": unseen instruction wording
+    groups = json.loads((root / "groups.json").read_text())
+    return {g: [(t, json.loads((root / "packs" / f"{t}.json").read_text())) for t in ts] for g, ts in groups.items()}
 
 
 def _upload_build(build: str, code_dir: str = "", weights_dir: str = "", tag: str = "", hf: str = "",
