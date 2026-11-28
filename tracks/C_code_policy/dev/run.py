@@ -190,6 +190,9 @@ def main():
                  goals=[(g.goal.part, g.pose_ok, g.released, g.at_rest, g.wrong_seat if hasattr(g, "wrong_seat") else None) for g in ev.goals] if ev else None,
                  violations=ev.violations if ev else None,
                  stop=(res.limits or {}).get("protective_stop") if res is not None else None)
+        if os.environ.get("RCP_FORCEDBG") == "1":
+            print("[truth]", [(n, np.round(env.part_pose(n)[0], 3).tolist(), np.round(env.part_pose(n)[1][:, 0], 2).tolist())
+                              for n in env.part_body if not n.startswith("clutter") or n in env.active_clutter], flush=True)
         print(json.dumps(r), flush=True)
         results.append(r)
         if frames:
