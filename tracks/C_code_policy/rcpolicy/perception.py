@@ -763,6 +763,8 @@ class Perceiver:
                 added.append(name)
             if added:
                 self.log(f"[perc] second survey adds {added}")
+        if os.environ.get("RCP_SIDECAM", "0") == "1":
+            yield from self._side_probe(agent, obs, fixture, parts)
         self.log(f"[perc] parts {[(n, np.round(p.pos, 3).tolist(), p.extra.get('pose')) for n, p in parts.items()]}")
         # parts on the fixture (seated, or in the tray) are not table parts to pick: their xy estimated at table
         # height lies inside the footprint, or the blob sits on the block top face (seated parts stand above it)
@@ -781,6 +783,14 @@ class Perceiver:
                           _BLOCK[1][0] + 0.01 < loc[1] < _BLOCK[1][1] - 0.01)
             if on_top or min_fixture_dist(fixture, p.pos[None, :2]) <= 0.0:
                 p.extra["on_fixture"] = True
+        if os.environ.get("RCP_EPMEM", "0") == "1":
+            mem = self._epmem(obs.get("episode_id"))
+            self._step = int(obs.get("step", 0))
+            for n in list(parts):
+                if not parts[n].extra.get("on_fixture") and mem.is_ghost(parts[n]):
+                    self.log(f"[mem] {n} at {np.round(parts[n].pos[:2], 3).tolist()} matches a ghost: not a table part")
+                    del parts[n]
+            mem.observe(parts, self._step)
         # identity lock: a part detected where a known part was keeps that part's type (parts only move when we
         # move them; type flicker between views must not change which seat a part goes to)
         reg = self.registry if self.goal_episode == obs.get("episode_id") else {}
@@ -906,6 +916,56 @@ class Perceiver:
             self._fixture_refined = obs.get("episode_id")
         self.debug.update(survey=(img, lab), fixture=fixture, parts=parts)
         return G.World(fixture, parts, goals)
+
+    def _epmem(self, ep=None):
+        from .epmem import EpisodeMemory
+        m = getattr(self, "_mem", None)
+        if m is None or (ep is not None and m.ep != ep):
+            m = self._mem = EpisodeMemory(ep)
+        return m
+
+    def _side_probe(self, agent, obs, fixture, parts):
+        """RCP_SIDECAM: the tripod cameras see the whole table, the wrist surveys do not (near +y strip, parts by
+        the gripper). A part the side views see far from every wrist detection gets one close wrist look; what
+        that look finds joins the map. Probe results are kept for the episode (no repeat look at the same place)."""
+        from . import sidecam
+        if getattr(self, "side", None) is None:
+            self.side = sidecam.SideViews(self.seg, log=self.log)
+        sv = self.side
+        sv.reset_if_new(obs.get("episode_id"))
+        known = [p.pos[:2] for p in parts.values()]
+        try:
+            cands = sv.unexplained(obs, fixture, known)
+        except Exception as exc:  # noqa: BLE001
+            self.log(f"[side] failed: {exc!r}")
+            return
+        for d in cands[:2]:
+            xy = np.asarray(d["xy"], float)
+            prev = [r for pxy, r in sv.probes if np.linalg.norm(pxy - xy) < 0.04]
+            if prev:
+                continue  # looked there already this episode
+            self.log(f"[side] part seen by {d['seen_by']} at {np.round(xy, 3).tolist()} ({d['cls']}), not in the "
+                     f"wrist map: close look")
+            probe = G.PartState("probe", "probe", np.array([xy[0], xy[1], TABLE_Z + 0.01]), np.eye(3),
+                                extra={"probe": True})
+            st = yield from self._refine(agent, probe)
+            found = st is not probe and st.part_id in G.KIT and st.part_id != "clutter"
+            sv.probes.append((xy, st.part_id if found else None))
+            if not found:
+                self.log("[side] close look found no part there")
+                continue
+            if any(np.linalg.norm(p.pos[:2] - st.pos[:2]) < 0.04 for p in parts.values()):
+                continue
+            name = st.part_id
+            i = 1
+            while name in parts:
+                i += 1
+                name = f"{st.part_id}#{i}"
+            st.name = name
+            st.conf = 50.0
+            st.extra.pop("retyped_from", None)
+            parts[name] = st
+            self.log(f"[side] adds {name} at {np.round(st.pos, 3).tolist()}")
 
     def merge_goal_view(self, obs, goals, table):
         """Goal views decide WHERE (filled seats; a hole or pocket fixes the part size), the text decides WHICH
@@ -1110,12 +1170,19 @@ class Perceiver:
                     and G.KIT.get(inst["cls"], {}).get("shape") != G.KIT.get(part.part_id, {}).get("shape")):
                 continue  # F1: a part searched at its last place never takes over another kind's blob
             d = np.linalg.norm(inst["centroid"] - expect)
-            if inst["cls"] != part.part_id:
+            if inst["cls"] != part.part_id and not part.extra.get("probe"):
                 d += 80
             if d < bd:
                 best, bd = inst, d
         if best is None or bd > 150:
             self.log(f"[perc] refine {part.name}: not found (best d {bd:.0f}px)")
+            if (os.environ.get("RCP_EPMEM", "0") == "1" and not part.extra.get("unseen")
+                    and not part.extra.get("probe") and part.part_id in G.KIT):
+                # episode memory: a survey detection the close look cannot find is a ghost (e.g. a part already in
+                # the tray, seen at table height): remember it for this episode, never grasp there
+                self._epmem().ghost(part.part_id, part.pos, int(getattr(self, "_step", 0)))
+                part.extra["lost"] = True
+                self.log(f"[mem] {part.name} at {np.round(part.pos[:2], 3).tolist()} remembered as a ghost")
             if f2 and part.extra.get("unseen"):
                 if height < 0.5:
                     # one wider look from higher up before giving the part up
@@ -1126,6 +1193,12 @@ class Perceiver:
         # keep the survey's (or goal-implied) part type, except nut sizes, which this top-down view measures
         # better (flat: mean width across the three flat-normal directions = across-flats)
         new_id = part.part_id
+        if part.extra.get("probe"):
+            new_id = best["cls"]  # side-camera probe: the close wrist view names the part
+            if new_id == "clutter" or new_id not in G.KIT:
+                return part
+            st = estimate_part(dict(best, cls=new_id), K, cp, cR, getattr(self, 'fixture', None))
+            return part if st is None else st
         if G.KIT.get(part.part_id, {}).get("shape") == "nut":
             # self-consistent across-flats: measure at each candidate's own top-face height; retype only when the
             # new size fits well (< 2.5 mm) and the current one clearly does not (> 4 mm)
