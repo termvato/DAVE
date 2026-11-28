@@ -1,0 +1,196 @@
+{
+ "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "torch": "2.14.1+cu130",
+ "natten_env": "flex-fna",
+ "state_dim": 8,
+ "natten": "0.21.7",
+ "lerobot": "0.7.0",
+ "transformers": "5.22.2",
+ "flex_compile": false,
+ "timings": {
+  "dit_build_s": 0.6,
+  "vae_build_s": 7.8,
+  "qwen_load_s": 1.8,
+  "to_cuda_s": 1.6,
+  "construct_total_s": 11.8
+ },
+ "params_B": {
+  "dit": 6.947,
+  "vae": 1.254,
+  "qwen": 4.438
+ },
+ "static_alloc_GiB": 23.63,
+ "vae_mode": "single",
+ "vae_encode_ms": [
+  15816.1,
+  496.6,
+  478.4,
+  469.5,
+  475.0,
+  468.0
+ ],
+ "vae_peak_alloc_GiB": 54.12,
+ "packed_shapes": {
+  "x_video_cond": [
+   1,
+   340,
+   96
+  ],
+  "x_video_cond_ids": [
+   1,
+   340,
+   4
+  ]
+ },
+ "natten_backend_used": {
+  "5": "flex-fna"
+ },
+ "variants": {
+  "base_4step_cfg4/1": {
+   "first_call_s": 2.0,
+   "ms": [
+    1440.8,
+    1431.3,
+    1421.8,
+    1426.3,
+    1439.9,
+    1420.8,
+    1424.2,
+    1430.8,
+    1424.5,
+    1420.3
+   ],
+   "median_ms": 1426.3,
+   "max_ms": 1440.8,
+   "peak_alloc_GiB": 54.14,
+   "out_shape": [
+    1,
+    32,
+    8
+   ],
+   "finite": true
+  },
+  "gd-like_4step_noCFG": {
+   "first_call_s": 0.9,
+   "ms": [
+    947.4,
+    959.5,
+    949.8,
+    945.7,
+    944.5,
+    941.0,
+    939.2,
+    949.8,
+    951.6,
+    955.9
+   ],
+   "median_ms": 949.8,
+   "max_ms": 959.5,
+   "peak_alloc_GiB": 54.14,
+   "out_shape": [
+    1,
+    32,
+    8
+   ],
+   "finite": true
+  },
+  "2step_noCFG": {
+   "first_call_s": 0.7,
+   "ms": [
+    719.2,
+    705.7,
+    705.1,
+    720.4,
+    701.4,
+    714.5,
+    719.2,
+    696.0,
+    707.4,
+    717.8
+   ],
+   "median_ms": 714.5,
+   "max_ms": 720.4,
+   "peak_alloc_GiB": 54.14,
+   "out_shape": [
+    1,
+    32,
+    8
+   ],
+   "finite": true
+  },
+  "sd-like_1step_noCFG": {
+   "first_call_s": 0.6,
+   "ms": [
+    580.2,
+    577.0,
+    594.8,
+    583.2,
+    595.2,
+    603.3,
+    577.1,
+    586.8,
+    586.6,
+    586.6
+   ],
+   "median_ms": 586.6,
+   "max_ms": 603.3,
+   "peak_alloc_GiB": 54.14,
+   "out_shape": [
+    1,
+    32,
+    8
+   ],
+   "finite": true
+  },
+  "gd-like_4step_noCFG+compileDiT": {
+   "first_call_incl_compile_s": 48.2,
+   "ms": [
+    883.0,
+    878.8,
+    903.8,
+    890.7,
+    875.3,
+    868.3,
+    882.9,
+    881.1,
+    893.1,
+    900.7
+   ],
+   "median_ms": 883.0,
+   "max_ms": 903.8,
+   "peak_alloc_GiB": 54.14
+  },
+  "sd-like_1step_noCFG+compileDiT": {
+   "first_call_incl_compile_s": 0.6,
+   "ms": [
+    580.4,
+    588.1,
+    573.6,
+    566.8,
+    572.7,
+    558.7,
+    578.8,
+    568.8,
+    577.3,
+    566.3
+   ],
+   "median_ms": 573.6,
+   "max_ms": 588.1,
+   "peak_alloc_GiB": 54.14
+  }
+ },
+ "nvidia_smi_peak_MiB": 72284,
+ "head_mismatch_demo": {
+  "strict=True": "RuntimeError: shape mismatch in dit.emb_in.action.weight: checkpoint (64, 8) vs model (64, 7)",
+  "strict=False": "loaded (embodiment heads re-initialised fresh, trunk kept)",
+  "head_keys": [
+   "dit.emb_in.action.weight",
+   "dit.emb_in.action_cond.weight",
+   "dit.final_layer.action.adaLN_modulation.1.weight",
+   "dit.final_layer.action.linear.weight",
+   "dit.final_layer.action_cond.adaLN_modulation.1.weight",
+   "dit.final_layer.action_cond.linear.weight"
+  ]
+ },
+ "wall_s_local": 785.8
+}
