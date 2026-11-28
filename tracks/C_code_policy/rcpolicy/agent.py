@@ -137,7 +137,30 @@ class Agent:
 
     act_time = 0.0
 
+    # Per-task feature switches, applied at each episode start; every other task keeps the flags it had at load time.
+    # RCP_TASKFLAGS="3:RCP_SIDECAM=1+RCP_EPMEM=1;4:..." overrides the default.
+    TASK_FLAGS_DEFAULT = "3:RCP_SIDECAM=1+RCP_EPMEM=1"
+
+    def _apply_task_flags(self, task_id) -> None:
+        for k, v in getattr(self, "_flag_undo", {}).items():  # undo the previous task's switches
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        self._flag_undo = {}
+        spec = os.environ.get("RCP_TASKFLAGS", self.TASK_FLAGS_DEFAULT)
+        for entry in filter(None, spec.split(";")):
+            tid, _, flags = entry.partition(":")
+            if tid.strip() != str(task_id):
+                continue
+            for kv in filter(None, flags.split("+")):
+                k, _, v = kv.partition("=")
+                self._flag_undo.setdefault(k, os.environ.get(k))
+                os.environ[k] = v
+            self.log(f"[agent] task {task_id}: switches {flags}")
+
     def _start(self, obs: dict) -> None:
+        self._apply_task_flags(obs.get("task_id", ""))
         self.episode = obs.get("episode_id")
         self.act_time = 0.0
         self._real_target = None
