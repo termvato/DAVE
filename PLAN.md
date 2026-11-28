@@ -36,7 +36,9 @@
 - Submissions may run our own code (D3 = yes): receding horizon, retries, code-as-policy and hybrids are all allowed.
 - The sim gives all 3 cameras (wrist, left, right) (D1). Instruction and goal image: not confirmed yet.
 - Bolts are large 3D-printed parts: precision is less tight than our 3 mm stand-in (exact clearance unknown).
-- Still open: can we run the sim ourselves (D2), Isaac version + render GPU, does the sim pause, Modal credit,
+- Modal credit: 2,000 dollars per team. Sim: Isaac Sim; the project sim ships with its assets (so D2 is likely
+  yes; to confirm once we have the repo).
+- Still open: Isaac version + render GPU, does the sim pause, Modal credit,
   episode length, precision definition, demo data.
 
 ## Not known yet (ask at Q&A, Sat 11:00)
