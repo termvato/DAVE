@@ -17,6 +17,9 @@ Sets: "dev" = tracks/D_eval/packs_dev (built from Track B's and C's task packs, 
       hexagon, middle/medium, both/each, "after ...", pocket called a hole, ordered, decoys). Gates submissions.
       "practice" = a fresh draw from Track B's tasks_gen (59 pairings) per --practice-round N (--per-group K tasks per group,
       new seeds each round): for failure mining and tuning (tracks/D_eval/fail_mine.py). Never gates.
+      "mix" = a fresh draw per --practice-round from track beta's 101 tasks (tracks/beta/tasks_gen + tasks_beta:
+      washer on a standing bolt, small nuts, stacks, standing in the tray, long multi-goal), --per-group K per group:
+      the widest task diversity we have. Never gates (some of those goals are outside the written rules).
       "holdout" = the 8 tasks of tracks/F_train/holdout.json, never in a trained model's data: its generalisation.
       "hard" = tracks/D_eval/packs_hard (gen_hard.py: variants, same-type decoys, standing/on-edge starts, stacks,
       2-3 part and ordered tasks): calibrated against the JUDGED totals (tracks/D_eval/predict.py).
@@ -345,7 +348,7 @@ def _seeds(set_name: str, task_id: str, reps: int, task: dict) -> tuple[list[int
     secret = (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists() else "dave-sealed-v1"
     salt = {"dev": "dave-dev-v1", "sealed": secret, "blind": secret + ":blind",
             "practice": f"dave-practice-r{ROUND}", "hard": "dave-hard-v1", "sweep": "dave-sweep-v1",
-            "holdout": "dave-holdout-v1"}[set_name]
+            "holdout": "dave-holdout-v1", "mix": f"dave-mix-r{ROUND}"}[set_name]
     picked = (strat.stratified(salt, task_id, task, reps) if STRATIFIED
               else [strat.hashed(salt, task_id, i) for i in range(reps)])
     seeds, ev = [], []
@@ -364,6 +367,19 @@ def _load_set(set_name: str) -> dict[str, list[tuple[str, dict]]]:
             ts = sorted(ts, key=lambda t: hashlib.sha256(f"r{ROUND}:{t}".encode()).hexdigest())
             pick[g] = [(t, json.loads((TASKS_GEN / f"{t}.json").read_text())) for t in ts[:PER_GROUP]]
         return pick
+    if set_name == "mix":  # fresh draw per round from track beta's 101-task mix (tracks/beta/mix.py families)
+        sys.path.insert(0, str(ROOT / "tracks" / "beta"))
+        import mix
+
+        fam_group = {"bolt_hole": "H1", "nut_pocket": "H2", "tray": "H3", "washer_on_bolt": "H3", "other": "H4",
+                     "long": "H4"}
+        pool: dict[str, list[tuple[str, str]]] = {g: [] for g in GROUPS}
+        for t, f in mix.all_tasks():
+            if f is not None and t not in mix.EXCLUDE:
+                pool[fam_group[mix.family(t)]].append((t, f))
+        return {g: [(t, json.loads(Path(f).read_text())) for t, f in
+                    sorted(ts, key=lambda tf: hashlib.sha256(f"mix-r{ROUND}:{tf[0]}".encode()).hexdigest())[:PER_GROUP]]
+                for g, ts in pool.items()}
     if set_name == "holdout":  # tasks kept out of the trained models' data (tracks/F_train/holdout.json)
         groups = json.loads((ROOT / "tracks" / "F_train" / "holdout.json").read_text())["groups"]
         return {g: [(t, json.loads((TASKS_GEN / f"{t}.json").read_text())) for t in ts] for g, ts in groups.items()}
@@ -468,7 +484,7 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
             t: [{"part": p} for p in EXTRA_CLUTTER if p not in {c["part"] for c in spec.get("clutter", [])}]
             for t, spec in specs.items()}
     jit = f"_cam{cam_jitter.replace(',', '-')}" if cam_jitter else ""
-    jit += f"_round{practice_round}" if set == "practice" else ""
+    jit += f"_round{practice_round}" if set in ("practice", "mix") else ""
     jit += f"_phr-{phrasing_arm}" if phrasing_arm else ""
     ncfg = noise_config(noise)
     jit += f"_noise{noise}" if ncfg and not noise.lstrip().startswith("{") else ("_noisecustom" if ncfg else "")
