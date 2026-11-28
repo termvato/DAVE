@@ -65,7 +65,8 @@ DROP = "action.target,action.delta,action.clean,observation.task_id"
 
 
 def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str,
-                  p_goal: float, p_text: float, aug: bool, action_key: str = "action.clean", relative: str = "off"):
+                  p_goal: float, p_text: float, aug: bool, action_key: str = "action.clean", relative: str = "off",
+                  gpus: int = 1):
     """lerobot-train 0.7.0 inside the judged image. data: a dataset folder under /vol or /simvol.
 
     action_key: which dataset column the policy learns as "action". Track B's "action.clean" is the expert's
@@ -105,7 +106,9 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
             raise ValueError(f"{action_key} not in dataset features {list(info['features'])}")
         drop.append("action")  # the measured next state; the policy's action is action_key
         rename = [f"--rename_map={json.dumps({action_key: 'action', 'action': 'action.measured', action_key + '_is_pad': 'action_is_pad'})}"]
-    cmd = [sys.executable, "/a/train07/train07.py", f"--dave.p_goal={p_goal}", f"--dave.p_text={p_text}",
+    # several GPUs: one process per GPU through accelerate; `batch` is per GPU, so a step sees batch x gpus samples
+    head = [sys.executable] if gpus == 1 else ["accelerate", "launch", "--multi_gpu", f"--num_processes={gpus}"]
+    cmd = [*head, "/a/train07/train07.py", f"--dave.p_goal={p_goal}", f"--dave.p_text={p_text}",
            f"--dave.aug={str(aug).lower()}", f"--dave.drop_features={','.join(drop) or 'none'}", *rename,
            f"--dave.relative={relative}",
            f"--dataset.repo_id=local/{Path(data).name}", f"--dataset.root={root}",
@@ -132,7 +135,7 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
     rows = [m.groups() for ln in lines
             if (m := re.search(r"step:(\S+) .*loss:(\S+) .*step_s:(\S+)", ln))]
     summ = {"run": run, "out": out, "rc": p.returncode, "data": data, "policy": policy, "steps": steps,
-            "batch": batch, "prep_s": round(prep_s, 1), "train_wall_s": round(time.time() - t1, 1),
+            "batch": batch, "gpus": gpus, "prep_s": round(prep_s, 1), "train_wall_s": round(time.time() - t1, 1),
             "loss_first": rows[0][1] if rows else None, "loss_last": rows[-1][1] if rows else None,
             "step_s_last": rows[-1][2] if rows else None}
     if p.returncode != 0:
@@ -146,22 +149,35 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
 
 
 @app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu=["H100", "H200", "A100-80GB"],
-              cpu=16, memory=98304,
-              timeout=6 * 3600)
+              cpu=16, memory=98304, secrets=[HF],
+              timeout=12 * 3600)
 def train07_h100(data: str, run: str, policy: str = "smolvla", steps: int = 200, batch: int = 64, workers: int = 12,
                  extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True,
                  action_key: str = "action.clean", relative: str = "off"):
     return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative)
 
 
+def _multi(n: int):
+    @app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu=f"H100:{n}", cpu=min(64, 12 * n),
+                  memory=65536 * n, secrets=[HF], timeout=12 * 3600, name=f"train07_x{n}", serialized=True)
+    def run_(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
+             p_text: float, aug: bool, action_key: str, relative: str):
+        return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key,
+                             relative, n)
+    return run_
+
+
+MULTI = {n: _multi(n) for n in (2, 8)}  # H100s in one container (Modal's limit per container is 8)
+
+
 @app.local_entrypoint()
 def train07(data: str, run: str, policy: str = "smolvla", steps: int = 200, batch: int = 64, workers: int = 12,
             extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True,
-            action_key: str = "action.clean", relative: str = "off"):
+            action_key: str = "action.clean", relative: str = "off", gpus: int = 1):
     import json
 
-    r = train07_h100.remote(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key,
-                            relative)
+    fn = train07_h100 if gpus == 1 else MULTI[gpus]
+    r = fn.remote(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative)
     (HERE / "outputs").mkdir(exist_ok=True)
     (HERE / "outputs" / f"{run}_summary.json").write_text(json.dumps(r, indent=1))
 

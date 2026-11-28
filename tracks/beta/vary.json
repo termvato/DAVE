@@ -108,7 +108,7 @@
    "where": "engine",
    "scaled": false,
    "label": "Share of episodes with a randomly coloured fixture",
-   "basis": "track beta's data setting; the judged and the real fixture are always cyan"
+   "basis": "off in every preset since 28 Nov night: the judged and the real fixture are always cyan, so only its brightness and the light's colour vary (the engine profile: fixture shade \u00b16 % public / \u00b112 % wide, light 3800-7800 K)"
   },
   "start_arm": {
    "sd": 0.2,
@@ -216,7 +216,6 @@
    "clutter_heavy": 0.2,
    "clutter_pile": 0.4,
    "clutter_sizes": 1,
-   "jig_colour": 0.5,
    "start_arm": 0.2,
    "start_recovery": 0.15,
    "exec_noise": 0.5
