@@ -234,7 +234,7 @@ def transit_stream(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: f
     r = min(float(os.environ.get("RC_TS_ROUND", "0.03")), 0.6 * P.clear)
     rs = [0.0 if np.allclose(c, top) else r for c, _R in corners[1:-1]]
     qs = ctl.plan_rounded(corners, rs)
-    vc = float(os.environ.get("RC_TS_VCORNER", "0.3"))
+    vc = float(os.environ.get("RC_TS_VCORNER", "0.5"))
     sharp = [c for (c, _R), ri in zip(corners[1:-1], rs) if ri == 0.0]
     vcap = [vc if any(np.linalg.norm(ctl.kin.fk(q)[0] - c) < 0.02 for c in sharp) else 1.0 for q in qs]
     ctl.stream(qs, grip=grip, vcap=vcap)
