@@ -9,7 +9,7 @@
 | Hidden-like tasks (59 part x seat pairings, decoys, both orders) | Track B task pack | `tracks/B_data/tasks_gen/` (engine `--task-packs`); generator `gen_tasks.py` |
 | Generate sim demos at scale (LeRobot v3, 3 cams + 3 goal views) | Track B on Modal | `modal run tracks/B_data/modal_engine.py ...` (see file header); datasets on Modal volume `rc-sim-data`: rc_sim_tray_v1, rc_sim_fix_v1, rc_sim_d1_v1 (coverage), rc_sim_d2_v1 (coverage + wide variation) |
 | Run any build inside the judged image on Modal (load time, latency, memory) | Track A/D | `modal run tracks/A_model/modal_a.py ...`; `tracks/B_data/modal_engine.py::referee_policy_main` |
-| Drive the sim by hand in a browser | Daniel | `tools/sim_viewer.py` (local), `tools/modal_sim_viewer.py` (Modal) |
+| Drive the sim by hand in a browser | Daniel | live: https://danielbryars--rc-sim-viewer-viewer.us-east.modal.run/ ; code `tools/sim_viewer.py` (local), `tools/modal_sim_viewer.py` (Modal) |
 | Test perception on REAL frames | Track D | `python tracks/D_eval/realframe_test.py` (organisers' real episodes) |
 | Real cell measurements (fixture pose, colours, frames) | cell scan | `tracks/D_eval/cell_scan/REPORT.md`, `frames/` |
 | Organisers' practice runner + engine | pack | `reality-check-contestant-pack/reality-check-practice/contestants/PRACTICE.md` |
