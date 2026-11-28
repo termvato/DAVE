@@ -12,7 +12,7 @@ import os
 
 import numpy as np
 
-from .robot import IMG_H, IMG_W, side_camera_K, xyaxes_to_rot
+from .robot import IMG_H, IMG_W, TABLE_Z, side_camera_K, xyaxes_to_rot
 
 # cell.json values (base frame), used only when rc_engine is not importable
 _FALLBACK = {
@@ -261,7 +261,9 @@ class SideViews:
                 continue  # side-view classes are unreliable; only in the wrist's blind strip is it worth a look
             if len(d["seen_by"]) == 1 and d["px"][0] < 100:
                 continue  # one view only and small: too weak to act on
-            if min_fixture_dist(fixture, np.asarray(d["xy"])[None]) < 0.03:
+            if d["xyz"] is not None and d["xyz"][2] > TABLE_Z + 0.035:
+                continue  # triangulated above the table: on the fixture or in the tray
+            if min_fixture_dist(fixture, np.asarray(d["xy"])[None]) < 0.01:
                 continue
             if known_xy and min(np.linalg.norm(np.asarray(k) - d["xy"]) for k in known_xy) < min_dist:
                 continue
