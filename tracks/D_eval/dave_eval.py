@@ -264,7 +264,7 @@ def _seeds(set_name: str, task_id: str, reps: int) -> tuple[list[int], list[int]
     """Deterministic per-task seeds (like the judged plan: hash of a secret + task id), 1 of every 4 on 'eval'."""
     secret = (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists() else "dave-sealed-v1"
     salt = {"dev": "dave-dev-v1", "sealed": secret, "blind": secret + ":blind",
-            "practice": f"dave-practice-r{ROUND}", "hard": "dave-hard-v1"}[set_name]
+            "practice": f"dave-practice-r{ROUND}", "hard": "dave-hard-v1", "sweep": "dave-sweep-v1"}[set_name]
     seeds, ev = [], []
     for i in range(reps):
         s = int.from_bytes(hashlib.sha256(f"{salt}:{task_id}:{i}".encode()).digest()[:4], "big") & 0x7FFFFFFF
@@ -285,7 +285,7 @@ def _load_set(set_name: str) -> dict[str, list[tuple[str, dict]]]:
     if set_name == "dev":
         d = HERE / "packs_dev"
         return {g: [(t, json.loads((d / f"{t}.json").read_text())) for t in ts] for g, ts in DEV.items()}
-    root = {"sealed": SEALED, "blind": SEALED / "blind", "hard": HERE / "packs_hard"}[set_name]
+    root = {"sealed": SEALED, "blind": SEALED / "blind", "hard": HERE / "packs_hard", "sweep": HERE / "packs_sweep"}[set_name]
     groups = json.loads((root / "groups.json").read_text())
     return {g: [(t, json.loads((root / "packs" / f"{t}.json").read_text())) for t in ts] for g, ts in groups.items()}
 

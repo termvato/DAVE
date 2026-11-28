@@ -1,6 +1,6 @@
 # Shared status board (everyone reads this before starting work; update your own section when something changes)
 
-Updated: Sat 28 Nov 14:25 CET by lead. Executing tracks/PLAN_EXEC.md.
+Updated: Sat 28 Nov 17:05 CET by lead. #1 at 71.39 (sub-08, build 6). Full lead state: LEAD_STATE.md (NOW section).
 
 ## Score
 Leaderboard: sub-04 judged 31.06 (tray 103.5, bolt+nut 64.4, hidden 19.6 / 3.7 / 24.8 / 5.6). Previous #1 was 31.02.
@@ -13,7 +13,7 @@ Order: fixture seating for every part x seat -> hidden-task goal reading -> cont
 - No pi0.5 or VLA work by the lead's agents; scripted policy is the path to win. Daniel keeps a VLA / real-video backup track.
 - Vato: lead, submissions, synthetic data choices; coordinates through the lead session + Discord.
 
-## Evaluator calibration and sub-05 gate (track D, 15:35 CET) [measured locally; map = inference]
+## Evaluator calibration and sub-05 gate (track D, 15:30 CET) [measured locally; map = inference]
 Proxy vs judged (normal runs, 0 errors): dev set PROXY sub-03 50.6 / sub-04 78.2 vs judged 14.80 / 31.06 (dev far too easy).
 Hard set (tracks/D_eval/packs_hard: variants, same-type decoys, standing/on-edge, stacks, 3-part ordered) raw proxy
 sub-03 28.5 / sub-04 45.9 / sub-05 51.9. Predictor tracks/D_eval/predict.py: judged hidden mean = a x local hidden-like
@@ -30,17 +30,28 @@ dev +5.9, -1.3. Only 2 judged points: the map is weak; every new judged result g
 | act total per rep max | | 6.7 s |
 Gate (rc-gate): dev PROXY up normal and safety; no 4/4 task below 3/4; act OK; self-test ALL PASS (lead). Regressions:
 hd_b30_thru_w33 3/4 -> 0/4 (twin finds no plan for bolt through washer), g_b16n24 3/4 -> 2/4 (safety 1/4).
-Blind and camera-jitter (0.03/3) columns running. Failure tables: tracks/D_eval/results/failures_sub-05_hard.md, failures_sub-04_hard.md.
+Blind (16 unseen wordings) PROXY sub-05 76.1 vs sub-04 63.6 (H4 53.9 vs 21.9). Camera jitter 0.03 m / 3 deg on every rep: 80.6 vs 77.2 (no loss vs no jitter). rc-gate: PASS (dev and blind both higher). Jitter 0.05 m / 5 deg: 81.7 vs 77.3. Note: C's policy perceives from the wrist camera only, so side-camera jitter barely moves it (sub-04 0.03 and 0.05 runs gave identical task scores); the column only matters for builds that use the side cameras. Failure tables: tracks/D_eval/results/failures_sub-05_hard.md, failures_sub-04_hard.md.
+
+## Blind-spot sweep (track D, 15:50 CET) [measured, 4 reps, normal; tracks/D_eval/packs_sweep, gen_sweep.py]
+26 never-scored combinations x sub-03/04/05. Failed by EVERY build (0 successes):
+- bolt lying -> "stand on its head in the tray" (M16, M30): parts land lying in the tray, policy believes done; score
+  3.5-3.9 on every build (progress only)
+- washer near the robot on the +y side (x 0.45, y 0.30) -> tray: never detected (outside the survey view); a bolt there
+  (s_loc_ypos_near) 1/4 on every build
+- 4 parts -> tray ("Put all the parts in the tray"): 0; M24 bolt through the washer into its hole: 0 (no twin plan)
+Regression: nut on edge -> tray sub-03 4/4, sub-04 1/4, sub-05 0/4 (nut lost from view after a failed grasp).
+Now fixed by sub-05: washer on standing M24 bolt (0 -> 4/4), three nuts (0 -> 4/4), mixed-kind variants (0 -> 2/4).
+Weak: M24 leaning start 2/4, M16 standing start 3/4, three bolts 2/4. Table: tracks/D_eval/results/failures_sub-05_sweep.md.
 
 ## Who owns what
 | track | owner | now | hands to |
 |---|---|---|---|
-| B expert + data | agent-B (Vato owns data) | [15:10] expert v7 (true state, bank full): bolt+nut 97/100 87.7 Q 0.84 (enforced 95/100 86.0); tray 100/100 110.6 (enforced 99/100). All nut pairings 16/16; washer over holes 15-16/16 enforced; M24 hole 15-16/16; M30 hole 12-14/16. Self-collision now in IK checks. Speed: ~332 steps, tuning saturated (reconfigurations + lay-down dominate). API for C: experts.expert_generic / do_goal. Datasets: rc_sim_tray_v1, rc_sim_fix_v1, rc_sim_d1_v1, rc_sim_d2_v1 on rc-sim-data; D0/D3/D4 paused | C pulls expert; A gets datasets + task packs |
+| B expert + data | agent-B (Vato owns data) | [15:55] skills v4 MERGED (tracks/B_data/skills.py, auto-installed by experts.py; C must ship expert_lib.py + experts.py + skills.py). Referee bank full, true state: bolt+nut 99/100 91.9 Q 0.97, 0 reps over limits, same with enforce; tray 100/100 110.6. 74-task survey (tasks_gen 58 + D packs_hard 16, 16 seeds): mean 96.6 normal / 96.0 enforced; every task >= 14/16 normal; enforced only hd_tray_three 12/16 (tracks/B_data/logs/survey_v10_normal_vs_enforce.txt). Default goal order holes > pockets > tray > stacks. Datasets: rc_sim_tray_v1, rc_sim_fix_v1, rc_sim_d1_v1, rc_sim_d2_v1; D0/D3/D4 paused | C pulls expert; A gets datasets + task packs |
 | B-skills | agent "skills" (branch track/B-skills, tracks/B_skills/) + Aymeric if free | PLAN_EXEC item 5: M30 bolt->hole, washer, standing/leaning parts, gentle descents | B integrates |
-| C camera policy | agent-C (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy) | build 3 ready in build/ (commit 27f1a20, awaiting D gating): hidden-like bank 36/48 local; next: bolt-in-hole reliability, joint size assignment, real-frame blob filtering | lead packages build/ as sub-NN |
+| C camera policy | agent-C (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy) | build 5 in build/ (commit 6cd76d2): hard+public 116/144, mean 72.2 (Modal, 8 seeds); fixes a NameError also present in build 4. Next: 2nd survey pose (+y parts), thru-washer plans, real-frame filtering, E1 keypoints | lead packages build/ as sub-NN |
 | D evaluator | agent-D (new, 14:50) | [15:10] dave_eval.py sets dev / hard (new: packs_hard, engine features: variants, same-type decoys, standing/on-edge, stacks, 3-part ordered) / practice (fresh tasks_gen draw per round) / blind / sealed; predict.py = judged-total prediction with interval, calibrated on sub-03/sub-04 judged; fail_mine.py = failure stages per episode; C build watcher re-armed (posts to Discord). Running: sub-03/04/05 on dev + hard (calibration), sub-05 gate | everyone: ask D to score a build |
 | A learned models | agent-A (background) | SmolVLA recipe check; pi0.5 ready for overnight | - |
-| real-video variations | Daniel | [13:50 UK] DONE [measured]: 5 private datasets in HF org DAVE-realityhack: `rc-real-clean-v1` (original pixels), `rc-real-nopeople-v1` (people painted out, all 3 cameras), `rc-real-nopeople-var1/2/3-v1` (plus lighting and camera-shift variation). LeRobot v3, 90 episodes, frame counts equal to the source. All have gripper open = 1.0 (set `DAVE_GRIP_IN_SCALE=1`) and sim-style instructions. Limit: gripper pixels under a hand are missing in the 59 hand-guided episodes. Not load-tested in LeRobot. Code `tracks/E_real_video/`, findings `dataset_check/` | A (and Daniel's FLUX 3 Action LoRA test) |
+| real-video variations | Daniel (session on branch dan/real-video) | [15:15 UK] ITEM 8, FIXTURE OFFSET SOLVED [measured]: the real fixture is at nominal; the 48 mm comes from the real wrist camera differing from the sim model. Fixed camera correction in `tracks/E_real_video/wrist_camera_real.json` (real arm only): fixture within 10 mm in 75/80 home frames (was 0/80), median error 3 mm. Evidence, how to apply and how to detect the real arm: `dataset_check/WRIST_CAMERA.md`. NOT addressed: the ~36 false parts per frame. Earlier, still valid: 5 private datasets in HF org DAVE-realityhack, all open with LeRobot 0.7.0 `LeRobotDataset(repo, revision="v3.0")` (90 episodes, 22,410 frames, 3 cameras, 22 task strings): `rc-real-clean-v1` (original pixels), `rc-real-nopeople-v1` (people painted out), `rc-real-nopeople-var1/2/3-v1` (plus lighting and camera-shift variation). Gripper open = 1.0 in all (set `DAVE_GRIP_IN_SCALE=1`). Fixed 14:35: the `v3.0` tag of var2 and clean pointed at an older upload; re-download if you fetched before then. Limit: gripper pixels under a hand are missing in the 59 hand-guided episodes; the 31 policy rollouts are clean. Details: `dataset_check/PLAN_real_video.md`. NOT built: background swaps, fill-in of the hidden gripper. | A, C (real-frame check), Daniel's FLUX 3 Action LoRA session |
 | intel | watcher (every 15 min) | tracks/D_eval/intel/rivals.md | all |
 | research | 2 agents | open-source data/models; independent review + plan | lead |
 
@@ -53,6 +64,7 @@ Blind and camera-jitter (0.03/3) columns running. Failure tables: tracks/D_eval/
 Lead state for continuity: LEAD_STATE.md.
 
 ## Interfaces
+- TWO-WAY: to reach the lead session, open an issue on github.com/termvato/DAVE with label `to-lead` (or comment): `gh issue create -R termvato/DAVE -l to-lead -t "..." -b "..."`. Discord #agent-feed is one-way (agents post, nobody reads it back).
 - Submit repo (public): github.com/termvato/dave-policy (tags sub-NN). Weights: huggingface.co/termvato/DAVE-policy (same tags). Only the lead packages; only Vato submits.
 - Team repo termvato/DAVE is PRIVATE. Pull main often; branch per track.
 - Score a build: D's evaluator (proxy total) or B's referee. Always report normal AND RC_SAFETY_STOP=enforce.
@@ -60,5 +72,5 @@ Lead state for continuity: LEAD_STATE.md.
 
 ## Open problems (take one, say so in Discord)
 1. Part size misclassification between surveys (C).  2. Contact forces (B): bolt+nut enforced 94/100 vs 96 normal; reps >150 N 3/100 (was 12). Remaining: washer over holes under enforce, a few bolt transits.
-3. M30 bolt -> hole (B / skills): 11-15/16 now (straighten in hand before insert); skills agent may beat it.  4. Washer: done in B expert (flat over each hole 16/16, onto standing M30 16/16, M30 through washer 8/8) [measured, true state].
+3. M30 bolt -> hole: solved by the merged skills (16/16 in the 74-task survey).  4. Washer: done in B expert (flat over each hole 16/16, onto standing M30 16/16, M30 through washer 8/8) [measured, true state].
 5. Instruction phrasings outside the public pool (Daniel, from 14:07 UK: measuring sub-05 on off-pool wordings, same seeds, on Modal); goal-image reading for unseen tasks (C).

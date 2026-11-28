@@ -136,7 +136,8 @@ def generate() -> list[dict]:
     # cross fits the engine accepts: M24 bolt in the M30 hole; smaller nuts in larger pockets
     T.append(task("g_b24_in_bore30", [{"id": "bolt", "part": "bolt_m24x70", "spawn": spawn(A, "bolt_m24x70")}],
                   [{"part": "bolt", "seat": "bore_m30"}], ["Insert the bolt into the largest hole."]))
-    for n, pocket in (("nut_m24", "hex_m30"), ("nut_m24", "hex_m36"), ("nut_m30", "hex_m36")):
+    # (the M24 nut in the 60 mm M36 pocket is left out: it lies loose there, no flat alignment to speak of)
+    for n, pocket in (("nut_m24", "hex_m30"), ("nut_m30", "hex_m36")):
         T.append(task(f"g_{short(n)}_in_{pocket.split('_')[1]}", [{"id": "nut", "part": n, "spawn": spawn(C, n, (0.03, 0.04))}],
                       [{"part": "nut", "seat": pocket}], [f"Seat the nut in the {'middle' if pocket.endswith('30') else 'largest'} hex pocket."]))
     return T

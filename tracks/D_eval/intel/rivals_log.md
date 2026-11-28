@@ -143,3 +143,58 @@ Appended by watch_rivals.py. Times UTC.
 - NEW HF model (team) https://huggingface.co/digital-twins-rc/smolvla created 2026-11-28T13:59
 - NEW HF model (team) https://huggingface.co/hz1919810/reality-check-flux created 2026-11-28T13:59
 - NEW HF model revision https://huggingface.co/tng4480/reality-check-submission sha 0a8139cc at 2026-11-28T13:46
+
+## 2026-11-28T14:20:04Z
+- NEW commit https://github.com/krishnanefx/reality-check-hack-2026 : 2026-11-28T14:10:29Z Add Discord team agent chat
+- NEW GitHub repo (team) https://github.com/maxjcleary-ui/com-guys : hackathon | last: 2026-11-28T14:14:29Z Modal: fall back across GPU types
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T14:15:56Z Training: merge_data (real + sim into one LeRobot dataset) and train --mix; STATUS: Devin' (+1 more)
+- NEW GitHub repo (team) https://github.com/tng4480/rc-fastener-policy : Reality Check fastener policy (scripted controller + vision) | last: 2026-11-28T14:15:21Z Fastener policy: scripted controller + vision (submission 2, from reality-check-ghost 9b75
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T14:19:51Z Benchmark model plans and run paired camera-guided robot trials from the Mac console (+3 more)
+- NEW HF model (team) https://huggingface.co/ashuMaths/reality-check-pi05 created 2026-11-28T14:14
+
+## 2026-11-28T14:37:13Z
+- NEW commit https://github.com/FHL-08/reality_check_brain : 2026-11-28T14:31:33Z Harden offline Qwen3-VL cross-validation and DepthAnythingV2 elevation guard (+1 more)
+- NEW GitHub repo (team) https://github.com/abyyworld/sim2real-squad-policy : Reality Check hackathon policy, Sim2Real Squad (Team #22) | last: 2026-11-28T14:27:27Z Policy package: starter-based server, 16-step action chunks, hold mode for the pipeline te
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T14:29:16Z STATUS: run #40 scored 0.00, pipeline verified in the judging image (+2 more)
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T14:20:24Z Submission 2: camera-path fixes, det_real_v2 (dev repo 9b75437)
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T14:28:25Z Freeze the eight-case matched policy baseline and record the control architecture decision (+5 more)
+- NEW HF model (team) https://huggingface.co/Krishnan231/reality-check-policy created 2026-11-28T14:34
+- NEW HF model (team) https://huggingface.co/azarath-faisal/reality-check-brain-weights created 2026-11-28T14:24
+- NEW HF model (team) https://huggingface.co/keanucz/realitycheck-policy created 2026-11-28T14:32
+- NEW HF model (team) https://huggingface.co/king1atilade/rc-perception-v1 created 2026-11-28T14:26
+- NEW HF model (team) https://huggingface.co/komiljon123/rc-smolvla-kickoff created 2026-11-28T14:26
+- NEW HF model revision https://huggingface.co/tng4480/reality-check-submission sha eb4a01bc at 2026-11-28T14:20
+
+## 2026-11-28T14:54:16Z
+- NEW GitHub repo (team) https://github.com/Sahanave/rc-qwen-pi0-policy : Reality Check Hackathon submission: Qwen2.5-VL planner + pi0 actor policy (weights on Hugging Face) | last: 2026-11-28T14:35:40Z Initial Reality Check submission policy (Qwen2.5-VL + pi0)
+- NEW GitHub repo (team) https://github.com/keanucz/realitycheck-policy : Policy code for Reality Check policy runs | last: 2026-11-28T14:35:39Z feat: starter policy as a first packaging check
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T14:46:04Z STATUS: training-data table (current vs deprecated datasets), stage 3a
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T14:52:55Z Integrate 312 reproducible public and randomized manipulation scenes (+9 more)
+- NEW HF model (team) https://huggingface.co/Stanleyhoo1/rc-scripted created 2026-11-28T14:39
+- NEW HF model (team) https://huggingface.co/w3joe/rc-qwen-visionik-policy created 2026-11-27T03:00
+
+## 2026-11-28T15:11:24Z
+- NEW commit https://github.com/AshuMaths1729/RealityCheck : 2026-11-28T14:55:15Z Merge pull request #3 from AshuMaths1729/devin/1795874436-pi05-train (+6 more)
+- NEW commit https://github.com/Sahanave/rc-qwen-pi0-policy : 2026-11-28T15:09:08Z Sync Qwen replan cooldown from sahana-branch (5cca97f)
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T15:04:56Z Merge pull request #3 from neomatrix369/devin/1795877828-policy-hardening (+2 more)
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T15:09:00Z Measure guarded regrasp on new layouts and record full native trials for Rerun (+9 more)
+- NEW HF model (team) https://huggingface.co/jimmytyt28/rc-smolvla-smoke created 2026-11-28T14:56
+
+## 2026-11-28T15:28:35Z
+- NEW commit https://github.com/Sahanave/rc-qwen-pi0-policy : 2026-11-28T15:17:51Z Disable Qwen planner by default for judged submission
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T15:25:37Z Protective-stop guard on every outgoing step (J1/J3 ranges, safety box, flange <= 0.5 m/s) (+1 more)
+- NEW GitHub repo (team) https://github.com/londrwus/tabletop-ctrl-7a03 : Control policy. | last: 2026-11-28T14:29:41Z initial
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T15:17:42Z Link synchronized fixture videos on the hosted tester and preserve local Rerun playback (+3 more)
+
+## 2026-11-28T15:45:38Z
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T15:36:18Z Training: --exclude to leave out bad episodes (0-based episode_index, as on the HF visuali
+- NEW GitHub repo (team) https://github.com/snowcodeer/realitycheck-policy :  | last: 2026-11-28T15:28:44Z Camera-only policy v1 (tray goals): YOLO perception, exact wrist-camera 3D, safe staged pi
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T15:30:12Z Record full-horizon combined trials, transfer failures and release criteria (+7 more)
+- NEW HF model revision https://huggingface.co/Stanleyhoo1/rc-scripted sha 9586bf19 at 2026-11-28T15:38
+- NEW HF model revision https://huggingface.co/ashuMaths/reality-check-pi05 sha 842e631a at 2026-11-28T15:30
+- NEW HF model (team) https://huggingface.co/nfc22/realitycheck-policy created 2026-11-28T15:28
+
+## 2026-11-28T16:02:41Z
+- NEW commit https://github.com/AshuMaths1729/reality-check-policy : 2026-11-28T15:54:59Z Merge pull request #3 from AshuMaths1729/devin/1795876764-pi05-policy (+2 more)
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T15:55:01Z Training: RC_CPU / RC_MEM env and --workers to speed up video decoding (data loading was ~ (+2 more)
+- NEW HF model (team) https://huggingface.co/chewyingying12/reality-check-xvla created 2026-11-28T16:01
