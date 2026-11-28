@@ -42,4 +42,4 @@ Lead state for continuity: LEAD_STATE.md.
 ## Open problems (take one, say so in Discord)
 1. Part size misclassification between surveys (C).  2. Contact forces (B): bolt+nut enforced 94/100 vs 96 normal; reps >150 N 3/100 (was 12). Remaining: washer over holes under enforce, a few bolt transits.
 3. M30 bolt -> hole (B / skills): 11-15/16 now (straighten in hand before insert); skills agent may beat it.  4. Washer: done in B expert (flat over each hole 16/16, onto standing M30 16/16, M30 through washer 8/8) [measured, true state].
-5. Instruction phrasings outside the public pool; goal-image reading for unseen tasks (C).
+5. Instruction phrasings outside the public pool (Daniel, from 14:07 UK: measuring sub-05 on off-pool wordings, same seeds, on Modal); goal-image reading for unseen tasks (C).
