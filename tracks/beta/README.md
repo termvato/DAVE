@@ -26,3 +26,17 @@ ProjectSim SimReady Hardware (CC-BY-4.0) at the engine's revision `827f45c` in `
 ```bash
 env -u PYTHONPATH ../DAVE/.venv/bin/python -c "from huggingface_hub import snapshot_download; snapshot_download('projectsim/simready-hardware', repo_type='dataset', revision='827f45cdffe63ae699351fdba58c50de73e4d40a', local_dir='data/simready-hardware')"
 ```
+
+## Converted parts (`convert_simready.py`)
+The 38 SimReady sizes the kit does not ship (bolts M10-M52, nuts M10-M52, washers M10-M52) in the engine's kit
+format: `data/beta_parts/manifest.json` + OBJs (git-ignored, 6 MB, rebuild with the script). Load with
+`tabletop._load_kit(path)` and merge into the kit, as a task pack's `part_manifest` would.
+Needs a separate tool venv (the shared .venv stays untouched):
+```bash
+uv venv .venv-usd --python 3.12 && uv pip install --python .venv-usd/bin/python usd-core numpy trimesh fast-simplification scipy
+.venv-usd/bin/python tracks/beta/convert_simready.py --check-kit   # 13/13 kit sizes match the organisers' kit
+.venv-usd/bin/python tracks/beta/convert_simready.py               # 38 new sizes
+```
+Check against the kit (28 Nov): volume < 0.2 %, centre of mass < 0.04 mm, inertia < 0.2 %, colliders exact; frame
+within 0.006 mm on full-res meshes (M16/M20 nuts 0.3-0.4 mm); decimated visuals move bounds < 1 mm (visual only).
+In the engine: 4 converted parts as clutter rest within 0.1 mm of their lying height and render on all 3 cameras.
