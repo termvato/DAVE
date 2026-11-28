@@ -127,11 +127,11 @@ def lay_down_leaning_bolt(ctl: Ctl, sc, name: str) -> None:
     away = (head_now[:2] - fix) / max(1e-6, np.linalg.norm(head_now[:2] - fix))
     mid = np.array([_f("SF_MIDX", 0.55), _f("SF_MIDY", -0.20)]) - head_now[:2]
     mid = mid / max(1e-6, np.linalg.norm(mid))
-    dirs = [away, mid, np.array([-away[1], away[0]]), np.array([away[1], -away[0]])]
-    best = None
-    for u in dirs:
-        for r in (0.04, 0.08, 0.12, 0.16):
-            head = head_now[:2] + u * r
+    side = np.array([-away[1], away[0]])
+
+    def search(heads, clear_o_min, ok_bonus):
+        best = None
+        for head, r in heads:
             for k in range(12):
                 ang = k * math.pi / 6
                 d = np.array([math.cos(ang), math.sin(ang), 0.0])
@@ -139,17 +139,27 @@ def lay_down_leaning_bolt(ctl: Ctl, sc, name: str) -> None:
                 clear = min(sc.env.fixture_pose.distance(q) for q in seg)
                 clear_o = min([min(np.linalg.norm(q - o) for q in seg) for o in others] or [1.0])
                 reach = max(np.linalg.norm(q) for q in seg)
-                if clear < 0.05 or clear_o < 0.04 or reach > 0.92:
+                if clear < 0.05 or clear_o < clear_o_min or reach > 0.92:
                     continue
                 if not X.laydown_box_ok(ctl, part, p_l, R_l, head, d):
                     continue
                 ok = X.tilted_grasp_feasible(ctl, part, head, d)
-                score = min(clear, 0.12) + min(clear_o, 0.12) - 0.3 * r + (10.0 if ok else 0.0)
+                score = min(clear, 0.12) + min(clear_o, 0.12) - 0.3 * r + (ok_bonus if ok else 0.0)
                 if best is None or score > best[0]:
-                    best = (score, d, head)
+                    best = (score, d, head, ok)
+        return best
+
+    # B's spots first (away from the fixture, as tuned); the wider search only when none of them is regraspable
+    best = search([(head_now[:2] + away * r + side * lat, r) for r in (0.06, 0.10, 0.14) for lat in (0.0, -0.06, 0.06)],
+                  0.05, 1.0)
+    if best is None or not best[3]:
+        dirs = [mid, side, -side]
+        wide = search([(head_now[:2] + u * r, r) for u in dirs for r in (0.04, 0.08, 0.12, 0.16)], 0.04, 10.0)
+        if wide is not None and (best is None or wide[3]):
+            best = wide
     if best is None:
         raise ExpertFailure("no free place to lay the bolt down")
-    _s, d, head = best
+    _s, d, head, _ok = best
     ctl.laydown_plan = (head.copy(), d.copy())
     pg, Rg2 = X.laydown_pose(ctl, part, p_l, R_l, head, d)
     ctl.phase(f"laydown {name}")
@@ -168,10 +178,16 @@ _PREV_GENERIC = X.expert_generic
 
 
 def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] | None = None) -> None:
-    """B's goal loop; afterwards, if any goal is still unmet the expert has given up: end the episode now."""
+    """B's goal loop; afterwards, if a goal's part is not even in its seat the expert has given up: end the
+    episode now (parts in their seat but not yet passing keep the old wait: they often settle into a pass)."""
     _PREV_GENERIC(ctl, ordered=ordered, goal_order=goal_order)
     env = ctl.env
-    if not all(env._goal_ok(g) for g in env.task.goals):
+
+    def placed(g):  # met, or in its seat and still settling (B leaves those: they often settle into a pass)
+        seat = env.seats.get(g.seat) if g.seat else None
+        return env._goal_ok(g) or (seat is not None and env._occupies(g.part, seat))
+
+    if not all(placed(g) for g in env.task.goals):
         ctl.phase("gave up")
         raise EpisodeDone
 
@@ -182,7 +198,7 @@ SWAPS = {"pick_nut": pick_nut, "topple_nut": topple_nut, "tray_place": tray_plac
 def install(names=None) -> None:
     global _B_PICK_NUT, _PREV_TRAY_PLACE, _PREV_GENERIC, _PREV_TOPPLE
     sel = os.environ.get("SF_SWAPS")
-    names = names or (sel.split(",") if sel else list(SWAPS))
+    names = names or (sel.replace(";", ",").split(",") if sel else list(SWAPS))
     # wrap whatever is installed now (idempotent: never wrap our own functions)
     if X.pick_nut is not pick_nut:
         _B_PICK_NUT = X.pick_nut
