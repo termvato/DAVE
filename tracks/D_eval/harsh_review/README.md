@@ -28,6 +28,11 @@ Apply in a copy of the submit tree with `patch -p1 < FILE`, then score it with
 | `norefine.diff` | no per-part close look | dev 84.16 against 89.58: not worth it |
 | `homelook.diff` | first look from the start pose; the survey move only when that view is not enough | dev 88.88 against 89.58 (one unrelated episode); single-part tasks 13 to 20 steps shorter |
 | `posid.diff` | object permanence for goal parts: identity by place, twin end pose after a plan | 263 of 288 against 261 (one episode recovered on each set, none lost): harmless, not enough on its own |
+| `posid2.diff` | `posid` + seats the twin had already filled when a plan stops on purpose count as filled | hard 129/144 against 123, none lost; `hd_wbn_three` 2/8 -> 7/8 |
+| `fastA.diff` | heavy bolts turn at 0.049 rad per step; `v_free` 0.50 (two lines) | dev: 9 % fewer steps, same finishes and precision, no protective stop |
+| `fastB.diff` | `fastA` + joint moves retimed to the flange cap | no further gain |
+| `combo.diff` | `posid2` + `fastA` | dev 89.92 / hard 81.40 against 87.84 / 77.49; +9 finishes of 288, none lost; enforced 89.41 / 80.87 |
+| `sub14_met_goals_and_speed.diff` | the met-goals fix and the two speed lines, ported to the submit branch at sub-14 (234b8f2): 4 files, about 20 lines | against unchanged sub-14 on the same scenes: dev 89.33 / hard 81.10 against 89.01 / 78.28; 7 % fewer steps, precision unchanged, enforced 89.65 / 81.15; finishes 269 against 264 of 288 (level on tasks with one or two placements) |
 
 ## Reviewer reports (three read-only agents, key claims re-checked by the main session)
 - `EXPERT_REVIEW.md`: Track B's expert as shipped: step budget per skill, why the M30 bolt ends off axis, the
@@ -36,3 +41,8 @@ Apply in a copy of the submit tree with `patch -p1 < FILE`, then score it with
   variation (one repetition in four on the wider profile), cameras, goal pictures, timing.
 - `parser_probe/REPORT.md`: 233 wordings through the real sub-12 parser, 116 wrong from text alone; the harness
   (`RC_SUBMIT=<checkout of submit> python run_cases.py`) and outputs are beside it.
+
+## Frames of the leaning-M16 miss (`frames_leaning_m16/`)
+Public bolt + nut, seed 1607750981, unchanged sub-12, right and wrist cameras at full resolution: `bolt_zoom.jpg`
+(the bolt at steps 0 to 1000: it never moves), `right.jpg` and `wrist.jpg` (steps 100 to 142, the first missed grasp).
+Recorded with `dave_eval.py --only bolt_and_nut_to_fixture:1607750981:public --frames`.
