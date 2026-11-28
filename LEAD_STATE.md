@@ -34,6 +34,16 @@
   Reaper Chicken.Co (#2): HanshangZhu/reality-check-policy is only the starter; real repo not found
   (members Martin Chan, Kevin/XZY). tng4480/kestrel-loop (team unknown): leaning-bolt top-down/side grasp, place-lying.
   Clones in /tmp/claude-1000/rivals/.
+- 00:25 CET UPDATE: sub-22 PUBLIC (a430531, stripped) = explore/S22 505a37c; Vato submitting it. Judged result pending.
+  DEVIN WORKS via issues: an issue CREATED with label `devin` does NOT trigger; remove + re-add the label fires it
+  (devin-ai-integration acknowledged #24 at 23:23 London). #25-#27 relabeled 00:25. Results arrive as issue comments/PRs.
+  Side-view net: neutral on both seed sets -> dropped, no new weights. Vato: slow down Modal (gates only for real candidates).
+  NEXT BUILD (sub-23 candidate): rc-S22 explore/S22 + incoming 01 (heavy-bolt turn only, in /tmp/claude-1000/bsnap_s22),
+  03 rule parser, 05 generic-noun parser fallback (Dan PR #28: the real final's "Move the object ... into the tray" now
+  gets a goal; 249 wordings unchanged). Gate `s23` (seeds 0-7) running: logs /tmp/claude-1000/sp/ev_s23_e{0,1}.log,
+  compare with build 17 373/87.83, 369/87.03 (4 stops). If it holds: package b27 from b26s base + rc-S22 HEAD rcpolicy +
+  bexpert from bsnap_s22, strip, selftest, stage sub-23, push only on "give 23".
+  Dan/Codex open real-arm risk (#18): real gripper reading scale (0.80 open) vs twin grasp checks could retype M30/M36 nuts.
 - THE BIBLE (Vato, 29 Nov; memory public-release-bible): 1) push a sub tag public only minutes before Vato submits, best
   build in the last slot; 2) public repo = package only (research, tools, branches stay private in termvato/DAVE);
   3) every public build stripped: `python3 tools/strip_public.py <bNN>/repo` (comments + docstrings, not vendor_engine),
