@@ -25,7 +25,7 @@ if modal.is_local():
 
 @app.function(image=image, volumes={"/vol": modal.Volume.from_name("rc-real")}, cpu=4, memory=8192,
               timeout=1500, max_containers=4)
-def replay(episode: int, mode: str):
+def replay(episode: int, mode: str, controls: bool = False):
     import sys
     import tempfile
     import cv2
@@ -75,6 +75,41 @@ def replay(episode: int, mode: str):
         truth = dict(step=int(closes[0]), xy=xyz[:2].tolist(), vertical=bool(rotation[2, 2] < -0.97))
     result = dict(ep=episode, mode=mode, instruction=meta["tasks"][0], recorded_pick=truth,
                   surveys=[], plan=None)
+    masks = {}
+    if controls:
+        selection = json.loads((src / "curation/participant_selection.json").read_text())
+        eps = rv.episodes(src)["episode_index"].tolist()
+        source = selection[eps.index(episode)]["path"]
+        annotations = pd.read_csv(src / "annotations/task_classifications.csv").set_index("path")
+        label = str(annotations.loc[source, "observed_object"])
+        result["source_label"] = label
+        if "tray" in result["instruction"].lower():
+            noun = rv.PART[label]
+            result["instruction"] = result["instruction"].replace("the object", f"the {noun}")
+        elif truth:
+            from rcpolicy.robot import project
+            look = policy.perceiver.look
+            result["mask_samples"] = []
+
+            def capture(obs):
+                rgb, lab, cp, cr = look(obs)
+                step = int(obs["step"])
+                key = f"{episode}-{mode}-{step}"
+                if step < truth["step"] and key not in masks and len(masks) < 4:
+                    # Project at 20 mm above the table, the same reference as the real-frame benchmark.
+                    point = np.array([[*truth["xy"], -0.187 + 0.02]])
+                    uv = project(policy.robot.K_wrist, cp, cr, point)[0]
+                    masks[key] = cv2.imencode(".png", lab.astype(np.uint8))[1].tobytes()
+                    sample = dict(step=step, pixel=uv.tolist())
+                    u, v = np.rint(uv).astype(int)
+                    if 6 <= u < lab.shape[1] - 6 and 6 <= v < lab.shape[0] - 6:
+                        labels, counts = np.unique(lab[v-6:v+7, u-6:u+7], return_counts=True)
+                        sample["histogram"] = dict(zip(map(str, labels), map(int, counts)))
+                    result["mask_samples"].append(sample)
+                return rgb, lab, cp, cr
+
+            policy.perceiver.look = capture
+
     original = policy.agent._init_world
 
     def instrument(obs):
@@ -105,14 +140,16 @@ def replay(episode: int, mode: str):
     result["log"] = log.getvalue()
     for cap, _ in cams.values():
         cap.release()
-    return result
+    return result, masks
 
 
 @app.local_entrypoint()
-def main(eps: str = "0,15,30,45,60,75", modes: str = "plain,robust", out: str = "/tmp/reach-pilot"):
+def main(eps: str = "0,15,30,45,60,75", modes: str = "plain,robust", out: str = "/tmp/reach-pilot", controls: bool = False):
     dest = Path(out)
     dest.mkdir(exist_ok=True, parents=True)
-    cases = [(int(ep), mode) for ep in eps.split(",") for mode in modes.split(",")]
-    for row in replay.starmap(cases, order_outputs=False):
+    cases = [(int(ep), mode, controls) for ep in eps.split(",") for mode in modes.split(",")]
+    for row, masks in replay.starmap(cases, order_outputs=False):
+        for key, png in masks.items():
+            (dest / f"{key}.png").write_bytes(png)
         (dest / f"{row['ep']}-{row['mode']}.json").write_text(json.dumps(row, indent=2))
         print(row["ep"], row["mode"], len(row["surveys"]), "surveys, plan", bool(row["plan"]), flush=True)
