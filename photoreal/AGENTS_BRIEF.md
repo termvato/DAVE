@@ -68,6 +68,8 @@ depth is estimated; rays through the windows were scoring the exterior at about 
 `max_range_m = 5.0` are the new definition; numbers before it are not comparable: re-score your "before" model.
 The scoreboard also gives a signed median distance per object (cm; + = model surface behind the LiDAR) and its
 colour table removes each image's exposure/white-balance gain first ("dE"; "dE raw" is the old number).
+Also: rays whose model hit is an exterior/* object (through the windows; the phone's depth through glass is not the
+exterior's distance) are counted as `unscored_through_glass` and left out. Re-score both sides of any before/after.
 
 ## Shared scoreboard and judge tools (infra agent, ready)
 ```
