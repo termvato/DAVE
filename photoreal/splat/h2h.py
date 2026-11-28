@@ -91,8 +91,8 @@ def main() -> None:
                 items.append((f"policy_{cam}", f"policy frame {k} {cam}", rgb(real_dir / f"real_{k}_{cam}.png"), rgb(s_dir / n), rgb(m_dir / n)))
     for (cap, s_dir, m_dir), frames in zip(a.capture, a.cframes):
         for k in map(int, frames.split(",")):
-            s = rgb(s_dir / f"sim_{k}.png")
-            items.append((f"capture_{cap.name}", f"{cap.name} frame {k}", capture_frame(cap / "rgb.mp4", k, (s.shape[1], s.shape[0])), s, rgb(m_dir / f"sim_{k}.png")))
+            s = rgb(s_dir / f"sim_{k:04d}.png")
+            items.append((f"capture_{cap.name}", f"{cap.name} frame {k}", capture_frame(cap / "rgb.mp4", k, (s.shape[1], s.shape[0])), s, rgb(m_dir / f"sim_{k:04d}.png")))
 
     lp = lpips.LPIPS(net="vgg")
     t = lambda x: torch.from_numpy(x.astype(np.float32) / 127.5 - 1).permute(2, 0, 1)[None]

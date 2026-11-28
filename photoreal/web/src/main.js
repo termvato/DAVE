@@ -9,7 +9,10 @@ import { MODULES } from './venue.js';
 const q = new URLSearchParams(location.search);
 const headless = q.has('headless');
 const status = document.getElementById('status');
-const size = headless ? { width: 640, height: 360 } : { width: innerWidth, height: innerHeight };
+// Headless image size: 640x360 (the policy cameras), or ?size=WxH (e.g. 320x180 for fast batch data: the policy
+// resizes to 224 px anyway). The path tracer's buffers take this size at creation.
+const [qw, qh] = (q.get('size') || '640x360').split('x').map(Number);
+const size = headless ? { width: qw, height: qh } : { width: innerWidth, height: innerHeight };
 const bar = document.getElementById('bar');
 const show = (f, label) => { bar.style.width = `${(100 * f).toFixed(0)}%`; status.textContent = `loading ${label} ${(100 * f).toFixed(0)}%`; };
 const weights = q.has('measure') ? null : await fetch('./assets/load_weights.json').then((r) => {

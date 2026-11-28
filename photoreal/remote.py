@@ -193,7 +193,7 @@ def run(script: str, argv: list[str], cwd_rel: str, files: dict[str, bytes], cor
 ICD = '{"file_format_version":"1.0.0","ICD":{"library_path":"libEGL_nvidia.so.0","api_version":"1.3"}}'
 CHROME_ARGS = "--use-vulkan=native --use-angle=vulkan --disable-vulkan-surface --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan"
 WEB = HERE / "web"
-GPU_RATE = {"T4": 0.000164, "L4": 0.000222, "A10": 0.000306}  # $/s, https://modal.com/pricing (28 Nov 2026)
+GPU_RATE = {"T4": 0.000164, "L4": 0.000222, "A10": 0.000306, "H100": 0.001097}  # $/s, https://modal.com/pricing (28 Nov 2026)
 render_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("curl", "ca-certificates", "libvulkan1", "vulkan-tools", "mesa-vulkan-drivers", "ffmpeg")
@@ -316,6 +316,9 @@ def render_main(rest: list[str], cwd: Path, dry: bool) -> None:
     gpu = None  # --gpu L4|A10|T4 pins the GPU type (benchmarks must compare on one type)
     if "--gpu" in rest:
         i = rest.index("--gpu"); gpu = rest[i + 1]; rest = rest[:i] + rest[i + 2:]
+    cpu = 4  # --cpu N: physical cores for the container (several browser pages per GPU need more)
+    if "--cpu" in rest:
+        i = rest.index("--cpu"); cpu = int(rest[i + 1]); rest = rest[:i] + rest[i + 2:]
     if rest[0] == "steps":
         steps = json.loads(rest[2])
     else:
@@ -340,16 +343,17 @@ def render_main(rest: list[str], cwd: Path, dry: bool) -> None:
     with modal.enable_output(), render_app.run():
         if any("@REPO" in a for st in steps for a in st):
             sync(vol, False)
-        r = (gpu_render.with_options(gpu=gpu) if gpu else gpu_render).remote(steps, diag)
+        opts = {**({"gpu": gpu} if gpu else {}), **({"cpu": cpu, "memory": 4 * cpu * 1024} if cpu != 4 else {})}
+        r = (gpu_render.with_options(**opts) if opts else gpu_render).remote(steps, diag)
     out.mkdir(parents=True, exist_ok=True)
     for name, data in r["files"].items():
         (out / name).parent.mkdir(parents=True, exist_ok=True)
         (out / name).write_bytes(data)
     (out / "gpu_run.json").write_text(json.dumps({"src_sha": r["src_sha"], "seconds": round(r["seconds"], 1), "gpu": r["gpu"], "steps": steps}))
-    rate = next(v for k, v in GPU_RATE.items() if k in r["gpu"])
-    print(f"{len(r['files'])} files -> {out}; {r['seconds']:.0f} s on {r['gpu']} = ${r['seconds'] * (rate + 4 * CORE_S + 16 * GIB_S):.4f} "
+    rate = next(v for k, v in GPU_RATE.items() if k in r["gpu"]) + cpu * CORE_S + max(16, 4 * cpu) * GIB_S
+    print(f"{len(r['files'])} files -> {out}; {r['seconds']:.0f} s on {r['gpu']} + {cpu} cores = ${r['seconds'] * rate:.4f} "
           f"(in-container time; container start and transfers add up to ~1 min: wall {time.time() - t_wall:.0f} s, "
-          f"at most ${(time.time() - t_wall) * (rate + 4 * CORE_S + 16 * GIB_S):.4f})")
+          f"at most ${(time.time() - t_wall) * rate:.4f})")
 
 
 def main() -> None:

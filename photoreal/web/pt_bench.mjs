@@ -1,6 +1,6 @@
 // Path tracer benchmark and sample-count study: timings per stage and same-pose images at several sample counts.
 //   node pt_bench.mjs <out dir> [--states states_heldout.json] [--frames 0,20] [--cameras left,right,wrist]
-//        [--configs 512:0,64:0.5,32:0.5,24:0.5,16:1] [--set hour=15.7]
+//        [--configs 512:0,64:0.5,32:0.5,24:0.5,16:1] [--set hour=15.7] [--size 320x180]
 // configs: spp:adaptive[:bounces]. Writes <out>/pt_<frame>_<camera>_<spp>_<adaptive>[_<bounces>].png and <out>/pt_bench.json: per camera, prepare ms (first and
 // after a robot move), ms per sample (trace + GPU drain), denoise ms, viewer frame ms (render() + drain), and the
 // capture ms of each config. Compare the images with ../pt_quality.py.
@@ -20,11 +20,12 @@ const port = 8400 + Math.floor(Math.random() * 190);
 const server = await serve(port);
 const browser = await chromium.launch({ channel: 'chromium', headless: true,
   args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--ignore-gpu-blocklist', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)] });
-const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+const [W, H] = opt('size', '640x360').split('x').map(Number);
+const page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on('response', (r) => { if (r.status() >= 400) console.log(`[http ${r.status()}] ${r.url()}`); });
 page.on('pageerror', (e) => { throw new Error(`page error: ${e?.message} ${e?.stack ?? ''}`); });
 const t0 = Date.now();
-await page.goto(`http://127.0.0.1:${port}/?headless=1&states=${opt('states', 'states_heldout.json')}`);
+await page.goto(`http://127.0.0.1:${port}/?headless=1&size=${W}x${H}&states=${opt('states', 'states_heldout.json')}`);
 await page.waitForFunction(() => window.simReady === true, null, { timeout: 180000 });
 const loadS = (Date.now() - t0) / 1000;
 const adapter = await page.evaluate(async () => { const a = await navigator.gpu.requestAdapter(); return `${a.info.vendor} ${a.info.architecture}`; });

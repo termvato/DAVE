@@ -17,6 +17,7 @@ const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : arg
 const STEPS = Number(opt('steps', '60'));
 const PAGES = Number(opt('pages', '1'));
 const states = opt('states', 'states_heldout.json');
+const [W, H] = opt('size', '640x360').split('x').map(Number);  // per camera; the target is 3W x H
 await mkdir(out, { recursive: true });
 const port = 8200 + Math.floor(Math.random() * 190);
 const server = await serve(port);
@@ -24,16 +25,16 @@ const browser = await chromium.launch({ channel: 'chromium', headless: true,
   args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--ignore-gpu-blocklist', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)] });
 
 async function openPage() {
-  const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('pageerror', (e) => { throw new Error(`page error: ${e?.message} ${e?.stack ?? ''}`); });
-  await page.goto(`http://127.0.0.1:${port}/?headless=1&states=${states}&renderer=0`);
+  await page.goto(`http://127.0.0.1:${port}/?headless=1&size=${W}x${H}&states=${states}&renderer=0`);
   await page.waitForFunction(() => window.simReady === true, null, { timeout: 180000 });
   // One-time set-up in the page: a 1920x360 target, the three policy cameras, a step function.
-  await page.evaluate(async () => {
+  await page.evaluate(async ([W, H]) => {
     const THREE = await import('three/webgpu');
     const sim = window.sim, R = sim.renderer;
     sim.setParams({ renderer: 0 });
-    const rt = new THREE.RenderTarget(1920, 360, { type: THREE.UnsignedByteType });
+    const rt = new THREE.RenderTarget(3 * W, H, { type: THREE.UnsignedByteType });
     const cams = ['left', 'right', 'wrist'].map((c) => sim.cameras[c]);
     for (const c of cams) { c.aspect = 16 / 9; c.updateProjectionMatrix(); }
     const drain = () => R.backend.device.queue.onSubmittedWorkDone();
@@ -49,14 +50,15 @@ async function openPage() {
         R.setRenderTarget(rt);
         R.autoClear = false;
         R.clear();
-        cams.forEach((c, i) => { rt.viewport.set(640 * i, 0, 640, 360); rt.scissor.set(640 * i, 0, 640, 360); rt.scissorTest = true; R.render(sim.scene, c); });
+        cams.forEach((c, i) => { rt.viewport.set(W * i, 0, W, H); rt.scissor.set(W * i, 0, W, H); rt.scissorTest = true; R.render(sim.scene, c); });
         R.autoClear = true;
         R.setRenderTarget(null);
         sim.scene.background = bg;
       },
-      async readRaw() { return R.readRenderTargetPixelsAsync(rt, 0, 0, 1920, 360); },
+      W, H,
+      async readRaw() { return R.readRenderTargetPixelsAsync(rt, 0, 0, 3 * W, H); },
     };
-  });
+  }, [W, H]);
   return page;
 }
 
@@ -86,12 +88,12 @@ const res = await page.evaluate(async (STEPS) => {
   for (let i = 0; i < 5; i++) { let bin = ''; for (let j = 0; j < px.length; j += 0x8000) bin += String.fromCharCode(...px.subarray(j, j + 0x8000)); btoa(bin); }
   out.base64_raw_in_page_ms = +((performance.now() - s) / 5).toFixed(2);
   // PNG / JPEG / WebP encode of a 1920x360 image in the page
-  const cv = new OffscreenCanvas(1920, 360), cx = cv.getContext('2d');
-  cx.putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, px.length), 1920, 360), 0, 0);
+  const cv = new OffscreenCanvas(3 * b.W, b.H), cx = cv.getContext('2d');
+  cx.putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, px.length), 3 * b.W, b.H), 0, 0);
   for (const type of ['image/png', 'image/jpeg', 'image/webp']) {
     s = performance.now();
     for (let i = 0; i < 5; i++) await cv.convertToBlob({ type, quality: 0.95 });
-    out[`encode_${type.split('/')[1]}_1920x360_ms`] = +((performance.now() - s) / 5).toFixed(2);
+    out[`encode_${type.split('/')[1]}_strip_ms`] = +((performance.now() - s) / 5).toFixed(2);
   }
   shadowLights.forEach((l) => (l.castShadow = true));
   out.draw_3cams_with_shadows_ms = await timeSteps(() => b.drawStep());
@@ -102,7 +104,7 @@ const res = await page.evaluate(async (STEPS) => {
   // WebCodecs: which encoders exist, and frames/s for the 1920x360 strip
   out.webcodecs = {};
   for (const codec of ['vp8', 'vp09.00.10.08', 'avc1.42001f', 'av01.0.04M.08']) {
-    const cfg = { codec, width: 1920, height: 360, bitrate: 8e6, framerate: 20 };
+    const cfg = { codec, width: 3 * b.W, height: b.H, bitrate: 8e6, framerate: 20 };
     const sup = await VideoEncoder.isConfigSupported(cfg).catch((e) => ({ supported: false, error: String(e) }));
     if (!sup.supported) { out.webcodecs[codec] = 'unsupported'; continue; }
     let bytes = 0;
@@ -124,13 +126,31 @@ let t = Date.now();
 for (let i = 0; i < 5; i++) await page.evaluate(async () => { const px = await window.bench.readRaw(); let bin = ''; for (let j = 0; j < px.length; j += 0x8000) bin += String.fromCharCode(...px.subarray(j, j + 0x8000)); return btoa(bin); });
 res.readback_base64_transfer_to_node_ms = (Date.now() - t) / 5;
 const png = await page.evaluate(async () => { window.bench.drawStep(); const px = await window.bench.readRaw();
-  const cv = new OffscreenCanvas(1920, 360); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, px.length), 1920, 360), 0, 0);
+  const b = window.bench; const cv = new OffscreenCanvas(3 * b.W, b.H); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, px.length), 3 * b.W, b.H), 0, 0);
   const blob = await cv.convertToBlob({ type: 'image/png' }); const buf = new Uint8Array(await blob.arrayBuffer());
   let bin = ''; for (let j = 0; j < buf.length; j += 0x8000) bin += String.fromCharCode(...buf.subarray(j, j + 0x8000)); return btoa(bin); });
 await writeFile(`${out}/step.png`, Buffer.from(png, 'base64'));
 
+// --pt-spp N: several pages path tracing the 3 cameras (N samples + denoise each, readback of the camera-model
+// output as raw pixels of the canvas is left out: GPU-bound throughput only) to see whether one page fills the GPU.
+const PT_SPP = Number(opt('pt-spp', '0'));
+if (PT_SPP > 0) {
+  const pages = [page, ...(await Promise.all(Array.from({ length: PAGES - 1 }, openPage)))];
+  const loop = (p) => p.evaluate(async ([STEPS, N]) => {
+    const sim = window.sim, n = sim.states.frames.length, dev = sim.renderer.backend.device;
+    sim.setParams({ renderer: 1, ptSamples: N, ptAdaptive: 0 });
+    const step = async () => { for (const c of ['left', 'right', 'wrist']) { sim.setCamera(c); const pt = sim.pt; await pt.prepare(sim.active); pt.samples = 0; pt.trace(sim.active, N); pt.resolve(sim.params.ptDenoise); } await dev.queue.onSubmittedWorkDone(); };
+    for (let i = 0; i < 2; i++) { sim.setFrame(i); await step(); }
+    const s = performance.now();
+    for (let i = 0; i < STEPS; i++) { sim.setFrame(i % n); await step(); }
+    return performance.now() - s;
+  }, [STEPS, PT_SPP]);
+  t = Date.now();
+  const per = await Promise.all(pages.map(loop));
+  res[`pt_${PT_SPP}spp_pages_${PAGES}_steps_per_s`] = +((PAGES * STEPS) / ((Date.now() - t) / 1000)).toFixed(2);
+  res[`pt_${PT_SPP}spp_pages_${PAGES}_ms_per_step_per_page`] = per.map((x) => +(x / STEPS).toFixed(1));
+} else if (PAGES > 1) {
 // several pages in one browser: aggregate draw + raw readback steps per second
-if (PAGES > 1) {
   const pages = [page, ...(await Promise.all(Array.from({ length: PAGES - 1 }, openPage)))];
   const loop = (p) => p.evaluate(async (STEPS) => {
     const sim = window.sim, b = window.bench, n = sim.states.frames.length;
