@@ -55,3 +55,18 @@ cd tracks/beta && env -u PYTHONPATH ../../../DAVE/.venv/bin/modal run beta_modal
 ```
 28 Nov 15:37: 61 tasks x 20 seeds, 1210/1220, 0 protective stops, 78 s; the 10 failures are all decoy-hole bolt
 tasks (g_b16_hole_d30, g_b24_hole_d30, g_b30_hole_d16, g_b30_hole_d24: 18/20 each).
+
+## Tasks, mix, clutter, recording (28 Nov, afternoon)
+- `gen_tasks_beta.py` -> `tasks_beta/` (43 tasks the engine loader accepts): washer on a standing bolt, small nuts in
+  pockets, washer/bolt stacks, tray (small parts, bolts standing), long multi-goal (engine max 4 parts per task).
+- `mix.py`: 104 tasks in 6 families, demos split bolt_hole 20 / nut_pocket 20 / tray 15 / washer_on_bolt 15 /
+  other 20 / long 10 %.
+- `beta_clutter.py`: per-episode clutter (80 % 0-4 parts, 20 % 5-12), all 51 SimReady sizes incl. bolts, 4 material
+  looks (PLA mass), clustered near the task parts, piles settled by physics, jig recoloured in half the episodes
+  (`preview_clutter_jig.png`). In-process engine patch only.
+- `beta_modal.py::record_main`: records the mix on Modal (L4, 6 shards per container) into beta-data
+  `<name>_parts/c<i>` (LeRobot v3, + `meta/rc_episodes_s<k>.jsonl` with seed and clutter plan). Smoke: 14/14 saved,
+  loads with LeRobotDataset. About 16 MB per episode (6 videos).
+- Failure map (expert, clutter + wide profile, 104 tasks x 50 seeds): 4295/5200. By family: bolt_hole 93 %,
+  other 92 %, nut_pocket 83 %, long 77 %, tray 72 %, washer_on_bolt 57 %. Worst: small washers (M12/M16/M20) in any
+  task, M12 nut in pockets, tray clear-outs with small parts, all three bolts, bolts standing in the tray.

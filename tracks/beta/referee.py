@@ -156,18 +156,27 @@ def _expert_worker(args: tuple) -> list[dict]:
     skills.install()  # track beta: skills expert functions replace B's
 
     for k, v in (params or {}).items():
-        if k != "task_pack":
+        if k not in ("task_pack", "clutter", "profile"):
             setattr(experts.P, k, v)
+    clutter = bool((params or {}).get("clutter"))  # track beta: beta_clutter plan per episode
+    options = {"profile": "eval"} if (params or {}).get("profile") == "wide" else None
+    if options:
+        import wide_profile  # noqa: PLC0415
+        wide_profile.install()
     pack = (params or {}).get("task_pack")
     if pack and (Path(pack) / f"{task}.json").exists():
         from rc_engine.tasks.tabletop import load_task_file  # noqa: PLC0415
-        env = TabletopEnv(load_task_file(Path(pack) / f"{task}.json", default_visibility="public"))
+        task_def = load_task_file(Path(pack) / f"{task}.json", default_visibility="public")
     else:
-        env = TabletopEnv(task)
-    env.render = False
+        task_def = task
+    env = None if clutter else TabletopEnv(task_def)
     rows = []
     for seed in seeds:
-        env.reset(seed)
+        if clutter:
+            import beta_clutter  # noqa: PLC0415
+            env, _plan = beta_clutter.make_env(task_def, seed)
+        env.render = False
+        env.reset(seed, options=options)
         ctl = Ctl(env)
         t0 = time.time()
         r = experts.run_expert(ctl)

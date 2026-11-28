@@ -39,6 +39,8 @@ OUT_ROOT = Path(os.environ.get("RC_SIM_OUT", str(ROOT / "data" / "sim")))
 TASK_IDS = {"bolt_to_tray": 0, "bolt_and_nut_to_fixture": 1}
 for _i, _f in enumerate(sorted((HERE / "tasks_gen").glob("*.json"))):
     TASK_IDS[_f.stem] = 2 + _i  # generated coverage tasks (gen_tasks.py)
+for _i, _f in enumerate(sorted((HERE / "tasks_beta").glob("*.json"))):
+    TASK_IDS[_f.stem] = 1000 + _i  # track beta tasks (gen_tasks_beta.py)
 CAMS = ("wrist", "left", "right")
 
 
@@ -152,7 +154,7 @@ def prefix_knock(ctl, rng) -> str:
 
 def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float, rec_frac: float,
               seed_base: int, max_tries_factor: float = 1.6, jitter_frac: float = 0.2, noise_frac: float = 0.5,
-              task_file: str | None = None) -> dict:
+              task_file: str | None = None, clutter: bool = True) -> dict:
     os.environ.setdefault("MUJOCO_GL", "egl")
     import numpy as np
     from lerobot.configs.video import RGBEncoderConfig
@@ -170,11 +172,13 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
     ds = LeRobotDataset.create(repo_id=f"local/{name}_s{shard}", fps=20, features=features(), root=root,
                                robot_type="ur12e_robotiq_2f140", use_videos=True, rgb_encoder=enc,
                                streaming_encoding=True, encoder_threads=2)
+    import beta_clutter
     if task_file:
         from rc_engine.tasks.tabletop import load_task_file
-        env = TabletopEnv(load_task_file(Path(task_file), default_visibility="public"))
+        task_def = load_task_file(Path(task_file), default_visibility="public")
     else:
-        env = TabletopEnv(task)
+        task_def = task
+    env = cplan = None
     side = open(root / "meta" / "rc_episodes.jsonl", "a")
     stats = {"task": task, "tried": 0, "saved": 0, "frames": 0, "recovery": {}, "fail": 0}
     t0 = time.time()
@@ -184,6 +188,10 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
         i += 1
         rng = np.random.default_rng(seed + 7)
         wide = rng.random() < wide_frac
+        if clutter:  # track beta: a fresh env per episode for its clutter plan (beta_clutter.py)
+            env, cplan = beta_clutter.make_env(task_def, seed)
+        elif env is None:
+            env = TabletopEnv(task_def)
         env.render = False
         env.reset(seed, options={"profile": "eval"} if wide else None)
         ctl = Ctl(env)
@@ -257,6 +265,9 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
         side.write(json.dumps({"episode_index": stats["saved"], "seed": seed, "task_id": task, "instruction": instr,
                                "profile": "wide" if wide else "public", "recovery": rec, "room": ep.room,
                                "noise_std": ctl.noise_std,
+                               "clutter_plan": None if cplan is None else {
+                                   "heavy": cplan.heavy, "parts": cplan.parts, "looks": cplan.looks, "pile": cplan.pile,
+                                   "jig_rgb": cplan.jig_rgb},
                                "fixture": [ep.fixture.x, ep.fixture.y, ep.fixture.yaw], "clutter": list(env.active_clutter),
                                "frames": len(frames), "score": r["score"], "quality": r["quality"],
                                "engine_steps": r["steps"]}) + "\n")
@@ -284,7 +295,7 @@ def _shard_entry(args):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--task", default="bolt_to_tray", choices=list(TASK_IDS))
+    ap.add_argument("--task", default="bolt_to_tray", choices=list(TASK_IDS))  # incl. tasks_beta
     ap.add_argument("--episodes", type=int, default=500)
     ap.add_argument("--shards", type=int, default=4)
     ap.add_argument("--name", default="rc_sim_tray_v1")
