@@ -554,7 +554,12 @@ def publish(name: str, repo: str, private: bool = True) -> str:
     api.create_repo(repo, repo_type="dataset", private=private, exist_ok=True)
     api.upload_folder(folder_path=str(OUT / name), repo_id=repo, repo_type="dataset",
                       commit_message=f"{name}: derived from w3joe/reality-check-dataset@v3.0")
-    api.create_tag(repo, tag="v3.0", repo_type="dataset", exist_ok=True)  # LeRobot looks for the codebase-version tag
+    # LeRobot loads the codebase-version tag, so it must follow every upload (a stale tag served an incomplete copy).
+    try:
+        api.delete_tag(repo, tag="v3.0", repo_type="dataset")
+    except Exception:  # noqa: BLE001 - no tag yet
+        pass
+    api.create_tag(repo, tag="v3.0", repo_type="dataset")
     return f"https://huggingface.co/datasets/{repo}"
 
 
@@ -563,3 +568,105 @@ def push(names: str = "clean"):
     jobs = [(n, f"DAVE-realityhack/rc-real-{n.replace('_', '-')}-v1") for n in names.split(",")]
     for url in publish.starmap(jobs):
         print(url, flush=True)
+
+
+# -------------------------------------------------------------------------------------------------- load test
+lerobot_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("ffmpeg", "git")
+    .pip_install("lerobot[dataset]")
+)
+
+
+@app.function(image=lerobot_image, cpu=4, memory=16384, timeout=1800, max_containers=6,
+              secrets=[modal.Secret.from_name("hf-write", required_keys=["HF_TOKEN"])])
+def load_test(repo: str) -> dict:
+    """Open a derived dataset with the real LeRobot loader and decode frames from the start, middle and end."""
+    import importlib.metadata as md
+
+    out = {"repo": repo, "lerobot": md.version("lerobot")}
+    try:
+        from lerobot.datasets.lerobot_dataset import LeRobotDataset
+
+        ds = LeRobotDataset(repo, revision="v3.0")
+        out.update(episodes=ds.meta.total_episodes, frames=len(ds), fps=ds.fps, tasks=len(ds.meta.tasks),
+                   cameras=sorted(k for k in ds.meta.features if k.startswith("observation.images")))
+        samples = {}
+        for i in (0, len(ds) // 2, len(ds) - 1):
+            item = ds[i]
+            samples[i] = {"task": item["task"], "gripper_state": round(float(item["observation.state"][6]), 3),
+                          "image": {k.split(".")[-1]: [tuple(item[k].shape), round(float(item[k].mean()), 3)]
+                                    for k in item if k.startswith("observation.images")}}
+        out["samples"] = samples
+        st = ds.meta.stats
+        out["stats_gripper_max"] = [float(st["observation.state"]["max"][6]), float(st["action"]["max"][6])]
+        out["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        import traceback
+
+        out.update(ok=False, error=repr(e)[:400], trace=traceback.format_exc()[-900:])
+    return out
+
+
+@app.local_entrypoint()
+def loadtest(names: str = "clean,nopeople,nopeople_var1,nopeople_var2,nopeople_var3"):
+    repos = [f"DAVE-realityhack/rc-real-{n.replace('_', '-')}-v1" for n in names.split(",")]
+    for r in load_test.map(repos, order_outputs=False):
+        print(r, flush=True)
+
+
+# ------------------------------------------------------------------------ wrist-camera calibration data (item 8)
+@app.function(volumes={"/vol": VOL}, cpu=8, memory=32768, timeout=1800, max_containers=6)
+def wrist_cyan(fi: int, every: int = 5) -> dict:
+    """Wrist frames of one video file, every Nth: the fixture's cyan mask at half size with the joints at that frame.
+    Uses the same colour threshold as the policy's perception (rcpolicy.perception.cyan_mask)."""
+    import cv2
+    import numpy as np
+    import pandas as pd
+
+    import rv_lib as rv
+
+    VOL.reload()
+    data = pd.concat([pd.read_parquet(f) for f in sorted((SRC / "data").rglob("*.parquet"))]).sort_values("index")
+    by_ep = {int(e): g for e, g in data.groupby("episode_index")}
+    ranges = _ranges(rv, "wrist", fi)
+    at = {}
+    for ep, (a, b) in ranges.items():
+        for k in range(0, b - a, every):
+            at[a + k] = (ep, k)
+    rows, masks, shots = [], [], {}
+    for i, f in enumerate(rv.decode(rv.video_path(SRC, "wrist", fi))):
+        if i not in at:
+            continue
+        ep, k = at[i]
+        h = cv2.cvtColor(f, cv2.COLOR_RGB2HSV)
+        m = ((h[..., 0] >= 82) & (h[..., 0] <= 106) & (h[..., 1] >= 90) & (h[..., 2] >= 50)).astype(np.uint8)
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        if m.sum() < 1500:
+            continue
+        g = by_ep[ep].iloc[k]
+        rows.append({"ep": ep, "frame": k, "q": [float(x) for x in g["observation.state"][:6]],
+                     "qd": [float(x) for x in g["observation.velocity"]], "grip": float(g["observation.state"][6]),
+                     "area": int(m.sum())})
+        masks.append(cv2.resize(m, (320, 180), interpolation=cv2.INTER_NEAREST).astype(bool))
+        if k in (0, 60, 120) and ep % 6 == 0:
+            shots[f"ep{ep:03d}_f{k:03d}"] = cv2.imencode(".jpg", cv2.cvtColor(f, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
+    bits = np.packbits(np.stack(masks), axis=None).tobytes() if masks else b""
+    return {"file": fi, "rows": rows, "bits": bits, "shots": shots}
+
+
+@app.local_entrypoint()
+def wristdata(out: str = "/tmp/wristcal"):
+    import json
+
+    Path(out).mkdir(parents=True, exist_ok=True)
+    rows, bits = [], b""
+    for r in wrist_cyan.map(range(5)):
+        rows += r["rows"]
+        bits += r["bits"]
+        for n, d in r["shots"].items():
+            (Path(out) / f"{n}.jpg").write_bytes(d)
+        print("file", r["file"], len(r["rows"]), "samples", flush=True)
+    (Path(out) / "rows.json").write_text(json.dumps(rows))
+    (Path(out) / "masks.bits").write_bytes(bits)
+    print(len(rows), "samples,", len(bits) // 2**20, "MiB of masks")
