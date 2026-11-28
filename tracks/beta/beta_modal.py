@@ -57,6 +57,10 @@ def _setup() -> None:
 
 @app.function(cpu=2.0, memory=4096, timeout=3600)
 def referee_chunk(task: str, seeds: list[int], params: dict | None = None) -> list[dict]:
+    import os
+    for kv in (params or {}).pop("env", "").split(","):  # e.g. "BETA_FLANGE_LEAD=0.05" (read at import)
+        if "=" in kv:
+            os.environ[kv.split("=", 1)[0]] = kv.split("=", 1)[1]
     _setup()
     import referee
 
@@ -88,7 +92,7 @@ def _params(task: str) -> dict:
 
 @app.local_entrypoint()
 def referee_main(tasks: str = "all", bank: str = "50000000-50000019", chunk: int = 5, label: str = "beta_expert",
-                 clutter: bool = False, wide: bool = False):
+                 clutter: bool = False, wide: bool = False, env: str = ""):
     """Expert on `tasks` ("all", "gen", "beta" or a comma list) x the seeds of `bank`, `chunk` seeds per
     container call. Prints the per-task table and the protective stops, saves the JSON report."""
     import collections
@@ -98,7 +102,7 @@ def referee_main(tasks: str = "all", bank: str = "50000000-50000019", chunk: int
 
     seeds = referee.load_bank(bank)
     names = _all_tasks(tasks)
-    extra = {"clutter": clutter, "profile": "wide" if wide else "public"}
+    extra = {"clutter": clutter, "profile": "wide" if wide else "public", "env": env}
     jobs = [(t, seeds[i:i + chunk], {**_params(t), **extra}) for t in names for i in range(0, len(seeds), chunk)]
     print(f"[beta] {len(names)} tasks x {len(seeds)} seeds = {len(names) * len(seeds)} episodes, {len(jobs)} calls",
           flush=True)

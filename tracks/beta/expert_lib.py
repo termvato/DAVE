@@ -40,7 +40,7 @@ FLANGE_VMAX = float(os.environ.get("BETA_FLANGE_VMAX", 0.45))  # m/s
 BOX_CLEAR = float(os.environ.get("BETA_BOX_CLEAR", 0.02))  # m
 # The servo lags its target and then catches up faster than the commanded rate (flange peaks 0.55-0.69 m/s with
 # the per-step cap alone), so the target's flange may also lead the MEASURED flange by at most this much.
-FLANGE_LEAD = float(os.environ.get("BETA_FLANGE_LEAD", 0.03))  # m
+FLANGE_LEAD = float(os.environ.get("BETA_FLANGE_LEAD", 0.04))  # m (3 / 4 / 5 cm on 5200 eps: 0 / 0 / 2 stops, 79.1 / 80.7 / 81.5 pts)
 JOINT_CLEAR = math.radians(2.0)
 STEP_BOX_CLEAR = 0.005  # m: a single step closer than this to the box fails the move (retry) instead of a stop
 
