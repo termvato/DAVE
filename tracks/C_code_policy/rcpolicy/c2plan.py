@@ -189,6 +189,9 @@ def install_press(ex, el) -> None:
             top = float(pts["under_head"][2]) + part.head_height
             if not sc.env._occupies(name, seat):
                 return r
+            kinds = os.environ.get("RCP_PRESS_KINDS", "bolt_m16x50").split(",")
+            if part.part_id not in kinds and "all" not in kinds:
+                return r  # measured gain only on the M16 (most lean in its hole); others: time cost only
             over = float(os.environ.get("RCP_PRESS_MM", "3.0")) * 1e-3
             Rg = ex.topdown_R(ex.cur_yaw(ctl))
             z = top + ex.tip_depth(0.0) - over
