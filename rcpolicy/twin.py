@@ -200,6 +200,24 @@ class Twin:
                 pred.append((o.joint_pos.copy(), float(o.gripper), env.target.copy()))
 
         ctl = el.Ctl(env, on_step=on_step, max_steps=1200)
+        inhand = []
+        if os.environ.get("RCP_INHAND", "0") == "1":
+            # in-hand check points: at the start of each transit (part just grasped and lifted) keep the twin's
+            # wrist view and the held part's pose, so the real view can be compared there
+            orig_phase = ctl.phase
+
+            def phase(name, _o=orig_phase):
+                if name.startswith("transit ") and len(actions) > 0:
+                    pn = name.split(" ", 1)[1]
+                    try:
+                        img = env._grab(env.data, "wrist", (640, 360))
+                        pos = env.part_pose(pn)[0] - np.array([0, 0, BASE_Z])
+                        inhand.append(dict(i=len(actions), part=pn, img=img, pos=pos,
+                                           q=np.asarray(env.data.qpos[:6], float).copy()))
+                    except Exception:  # noqa: BLE001
+                        pass
+                return _o(name)
+            ctl.phase = phase
         ok, err = True, None
         try:
             expert_fn(ctl)
@@ -216,7 +234,16 @@ class Twin:
         stop = (getattr(ctl.last, "limits", None) or {}).get("protective_stop") if ctl.last is not None else None
         if stop and err is None:
             err = f"protective_stop {stop}"
-        return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=ctl.log.phases,
+        final = {}
+        if os.environ.get("RCP_FORCEDBG") == "1":
+            try:
+                final = {n: env.part_pose(n)[0] - np.array([0, 0, BASE_Z]) for n in env.part_body
+                         if not n.startswith("clutter")}
+                final["_seats"] = {k: np.array(v.xy, float) for k, v in env.seats.items()}
+            except Exception:  # noqa: BLE001
+                final = {}
+        return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=ctl.log.phases, inhand=inhand,
+                    final=final,
                     force=float(getattr(env, "safety_peaks", {}).get("tcp_force_n", 0.0)))
 
 

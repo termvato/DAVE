@@ -552,6 +552,20 @@ def dedupe_seats(goals: list, table: dict, log=print) -> list:
 GATE_CYAN, GATE_GREY = 0.5, 0.3  # set from plain vs tinted survey views (dev/gate_calib.py)
 
 
+def _q_safe(q, margin_deg: float = 8.0) -> bool:
+    """J1 within +-90 deg of home and J3 in (-160, -30) deg, with a margin (contest safety ranges)."""
+    from .robot import HOME_Q
+    m = math.radians(margin_deg)
+    return (abs(q[0] - HOME_Q[0]) < math.radians(90) - m
+            and math.radians(-160) + m < q[2] < math.radians(-30) - m)
+
+
+def _path_in_box(robot, q0, q1, margin: float = 0.05, n: int = 16) -> bool:
+    """Every joint origin stays inside the safety box (with a margin) along the straight joint-space move."""
+    q0, q1 = np.asarray(q0, float), np.asarray(q1, float)
+    return all(robot.box_margin(q0 + (q1 - q0) * k / n) > margin for k in range(1, n + 1))
+
+
 class Perceiver:
     """Survey the scene from the wrist camera, then refine each part from a hover view before grasping."""
 
@@ -624,15 +638,21 @@ class Perceiver:
         K = self.robot.K_wrist
         fixture, iou = fit_fixture_any(img, lab, K, cp, cR)
         if self.robot.real_cam and fixture is not None and (
-                math.hypot(fixture[0] - G.NOMINAL[0], fixture[1] - G.NOMINAL[1]) > 0.03
-                or abs(fixture[2] - G.NOMINAL[2]) > math.radians(6)):
-            # PR #2: on the real arm the fixture stands at its nominal pose; if the real camera does not see it
-            # there, the real-arm guess was wrong: go back to the simulator's camera
+                math.hypot(fixture[0] - G.NOMINAL[0], fixture[1] - G.NOMINAL[1]) > 0.06):
+            # On the real arm the fixture stands at its nominal pose; if the real camera sees it nowhere near
+            # there, the real-arm guess was wrong: go back to the simulator's camera. (Position only: on real
+            # frames the fit reads -27..+12 mm in x at home, and its yaw is wrong by 29 degrees in 1 of 90.)
             self.log(f"[perc] real camera puts the fixture at {np.round(fixture, 4)}: not the real cell, model camera")
             self.robot.set_real_camera(False)
             img, lab, cp, cR = self.look(obs)
             K = self.robot.K_wrist
             fixture, iou = fit_fixture_any(img, lab, K, cp, cR)
+        if self.robot.real_cam:
+            # Real arm: the fixture is fixed at its nominal pose (rules; the arm's own release points agree to about
+            # 5 mm), while its silhouette fit reads about 20 mm near on real frames. Use the nominal pose.
+            self.log(f"[perc] real arm: fixture fit {np.round(fixture, 4) if fixture else None} iou {iou:.3f}; "
+                     f"using the nominal pose")
+            fixture = G.NOMINAL
         self.fixture = fixture
         self.log(f"[perc] fixture {np.round(fixture, 4) if fixture else None} iou {iou:.3f}")
         if fixture is None:
@@ -917,9 +937,11 @@ class Perceiver:
         self.debug.setdefault("verify", []).append((img, lab, seat.seat_id, res))
         return res
 
-    def refine_fixture(self, agent, fixture, height: float = 0.50):
+    def refine_fixture(self, agent, fixture, height: float = float(os.environ.get("RCP_FIX_H", "0.50"))):
         """Camera straight down over the fixture: a closer silhouette fit (median 0.4 / 0.5 mm, 0.2 deg)."""
         from . import views
+        if self.robot.real_cam:
+            return fixture  # real arm: the fixture stays at its nominal pose (see initial)
         p, R = views.tcp_for_cam(self.robot, np.array([fixture[0], fixture[1], TABLE_Z + height]))
         q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
         if not ok:
@@ -962,7 +984,24 @@ class Perceiver:
         cam_pos = np.array([part.pos[0], part.pos[1], TABLE_Z + height])
         p, R = views.tcp_for_cam(self.robot, cam_pos)
         q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
+        f2 = os.environ.get("RCP_F2", "1") == "1"
+        if not ok and f2:
+            # F2: near the base (+y, small x) the straight-down view at this height has no IK solution: turn the
+            # camera about the vertical (180 deg first) or look from higher, inside the J1/J3 safety ranges
+            for yaw, h in ((math.pi, height), (math.pi / 2, height), (-math.pi / 2, height), (math.pi, 0.45),
+                           (0.0, 0.50), (0.0, 0.55)):
+                c, s_ = math.cos(yaw), math.sin(yaw)
+                Rz = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1.0]])
+                p, R = views.tcp_for_cam(self.robot, np.array([part.pos[0], part.pos[1], TABLE_Z + h]),
+                                         Rz @ views.DOWN_CAM_R)
+                q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
+                if ok and _q_safe(q) and _path_in_box(self.robot, agent.motion.target, q):
+                    self.log(f"[perc] refine {part.name}: alternative view yaw {math.degrees(yaw):.0f} h {h:.2f}")
+                    break
+                ok = False
         if not ok:
+            if f2:
+                self.log(f"[perc] refine {part.name}: no reachable close view")
             return part
         yield agent.motion.joint_move(q, vfrac=0.9)
         obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
@@ -983,6 +1022,12 @@ class Perceiver:
                 best, bd = inst, d
         if best is None or bd > 150:
             self.log(f"[perc] refine {part.name}: not found (best d {bd:.0f}px)")
+            if f2 and part.extra.get("unseen"):
+                if height < 0.5:
+                    # one wider look from higher up before giving the part up
+                    st = yield from self.refine(agent, part, height=0.55, force=force)
+                    return st
+                part.extra["lost"] = True
             return part
         # keep the survey's (or goal-implied) part type, except nut sizes, which this top-down view measures
         # better (flat: mean width across the three flat-normal directions = across-flats)
