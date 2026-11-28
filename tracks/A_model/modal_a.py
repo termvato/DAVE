@@ -58,12 +58,17 @@ judged_train = (
     .add_local_dir(PALI_TOK, "/paligemma_tok", copy=True, ignore=[".cache"])
 )
 BASES = {"smolvla": "lerobot/smolvla_base", "pi05": "lerobot/pi05_base"}
-DROP = "action.target,action.delta,observation.task_id"
+DROP = "action.target,action.delta,action.clean,observation.task_id"
 
 
 def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str,
-                  p_goal: float, p_text: float, aug: bool):
-    """lerobot-train 0.7.0 inside the judged image. data: a dataset folder under /vol or /simvol."""
+                  p_goal: float, p_text: float, aug: bool, action_key: str = "action.clean", relative: str = "off"):
+    """lerobot-train 0.7.0 inside the judged image. data: a dataset folder under /vol or /simvol.
+
+    action_key: which dataset column the policy learns as "action". Track B's "action.clean" is the expert's
+    intended commanded target (before execution noise), so the policy predicts commanded targets and the server's
+    deltas reproduce the expert's commands exactly; "action" is the next measured state (the real data's convention).
+    """
     import json
     import os
     import re
@@ -75,7 +80,7 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
     t0 = time.time()
     root = "/tmp/data"
     shutil.copytree(data, root, dirs_exist_ok=True, ignore=shutil.ignore_patterns("tmp*"))
-    base = snapshot_download(BASES[policy], local_dir=f"/tmp/{policy}_base")
+    base = snapshot_download(BASES[policy], local_dir=f"/tmp/{policy}_base") if policy in BASES else None
     if policy == "pi05":  # saved preprocessor names the gated tokenizer repo: use the baked-in copy
         pp = Path(base) / "policy_preprocessor.json"
         cfg = json.loads(pp.read_text())
@@ -87,13 +92,25 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
     out = f"/vol/runs/{run}"
     if Path(out).exists():
         out += "_" + time.strftime("%H%M%S")
+    info = json.loads((Path(root) / "meta" / "info.json").read_text())
+    drop = [x for x in DROP.split(",") if x in info["features"] and x != action_key]
+    rename = []
+    if action_key != "action":
+        if action_key not in info["features"]:
+            raise ValueError(f"{action_key} not in dataset features {list(info['features'])}")
+        drop.append("action")  # the measured next state; the policy's action is action_key
+        rename = [f"--rename_map={json.dumps({action_key: 'action', 'action': 'action.measured', action_key + '_is_pad': 'action_is_pad'})}"]
     cmd = [sys.executable, "/a/train07/train07.py", f"--dave.p_goal={p_goal}", f"--dave.p_text={p_text}",
-           f"--dave.aug={str(aug).lower()}", f"--dave.drop_features={DROP}",
+           f"--dave.aug={str(aug).lower()}", f"--dave.drop_features={','.join(drop) or 'none'}", *rename,
+           f"--dave.relative={relative}",
            f"--dataset.repo_id=local/{Path(data).name}", f"--dataset.root={root}",
-           f"--policy.type={policy}", f"--policy.pretrained_path={base}", "--policy.push_to_hub=false",
+           f"--policy.type={policy}", *([f"--policy.pretrained_path={base}"] if base else []),
+           "--policy.push_to_hub=false",
            "--policy.n_action_steps=10", f"--steps={steps}", f"--batch_size={batch}", f"--num_workers={workers}",
            f"--output_dir={out}", f"--job_name={run}", "--log_freq=50", f"--save_freq={max(500, steps // 4)}",
            "--seed=1000"]
+    if relative == "native":
+        cmd += ["--policy.use_relative_actions=true"]
     if policy == "pi05":
         cmd += ["--policy.dtype=float32", "--accelerator.mixed_precision=bf16", "--policy.gradient_checkpointing=true",
                 "--policy.compile_model=false", "--policy.text_tokenizer_name=/paligemma_tok"]
@@ -123,26 +140,60 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
     return summ
 
 
-@app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu="H100!", cpu=16, memory=98304,
+@app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu=["H100", "H200", "A100-80GB"],
+              cpu=16, memory=98304,
               timeout=6 * 3600)
 def train07_h100(data: str, run: str, policy: str = "smolvla", steps: int = 200, batch: int = 64, workers: int = 12,
-                 extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True):
-    return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug)
+                 extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True,
+                 action_key: str = "action.clean", relative: str = "off"):
+    return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative)
 
 
 @app.local_entrypoint()
 def train07(data: str, run: str, policy: str = "smolvla", steps: int = 200, batch: int = 64, workers: int = 12,
-            extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True):
+            extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True,
+            action_key: str = "action.clean", relative: str = "off"):
     import json
 
-    r = train07_h100.remote(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug)
+    r = train07_h100.remote(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key,
+                            relative)
     (HERE / "outputs").mkdir(exist_ok=True)
     (HERE / "outputs" / f"{run}_summary.json").write_text(json.dumps(r, indent=1))
 
 
+@app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, cpu=8, memory=32768, timeout=3 * 3600)
+def merge07(srcs: str, out: str):
+    """Merge LeRobot v3 datasets (comma-separated folders under /vol or /simvol, identical features) into
+    /vol/data/<out> with LeRobot 0.7.0's aggregate_datasets. Example: --srcs /simvol/rc_sim_tray_v1,/simvol/rc_sim_fix_v1"""
+    import json
+    import shutil
+
+    from lerobot.datasets.aggregate import aggregate_datasets
+
+    SIMVOL.reload()
+    roots = []
+    for i, s in enumerate(x for x in srcs.split(",") if x):
+        dst = Path(f"/tmp/src{i}")
+        shutil.copytree(s, dst, ignore=shutil.ignore_patterns("tmp*"))
+        roots.append(dst)
+    agg = Path(f"/tmp/{out}")
+    aggregate_datasets(repo_ids=[f"local/src{i}" for i in range(len(roots))], aggr_repo_id=f"local/{out}",
+                       roots=roots, aggr_root=agg)
+    final = Path(f"/vol/data/{out}")
+    if final.exists():
+        shutil.rmtree(final)
+    shutil.copytree(agg, final)
+    VOL.commit()
+    info = json.loads((final / "meta" / "info.json").read_text())
+    res = {"out": str(final), "episodes": info["total_episodes"], "frames": info["total_frames"],
+           "tasks": info.get("total_tasks"), "features": list(info["features"])}
+    print(json.dumps(res, indent=1))
+    return res
+
+
 @app.function(image=judged_train, volumes={"/vol": VOL}, cpu=4, timeout=1800)
 def package07(run: str, out: str, step: str = "last", task_text: str = "instruction", n_exec: int = 16,
-              grip_in_scale: float = 1.0, grip_thresh: float = 0.5):
+              grip_in_scale: float = 1.0, grip_thresh: float = 0.5, relative_manual: bool = False):
     """Checkpoint -> /vol/package/<out>, laid out as the public HF repo: model at the root, backbone config/tokenizer
     in smolvlm2/ (SmolVLA) or paligemma_tok/ (pi0.5), dave_policy.json with the policy's settings."""
     import json
@@ -169,7 +220,8 @@ def package07(run: str, out: str, step: str = "last", task_text: str = "instruct
     for d in (dst / ".cache", dst / "smolvlm2" / ".cache"):
         shutil.rmtree(d, ignore_errors=True)
     (dst / "dave_policy.json").write_text(json.dumps({"task_text": task_text, "n_exec": n_exec,
-                                                      "grip_in_scale": grip_in_scale, "grip_thresh": grip_thresh}))
+                                                      "grip_in_scale": grip_in_scale, "grip_thresh": grip_thresh,
+                                                      "relative_manual": relative_manual}))
     VOL.commit()
     files = {str(p.relative_to(dst)): p.stat().st_size for p in sorted(dst.rglob("*")) if p.is_file()}
     res = {"package": str(dst), "total_MB": round(sum(files.values()) / 1e6, 1), "files": files}
@@ -240,7 +292,7 @@ def check_rtx(package: str):
     return _judged_check(package)
 
 
-@app.function(image=judged, volumes={"/vol": VOL}, gpu="H100", cpu=8, memory=65536, timeout=1800)
+@app.function(image=judged, volumes={"/vol": VOL}, gpu=["H100", "L40S", "A100-80GB"], cpu=8, memory=65536, timeout=1800)
 def check_h100(package: str):
     return _judged_check(package)
 
@@ -267,3 +319,219 @@ def fetch(run: str, dst: str, step: str = "last"):
     Path(dst).mkdir(parents=True, exist_ok=True)
     src = f"runs/{run}/checkpoints/{step}/pretrained_model"
     subprocess.run(["modal", "volume", "get", "--force", "rc-rehearsal", src, dst], check=True)
+
+
+# ---------------------------------------------------------------------------------------------------- scoring
+PACK = HERE.parent.parent / "reality-check-contestant-pack" / "reality-check-practice"
+judged_score = (
+    modal.Image.from_registry(JUDGED).entrypoint([])
+    .add_local_dir(PACK / "engine" / "rc_engine", "/pk/engine/rc_engine", copy=True, ignore=["**/__pycache__"])
+    .add_local_dir(PACK / "runner" / "rc_runner", "/pk/runner/rc_runner", copy=True, ignore=["**/__pycache__"])
+    .add_local_dir(PACK / "checks" / "rc_checks" / "rc_checks", "/pk/checks/rc_checks", copy=True,
+                   ignore=["**/__pycache__"])
+    .add_local_dir(STARTER / "rc_sdk", "/repo/rc_sdk", copy=True)
+    .add_local_file(HERE / "manifest.json", "/repo/manifest.json", copy=True)
+    .add_local_dir(HERE / "policy", "/repo/policy", copy=True, ignore=["**/__pycache__"])
+)
+
+
+def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool) -> dict:
+    """Engine + our policy server + the organisers' runner (--judged) in one judged-image container."""
+    import json
+    import os
+    import shutil
+    import sys
+    import urllib.request
+
+    t0 = time.time()
+    VOL.reload()
+    w = Path("/weights")
+    if w.exists():
+        shutil.rmtree(w)
+    shutil.copytree(f"/vol/package/{package}", w)
+    base = {**os.environ, "PYTHONPATH": "", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+    eng_env = {**base, "MUJOCO_GL": "egl", "PYTHONPATH": "/pk/engine"}
+    if safety:
+        eng_env["RC_SAFETY_STOP"] = "enforce"
+    eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", "8090"], cwd="/pk/engine", env=eng_env,
+                           stdout=open("/tmp/engine.log", "w"), stderr=subprocess.STDOUT)
+    pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "PYTHONPATH": "/repo/rc_sdk:/repo"}
+    if n_exec:
+        pol_env["DAVE_N_EXEC_FORCE"] = str(n_exec)
+    pol = subprocess.Popen([sys.executable, "-m", "rc_sdk", "--manifest", "manifest.json", "--port", "8080"],
+                           cwd="/repo", env=pol_env, stdout=open("/tmp/policy.log", "w"), stderr=subprocess.STDOUT)
+
+    def ready(url, key):
+        try:
+            return key in urllib.request.urlopen(url, timeout=3).read().decode()
+        except Exception:  # noqa: BLE001
+            return False
+
+    while not (ready("http://127.0.0.1:8080/readyz", '"ready": true') and ready("http://127.0.0.1:8090/tasks", "tasks")):
+        if pol.poll() is not None or eng.poll() is not None or time.time() - t0 > 1200:
+            return {"package": package, "task": task, "seeds": seeds, "error": "startup failed",
+                    "policy_log": Path("/tmp/policy.log").read_text()[-3000:],
+                    "engine_log": Path("/tmp/engine.log").read_text()[-3000:]}
+        time.sleep(2)
+    load_s = time.time() - t0
+    r = subprocess.run([sys.executable, "-m", "rc_runner.practice", "--engine", "http://127.0.0.1:8090",
+                        "--policy", "http://127.0.0.1:8080", "--tasks", task, "--seeds", seeds, "--judged"],
+                       cwd="/pk/runner", env={**base, "PYTHONPATH": "/pk/runner:/pk/checks"},
+                       capture_output=True, text=True)
+    pol.terminate()
+    eng.terminate()
+    js = [ln for ln in r.stdout.splitlines() if ln.startswith("{")]
+    out = {"package": package, "task": task, "seeds": seeds, "n_exec": n_exec, "safety": safety,
+           "load_s": round(load_s, 1), "wall_s": round(time.time() - t0, 1)}
+    if js:
+        res = json.loads(js[-1])
+        out["episodes"] = res.get("episodes", [])
+        out["total"] = res.get("total")
+    else:
+        out["error"] = "no result"
+        out["runner_tail"] = (r.stdout + r.stderr)[-3000:]
+    out["table"] = [ln for ln in r.stdout.splitlines() if ln.startswith("  ")][:20]
+    out["policy_log"] = [ln for ln in Path("/tmp/policy.log").read_text().splitlines() if "[dave]" in ln][:6]
+    return out
+
+
+@app.function(image=judged_score, volumes={"/vol": VOL}, gpu=["L40S", "A10G", "L4", "A100-40GB"], cpu=8,
+              memory=32768, timeout=3600)
+def score_one(package: str, task: str, seeds: str, n_exec: int = 0, safety: bool = False) -> dict:
+    return _score_impl(package, task, seeds, n_exec, safety)
+
+
+@app.local_entrypoint()
+def score(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,bolt_and_nut_to_fixture", n_exec: int = 0,
+          safety: bool = False, per_container: int = 2, label: str = ""):
+    """Score a package on a seed bank (tracks/B_data/seed_bank.json name or spec), fanned out over containers."""
+    import json
+    import math
+    import statistics
+
+    banks = json.loads((HERE.parent / "B_data" / "seed_bank.json").read_text())["banks"]
+    spec = banks.get(bank, bank)
+    seeds = []
+    for part in spec.split(","):
+        a, _, b = part.partition("-")
+        seeds += list(range(int(a), int(b or a) + 1))
+    jobs = [(package, t, ",".join(str(s) for s in seeds[i:i + per_container]), n_exec, safety)
+            for t in tasks.split(",") for i in range(0, len(seeds), per_container)]
+    res = list(score_one.starmap(jobs, return_exceptions=True))
+    eps, errors = [], []
+    for r in res:
+        if isinstance(r, Exception) or "error" in r:
+            errors.append(str(r)[:600] if isinstance(r, Exception) else {k: r[k] for k in r if k != "episodes"})
+            continue
+        eps += r["episodes"]
+    summary = {"package": package, "bank": bank, "n_exec": n_exec, "safety": safety, "errors": len(errors)}
+    for t in tasks.split(","):
+        e = [x for x in eps if x["task"] == t]
+        if not e:
+            continue
+        pts = [x["score"] for x in e]
+        k = sum(1 for x in e if x["success"])
+        n = len(e)
+        z = 1.96
+        c = (k + z * z / 2) / (n + z * z)
+        h = z * math.sqrt(k * (n - k) / n + z * z / 4) / (n + z * z)
+        summary[t] = {"n": n, "success": k, "wilson95": [round(c - h, 3), round(c + h, 3)],
+                      "mean_points": round(statistics.mean(pts), 2),
+                      "act_p50_ms": round(statistics.median(x["act"]["p50_ms"] for x in e), 1),
+                      "end_reasons": {r: sum(1 for x in e if x.get("end_reason") == r)
+                                      for r in {x.get("end_reason") for x in e}}}
+    means = [summary[t]["mean_points"] for t in tasks.split(",") if t in summary]
+    summary["est_public_mean"] = round(sum(means) / len(means), 2) if means else None
+    name = label or f"{package}_{bank}_n{n_exec}{'_safe' if safety else ''}"
+    (HERE / "outputs").mkdir(exist_ok=True)
+    (HERE / "outputs" / f"score_{name}.json").write_text(json.dumps({"summary": summary, "episodes": eps,
+                                                                    "errors": errors}, indent=1))
+    print(json.dumps(summary, indent=1))
+    if errors:
+        print("ERRORS", json.dumps(errors[:3], indent=1)[:3000])
+
+
+# ---------------------------------------------------------------------------------------------------- real -> sim format
+judged_conv = judged_train.add_local_file(HERE.parent / "B_data" / "recorder.py", "/b/recorder.py", copy=True)
+REAL_GRIP_OPEN = 0.8  # real arm: "open" reads and is commanded as 0.8; sim: 1.0
+
+
+@app.function(image=judged_conv, volumes={"/vol": VOL}, cpu=8, memory=32768, timeout=3 * 3600)
+def convert_real_shard(shard: int, n_shards: int, src: str = "/vol/data/rcreal", name: str = "rcreal_simfmt"):
+    """Organisers' real episodes in Track B's feature set, so they merge with sim data:
+    goal_{wrist,left,right} = the episode's last frame of each camera; gripper (state and command) rescaled so real
+    "open" (0.8) = 1.0; action.clean = action.target = the real next measured joints + gripper command (the real
+    data has no commanded targets); action.delta = action.clean - state; observation.task_id: tray 0, fixture 1;
+    task = the real task string. Episodes shard::n_shards (every n_shards-th episode)."""
+    import json
+    import shutil
+    import sys
+
+    import numpy as np
+    import torch
+
+    sys.path.insert(0, "/b")
+    import recorder
+    from lerobot.configs.video import RGBEncoderConfig
+    from lerobot.datasets.lerobot_dataset import LeRobotDataset
+
+    t0 = time.time()
+    shutil.copytree(src, "/tmp/real", dirs_exist_ok=True)
+    real = LeRobotDataset("local/rcreal", root="/tmp/real")
+    root = Path(f"/tmp/out/s{shard}")
+    enc = RGBEncoderConfig(vcodec="h264", pix_fmt="yuv420p", g=2, crf=18, preset="veryfast")
+    ds = LeRobotDataset.create(repo_id=f"local/{name}_s{shard}", fps=20, features=recorder.features(), root=root,
+                               robot_type="ur12e_robotiq_2f140", use_videos=True, rgb_encoder=enc)
+    eps = real.meta.episodes
+    n_eps = real.meta.total_episodes
+    mine = [e for e in range(n_eps) if e % n_shards == shard]
+    cams = ("wrist", "left", "right")
+
+    def hwc(t):
+        a = t.numpy() if isinstance(t, torch.Tensor) else np.asarray(t)
+        if a.dtype != np.uint8:
+            a = (a * 255).round().clip(0, 255).astype(np.uint8)
+        return np.ascontiguousarray(a.transpose(1, 2, 0))
+
+    n_frames = 0
+    for e in mine:
+        lo, hi = int(eps[e]["dataset_from_index"]), int(eps[e]["dataset_to_index"])
+        last = real[hi - 1]
+        goal = {c: hwc(last[f"observation.images.{c}"]) for c in cams}
+        for i in range(lo, hi):
+            it = real[i]
+            st = it["observation.state"].numpy().astype(np.float32).copy()
+            ac = it["action"].numpy().astype(np.float32).copy()
+            st[6] = min(1.0, st[6] / REAL_GRIP_OPEN)
+            ac[6] = min(1.0, ac[6] / REAL_GRIP_OPEN)
+            task = it["task"]
+            frame = {"observation.state": st, "observation.velocity": it["observation.velocity"].numpy().astype(np.float32),
+                     "action": ac, "next.done": np.array([i == hi - 1]), "action.target": ac,
+                     "action.delta": np.concatenate([ac[:6] - st[:6], ac[6:]]).astype(np.float32),
+                     "action.clean": ac,
+                     "observation.task_id": np.array([0 if "tray" in task else 1], dtype=np.int64), "task": task}
+            for c in cams:
+                frame[f"observation.images.{c}"] = hwc(it[f"observation.images.{c}"])
+                frame[f"observation.images.goal_{c}"] = goal[c]
+            ds.add_frame(frame)
+            n_frames += 1
+        ds.save_episode()
+    ds.finalize()
+    feats = set(json.loads((root / "meta" / "info.json").read_text())["features"])
+    want = set(recorder.features())
+    dst = Path(f"/vol/data/{name}_shards/s{shard}")
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(root, dst)
+    VOL.commit()
+    res = {"shard": shard, "episodes": len(mine), "frames": n_frames, "s": round(time.time() - t0),
+           "missing_features": sorted(want - feats)}
+    print(res)
+    return res
+
+
+@app.local_entrypoint()
+def convert_real(n_shards: int = 6):
+    res = list(convert_real_shard.starmap([(s, n_shards) for s in range(n_shards)], return_exceptions=True))
+    for r in res:
+        print(r if not isinstance(r, Exception) else f"FAILED {r!r}"[:800])
