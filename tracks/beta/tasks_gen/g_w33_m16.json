@@ -1,0 +1,46 @@
+{
+ "task_id": "g_w33_m16",
+ "kind": "tabletop",
+ "visibility": "public",
+ "instructions": [
+  "Lay the washer flat over the smallest hole.",
+  "Place the washer over the hole."
+ ],
+ "clutter": [
+  {
+   "part": "nut_m12"
+  },
+  {
+   "part": "nut_m16"
+  },
+  {
+   "part": "nut_m20"
+  }
+ ],
+ "parts": [
+  {
+   "id": "washer",
+   "part": "washer_m33",
+   "spawn": {
+    "xy": [
+     0.72,
+     -0.22
+    ],
+    "jitter": [
+     0.06,
+     0.06
+    ],
+    "yaw_deg": 0,
+    "yaw_jitter_deg": 30
+   }
+  }
+ ],
+ "goals": [
+  {
+   "part": "washer",
+   "seat": "bore_m16"
+  }
+ ],
+ "ordered": false,
+ "description": "generated coverage task g_w33_m16 (track B)"
+}
