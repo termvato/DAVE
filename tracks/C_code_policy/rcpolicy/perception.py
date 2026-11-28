@@ -558,9 +558,17 @@ class Perceiver:
                     continue
                 if not (st.pos[0] < 0.50 or st.pos[1] > 0.18):
                     continue  # the first survey covers the rest of the table better
-                if any(np.linalg.norm(p.pos[:2] - st.pos[:2]) < (0.08 if p.part_id == st.part_id else 0.04)
-                       for p in parts.values()):
-                    continue
+                near = [n_ for n_, p in parts.items()
+                        if np.linalg.norm(p.pos[:2] - st.pos[:2]) < (0.08 if p.part_id == st.part_id else 0.04)]
+                conf2 = inst["px"] * inst["purity"]
+                if near:
+                    # the near strip is at the edge of the first view: a clearly bigger blob here replaces it
+                    if len(near) == 1 and conf2 > 1.5 * (parts[near[0]].conf or 0) and os.environ.get("RCP_S2REPL", "1") == "1":
+                        self.log(f"[perc] second survey replaces {near[0]} ({parts[near[0]].conf:.0f}) by {inst['cls']} ({conf2:.0f})")
+                        del parts[near[0]]
+                        self._inst_centroid.pop(near[0], None)
+                    else:
+                        continue
                 if min_fixture_dist(fixture, st.pos[None, :2]) <= 0.0:
                     continue  # on the fixture: the first survey judges those
                 name = inst["cls"]

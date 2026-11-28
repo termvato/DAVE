@@ -137,3 +137,35 @@ def evaluate(tasks: str = "bolt_and_nut_to_fixture", seeds: str = "0-3", segnet:
           f"minutes={(time.time() - t0) / 60:.1f}")
     with open(f"data/eval_{tag or 'x'}.json", "w") as f:
         json.dump(res, f)
+
+
+@app.function(cpu=4, memory=8192, timeout=1800, volumes={"/vol": vol})
+def calib_one(task: str, seeds: str, segnet: str, tint: bool) -> list:
+    import json
+    import subprocess
+    os.chdir("/c")
+    vol.reload()
+    os.environ["RC_EXTRA_PACKS"] = "/c/packs_b:/c/packs_hard:/c/packs_sweep"
+    os.environ["MUJOCO_GL"] = "osmesa"
+    os.environ["PYOPENGL_PLATFORM"] = "osmesa"
+    os.environ["RCP_SEG_DEVICE"] = "cpu"
+    a, b = seeds.split("-")
+    r = subprocess.run(["python", "dev/size_calib.py", task, a, b, f"/vol/{segnet}"] + (["tint"] if tint else []),
+                       capture_output=True, text=True, timeout=1500)
+    out = [dict(json.loads(l), seg=segnet, tint=tint) for l in r.stdout.splitlines() if l.startswith("{")]
+    if not out:
+        print(task, r.stderr[-2000:])
+    return out
+
+
+@app.local_entrypoint()
+def calib(tasks: str, seeds: str = "0-7", segnets: str = "segv1.safetensors", per: int = 4, out: str = "calib"):
+    import json
+    a, b = (int(x) for x in seeds.split("-"))
+    jobs = [(t, f"{i}-{min(b, i + per - 1)}", sg, tn) for t in tasks.split(",") for i in range(a, b + 1, per)
+            for sg in segnets.split(",") for tn in (False, True)]
+    res = [r for rs in calib_one.starmap(jobs) for r in rs]
+    with open(f"data/{out}.jsonl", "w") as f:
+        for r in res:
+            f.write(json.dumps(r) + "\n")
+    print("records", len(res))
