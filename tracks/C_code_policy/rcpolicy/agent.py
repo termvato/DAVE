@@ -963,6 +963,8 @@ class Agent:
                                if c_["part"].startswith(kind) else None)
                     else:
                         fix = self._inhand_offset(obs, c_)
+                        if os.environ.get("RCP_INHAND_MEASURE") == "1":
+                            fix = None  # dev: log the in-hand offsets only
                     if fix is not None:
                         acts, pred = self._shift_rest(acts, pred, i, fix, plan.get("phases"), step0, c_["part"])
                 n = min(16, len(acts) - i)

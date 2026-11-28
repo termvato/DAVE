@@ -274,6 +274,7 @@ def face_gap(pid, pos, R, face) -> float:
     return float((np.append(face[0], 0.0) - (tip + perp * 0.5 * k["d"])) @ n)
 
 
+LEAN_GAP = 0.0005
 FACE_W = float(__import__("os").environ.get("RCP_R2C_FACEW", "0.02"))  # score per mm^2 of tip-face gap
 
 
@@ -299,6 +300,9 @@ def fit_part(mask, lab, K, cp, cR, pid: str, mode: str, init_pos, init_R, starts
         p, s = descend(lambda q: sc(pid, mode, q), best[0], [lo[0], lo[1], lo[3]], [hi[0], hi[1], hi[3]])
         p = [p[0], p[1], az, p[2]]
         pos, R = pose_of(pid, mode, p)
+        # put down like the engine's lean_pose: 0.5 mm off the table and the face, so the twin's bolt settles onto
+        # both instead of being pushed out of a contact overlap
+        pos = pos + np.array([-LEAN_GAP * face[1][0], -LEAN_GAP * face[1][1], LEAN_GAP])
         return pos, R, p, s, F.n
     cands = [p0] + (starts or [])
     if mode == "lying":
