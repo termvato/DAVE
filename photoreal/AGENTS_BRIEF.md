@@ -46,7 +46,46 @@ prefix under `tmp/<you>/` (several agents run at once). Baseline (capture 2, eve
 mean 14.8 %, 59.8 % of rays within 5 %. Do not blame people for errors: the captures were nearly empty.
 History of record: `photoreal/measured/lidar_score_history.jsonl` (the script appends).
 
+## Remote LiDAR jobs (Modal, CPU, working)
+From `photoreal/lidar`, same args and output paths as locally; outputs and history lines come back:
+```
+uv run ../remote.py score ../../tmp/<you>/model --capture both --every 6 --note "..."   # people masks on; writes model_cap1.json / model_cap2.json + maps, residuals
+uv run ../remote.py run <script.py or ../../tmp/<you>/x.py> <args>    # any analysis script; files it writes come back
+uv run ../remote.py bake <bake_plane.py args>     # 32 cores
+uv run ../remote.py fit <fit_poses.py args>
+```
+Options: --cores N, --dry. About $0.05 per two-capture score. Model export stays local (`node export_static.mjs`).
+Baseline with people masks (every 6): capture 2 median 2.17 %, mean 15.1 %, 64.5 % within 5 %; capture 1 0.70 / 3.12 / 91.5 %.
+
+## Shared scoreboard and judge tools (infra agent, ready)
+```
+cd photoreal/lidar && uv run python ../scoreboard.py --out ../../tmp/<you>/sb --quick --visual --note "..."
+```
+One command: export + renders on the Mac, LiDAR/raycast/metrics on Modal (about $0.006 per quick run). Per-capture,
+per-module and per-object geometry tables with error share; visual metrics per camera (SSIM, colour deltas,
+luminance and gradient ratios); per-object real-vs-sim colour table; sheets. Drop --quick for the full run.
+Judge protocol for every area (blind A|B pairs, real/sim shuffled, key hidden):
+```
+cd photoreal && uv run python judge_pack.py ../tmp/<you>/judge_r1 --policy web/out/<you>/x --frames 0,6 --capture cap1 web/out/<you>/cap --cframes 0,300 --crop 0.3,0.2,1,1 --area "<your area>"
+```
+Give the fresh judge agent the text of ../tmp/<you>/judge_r1/judge_prompt.txt; score its guesses with
+`uv run python judge_pack.py ../tmp/<you>/judge_r1 --score A,B,...` (50 % found = indistinguishable).
+
+## Independent judge loop (user, 28 Nov, required for every agent)
+Verify your work with an independent judge, in a loop: spawn a fresh agent (Agent tool, general-purpose) that has
+not seen your reasoning. Give it only images: real frames and your renders at the SAME pose (capture frames via
+capture_compare.mjs + capture_sheet.py, policy frames via render.mjs + compare.py), unlabelled or with real/sim
+shuffled, plus the area to judge. Ask it to rate realism of your area out of 10 (10 = indistinguishable from real)
+and to list the concrete defects it sees, most visible first. Fix the defects, re-render at the same poses, and ask
+a NEW judge (fresh agent each round). Stop when a judge gives 8/10 or more, or after 7 rounds. Report every
+round's grade and defects list in your final report.
+
 ## Rules
+- CPU budget (user, 28 Nov, strict): NO LiDAR or point-cloud processing on the Mac at all (no lidar_score,
+  bake_plane, fit_poses, residual tools, elevation, trimesh/open3d analysis of the captures). Run them on Modal with
+  `photoreal/remote.py` (score, bake, fit, and `run <script> args` for any analysis script; outputs come back
+  under tmp/<you>/). Until it is announced, write the code and wait. Local work = editing code and small browser
+  renders (few frames, 640x360) only.
 - Materials (user, 28 Nov): every material uses either real colours sampled from the videos or real textures
   captured from the clearest views of the object (sharp, frontal, well lit, unoccluded frames of the LiDAR captures,
   the venue video or the dataset policy frames; project onto the surface or rectify and crop). Save them under
