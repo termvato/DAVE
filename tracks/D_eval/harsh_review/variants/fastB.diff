@@ -1,0 +1,62 @@
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -33,7 +33,7 @@
+ # ----------------------------------------------------------------------------- params (speed knobs)
+ 
+ class P:
+-    v_free = 1.2      # m/s cap for free-space lines (joint clamp usually binds first)
++    v_free = 0.50     # m/s: just under the 0.52 flange cap (1.2 was split into three sub-steps of 0.40)
+     v_near = 0.25     # m/s for approach / descent near parts
+     v_place = 0.2
+     approach_h = 0.06  # pre-grasp height above grasp pose
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -311,7 +311,7 @@
+         cands.append((pg, Rg))
+         pres.append(pg + np.array([0, 0, X.P.bolt_pre_h]))
+     heavy = sc.env.mass(name) > 0.02
+-    rot_step = _f("SK_ROTSTEP", 0.02) if heavy else 0.049
++    rot_step = _f("SK_ROTSTEP", 0.049) if heavy else 0.049
+     # candidates by joint distance; the first whose pre pose is feasible and whose transit is clear
+     scored = []
+     for i, (pg, Rg) in enumerate(cands):
+--- a/rcpolicy/twin.py
++++ b/rcpolicy/twin.py
+@@ -548,6 +548,29 @@
+         for k in range(1, n + 1):
+             orig_step_to(self, t0 + delta * k / n, grip)
+ 
++    orig_joint_move = Ctl.joint_move
++
++    def joint_move(self, q1, grip=None, step=None):
++        """EXP fast: straight joint-space move whose every step is as long as the joint clamp AND the flange cap
++        allow (the stock version takes fixed joint steps, which step_to then splits in two or three)."""
++        step = el.STEP_SAFE if step is None else min(float(step), el.STEP_SAFE)
++        q1 = np.asarray(q1, float)
++        self.noise_active = True
++        try:
++            for _ in range(4000):
++                q0 = self.env.target.copy()
++                d = q1 - q0
++                m = float(np.max(np.abs(d)))
++                if m < 1e-7:
++                    break
++                dq = d * (min(step, m) / m)
++                v = flange_speed(self.kin, q0 + dq, dq)
++                if v > 0.97 * FLANGE_CAP:
++                    dq = dq * (0.97 * FLANGE_CAP / v)
++                orig_step_to(self, q0 + dq, grip)
++        finally:
++            self.noise_active = False
++
+     orig_plan_line = Ctl.plan_line
+ 
+     def out_of_box(kin, qs) -> bool:
+@@ -615,6 +638,7 @@
+     Kin.__init__ = kin_init
+     Kin.contacts = contacts
+     Ctl.step_to = step_to
++    Ctl.joint_move = joint_move
+     Ctl.plan_line = plan_line
+     el._c_safety = True
+ 
