@@ -554,7 +554,12 @@ def publish(name: str, repo: str, private: bool = True) -> str:
     api.create_repo(repo, repo_type="dataset", private=private, exist_ok=True)
     api.upload_folder(folder_path=str(OUT / name), repo_id=repo, repo_type="dataset",
                       commit_message=f"{name}: derived from w3joe/reality-check-dataset@v3.0")
-    api.create_tag(repo, tag="v3.0", repo_type="dataset", exist_ok=True)  # LeRobot looks for the codebase-version tag
+    # LeRobot loads the codebase-version tag, so it must follow every upload (a stale tag served an incomplete copy).
+    try:
+        api.delete_tag(repo, tag="v3.0", repo_type="dataset")
+    except Exception:  # noqa: BLE001 - no tag yet
+        pass
+    api.create_tag(repo, tag="v3.0", repo_type="dataset")
     return f"https://huggingface.co/datasets/{repo}"
 
 
@@ -563,3 +568,48 @@ def push(names: str = "clean"):
     jobs = [(n, f"DAVE-realityhack/rc-real-{n.replace('_', '-')}-v1") for n in names.split(",")]
     for url in publish.starmap(jobs):
         print(url, flush=True)
+
+
+# -------------------------------------------------------------------------------------------------- load test
+lerobot_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("ffmpeg", "git")
+    .pip_install("lerobot[dataset]")
+)
+
+
+@app.function(image=lerobot_image, cpu=4, memory=16384, timeout=1800, max_containers=6,
+              secrets=[modal.Secret.from_name("hf-write", required_keys=["HF_TOKEN"])])
+def load_test(repo: str) -> dict:
+    """Open a derived dataset with the real LeRobot loader and decode frames from the start, middle and end."""
+    import importlib.metadata as md
+
+    out = {"repo": repo, "lerobot": md.version("lerobot")}
+    try:
+        from lerobot.datasets.lerobot_dataset import LeRobotDataset
+
+        ds = LeRobotDataset(repo, revision="v3.0")
+        out.update(episodes=ds.meta.total_episodes, frames=len(ds), fps=ds.fps, tasks=len(ds.meta.tasks),
+                   cameras=sorted(k for k in ds.meta.features if k.startswith("observation.images")))
+        samples = {}
+        for i in (0, len(ds) // 2, len(ds) - 1):
+            item = ds[i]
+            samples[i] = {"task": item["task"], "gripper_state": round(float(item["observation.state"][6]), 3),
+                          "image": {k.split(".")[-1]: [tuple(item[k].shape), round(float(item[k].mean()), 3)]
+                                    for k in item if k.startswith("observation.images")}}
+        out["samples"] = samples
+        st = ds.meta.stats
+        out["stats_gripper_max"] = [float(st["observation.state"]["max"][6]), float(st["action"]["max"][6])]
+        out["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        import traceback
+
+        out.update(ok=False, error=repr(e)[:400], trace=traceback.format_exc()[-900:])
+    return out
+
+
+@app.local_entrypoint()
+def loadtest(names: str = "clean,nopeople,nopeople_var1,nopeople_var2,nopeople_var3"):
+    repos = [f"DAVE-realityhack/rc-real-{n.replace('_', '-')}-v1" for n in names.split(",")]
+    for r in load_test.map(repos, order_outputs=False):
+        print(r, flush=True)
