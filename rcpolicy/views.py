@@ -13,11 +13,12 @@ _cache: dict = {}
 
 
 def cam_in_tcp(robot: Robot):
-    if "ctc" not in _cache:
+    key = ("ctc", bool(getattr(robot, "real_cam", False)))
+    if key not in _cache:
         pt, Rt = robot.tcp(HOME_Q)
         pc, Rc = robot.wrist_cam(HOME_Q)
-        _cache["ctc"] = (Rt.T @ (pc - pt), Rt.T @ Rc)
-    return _cache["ctc"]
+        _cache[key] = (Rt.T @ (pc - pt), Rt.T @ Rc)
+    return _cache[key]
 
 
 def tcp_for_cam(robot: Robot, cam_pos, cam_R=DOWN_CAM_R):
