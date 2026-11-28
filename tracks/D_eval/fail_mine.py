@@ -122,9 +122,12 @@ def parse_seg(seg: list[str]) -> dict:
             if info["goals"] is None:
                 info["goals"] = g
             info["goals_last"] = g
-        elif ln.startswith("[perc] parts ") and info["parts"] is None:
+        elif ln.startswith("[perc] parts "):
             p = _lit(ln[len("[perc] parts "):])
-            info["parts"] = [x[0].split("#")[0] for x in p] if isinstance(p, list) else None
+            names = [x[0].split("#")[0] for x in p] if isinstance(p, list) else None
+            if info["parts"] is None:
+                info["parts"] = names
+            info["parts_last"] = names
         elif ln.startswith("[perc] fixture ") and " iou " in ln and info["iou"] is None:
             try:
                 info["iou"] = float(ln.rsplit(" iou ", 1)[1])
@@ -136,6 +139,7 @@ def parse_seg(seg: list[str]) -> dict:
             info["plans"] += 1
             if "success False" in ln:
                 info["plan_fail"] += 1
+            info["last_plan_ok"] = "success True" in ln
         elif "no new twin plan: holding" in ln:
             info["hold"] += 1
         elif "[agent] diverged" in ln:
@@ -228,7 +232,14 @@ def classify(ep: dict, info: dict | None, spec: dict | None, task: str) -> tuple
     if info["no_goals"] and p >= 0.95:
         return "insert", "policy believed done; " + detail
     if info["no_goals"]:
-        return "verify", "policy believed done but goal not met; " + detail
+        why = "policy believed done but goal not met"
+        if spec:
+            gone = [t for t, _ in true_goals(spec)[0] if t not in (info.get("parts_last") or [])]
+            if gone:
+                why += f" (goal part {gone[0]} not seen in the last survey)"
+        if info["plan_fail"]:
+            why += f"; twin predicted failure for {info['plan_fail']} plan(s) in this episode"
+        return "verify", why + "; " + detail
     if p < 0.02:
         if info["plans"] == 0:
             return "plan", "no plan executed; " + detail

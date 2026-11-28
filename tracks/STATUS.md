@@ -13,7 +13,7 @@ Order: fixture seating for every part x seat -> hidden-task goal reading -> cont
 - No pi0.5 or VLA work by the lead's agents; scripted policy is the path to win. Daniel keeps a VLA / real-video backup track.
 - Vato: lead, submissions, synthetic data choices; coordinates through the lead session + Discord.
 
-## Evaluator calibration and sub-05 gate (track D, 15:35 CET) [measured locally; map = inference]
+## Evaluator calibration and sub-05 gate (track D, 15:30 CET) [measured locally; map = inference]
 Proxy vs judged (normal runs, 0 errors): dev set PROXY sub-03 50.6 / sub-04 78.2 vs judged 14.80 / 31.06 (dev far too easy).
 Hard set (tracks/D_eval/packs_hard: variants, same-type decoys, standing/on-edge, stacks, 3-part ordered) raw proxy
 sub-03 28.5 / sub-04 45.9 / sub-05 51.9. Predictor tracks/D_eval/predict.py: judged hidden mean = a x local hidden-like
@@ -30,7 +30,7 @@ dev +5.9, -1.3. Only 2 judged points: the map is weak; every new judged result g
 | act total per rep max | | 6.7 s |
 Gate (rc-gate): dev PROXY up normal and safety; no 4/4 task below 3/4; act OK; self-test ALL PASS (lead). Regressions:
 hd_b30_thru_w33 3/4 -> 0/4 (twin finds no plan for bolt through washer), g_b16n24 3/4 -> 2/4 (safety 1/4).
-Blind and camera-jitter (0.03/3) columns running. Failure tables: tracks/D_eval/results/failures_sub-05_hard.md, failures_sub-04_hard.md.
+Blind (16 unseen wordings) PROXY sub-05 76.1 vs sub-04 63.6 (H4 53.9 vs 21.9). Camera jitter 0.03 m / 3 deg on every rep: 80.6 vs 77.2 (no loss vs no jitter). rc-gate: PASS (dev and blind both higher). 0.05/5 running. Failure tables: tracks/D_eval/results/failures_sub-05_hard.md, failures_sub-04_hard.md.
 
 ## Who owns what
 | track | owner | now | hands to |
