@@ -289,6 +289,8 @@ class DaveFlux(Policy):
             g = float(np.clip(g, 0.0, 1.0))
             if thr >= 0:
                 g = 0.0 if g < thr else 1.0
+            elif g < 0.9:  # continuous command; squeeze_offset closes a little further than predicted (for models
+                g = max(0.0, g - float(self.st.get("squeeze_offset", 0.0)))  # trained on the MEASURED opening)
             if step + i < ep.open_until:
                 g = 1.0
             ep.deltas[step + i] = d

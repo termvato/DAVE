@@ -161,8 +161,10 @@ def fetch(name: str, revision: str = "v3.0", weights: bool = True):
 
 def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
                 eval_split: float, n_gpus: int, extra: str, rel_k: str = "", full: bool = False,
-                resume_step: str = "", init_path: str = "") -> dict:
-    """resume_step: continue THIS run from /vol/runs/<run>/checkpoints/<resume_step> (weights, optimizer, schedule;
+                resume_step: str = "", init_path: str = "", action_key: str = "") -> dict:
+    """action_key: dataset column used as the action label ("action.clean" = the sim expert's commanded targets;
+    default "action" = next measured state, the real data's only column).
+    resume_step: continue THIS run from /vol/runs/<run>/checkpoints/<resume_step> (weights, optimizer, schedule;
     same GPU count as the original run). init_path: start a NEW run from another policy folder instead of the DROID
     checkpoint (weights only; fresh optimizer and schedule)."""
     import torch
@@ -192,7 +194,7 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
         cmd = base + [f"--config_path={ck}", "--resume=true"]
         print("CMD", " ".join(cmd), flush=True)
         t0 = time.time()
-        rc, tail = _run(cmd, log, env={"FLUX_REL_K": rel_k})
+        rc, tail = _run(cmd, log, env={"FLUX_REL_K": rel_k, "FLUX_ACTION_KEY": action_key or "action"})
         VOL.commit()
         res = {"run": run, "rc": rc, "resumed_from": resume_step, "n_gpus": n_gpus,
                "gpu": torch.cuda.get_device_name(0), "wall_s": round(time.time() - t0, 1),
@@ -203,7 +205,7 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
         f"--config_path=/root/f/{'full' if full else 'lora'}.json", f"--policy.path={init_path or DROID}",
         "--policy.device=cuda",
         f"--dataset.repo_id=local/{data}", f"--dataset.root={root}", f"--dataset.eval_split={eval_split}",
-        f"--rename_map={json.dumps(RENAME)}",
+        f"--rename_map={json.dumps({**RENAME, **({action_key: 'action'} if action_key not in ('', 'action') else {})})}",
         f"--steps={steps}", f"--batch_size={batch}", f"--accelerator.gradient_accumulation.steps={accum}",
         f"--num_workers={workers}", f"--save_freq={save_freq}",
         f"--eval_steps={save_freq if eval_split > 0 else 0}", "--max_eval_samples=64",
@@ -212,7 +214,7 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
     ] + [x for x in extra.split() if x]
     print("CMD", " ".join(cmd), flush=True)
     t0 = time.time()
-    rc, tail = _run(cmd, log, env={"FLUX_REL_K": rel_k})
+    rc, tail = _run(cmd, log, env={"FLUX_REL_K": rel_k, "FLUX_ACTION_KEY": action_key or "action"})
     Path(out).mkdir(parents=True, exist_ok=True)
     Path(out, "flux_rel_k.json").write_text(json.dumps([float(x) for x in rel_k.split(",") if x]))
     VOL.commit()
@@ -457,7 +459,7 @@ def merge(names: str, out: str, revision: str = "v3.0"):
 
 # ---------------------------------------------------------------------------------------------- relative scale
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, cpu=8, memory=32768, timeout=1800)
-def rel_stats_remote(data: str, horizon: int = 32) -> dict:
+def rel_stats_remote(data: str, horizon: int = 32, key: str = "action") -> dict:
     """Per joint: quantiles of |action[t+i] - state[t]| for i < horizon, and k = 3 / q99 (the train --rel-k value)."""
     import glob
 
@@ -465,12 +467,12 @@ def rel_stats_remote(data: str, horizon: int = 32) -> dict:
     import pandas as pd
 
     root = data if data.startswith("/") else f"/vol/data/{data}"
-    df = pd.concat([pd.read_parquet(f, columns=["observation.state", "action", "episode_index"])
+    df = pd.concat([pd.read_parquet(f, columns=["observation.state", key, "episode_index"])
                     for f in sorted(glob.glob(f"{root}/data/*/*.parquet"))])
     rel = []
     for _, g in df.groupby("episode_index", sort=False):
         S = np.stack(g["observation.state"].to_numpy())[:, :6]
-        A = np.stack(g["action"].to_numpy())[:, :6]
+        A = np.stack(g[key].to_numpy())[:, :6]
         n = len(S)
         for i in range(0, horizon, 4):
             if n > i:
@@ -479,15 +481,17 @@ def rel_stats_remote(data: str, horizon: int = 32) -> dict:
     q = {f"q{p}": np.quantile(R, p / 100, axis=0).round(4).tolist() for p in (50, 90, 99)}
     q99 = np.maximum(np.quantile(R, 0.99, axis=0), 1e-3)
     k = (3.0 / q99).round(2).tolist()
-    res = {"data": root, "frames": int(len(df)), **q, "max": R.max(0).round(3).tolist(), "k": k,
+    G = np.stack(df[key].to_numpy())[:, 6]
+    res = {"data": root, "key": key, "frames": int(len(df)), **q, "max": R.max(0).round(3).tolist(), "k": k,
+           "gripper_hist_pct_0_to_1_by_0.1": (np.histogram(G, np.linspace(0, 1.0001, 11))[0] / len(G) * 100).round(1).tolist(),
            "rel_k": ",".join(str(x) for x in k)}
     print("RESULT " + json.dumps(res), flush=True)
     return res
 
 
 @app.local_entrypoint()
-def rel_stats(data: str):
-    print(json.dumps(rel_stats_remote.remote(data), indent=1))
+def rel_stats(data: str, key: str = "action"):
+    print(json.dumps(rel_stats_remote.remote(data, 32, key), indent=1))
 
 
 # ---------------------------------------------------------------------------------------------- full fine-tune
@@ -496,25 +500,28 @@ def rel_stats(data: str):
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="H200", cpu=16, memory=196608,
               timeout=24 * 3600)
 def train_full_1(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "") -> dict:
+                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "",
+                 action_key: str = "") -> dict:
     return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 1, extra, rel_k, full=True,
-                       resume_step=resume_step, init_path=init_path)
+                       resume_step=resume_step, init_path=init_path, action_key=action_key)
 
 
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H200:8", "H100:8"], cpu=64,
               memory=393216, timeout=24 * 3600)
 def train_full_8(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "") -> dict:
+                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "",
+                 action_key: str = "") -> dict:
     return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 8, extra, rel_k, full=True,
-                       resume_step=resume_step, init_path=init_path)
+                       resume_step=resume_step, init_path=init_path, action_key=action_key)
 
 
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="H200:2", cpu=24,
               memory=262144, timeout=24 * 3600)
 def train_full_2(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "") -> dict:
+                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "",
+                 action_key: str = "") -> dict:
     return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 2, extra, rel_k, full=True,
-                       resume_step=resume_step, init_path=init_path)
+                       resume_step=resume_step, init_path=init_path, action_key=action_key)
 
 
 # One B200 (183 GB) holds the whole full fine-tune unsharded; it was the only shape Modal scheduled within four
@@ -522,17 +529,19 @@ def train_full_2(data: str, run: str, steps: int, batch: int, accum: int, worker
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="B200", cpu=16, memory=131072,
               timeout=24 * 3600)
 def train_full_b200(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                    extra: str, rel_k: str, resume_step: str = "", init_path: str = "") -> dict:
+                    extra: str, rel_k: str, resume_step: str = "", init_path: str = "",
+                    action_key: str = "") -> dict:
     return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 1, extra, rel_k, full=True,
-                       resume_step=resume_step, init_path=init_path)
+                       resume_step=resume_step, init_path=init_path, action_key=action_key)
 
 
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H200:4", "H100:4"], cpu=40,
               memory=262144, timeout=24 * 3600)
 def train_full_4(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "") -> dict:
+                 extra: str, rel_k: str, resume_step: str = "", init_path: str = "",
+                 action_key: str = "") -> dict:
     return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 4, extra, rel_k, full=True,
-                       resume_step=resume_step, init_path=init_path)
+                       resume_step=resume_step, init_path=init_path, action_key=action_key)
 
 
 @app.local_entrypoint()
@@ -569,3 +578,45 @@ def recode_remote(build: str, settings: dict) -> dict:
 @app.local_entrypoint()
 def recode(build: str, settings: str = "{}"):
     print(json.dumps(recode_remote.remote(build, json.loads(settings)), indent=1))
+
+
+# ---------------------------------------------------------------------------------------------- gripper statistics
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, cpu=8, memory=32768, timeout=1800)
+def grip_stats_remote(data: str) -> dict:
+    """How the dataset uses the gripper channel (last column, OPEN fraction): histogram of commanded and measured
+    values, and how early in an episode the command first leaves 'fully open'."""
+    import glob
+
+    import numpy as np
+    import pandas as pd
+
+    root = data if data.startswith("/") else f"/vol/data/{data}"
+    df = pd.concat([pd.read_parquet(f, columns=["observation.state", "action", "episode_index", "frame_index"])
+                    for f in sorted(glob.glob(f"{root}/data/*/*.parquet"))])
+    A = np.stack(df["action"].to_numpy())[:, 6]
+    S = np.stack(df["observation.state"].to_numpy())[:, 6]
+    edges = [0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.98, 1.01]
+    first = []
+    for _, g in df.groupby("episode_index", sort=False):
+        a = np.stack(g["action"].to_numpy())[:, 6]
+        idx = np.nonzero(a < 0.95)[0]
+        first.append(int(idx[0]) if len(idx) else -1)
+    first = np.array(first)
+    res = {"data": root, "frames": int(len(df)), "edges": edges,
+           "action_hist_pct": (np.histogram(A, edges)[0] / len(A) * 100).round(1).tolist(),
+           "state_hist_pct": (np.histogram(S, edges)[0] / len(S) * 100).round(1).tolist(),
+           "action_min_max": [round(float(A.min()), 3), round(float(A.max()), 3)],
+           "state_min_max": [round(float(S.min()), 3), round(float(S.max()), 3)],
+           "first_step_command_below_0.95": {"median": float(np.median(first[first >= 0])),
+                                             "p10": float(np.quantile(first[first >= 0], 0.1)),
+                                             "p90": float(np.quantile(first[first >= 0], 0.9)),
+                                             "never": int((first < 0).sum()), "episodes": int(len(first))},
+           "common_action_values": [[round(float(v), 2), int(c)] for v, c in
+                                    sorted(zip(*np.unique(A.round(2), return_counts=True)), key=lambda x: -x[1])[:14]]}
+    print("RESULT " + json.dumps(res), flush=True)
+    return res
+
+
+@app.local_entrypoint()
+def grip_stats(data: str):
+    print(json.dumps(grip_stats_remote.remote(data), indent=1))

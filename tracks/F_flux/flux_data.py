@@ -16,7 +16,14 @@ import os
 import numpy as np
 import torch
 
-KEYS = ("observation.state", "action")
+# Which dataset column is the action label. Track B's sim sets follow the real data's convention in "action"
+# (action[t] = the NEXT MEASURED state, gripper = measured opening), and keep what the expert actually COMMANDED in
+# "action.clean" (joint target + gripper command). A policy trained on "action" learns to command the measured
+# gripper opening, i.e. the width of the part it holds, so it never squeezes: simulator, 28 Nov, 0 of 16 grasps held.
+# FLUX_ACTION_KEY=action.clean trains on the commanded targets instead (needs --rename_map action.clean -> action so
+# the loader gives that column its 32-step window).
+ACTION_KEY = os.environ.get("FLUX_ACTION_KEY", "action") or "action"
+KEYS = ("observation.state", ACTION_KEY)
 PAD_AT = 6  # index of the added (always 0) seventh arm joint
 
 
@@ -46,7 +53,11 @@ def _unused(key: str) -> bool:
     """Track B's sim datasets carry columns FLUX does not take: goal views (it has no goal input; leaving them in
     would decode 3 more videos per sample) and action.target / action.delta / action.clean (every ACTION-typed
     feature would become a policy output)."""
-    return key.startswith("observation.images.goal_") or key.startswith("action.")
+    if key.startswith("observation.images.goal_"):
+        return True
+    if key == ACTION_KEY:
+        return False
+    return key.startswith("action.") or (ACTION_KEY != "action" and key == "action")
 
 
 def patch_meta(meta) -> None:
@@ -69,6 +80,10 @@ def patch_meta(meta) -> None:
             f["names"] = names[:PAD_AT] + ["joint7_pad"] + names[PAD_AT:]
         if meta.stats and k in meta.stats:
             meta.stats[k] = {n: _stat8(n, v) for n, v in meta.stats[k].items()}
+    if ACTION_KEY != "action":  # from here on the label column is known to the trainer as "action"
+        feats["action"] = feats.pop(ACTION_KEY)
+        if meta.stats and ACTION_KEY in meta.stats:
+            meta.stats["action"] = meta.stats.pop(ACTION_KEY)
     meta._flux_patched = True
 
 
@@ -82,23 +97,27 @@ REL_K = [float(x) for x in os.environ.get("FLUX_REL_K", "").split(",") if x]
 
 
 def _relative(item: dict) -> None:
-    if not REL_K or "action" not in item or "observation.state" not in item:
+    if not REL_K or ACTION_KEY not in item or "observation.state" not in item:
         return
-    a, s0 = item["action"], item["observation.state"].reshape(-1, 7)[-1]
+    a, s0 = item[ACTION_KEY], item["observation.state"].reshape(-1, 7)[-1]
     if a.shape[-1] != 7:
         return
     a = a.clone()
     a[..., :6] = (a[..., :6] - s0[:6]) * torch.tensor(REL_K, dtype=a.dtype)
-    item["action"] = a
+    item[ACTION_KEY] = a
 
 
 def _fix(item: dict) -> dict:
-    _relative(item)
     for k in [k for k in item if _unused(k) or _unused(k.removesuffix("_is_pad"))]:
         del item[k]
+    _relative(item)
     for k in KEYS:
         if k in item:
             item[k] = to_droid(item[k])
+    if ACTION_KEY != "action" and ACTION_KEY in item:
+        item["action"] = item.pop(ACTION_KEY)
+        if ACTION_KEY + "_is_pad" in item:
+            item["action_is_pad"] = item.pop(ACTION_KEY + "_is_pad")
     return item
 
 
