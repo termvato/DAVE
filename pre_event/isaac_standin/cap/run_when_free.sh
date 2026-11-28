@@ -20,6 +20,6 @@ while true; do
   sleep 2
 done
 echo "[run_when_free] start $(date +%T) temp ${temp}C" | tee -a "$LOG"
-cd /home/termvato/VatoLabs/reality-check-hack
+cd /home/termvato/VatoLabs/reality-check-hack/pre_event
 PYTHONUNBUFFERED=1 "$@" >> "$LOG" 2>&1
 echo "[run_when_free] end $(date +%T) rc=$? temp $(nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader)C" | tee -a "$LOG"

@@ -1,5 +1,8 @@
 # Reality Check hackathon: one-pager (rewritten 27 Nov 2026 from the event page Vato pasted)
 
+Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py, score_checkpoints.py, ...) live in
+`pre_event/`. Run them from that folder: `cd pre_event`.
+
 ## Facts from the event page
 - Robot: UR12e + Robotiq 2F-140. Task family: pick, place and seat bolts, nuts and washers into a fixture (tray, holes,
   hex pockets). Public tasks to practise on, hidden tasks to prove generalisation.

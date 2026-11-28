@@ -1,6 +1,6 @@
 # Reality Check hackathon: brief for Claude Code
 
-Read `HANDOFF.md`, `PLAN.md` and `research_prep_20261127.md` first. They hold the event brief, the decisions, the
+Read `README.md`, `PLAN.md`, `pre_event/HANDOFF.md` and `pre_event/briefing_20261128.md` first (everything built before Sat 12:00 lives in `pre_event/`). They hold the event brief, the decisions, the
 tools already built and what is untested. Update `PLAN.md` when the plan changes and keep a dated research file per
 research pass (`research_<topic>_<date>.md`).
 
@@ -103,7 +103,7 @@ the one or two high-upside bets worth a parallel track.
   `~/VatoLabs/.venv` (that one belongs to the SO-101 work and has pinned packages).
 - RTX 4070 8 GB. Isaac Sim 5.1 at `~/isaacsim`, Isaac Lab v2.3.2 at `~/IsaacLab`. Headless rendering: `MUJOCO_GL=egl`
   for MuJoCo.
-- Modal profile `termvato` is set up (`modal_hello.py` ran). pi0.5 needs the gated PaliGemma tokenizer: Vato must
+- Modal profile `termvato` is set up (`pre_event/modal_hello.py` ran). pi0.5 needs the gated PaliGemma tokenizer: Vato must
   accept the licence and run `hf auth login`.
 - Stop processes by PID, never `pkill -f`. No real robot is involved here; the SO-101 arm and the `so101-sysid`
   repo are out of scope for this folder.

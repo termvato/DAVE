@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /home/termvato/VatoLabs/reality-check-hack
+cd /home/termvato/VatoLabs/reality-check-hack/pre_event
 OUT=isaac_standin/results
 run() { name=$1; n=$2; shift; shift
   PYTHONUNBUFFERED=1 timeout 1500 ~/IsaacLab/isaaclab.sh -p isaac_standin/standin_gen.py --headless --num_envs $n \

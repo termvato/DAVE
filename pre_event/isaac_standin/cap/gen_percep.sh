@@ -2,7 +2,7 @@
 # Generate labelled wrist images for the perception net: one Isaac launch per seed (64 envs = 64 camera jitters),
 # each waits for a free, cool GPU. Seeds 101.. = training; 909 = held-out test (other camera poses and states).
 # Usage: bash isaac_standin/cap/gen_percep.sh "101 102 103 909" [BATCHES]
-cd /home/termvato/VatoLabs/reality-check-hack
+cd /home/termvato/VatoLabs/reality-check-hack/pre_event
 SEEDS=${1:-"101 102 103 909"}
 NB=${2:-3}
 for s in $SEEDS; do

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Physics / gripper variants, no cameras, 32 envs x 3 batches = 96 episodes each.
-cd /home/termvato/VatoLabs/reality-check-hack
+cd /home/termvato/VatoLabs/reality-check-hack/pre_event
 OUT=isaac_standin/results; mkdir -p $OUT
 run() { name=$1; shift
   PYTHONUNBUFFERED=1 timeout 1500 ~/IsaacLab/isaaclab.sh -p isaac_standin/standin_gen.py --headless --num_envs 32 \

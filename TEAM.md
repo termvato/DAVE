@@ -1,7 +1,7 @@
 # Team rules for the weekend (Reality Check, 28-29 Nov)
 
 ## Who decides
-- The lead Claude Code session (on Vato's laptop) keeps the plan: PLAN.md, briefing_20261128.md, and the proposal
+- The lead Claude Code session (on Vato's laptop) keeps the plan: PLAN.md, pre_event/briefing_20261128.md, and the proposal
   for each track's next step. The team decides; Vato has the final word on money and submissions.
 - Each teammate's Claude Code works only on its own track, reads the shared files, and logs every run (below).
 - Agents never post as a person, never submit, never spend beyond the track's budget without a human yes.
@@ -13,7 +13,7 @@
 | B data | P2 | tracks/B_data/ | scripted expert in the event sim, data generation, dataset store |
 | C code-as-policy | P3 | tracks/C_code_policy/ | perception + scripted skills, hybrid seating |
 | D eval + packaging | P4 | tracks/D_eval/ | local scoring, failure sorting, hourly submissions, offline-load checks |
-Shared code stays at the repo root (act_server.py, runlog.py, notifier.py, modal_*.py). Change shared code only
+Shared code: runlog.py and notifier.py at the repo root; pre-built tools (act_server.py, contract_tester.py, preflight.py, modal_*.py, isaac_standin/) in pre_event/, run from that folder. Change shared code only
 in a small, separate commit that says what changed and why, after telling the channel.
 
 ## Five rules
