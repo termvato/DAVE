@@ -201,9 +201,13 @@ class Agent:
                 world = yield from self._init_world((yield OBS))
                 self.world = world
                 continue
-            for pname, _seat in world.goals:
+            for gi, (pname, seat) in enumerate(list(world.goals)):
                 if pname in world.parts and hasattr(self.perceiver, "refine"):
-                    world.parts[pname] = yield from self.perceiver.refine(self, world.parts[pname])
+                    st = yield from self.perceiver.refine(self, world.parts[pname])
+                    world.parts[pname] = st
+                    if st.extra.get("retyped_from") and seat in G.SEAT_PART:
+                        world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
+                        self.log(f"[agent] goal re-targeted: {pname} is {st.part_id} -> {G.PART_SEAT[st.part_id]}")
             obs = yield OBS
             plan = self._twin_plan(world, obs["proprio"], obs.get("step", 0), tried)
             if plan is None:

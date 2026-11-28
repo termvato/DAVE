@@ -127,7 +127,15 @@ def resolve(mentions: list[dict], parts: dict, fixture) -> list[tuple[str, str]]
         cands = [n for n, p in parts.items() if p.part_id in G.TARGET_PARTS and G.KIT[p.part_id]["shape"] == m["kind"]
                  and n not in used]
         if not cands:
-            continue
+            # nothing classified as this kind: take the unused target-size part closest in size (the close-up
+            # refine view then measures it)
+            others = [n for n, p in parts.items() if p.part_id in G.TARGET_PARTS and n not in used]
+            if not others:
+                continue
+            want = {"bolt": "bolt_m24x70", "nut": "nut_m30", "washer": "washer_m33"}[m["kind"]]
+            n0 = min(others, key=lambda n: abs(_size(parts[n].part_id) - _size(want)))
+            parts[n0].part_id = want
+            cands = [n0]
         if m["mod"] == "small":
             name = min(cands, key=lambda n: _size(parts[n].part_id))
         elif m["mod"] == "large":

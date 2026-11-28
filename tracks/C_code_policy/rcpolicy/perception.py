@@ -238,7 +238,10 @@ def estimate_part(inst: dict, K, cam_pos, cam_R, fixture=None) -> G.PartState | 
     ax = evec[:, 1]
     s = p @ ax
     length = s.max() - s.min()
-    if length < 0.6 * tot and ev[0] / max(ev[1], 1e-12) > 0.35:
+    near_fixture = fixture is not None and min_fixture_dist(fixture, pts) < 0.015
+    compact = length < 0.6 * tot and ev[0] / max(ev[1], 1e-12) > 0.35
+    # bolts that are not lying either lean on the block face (always against the fixture) or stand on their head
+    if (compact or length < 0.85 * tot) and not near_fixture:
         # compact: standing on its head (tip up)
         pts2 = mask_points(inst["mask"], K, cam_pos, cam_R, TABLE_Z + 0.5 * tot)
         c = pts2.mean(0)
@@ -251,8 +254,7 @@ def estimate_part(inst: dict, K, cam_pos, cam_R, fixture=None) -> G.PartState | 
     w_lo = np.ptp(perp[lo_end]) if lo_end.sum() > 3 else 0
     w_hi = np.ptp(perp[hi_end]) if hi_end.sum() > 3 else 0
     head_dir = ax if w_hi >= w_lo else -ax
-    near_fixture = fixture is not None and min_fixture_dist(fixture, pts) < 0.015
-    if length < 0.85 * tot or near_fixture:
+    if near_fixture:
         # leaning: head on the table, shank up toward the fixture; use the lean geometry
         if fixture is not None:
             e_hi, e_lo = c + ax * s.max(), c + ax * s.min()
@@ -531,12 +533,34 @@ class Perceiver:
         if best is None or bd > 150:
             self.log(f"[perc] refine {part.name}: not found (best d {bd:.0f}px)")
             return part
-        # keep the survey's (or goal-implied) part type: estimate the pose with that type's dimensions
-        best = dict(best, cls=part.part_id)
+        # keep the survey's (or goal-implied) part type, except nut sizes, which this top-down view measures
+        # better (flat: mean width across the three flat-normal directions = across-flats)
+        new_id = part.part_id
+        if G.KIT.get(part.part_id, {}).get("shape") == "nut":
+            pts = mask_points(best["mask"], K, cp, cR, TABLE_Z + 0.02)
+            if len(pts) > 30:
+                (w, h) = cv2.minAreaRect(pts.astype(np.float32) * 1000)[1]
+                lo, hi = sorted((w, h))
+                if hi / max(lo, 1e-6) < 1.35:
+                    yaw = hex_yaw(pts, 0.04)
+                    ns = np.array([[math.cos(yaw + k * math.pi / 3), math.sin(yaw + k * math.pi / 3)] for k in range(3)])
+                    proj = pts @ ns.T
+                    af = float(np.mean(proj.max(0) - proj.min(0))) * 1000
+                    table = {"nut_m24": 36.0, "nut_m30": 46.0, "nut_m36": 55.0}
+                    cand = min(table, key=lambda k_: abs(table[k_] - af))
+                    self.log(f"[perc] refine nut across-flats {af:.1f} mm -> {cand}")
+                    if abs(table[cand] - af) < 4.5:
+                        new_id = cand
+        best = dict(best, cls=new_id)
         st = estimate_part(best, K, cp, cR, getattr(self, 'fixture', None))
         if st is None:
             return part
         st.name = part.name
+        if new_id != part.part_id:
+            st.extra["retyped_from"] = part.part_id
+            if self.goal_spec:
+                self.goal_spec = [((G.PART_SEAT[new_id] if pid == part.part_id and seat in G.SEAT_PART else seat),
+                                   (new_id if pid == part.part_id else pid)) for seat, pid in self.goal_spec]
         self.log(f"[perc] refine {part.name}: {np.round(part.pos, 3).tolist()} -> {np.round(st.pos, 3).tolist()} "
                  f"pose {st.extra.get('pose')}")
         self.debug.setdefault("refine", []).append((img, lab, st))
