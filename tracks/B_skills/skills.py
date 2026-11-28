@@ -5,6 +5,18 @@ B's module (experts.<name> = skill), so the rest of B's expert (task dispatch, r
 be merged by copying one function. `run_expert` = B's run_expert with the skills installed.
 
 Knobs are env vars so the bench can sweep them without code edits (defaults = the best measured values).
+
+Swaps (SWAPS, all measured on 62 pairings x 30 seeds, logs/compare_v3.txt):
+  insert_bolt -> insert_bolt_centred: transit swept with the held bolt in the collision check (plan_transit),
+      insert until the fingers are SK_HANDCLR above the top face (hand_low_z), guarded seat (guarded_seat:
+      stop on tracking lag, lateral compliance, spiral), centre tip and bearing face before opening.
+  bolt_corner / bolt_tip_depth: grasp near the head end (M30 0.100, M24 0.065, M16 0.040 m from the tip).
+  bolt_grasp_pose: standing/leaning bolt grasp raised until the gripper clears the fixture.
+  topple_nut: push high and slow, repeat until the nut lies flat.
+  place_washer: guarded last approach, no integral servo into the fixture face.
+OPTIONAL (not installed, no gain measured): place_nut (guarded nut seat + hex wiggle + spiral).
+Twin note: tool_lag() reads ctl.env.target and ctl.env.data.qpos; in an open-loop twin those are the twin's own,
+so the stop/spiral only reacts to real misalignment when the seat phase runs on the real joint_pos.
 """
 from __future__ import annotations
 
