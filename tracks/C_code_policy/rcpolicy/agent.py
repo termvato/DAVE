@@ -261,6 +261,12 @@ class Agent:
                 break  # pose changes have no spot to vary
         if first is None or (chosen is None and first_kind.startswith("moved")):
             return None  # a move the twin cannot show to help is a waste of episode time
+        if chosen is not None and first_kind.startswith("moved") and os.environ.get("RCP_RELOC_FULL", "1") == "1":
+            # moved flat to a free spot, then the goal, in one go: no extra survey between (episode time);
+            # the grasp checks along the plan still catch a part that did not land where the twin put it
+            full["goals"] = [(pname, seat)]
+            self.log(f"[agent] relocate {pname} and do its goal in one plan ({len(full['actions'])} steps)")
+            return full
         env, names = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step)
         if env is None or pname not in names:
             return None
@@ -274,7 +280,34 @@ class Agent:
         plan["checkpoint"] = state["done"]
         return plan
 
+    FORCE_SOFT = 135.0  # N: twin peak above this -> try the gentle expert (protective stop at 150 N)
+
     def _twin_plan(self, world, pr, step, tried):
+        plan = self._twin_plan_raw(world, pr, step, tried)
+        if (plan is None or plan.get("force", 0.0) <= self.FORCE_SOFT or not plan.get("goals")
+                or os.environ.get("RCP_GENTLE", "1") != "1" or self.budget_left() < 15.0):
+            return plan
+        import copy
+        from .twin import generic_expert, gentle
+        ordered = bool(getattr(self.perceiver, "ordered", False))
+        w = copy.copy(world)
+        w.goals = plan["goals"]
+        env, _n = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+        if env is None:
+            return plan
+        with gentle(self.twin.ex):
+            alt = self.twin.plan(env, generic_expert(self.twin.ex, self.twin.el, ordered=ordered))
+        self.twin.ex._c_checkpoints = True
+        self.log(f"[agent] twin force {plan['force']:.0f} N: gentle plan force {alt.get('force', 0):.0f} N, "
+                 f"success {alt['success']}, checkpoint {alt.get('checkpoint')}")
+        ok_kind = (alt["success"] and (plan["success"] or plan.get("checkpoint"))) or \
+                  (alt.get("checkpoint") and plan.get("checkpoint"))
+        if ok_kind and alt.get("force", 1e9) < plan["force"] and not alt["err"]:
+            alt["goals"] = plan["goals"]
+            return alt
+        return plan
+
+    def _twin_plan_raw(self, world, pr, step, tried):
         """Full plan if the twin says it succeeds; else (unordered) the shortest single-goal plan that succeeds,
         (ordered) only the first goal. A plan the twin predicts to fail runs at most once per goal set."""
         import copy
@@ -309,7 +342,7 @@ class Agent:
             plan = self.twin.plan(env, expert)
             plan["goals"] = goals
             self.log(f"[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, "
-                     f"err {plan['err']}, {(_t.time() - t1):.1f}s")
+                     f"err {plan['err']}, {(_t.time() - t1):.1f}s, force {plan.get('force', 0):.0f} N")
             if not plan["success"] and not plan.get("checkpoint"):
                 self.log(f"[agent] twin phases {str(plan.get('phases'))[-300:]}")
             if plan.get("checkpoint"):
@@ -624,10 +657,15 @@ class Agent:
             if not diverged and not plan.get("checkpoint"):
                 self.log("[agent] plan finished but episode continues: re-survey")
             # recover: open, lift, re-perceive
+            if diverged and os.environ.get("RCP_RESYNC", "1") == "1":
+                # the arm is not where the plan put it (blocked, or a part in the way): bring the commanded target
+                # back to the measured joints first, so the lift does not start with a snap toward the old target
+                # (that snap gave flange-speed protective stops)
+                yield self.motion.joint_move(np.array(obs["proprio"]["joint_pos"]), grip=None)
             p, R = self.motion.pose()
             yield self.motion.hold(4, grip=1.0)
             try:
-                yield self.motion.line(p + np.array([0, 0, 0.10]), R, vmax=0.6, grip=1.0)
+                yield self.motion.line(p + np.array([0, 0, 0.10]), R, vmax=0.3 if diverged else 0.6, grip=1.0)
             except IKError:
                 pass
             world = yield from self._init_world((yield OBS))
