@@ -57,6 +57,14 @@ uv run ../remote.py fit <fit_poses.py args>
 Options: --cores N, --dry. About $0.05 per two-capture score. Model export stays local (`node export_static.mjs`).
 Baseline with people masks (every 6): capture 2 median 2.17 %, mean 15.1 %, 64.5 % within 5 %; capture 1 0.70 / 3.12 / 91.5 %.
 
+## Score definition changed (28 Nov evening)
+lidar_score / remote.py score / scoreboard now drop rays longer than 5 m (beyond the iPhone LiDAR's range the
+depth is estimated; rays through the windows were scoring the exterior at about 100 % error) and add
+`mean_error_pct_with_misses` (missed rays count 100 %, so deleting geometry cannot fake a gain). History lines with
+`max_range_m = 5.0` are the new definition; numbers before it are not comparable: re-score your "before" model.
+The scoreboard also gives a signed median distance per object (cm; + = model surface behind the LiDAR) and its
+colour table removes each image's exposure/white-balance gain first ("dE"; "dE raw" is the old number).
+
 ## Shared scoreboard and judge tools (infra agent, ready)
 ```
 cd photoreal/lidar && uv run python ../scoreboard.py --out ../../tmp/<you>/sb --quick --visual --note "..."
