@@ -16,6 +16,9 @@ os.environ["DISCORD_WEBHOOK_URL"] = ""  # set per test below
 import notifier  # noqa: E402
 import runlog  # noqa: E402
 
+# Never read the real .env (it holds the live webhook): look for .env in an empty temp folder instead.
+notifier.HERE = Path(TMP)
+
 
 class FakeDiscord(BaseHTTPRequestHandler):
     received: list = []
