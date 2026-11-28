@@ -657,6 +657,37 @@ class Agent:
             return alt
         return plan
 
+    def _try_side_insert(self, plan, world, pr, step, ordered, expert):
+        """Try one complete M16 insertion from a side grasp before committing to the regrasp checkpoint."""
+        if (plan.get("checkpoint") != "bolt laid down" or self.robot.real_cam or getattr(self, "_real_off", None)
+                or self.budget_left() < 30.0 or os.environ.get("RCP_SIDE_INSERT", "1") != "1"):
+            return plan
+        from .twin import safe_name
+        m16_names = {safe_name(n) for n, seat in world.goals if n in world.parts
+                     and world.parts[n].part_id == "bolt_m16x50" and seat.startswith("bore")}
+        if not any(phase == f"laydown {n}" for _, phase in plan["phases"] for n in m16_names):
+            return plan
+        key = (self.episode, tuple(world.goals))
+        if getattr(self, "_last_side_try", None) == key:
+            return plan
+        self._last_side_try = key
+        env, _ = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+        if env is None:
+            return plan
+
+        def side_expert(ctl):
+            ctl.try_side_grasp = True
+            expert(ctl)
+
+        alt = self.twin.plan(env, side_expert)
+        if not alt["success"] or alt["err"] or alt["force"] > 90.0:
+            return plan
+        if any(phase.startswith("retry") for _, phase in alt["phases"]):
+            return plan
+        self.log(f"[agent] M16 side insert: one grasp, {len(alt['actions'])} steps, peak {alt['force']:.0f} N")
+        alt["goals"], alt["ctx"] = plan["goals"], plan["ctx"]
+        return alt
+
     def _twin_plan_raw(self, world, pr, step, tried):
         """Full plan if the twin says it succeeds; else (unordered) the shortest single-goal plan that succeeds,
         (ordered) only the first goal. A plan the twin predicts to fail runs at most once per goal set."""
@@ -699,7 +730,7 @@ class Agent:
                 self.log(f"[agent] twin phases {str(plan.get('phases'))[-300:]}")
             if plan.get("checkpoint"):
                 self.log(f"[agent] twin checkpoint: {plan['checkpoint']}")
-                return plan
+                return self._try_side_insert(plan, w, pr, step, ordered, expert)
             if plan["success"]:
                 if goals == options[0]:
                     rb = self._robust(plan, w, pr, step, ordered, expert)

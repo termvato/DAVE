@@ -997,6 +997,39 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
     safe_retreat(ctl, 0.25)
 
 
+def pick_standing_side(ctl, sc, name):
+    tilt = math.radians(25)
+    part = sc.part(name)
+    pos, rot = sc.pose(name)
+    axis = rot[:, 0]
+    # Centre the pad patch on the shank, above the head and clear of the tip.
+    centre = pos + axis * (part.under_head_x + 0.50 * (part.tip_x - part.under_head_x))
+    candidates = []
+    for yaw in np.arange(12) * math.pi / 6:
+        approach = np.array([math.cos(tilt) * math.cos(yaw), math.cos(tilt) * math.sin(yaw), -math.sin(tilt)])
+        closing = np.cross(axis, approach)
+        closing /= np.linalg.norm(closing)
+        rz = np.column_stack((np.cross(closing, approach), closing, approach))
+        pg = centre - approach * (tip_depth(g_for_gap(part.diameter)) - 0.010)
+        for tool in (rz, rz @ np.diag([-1., -1., 1.])):
+            pre = pg - approach * P.approach_h
+            q0 = feasible(ctl, pre, tool)
+            if q0 is None:
+                continue
+            q = feasible(ctl, pg, tool, q_seed=q0)
+            if q is not None:
+                candidates.append((float(np.max(np.abs(q0 - ctl.q))), pg, tool))
+    if not candidates:
+        return False
+    _, pg, rg = min(candidates, key=lambda c: c[0])
+    ctl.phase(f"side shank {name}")
+    grasp(ctl, sc, name, pg, rg, part.diameter, pre_open=0.02)
+    lift(ctl, 0.07, v=P.v_near)
+    if not holding(ctl, name):
+        raise ExpertFailure(f"side grip lost {name}")
+    return True
+
+
 def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
     """One goal of any task: part -> seat, for the seat kinds the expert knows."""
     name = goal.part
@@ -1028,9 +1061,14 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
         retreat(ctl)
     elif seat.kind == "hole_vertical" and part.shape == "bolt":
         _p, R = sc.pose(name)
+        side = False
         if abs(R[2, 0]) > math.sin(math.radians(45)):
-            lay_down_leaning_bolt(ctl, sc, name)
-        pick_bolt_tilted(ctl, sc, name)
+            if getattr(ctl, "try_side_grasp", False) and part.diameter <= 0.0161:
+                side = pick_standing_side(ctl, sc, name)
+            if not side:
+                lay_down_leaning_bolt(ctl, sc, name)
+        if not side:
+            pick_bolt_tilted(ctl, sc, name)
         insert_bolt(ctl, sc, name, goal.seat, on=goal.on)
     elif seat.kind == "hole_vertical" and part.shape == "washer":
         pick_washer(ctl, sc, name)
