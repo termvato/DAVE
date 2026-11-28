@@ -504,6 +504,16 @@ class Perceiver:
         img, lab, cp, cR = self.look(obs)
         K = self.robot.K_wrist
         fixture, iou = fit_fixture_any(img, lab, K, cp, cR)
+        if self.robot.real_cam and fixture is not None and (
+                math.hypot(fixture[0] - G.NOMINAL[0], fixture[1] - G.NOMINAL[1]) > 0.03
+                or abs(fixture[2] - G.NOMINAL[2]) > math.radians(6)):
+            # PR #2: on the real arm the fixture stands at its nominal pose; if the real camera does not see it
+            # there, the real-arm guess was wrong: go back to the simulator's camera
+            self.log(f"[perc] real camera puts the fixture at {np.round(fixture, 4)}: not the real cell, model camera")
+            self.robot.set_real_camera(False)
+            img, lab, cp, cR = self.look(obs)
+            K = self.robot.K_wrist
+            fixture, iou = fit_fixture_any(img, lab, K, cp, cR)
         self.fixture = fixture
         self.log(f"[perc] fixture {np.round(fixture, 4) if fixture else None} iou {iou:.3f}")
         if fixture is None:

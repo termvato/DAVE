@@ -47,6 +47,18 @@ def rot_y(a: float) -> np.ndarray:
     return np.array([[c, 0, s], [0, 1.0, 0], [-s, 0, c]])
 
 
+# The REAL wrist camera is not exactly where the simulator's camera model puts it (Daniel, PR #2). With the model
+# camera the real fixture reads 48 mm nearer the robot; with this correction it reads within 10 mm in 75 of 80
+# home-pose frames of the organisers' real recordings (median 3 mm). Camera frame (x right, y up, looks along -z):
+#   cam_pos' = cam_pos + cam_R @ SHIFT ; cam_R' = cam_R @ Rz @ Ry @ Rx ; fy' = fy * FOCAL.
+# Fitted as a set. Never applied in the simulator: see Agent._start.
+REAL_CAM_ROT = (0.028242, -0.035750, -0.007487)  # rad about camera x, y, z
+REAL_CAM_SHIFT = (-0.02877, 0.03126, 0.01624)  # m
+REAL_CAM_FOCAL = 1.00585
+# The real gripper reads about 0.80 when open at the start of an episode; the simulator reads 0.997.
+REAL_GRIPPER_START_MAX = 0.90
+
+
 class Robot:
     """FK, camera poses and IK on the vendored embodiment (base frame)."""
 
@@ -80,6 +92,17 @@ class Robot:
         self._je = np.zeros((3, m.nv))
         fy = 0.5 * IMG_H / math.tan(math.radians(emb.WRIST_FOVY) / 2)
         self.K_wrist = np.array([[fy, 0, IMG_W / 2], [0, fy, IMG_H / 2], [0, 0, 1.0]])
+        self._K_model = self.K_wrist.copy()
+        self._K_real = self._K_model.copy()
+        self._K_real[0, 0] *= REAL_CAM_FOCAL
+        self._K_real[1, 1] *= REAL_CAM_FOCAL
+        self._real_R = rot_z(REAL_CAM_ROT[2]) @ rot_y(REAL_CAM_ROT[1]) @ rot_x(REAL_CAM_ROT[0])
+        self.real_cam = False
+
+    def set_real_camera(self, on: bool) -> None:
+        """Use the real arm's wrist camera (True) or the simulator's model camera (False, the default)."""
+        self.real_cam = bool(on)
+        self.K_wrist = (self._K_real if self.real_cam else self._K_model).copy()
 
     # ------------------------------------------------------------------ FK
     def fk(self, q) -> None:
@@ -96,7 +119,10 @@ class Robot:
     def wrist_cam(self, q) -> tuple[np.ndarray, np.ndarray]:
         """Wrist camera position and rotation (MuJoCo camera: looks along -z, x right, y up)."""
         self.fk(q)
-        return self.data.cam_xpos[self.cam].copy(), self.data.cam_xmat[self.cam].reshape(3, 3).copy()
+        pos, R = self.data.cam_xpos[self.cam].copy(), self.data.cam_xmat[self.cam].reshape(3, 3).copy()
+        if self.real_cam:
+            pos, R = pos + R @ np.array(REAL_CAM_SHIFT), R @ self._real_R
+        return pos, R
 
     def body_pos(self, q, body: str) -> np.ndarray:
         self.fk(q)
