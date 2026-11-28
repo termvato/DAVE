@@ -585,7 +585,7 @@ def warmup() -> dict:
     r = _DEFAULT._llm("Stow the hex nut in the bin.") if ok else None  # goes through the model, not the rules
     if ok and _DEFAULT.mode == "assist":  # build both prompts' prefix caches now, not inside the first episode
         _DEFAULT._llm("Stow the hex nut in the bin.", "hint")
-        r = _DEFAULT._llm("The bin is where the hex nut belongs.", "extra")
+        _DEFAULT._llm("The bin is where the hex nut belongs.", "extra")
     return {"llm": ok, "load_s": _DEFAULT.load_s, "load_error": _DEFAULT.load_error,
             "first_call_s": round(time.time() - t, 3), "llm_output_valid": r is not None, "mode": _DEFAULT.mode}
 
