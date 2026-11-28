@@ -446,7 +446,7 @@ def recentre_bolt(ctl: Ctl, sc, name: str, seat_id: str) -> None:
     X.descend_slow(ctl, p, R, g_open)
     ctl.settle(tol=0.003, max_n=6)
     ctl.phase(f"recentre close {name}")
-    ctl.hold(X.P.close_steps, grip=0.0)
+    X.close_grip(ctl)
     if not X.holding(ctl, name):
         raise ExpertFailure(f"recentre: no grip on {name}")
     ctl.phase(f"recentre lift {name}")
