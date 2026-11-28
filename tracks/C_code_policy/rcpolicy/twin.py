@@ -71,6 +71,8 @@ class Twin:
                 continue
             if seat in ("tray", "bore_m16", "bore_m24", "bore_m30", "hex_m24", "hex_m30", "hex_m36"):
                 goals.append({"part": names[pn], "seat": seat})
+            elif seat == "tray:standing":
+                goals.append({"part": names[pn], "seat": "tray", "pose": "standing"})
             elif seat.endswith("+washer"):
                 w = next((names[n] for n, p in world.parts.items() if n in names and p.part_id == "washer_m33"), None)
                 if w:
@@ -87,7 +89,7 @@ class Twin:
         if not goals:
             return None, names
         key = (tuple((p["id"], p["part"], p["spawn"].get("pose", "")) for p in parts),
-               tuple((g["part"], g.get("seat", ""), g.get("on", "")) for g in goals), bool(ordered))
+               tuple((g["part"], g.get("seat", ""), g.get("on", ""), g.get("pose", "")) for g in goals), bool(ordered))
         env = self._cache.get(key)
         if env is None:
             task = TableTask.from_json({"task_id": "twin", "kind": "tabletop", "visibility": "public",

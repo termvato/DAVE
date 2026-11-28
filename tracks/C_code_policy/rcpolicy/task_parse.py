@@ -70,7 +70,7 @@ def parse(instruction: str) -> list[dict]:
         if dest == "on":
             m["on_kind"] = "bolt"
         conv.append(m)
-    if len(mine) > len(conv) or any(m.get("dest") == "through" for m in mine):
+    if len(mine) > len(conv) or any(m.get("dest") == "through" or m.get("standing") for m in mine):
         return mine
     return conv
 
@@ -253,7 +253,7 @@ def _goal_for(m: dict, name: str, pid: str) -> list:
     goals = []
     if True:
         if m["dest"] == "tray":
-            goals.append((name, "tray"))
+            goals.append((name, "tray:standing" if m.get("standing") and m["kind"] == "bolt" else "tray"))
         elif m["dest"] == "hole" and m["kind"] == "bolt":
             goals.append((name, G.PART_SEAT[pid]))
         elif m["dest"] == "hole" and m["kind"] == "washer":
