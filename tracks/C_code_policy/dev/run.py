@@ -111,6 +111,9 @@ def install_tint(env):
     env._tint_installed = True
 
 
+_STEP = [0]
+
+
 def run_episode(env, agent, seed: int, oracle: bool, frames: list | None = None, verbose=False, jpeg=True):
     install_tint(env)
     env._goal_episode = None
@@ -141,6 +144,7 @@ def run_episode(env, agent, seed: int, oracle: bool, frames: list | None = None,
                 print(f"[forcedbg] step {step + 1} peak {env.safety_peaks['tcp_force_n']:.0f} N grip {grip:.2f} ee {np.round(res.obs.ee_pos, 3).tolist()} "
                       f"parts {[(n, np.round(env.part_pose(n)[0], 3).tolist()) for n in env.part_body if not n.startswith('clutter') or n in env.active_clutter]}", flush=True)
             step += 1
+            _STEP[0] = step
             raw = res.obs
             if frames is not None and step % 2 == 0:
                 frames.append(np.concatenate([raw.images["wrist"], raw.images["left"]], 1))
@@ -163,7 +167,7 @@ def main():
     args = ap.parse_args()
     env = sim.make(args.task)
     robot = Robot(str(sim.ASSETS))
-    log = (lambda *a, **k: None) if args.quiet else print
+    log = (lambda *a, **k: None) if args.quiet else (lambda *a, **k: print(f"@{_STEP[0]}", *a, **k))
     from rcpolicy.perception import Perceiver
     from rcpolicy.segnet import Segmenter
     if "," in args.segnet:
