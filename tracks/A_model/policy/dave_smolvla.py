@@ -26,7 +26,7 @@ from rc_sdk.policy import Policy
 HOME_Q = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307], dtype=np.float64)
 MAX_D = 0.05
 LIMITS = np.array([6.28319, 6.28319, 2.792526803190927, 6.28319, 6.28319, 6.28319])
-N_EXEC = int(os.environ.get("DAVE_N_EXEC", "10"))  # actions returned per /act call (1..16)
+N_EXEC = int(os.environ.get("DAVE_N_EXEC", "16"))  # actions returned per /act call (1..16)
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 CAMS = ("wrist", "left", "right")
 # Gripper calibration, real data -> sim: on the real arm "open" reads and is commanded as 0.8 (sim: 1.0), and grasps
