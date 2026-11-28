@@ -16,7 +16,12 @@ PART_WORDS = {"bolt": "bolt", "bolts": "bolt", "screw": "bolt", "screws": "bolt"
               "washer": "washer", "washers": "washer", "ring": "washer"}
 TRAY_WORDS = ("tray", "bin", "box", "container", "dish")
 HOLE_WORDS = ("hole", "holes", "bore", "bores", "opening", "socket", "sockets", "slot")
-POCKET_WORDS = ("pocket", "pockets", "hex", "hexagonal", "recess", "recesses", "cavity", "seat")
+POCKET_WORDS = ("pocket", "pockets", "hex", "hexagonal", "hexagon", "hexagons", "recess", "recesses", "cavity",
+                "seat", "nest")
+MID = ("middle", "medium", "mid", "intermediate", "midsize", "midsized")
+PLURAL = {"bolts": "bolt", "nuts": "nut", "washers": "washer", "screws": "bolt"}
+COUNT = {"both": 2, "two": 2, "three": 3, "all": 9, "each": 9, "every": 9}
+ORDER_WORDS = ("then", "first", "after", "before", "finally", "next", "afterwards", "followed", "second", "last")
 SMALL = ("smaller", "smallest", "shorter", "shortest", "thinner", "thinnest", "little", "small", "short", "tiny",
          "narrower", "lighter")
 LARGE = ("larger", "largest", "longer", "longest", "bigger", "biggest", "thicker", "thickest", "large", "big",
@@ -32,7 +37,9 @@ def _size(pid: str) -> float:
 
 def parse(instruction: str) -> list[dict]:
     """Ordered list of {kind, mod, dest, raw} mentions."""
-    text = instruction.lower().replace(",", " ,")
+    text = instruction.lower().replace(",", " ,").replace("-", " ")
+    text = re.sub(r"\bm(\d+)\s*x\s*\d+", r"m\1", text)  # M24x70 -> m24
+    text = re.sub(r"(\d+)\s*mm\b", r"\1", text)
     toks = re.findall(r"[a-z0-9]+|,", text)
     mentions = []
     for i, t in enumerate(toks):
@@ -53,6 +60,9 @@ def parse(instruction: str) -> list[dict]:
                 if w in SIZE_WORDS:
                     mod = SIZE_WORDS[w]
                     break
+                if w in MID:
+                    mod = "mid"
+                    break
                 if w in PART_WORDS or w in (",", "then", "and"):
                     break
             nxt = toks[i + 1:i + 5]
@@ -62,7 +72,12 @@ def parse(instruction: str) -> list[dict]:
             if near or far:
                 key = "tray" if ref in TRAY_WORDS else ("robot" if ref in ("robot", "arm") else "fixture")
                 mod = ("near_" if near else "far_") + key
-            mentions.append(dict(kind=PART_WORDS[t], mod=mod, idx=i))
+            count = 1
+            if t in PLURAL:
+                for w in toks[max(0, i - 3):i]:
+                    if w in COUNT:
+                        count = COUNT[w]
+            mentions.append(dict(kind=PART_WORDS[t], mod=mod, idx=i, count=count))
     # destinations: first seat word after each mention, before the next mention
     goals = []
     for j, m in enumerate(mentions):
@@ -86,7 +101,17 @@ def parse(instruction: str) -> list[dict]:
                 dest = "tray"
                 break
             if w in HOLE_WORDS:
-                dest = "hole" if not (m["kind"] == "nut" and w in ("socket", "slot")) else "pocket"
+                dest = "hole" if m["kind"] != "nut" else "pocket"  # a nut only seats in a pocket
+                # which hole (for a washer): size words just before the hole word
+                for x in reversed(seg[max(0, k - 3):k]):
+                    if x in SMALL:
+                        m["hole_mod"] = "small"
+                    elif x in LARGE:
+                        m["hole_mod"] = "large"
+                    elif x in MID:
+                        m["hole_mod"] = "mid"
+                    elif x in SIZE_WORDS:
+                        m["hole_mod"] = SIZE_WORDS[x]
                 break
             if w in POCKET_WORDS:
                 dest = "pocket" if m["kind"] != "bolt" else "hole"
@@ -98,6 +123,14 @@ def parse(instruction: str) -> list[dict]:
         m["dest"] = dest
         m["standing"] = ("stand" in toks or "standing" in toks or "upright" in toks) and dest == "tray"
         goals.append(m)
+    # order: "A after B" / "before A, B" reverse the textual order; any order word marks the task ordered
+    ordered = any(w in ORDER_WORDS for w in toks)
+    if len(goals) == 2:
+        between = toks[goals[0]["idx"]:goals[1]["idx"]]
+        if "after" in between or (toks and toks[0] == "before"):
+            goals = [goals[1], goals[0]]
+    for g in goals:
+        g["ordered"] = ordered
     # a mention with no destination of its own may be the destination of the previous one ("on the bolt")
     out = []
     skip = set()
@@ -136,10 +169,19 @@ def resolve(mentions: list[dict], parts: dict, fixture) -> list[tuple[str, str]]
             n0 = min(others, key=lambda n: abs(_size(parts[n].part_id) - _size(want)))
             parts[n0].part_id = want
             cands = [n0]
+        if m.get("count", 1) > 1 and m["mod"] is None:
+            # "both bolts", "each nut": every candidate of the kind (up to the count), largest first
+            for n in sorted(cands, key=lambda n: -_size(parts[n].part_id))[:m["count"]]:
+                used.add(n)
+                goals.extend(_goal_for(m, n, parts[n].part_id))
+            continue
         if m["mod"] == "small":
             name = min(cands, key=lambda n: _size(parts[n].part_id))
         elif m["mod"] == "large":
             name = max(cands, key=lambda n: _size(parts[n].part_id))
+        elif m["mod"] == "mid":
+            srt = sorted(cands, key=lambda n: _size(parts[n].part_id))
+            name = srt[len(srt) // 2]
         elif isinstance(m["mod"], str) and m["mod"].split("_")[0] in ("near", "far"):
             ref = m["mod"].split("_", 1)[1]
             t = seats["tray"].xy if ref == "tray" else (np.zeros(2) if ref == "robot" else np.array(fixture[:2]))
@@ -150,15 +192,22 @@ def resolve(mentions: list[dict], parts: dict, fixture) -> list[tuple[str, str]]
         else:
             name = max(cands, key=lambda n: parts[n].conf)
         used.add(name)
-        pid = parts[name].part_id
-        if m["kind"] == "bolt" and m["mod"] in ("small", "large") and len(cands) == 1:
-            pass
+        goals.extend(_goal_for(m, name, parts[name].part_id))
+    return goals
+
+
+def _goal_for(m: dict, name: str, pid: str) -> list:
+    goals = []
+    if True:
         if m["dest"] == "tray":
             goals.append((name, "tray"))
         elif m["dest"] == "hole" and m["kind"] == "bolt":
             goals.append((name, G.PART_SEAT[pid]))
         elif m["dest"] == "hole" and m["kind"] == "washer":
-            goals.append((name, "bore_m30"))
+            hm = m.get("hole_mod")
+            bore = {"small": "bore_m16", "mid": "bore_m24", "large": "bore_m30", 16: "bore_m16", 24: "bore_m24",
+                    30: "bore_m30"}.get(hm, "bore_m30")
+            goals.append((name, bore + ("?" if hm is None else "")))
         elif m["dest"] == "pocket" and m["kind"] == "nut":
             goals.append((name, G.PART_SEAT[pid]))
         elif m["dest"] == "on":

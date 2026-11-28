@@ -31,6 +31,13 @@ def catalog():
         _CAT = builtin_catalog()
         from rc_engine.packs import load_packs
         load_packs(str(PACKS), _CAT)
+        extra = os.environ.get("RC_EXTRA_PACKS")
+        if extra:
+            for d in extra.split(":"):
+                try:
+                    load_packs(d, _CAT)
+                except Exception as exc:  # noqa: BLE001
+                    print("pack load failed", d, exc)
     return _CAT
 
 

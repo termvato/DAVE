@@ -78,10 +78,19 @@ class Agent:
             self.buf.extend(item)
 
     def _safe_script(self, obs):
-        try:
-            yield from self.script(obs)
-        except Exception as exc:  # noqa: BLE001 - never crash the policy server
-            self.log(f"[agent] script error: {exc!r}\n{traceback.format_exc()}")
+        for restart in range(3):
+            try:
+                yield from self.script(obs)
+                break
+            except Exception as exc:  # noqa: BLE001 - never crash the policy server: restart from a fresh survey
+                self.log(f"[agent] script error (restart {restart}): {exc!r}\n{traceback.format_exc()}")
+                try:
+                    p, R = self.motion.pose()
+                    yield self.motion.hold(4, grip=1.0)
+                    yield self.motion.line(p + np.array([0, 0, 0.08]), R, vmax=0.5, grip=1.0)
+                except Exception:  # noqa: BLE001
+                    pass
+                obs = yield OBS
         while True:
             yield self.motion.hold(MAX_CHUNK)
 
@@ -123,23 +132,34 @@ class Agent:
     twin = None  # set to a twin.Twin to plan with Track B's expert inside a perceived-scene twin
 
     def _twin_plan(self, world, pr, step, tried):
-        """Full plan if the twin says it succeeds; else the shortest single-goal plan that succeeds in the twin;
-        never a plan the twin already failed with (same goals, same length)."""
+        """Full plan if the twin says it succeeds; else (unordered) the shortest single-goal plan that succeeds,
+        (ordered) only the first goal. A plan the twin predicts to fail runs at most once per goal set."""
         import copy
+        import time as _t
         from .twin import generic_expert
-        expert = generic_expert(self.twin.ex, self.twin.el)
-        options = [list(world.goals)] + ([[g] for g in world.goals] if len(world.goals) > 1 else [])
-        fallback = None
-        best = None
+        ordered = bool(getattr(self.perceiver, "ordered", False))
+        expert = generic_expert(self.twin.ex, self.twin.el, ordered=ordered)
+        goals_all = list(world.goals)
+        if ordered:
+            options = [goals_all] + ([goals_all[:1]] if len(goals_all) > 1 else [])
+        else:
+            options = [goals_all] + ([[g] for g in goals_all] if len(goals_all) > 1 else [])
+        fallback, best = None, None
+        t0 = _t.time()
         for goals in options:
+            if _t.time() - t0 > 12.0:  # wall-clock guard on planning (the /act budget is 90 s per repetition)
+                self.log("[agent] planning time guard hit")
+                break
             w = copy.copy(world)
             w.goals = goals
-            env, _names = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step)
+            env, _names = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step,
+                                          ordered=ordered)
             if env is None:
                 continue
+            t1 = _t.time()
             plan = self.twin.plan(env, expert)
-            sig = (tuple(goals), len(plan["actions"]))
-            self.log(f"[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, err {plan['err']}")
+            self.log(f"[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, "
+                     f"err {plan['err']}, {(_t.time() - t1):.1f}s")
             if plan.get("checkpoint"):
                 self.log(f"[agent] twin checkpoint: {plan['checkpoint']}")
                 return plan
@@ -148,8 +168,8 @@ class Agent:
                     return plan
                 if best is None or len(plan["actions"]) < len(best["actions"]):
                     best = plan
-            elif sig not in tried and fallback is None and plan["actions"]:
-                fallback = (sig, plan)
+            elif tuple(goals) not in tried and fallback is None and plan["actions"]:
+                fallback = (tuple(goals), plan)
         if best is not None:
             return best
         if fallback is not None:
@@ -178,7 +198,8 @@ class Agent:
             Rd = topdown_R(yaw)
             try:
                 yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach + 0.05]), Rd, vmax=0.8, grip=0.0)
-                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach - 0.003]), Rd, vmax=0.05, grip=0.0)
+                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach + 0.004]), Rd, vmax=0.1, grip=0.0)
+                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach - 0.001]), Rd, vmax=0.02, grip=0.0)
                 yield self.motion.hold(4, grip=0.0)
                 yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach + 0.06]), Rd, vmax=0.4, grip=0.0)
             except IKError:
@@ -208,16 +229,37 @@ class Agent:
                     if st.extra.get("retyped_from") and seat in G.SEAT_PART:
                         world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
                         self.log(f"[agent] goal re-targeted: {pname} is {st.part_id} -> {G.PART_SEAT[st.part_id]}")
+            # a washer goes 'on' a bolt standing on its head: refine that bolt (top-down view fixes its xy)
+            if any(seat == "on" for _n, seat in world.goals):
+                bolts = [n for n, p in world.parts.items() if p.part_id.startswith("bolt") and not p.extra.get("on_fixture")]
+                if bolts:
+                    b = max(bolts, key=lambda n: G.KIT[world.parts[n].part_id]["L"])
+                    st = yield from self.perceiver.refine(self, world.parts[b], force="standing")
+                    st = yield from self.perceiver.refine(self, st, force="standing")  # re-centred view
+                    k = G.KIT[st.part_id]
+                    tot = k["L"] + k["hh"]
+                    st.rot = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])
+                    st.pos = np.array([st.pos[0], st.pos[1], TABLE_Z + 0.5 * tot])
+                    st.extra["pose"] = "standing"
+                    world.parts[b] = st
             obs = yield OBS
             plan = self._twin_plan(world, obs["proprio"], obs.get("step", 0), tried)
             if plan is None:
                 self.log("[agent] no new twin plan: holding")
                 return
             acts, pred = plan["actions"], plan["pred"]
+            # check points: 8 steps after every gripper close command (grasp check from proprio)
+            checks = set()
+            for k in range(1, len(acts)):
+                if acts[k][1] < 0.05 and acts[k - 1][1] >= 0.05:
+                    checks.add(min(len(acts), k + 8))
             i = 0
             diverged = False
             while i < len(acts):
                 n = min(16, len(acts) - i)
+                nxt = [c for c in checks if i < c <= i + n]
+                if nxt:
+                    n = min(nxt) - i
                 chunk = acts[i:i + n]
                 for d, g in chunk:
                     self.motion._act(self.motion.target + np.asarray(d), g)
@@ -228,7 +270,8 @@ class Agent:
                 q = np.array(obs["proprio"]["joint_pos"])
                 g = obs["proprio"]["gripper"]
                 qp, gp, _t = pred[i - 1]
-                if abs(g - gp) > 0.1 or np.max(np.abs(q - qp)) > 0.08:
+                tol_g = 0.06 if i in checks else 0.1
+                if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > 0.08:
                     self.log(f"[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}")
                     diverged = True
                     break
@@ -363,8 +406,8 @@ class Agent:
         if seat.kind == "tray":
             yield from self.place_tray(part, seat)
         else:
-            self.log(f"[agent] place in {seat.kind} not implemented yet")
-            yield from self.place_tray(part, G.seats(self.world.fixture)["tray"])
+            self.log(f"[agent] place in {seat.kind} needs the twin: skipped (never seat blind)")
+            yield self.motion.hold(2, grip=1.0)
 
     def place_tray(self, part, seat):
         # bolts lie along the tray's long side (fixture y). The finger axis is perpendicular to the bolt axis.
