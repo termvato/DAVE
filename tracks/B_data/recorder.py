@@ -10,6 +10,7 @@ plus, for this event:
   observation.images.goal_{wrist,left,right}  the episode's three goal views (constant per episode)
   action.target          7  = commanded absolute joint target after the step + gripper command
   action.delta           7  = applied joint increment (what /act returns) + gripper command
+  action.clean           7  = the expert's intended absolute target before execution noise (clean label)
   observation.task_id    1  = 0 bolt_to_tray, 1 bolt_and_nut_to_fixture
   task (LeRobot task string) = the episode's instruction
 Sidecar meta/rc_episodes.jsonl: seed, task_id, instruction, profile, recovery start, room, fixture pose, score.
@@ -50,6 +51,7 @@ def features() -> dict:
         "next.done": {"dtype": "bool", "shape": [1], "names": None},
         "action.target": {"dtype": "float32", "shape": [7], "names": joints + ["gripper_command"]},
         "action.delta": {"dtype": "float32", "shape": [7], "names": joints + ["gripper_command"]},
+        "action.clean": {"dtype": "float32", "shape": [7], "names": joints + ["gripper_command"]},
         "observation.task_id": {"dtype": "int64", "shape": [1], "names": None},
     }
     for c in CAMS:
@@ -73,6 +75,24 @@ def prefix_arm(ctl, rng) -> str:
         if ctl.goto(p, R, grip=float(rng.uniform(0.2, 1.0))):
             ctl.hold(int(rng.integers(0, 4)))
             return "arm_moved"
+    return "none"
+
+
+def prefix_arm_jitter(ctl, rng) -> str:
+    """Start from a random joint configuration near home (judged runs start at home; this widens the
+    start-state distribution). Collision-checked."""
+    import numpy as np
+
+    q0 = ctl.env.target.copy()
+    for _ in range(8):
+        q = q0 + rng.uniform(-1, 1, 6) * np.array([0.35, 0.25, 0.30, 0.35, 0.35, 0.6])
+        q[2] = np.clip(q[2], -2.7, 2.7)
+        p, _R = ctl.kin.fk(q)
+        if p[2] < 0.25 or ctl.collides(q, True):
+            continue
+        ctl.joint_move(q)
+        ctl.settle(tol=0.01, max_n=10)
+        return "arm_jitter"
     return "none"
 
 
@@ -129,7 +149,8 @@ def prefix_knock(ctl, rng) -> str:
 # ----------------------------------------------------------------------------- one shard
 
 def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float, rec_frac: float,
-              seed_base: int, max_tries_factor: float = 1.6) -> dict:
+              seed_base: int, max_tries_factor: float = 1.6, jitter_frac: float = 0.2, noise_frac: float = 0.5,
+              task_file: str | None = None) -> dict:
     os.environ.setdefault("MUJOCO_GL", "egl")
     import numpy as np
     from lerobot.configs.video import RGBEncoderConfig
@@ -145,7 +166,11 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
     ds = LeRobotDataset.create(repo_id=f"local/{name}_s{shard}", fps=20, features=features(), root=root,
                                robot_type="ur12e_robotiq_2f140", use_videos=True, rgb_encoder=enc,
                                streaming_encoding=True, encoder_threads=2)
-    env = TabletopEnv(task)
+    if task_file:
+        from rc_engine.tasks.tabletop import load_task_file
+        env = TabletopEnv(load_task_file(Path(task_file), default_visibility="public"))
+    else:
+        env = TabletopEnv(task)
     side = open(root / "meta" / "rc_episodes.jsonl", "a")
     stats = {"tried": 0, "saved": 0, "frames": 0, "recovery": {}, "fail": 0}
     t0 = time.time()
@@ -162,7 +187,11 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
         rec = "none"
         u = rng.random()
         try:
-            if u < rec_frac / 3:
+            if rng.random() < jitter_frac:
+                rec = prefix_arm_jitter(ctl, rng)
+            if rec != "none":
+                pass
+            elif u < rec_frac / 3:
                 rec = prefix_arm(ctl, rng)
             elif u < 2 * rec_frac / 3:
                 rec = prefix_drop(ctl, rng)
@@ -176,7 +205,7 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
         goal = env.episode_goal.frames()
         obs = env._obs()  # noqa: SLF001
         frames: list[dict] = []
-        tid = TASK_IDS[task]
+        tid = TASK_IDS.get(task, 2)
         instr = env.spec.instruction
 
         def snap(o):
@@ -193,12 +222,17 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
                 res = x
                 nxt = snap(res.obs)
                 a = cur["action"]
+                clean_t, clean_g = ctl.last_clean
                 frames.append({"o": cur["o"], "target": np.concatenate([env.target, [a.gripper]]).astype(np.float32),
                                "delta": np.concatenate([env.target - cur["target_before"], [a.gripper]]).astype(np.float32),
+                               "clean": np.concatenate([clean_t, [clean_g]]).astype(np.float32),
                                "next_state": nxt["state"]})
                 cur["o"] = nxt
 
         ctl.on_step = hook
+        noisy = rng.random() < noise_frac
+        ctl.noise_std = float(rng.uniform(0.002, 0.008)) if noisy else 0.0
+        ctl.noise_rng = np.random.default_rng(seed + 11)
         ctl.log.phases.clear()
         r = experts.run_expert(ctl)
         if not r["success"] or len(frames) < 5:
@@ -208,7 +242,7 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
             o = fr["o"]
             frame = {"observation.state": o["state"], "observation.velocity": o["vel"],
                      "action": fr["next_state"], "next.done": np.array([k == len(frames) - 1]),
-                     "action.target": fr["target"], "action.delta": fr["delta"],
+                     "action.target": fr["target"], "action.delta": fr["delta"], "action.clean": fr["clean"],
                      "observation.task_id": np.array([tid], dtype=np.int64), "task": instr}
             for c in CAMS:
                 frame[f"observation.images.{c}"] = o["images"][c]
@@ -218,6 +252,7 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
         ep = env.episode
         side.write(json.dumps({"episode_index": stats["saved"], "seed": seed, "task_id": task, "instruction": instr,
                                "profile": "wide" if wide else "public", "recovery": rec, "room": ep.room,
+                               "noise_std": ctl.noise_std,
                                "fixture": [ep.fixture.x, ep.fixture.y, ep.fixture.yaw], "clutter": list(env.active_clutter),
                                "frames": len(frames), "score": r["score"], "quality": r["quality"],
                                "engine_steps": r["steps"]}) + "\n")

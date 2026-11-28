@@ -199,6 +199,10 @@ class Ctl:
         self.last = None
         self.done = False
         self.last_goto = None
+        self.noise_std = 0.0
+        self.noise_active = False  # noise only in free-space moves (fast lines, joint moves)
+        self.noise_rng = np.random.default_rng(0)
+        self.last_clean = None
 
     # -- state
     @property
@@ -220,6 +224,10 @@ class Ctl:
         if grip is not None:
             self.grip = float(np.clip(grip, 0.0, 1.0))
         delta = np.clip(np.asarray(q_des) - self.env.target, -STEP_SAFE, STEP_SAFE)
+        # clean label (what the expert wants), then optional execution noise (data generation only)
+        self.last_clean = (self.env.target + delta, self.grip)
+        if self.noise_std > 0 and self.noise_active:
+            delta = np.clip(delta + self.noise_rng.normal(0.0, self.noise_std, 6), -STEP_MAX, STEP_MAX)
         action = JointDelta([float(x) for x in delta], self.grip)
         if self.on_step is not None:
             self.on_step("pre", action)
@@ -285,6 +293,15 @@ class Ctl:
         """Retime a dense joint path: per step, the farthest waypoint within the joint clamp and vmax."""
         if not qs:
             return
+        self.noise_active = vmax >= 0.5
+        if self.noise_active and self.noise_std > 0:
+            final_tol = max(final_tol, 0.02)
+        try:
+            self._follow(qs, vmax, grip, final_tol, wmax)
+        finally:
+            self.noise_active = False
+
+    def _follow(self, qs, vmax, grip, final_tol, wmax) -> None:
         i, n = -1, len(qs)
         p_prev, R_prev = self.kin.fk(self.env.target)
         for _guard in range(4 * n + 200):
@@ -346,5 +363,9 @@ class Ctl:
         q0 = self.env.target.copy()
         d = q1 - q0
         n = max(1, int(math.ceil(np.max(np.abs(d)) / STEP_SAFE)))
-        for k in range(1, n + 1):
-            self.step_to(q0 + d * k / n, grip)
+        self.noise_active = True
+        try:
+            for k in range(1, n + 1):
+                self.step_to(q0 + d * k / n, grip)
+        finally:
+            self.noise_active = False
