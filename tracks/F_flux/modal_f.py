@@ -204,7 +204,7 @@ def train_1gpu(data: str, run: str, steps: int, batch: int, accum: int, workers:
     return _train_impl(data, run, steps, batch, accum, workers, save_freq, eval_split, 1, extra, rel_k)
 
 
-@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="H100:4", cpu=48, memory=262144,
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H100:4", "H200:4", "A100-80GB:4"], cpu=32, memory=196608,
               timeout=24 * 3600)
 def train_4gpu(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
                eval_split: float, extra: str, rel_k: str = "") -> dict:
