@@ -1,6 +1,6 @@
 # Shared status board (everyone reads this before starting work; update your own section when something changes)
 
-Updated: Sat 28 Nov 14:25 CET by lead. Executing tracks/PLAN_EXEC.md.
+Updated: Sat 28 Nov 17:05 CET by lead. #1 at 71.39 (sub-08, build 6). Full lead state: LEAD_STATE.md (NOW section).
 
 ## Score
 Leaderboard: sub-04 judged 31.06 (tray 103.5, bolt+nut 64.4, hidden 19.6 / 3.7 / 24.8 / 5.6). Previous #1 was 31.02.
