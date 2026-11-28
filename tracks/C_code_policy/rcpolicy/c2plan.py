@@ -168,3 +168,42 @@ def install_edge_shift(ex, el) -> None:
             shift_in(ctl)
             return _o(ctl, sc, name, *a, **k)
         setattr(ex, fname, wrapped)
+
+
+def install_press(ex, el) -> None:
+    """After a bolt is inserted and released: closed fingers come down slowly onto the centre of its head, 1 mm
+    past the seated head top, and lift again. A head resting on one edge (bolt leaning ~1.5 deg in the hole, tip
+    1.6 mm off axis: 'bolt position' quality ~0.6) is pushed flat onto the counterbore."""
+    if getattr(ex, "_c2_press", False):
+        return
+    ex._c2_press = True
+    P = ex.P
+    orig = ex.insert_bolt
+
+    def insert_bolt(ctl, sc, name, seat_id, *a, **k):
+        r = orig(ctl, sc, name, seat_id, *a, **k)
+        try:
+            seat = sc.seat(seat_id)
+            part = sc.part(name)
+            pts = sc.env.bolt_points(name)
+            top = float(pts["under_head"][2]) + part.head_height
+            if not sc.env._occupies(name, seat):
+                return r
+            over = float(os.environ.get("RCP_PRESS_MM", "3.0")) * 1e-3
+            Rg = ex.topdown_R(ex.cur_yaw(ctl))
+            z = top + ex.tip_depth(0.0) - over
+            c = np.array([seat.xy[0], seat.xy[1]])
+            ctl.phase(f"press {name}")
+            p_now, _R = ctl.cmd_pose()
+            ctl.hold(4, grip=0.0)
+            ctl.line(np.array([p_now[0], p_now[1], max(z + 0.03, p_now[2])]), _R, vmax=P.v_near, grip=0.0)
+            ctl.line(np.array([c[0], c[1], max(z + 0.03, p_now[2])]), Rg, vmax=P.v_near, grip=0.0)
+            ctl.line(np.array([c[0], c[1], z + 0.006]), Rg, vmax=P.v_near, grip=0.0)
+            ctl.line(np.array([c[0], c[1], z]), Rg, vmax=0.02, grip=0.0)
+            ctl.hold(4, grip=0.0)
+            ctl.line(np.array([c[0], c[1], z + 0.04]), Rg, vmax=P.v_near, grip=0.0)
+        except el.ExpertFailure:
+            pass
+        return r
+
+    ex.insert_bolt = insert_bolt

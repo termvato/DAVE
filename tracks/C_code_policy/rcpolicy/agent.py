@@ -400,6 +400,15 @@ class Agent:
                 continue
             tf = plan["final"][tn]
             rf = min(reals, key=lambda v: np.linalg.norm(v[:2] - tf[:2]))
+            if pid.startswith("bolt"):
+                bn = min((n for n in te.part_body if te._parts[n].part.part_id == pid),
+                         key=lambda n: np.linalg.norm(te.part_pose(n)[0][:2] - np.array([0, 0, 0.187])[:2] - tf[:2]))
+                pts = te.bolt_points(bn)
+                c0 = np.array(te.seats[sid].xy, float)
+                tilt = math.degrees(te._tilt(bn))
+                print(f"BOLTDBG {pid} {sid}: tilt {tilt:.2f} deg, tip off {np.linalg.norm(pts['tip'][:2] - c0) * 1000:.2f} mm, "
+                      f"head off {np.linalg.norm(pts['under_head'][:2] - c0) * 1000:.2f} mm, under_head z "
+                      f"{(pts['under_head'][2] - te.seats[sid].top_z) * 1000:.2f} mm above top", flush=True)
             ps = plan["final"]["_seats"][sid]
             ts = np.array(te.seats[sid].xy, float)
             print(f"SEATDBG {pid} {sid}: seat_err {np.round((ps - ts) * 1000, 1).tolist()} "
