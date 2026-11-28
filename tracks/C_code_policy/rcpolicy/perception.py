@@ -460,6 +460,32 @@ class Perceiver:
         self.goal_last = {}
         self.goal_episode = None
         self._inst_centroid = {}
+        import os
+        self.kp = None
+        if os.environ.get("RC_KP"):  # E1: keypoint detector decides part sizes (survey and refine views)
+            from .kpnet import KPDetector
+            self.kp = KPDetector(os.environ["RC_KP"])
+            self.kp_refine = os.environ.get("RC_KP_REFINE", "1") == "1"
+
+    def kp_relabel(self, img, insts: list, min_score: float = 0.35) -> list:
+        """E1: each blob takes the class of the strongest keypoint detection whose centre lies on it; kit sizes
+        that are not targets (M12-M20 nuts and washers) become clutter."""
+        if self.kp is None or not insts:
+            return insts
+        dets = self.kp(img)
+        for inst in insts:
+            m = cv2.dilate(inst["mask"].astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)
+            on = [d for d in dets if d["score"] >= min_score and
+                  m[int(np.clip(d["ctr"][1], 0, IMG_H - 1)), int(np.clip(d["ctr"][0], 0, IMG_W - 1))]]
+            if not on:
+                continue
+            d = max(on, key=lambda e: e["score"])
+            new = d["cls"] if d["cls"] in G.TARGET_PARTS else "clutter"
+            inst["kp"] = d
+            if new != inst["cls"]:
+                inst["cls_seg"] = inst["cls"]
+                inst["cls"] = new
+        return insts
 
     def look(self, obs):
         q = np.array(obs["proprio"]["joint_pos"])
@@ -484,6 +510,7 @@ class Perceiver:
         parts = {}
         self._inst_centroid = {}
         insts = relabel_nuts(relabel_bolts(part_instances(lab), K, cp, cR), K, cp, cR)
+        insts = self.kp_relabel(img, insts)
         for inst in sorted(insts, key=lambda d: -d["px"]):
             st = estimate_part(inst, K, cp, cR, fixture)
             if st is None:
@@ -658,7 +685,10 @@ class Perceiver:
         K = self.robot.K_wrist
         expect = project(K, cp, cR, part.pos[None])[0]
         best, bd = None, 1e9
-        for inst in part_instances(lab):
+        r_insts = part_instances(lab)
+        if self.kp is not None and self.kp_refine:
+            r_insts = self.kp_relabel(img, r_insts)
+        for inst in r_insts:
             if inst["cls"] == "clutter" and part.part_id != "clutter":
                 continue
             d = np.linalg.norm(inst["centroid"] - expect)
@@ -672,7 +702,13 @@ class Perceiver:
         # keep the survey's (or goal-implied) part type, except nut sizes, which this top-down view measures
         # better (flat: mean width across the three flat-normal directions = across-flats)
         new_id = part.part_id
-        if G.KIT.get(part.part_id, {}).get("shape") == "nut":
+        kd = best.get("kp") if self.kp is not None and self.kp_refine else None
+        if kd is not None and kd["cls"] in G.TARGET_PARTS and kd["score"] >= 0.5 and part.part_id in G.KIT \
+                and G.KIT[kd["cls"]]["shape"] == G.KIT[part.part_id]["shape"]:
+            if kd["cls"] != part.part_id:
+                self.log(f"[perc] refine kp: {part.name} is {kd['cls']} (score {kd['score']:.2f})")
+            new_id = kd["cls"]
+        elif G.KIT.get(part.part_id, {}).get("shape") == "nut":
             pts = mask_points(best["mask"], K, cp, cR, TABLE_Z + 0.02)
             if len(pts) > 30:
                 (w, h) = cv2.minAreaRect(pts.astype(np.float32) * 1000)[1]
