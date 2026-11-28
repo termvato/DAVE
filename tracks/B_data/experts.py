@@ -51,6 +51,9 @@ class P:
     servo_tol_pre = 0.001
     servo_max_pre = 40
     servo_max_ins = 25
+    topple_frac = 0.6
+    topple_stroke = 0.06
+    topple_v = 0.2
     straighten_all = 1 # straighten light bolts in hand too (always on for heavy ones)
     pad_clear = 0.03   # pad tips this far above the fixture top when passing over it
     slow_zone = 0.02   # last metres before a contact at v_contact
@@ -493,14 +496,15 @@ def topple_nut(ctl: Ctl, sc: Scene, name: str) -> None:
         n = -n
     yaw = yaw_near(math.atan2(n[1], n[0]), cur_yaw(ctl))
     Rg = topdown_R(yaw)
-    tip_z = pos[2] + 0.5 * part.across_flats - 0.030  # pad tips ~24 mm below the nut's top (6 mm FK offset when closed)
+    # pad tips P.topple_frac x height below the nut's top (0.65 = the 30 mm tuned on the M30 nut)
+    tip_z = pos[2] + 0.5 * part.across_flats - P.topple_frac * part.across_flats
     start = pos - n * (0.5 * part.thickness + 0.012)
     gz = tip_z + tip_depth(0.0)
     ctl.phase(f"topple {name}")
     approach_from_above(ctl, sc, np.array([start[0], start[1], gz + 0.03]), Rg, 0.0)
     descend_slow(ctl, np.array([start[0], start[1], gz]), Rg, 0.0)
-    end = pos + n * (0.5 * part.thickness + 0.04)
-    ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=0.2, grip=0.0)
+    end = pos + n * (0.5 * part.thickness + P.topple_stroke)
+    ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=P.topple_v, grip=0.0)
     lift(ctl, 0.05, v=P.v_free)
     ctl.hold(6, grip=1.0)
 
