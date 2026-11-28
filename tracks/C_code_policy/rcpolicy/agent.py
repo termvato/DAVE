@@ -819,11 +819,13 @@ class Agent:
         finally:
             run.stop()
 
-    def _robust(self, plan, world, pr, step, ordered, expert, k: int = 3):
+    def _robust(self, plan, world, pr, step, ordered, expert, k: int = None):
         """Parallel-twin check: replay the plan in k twins with perception-sized pose noise; if it fails in some,
         plan in those twins too and keep the plan that succeeds in the most twins (nominal + perturbed)."""
         import time as _t
         from .twin import perturb_world, replay
+        if k is None:
+            k = int(os.environ.get("RCP_ROBUST_K", "3"))  # perturbed twins per plan check (build 17: 3)
         if self.budget_left() < 25.0:
             return plan
         t0 = _t.time()
