@@ -687,7 +687,7 @@ if POLICY_DIR.is_dir():
     policy_image = policy_image.add_local_dir(str(POLICY_DIR / "rcpolicy"), "/policy/rcpolicy")
 
 
-@app.function(image=policy_image, volumes={"/vol": VOL}, gpu=["T4", "L4"], cpu=8, memory=32768, timeout=3600, max_containers=5)
+@app.function(image=policy_image, volumes={"/vol": VOL}, cpu=16, memory=32768, timeout=3600, max_containers=5)
 def real_parts(fi: int, weights_rev: str = "sub-10") -> dict:
     """Run the policy's own first-survey perception on real wrist frames of one video file, with the real camera,
     for each of its segmenters (plain and colour-robust). Per episode: the home frame (step 0) and two frames on
@@ -753,6 +753,13 @@ def real_parts(fi: int, weights_rev: str = "sub-10") -> dict:
                 grey = float(P.part_mask(f, hsv)[pt].mean()) if pt.sum() > 100 else 1.0
                 gate = {"cyan": cyan, "grey": grey, "plain_chosen": bool(cyan > P.GATE_CYAN and grey > P.GATE_GREY)}
             insts = P.relabel_nuts(P.relabel_bolts(P.part_instances(lab), K, cp, cR), K, cp, cR)
+            plaus_ok = None  # Track C's own geometric blob filter (rcpolicy/plausible.py, in sub-11 and later)
+            try:
+                from rcpolicy import plausible
+                kept = plausible.filter_instances(list(insts), K, cp, cR, fixture, log=lambda *a, **k: None, lab=lab)
+                plaus_ok = {id(d["mask"]) for d in kept}
+            except ImportError:
+                pass
             parts = []
             for inst in sorted(insts, key=lambda d: -d["px"]):
                 try:
@@ -764,6 +771,7 @@ def real_parts(fi: int, weights_rev: str = "sub-10") -> dict:
                 m = inst["mask"]
                 keep = bool(P.real_arm_keep(inst, hsv, K, cp, st.pos)) if hasattr(P, "real_arm_keep") else None
                 parts.append({"cls": inst["cls"], "px": int(inst["px"]), "purity": float(inst["purity"]), "keep": keep,
+                              "plausible": None if plaus_ok is None else bool(id(m) in plaus_ok),
                               "xy": [float(st.pos[0]), float(st.pos[1])], "sat": float(hsv[..., 1][m].mean()),
                               "val": float(hsv[..., 2][m].mean()), "uv": [float(inst["centroid"][0]), float(inst["centroid"][1])],
                               "area_m2": float(inst["px"] * (np.linalg.norm(cp - st.pos) / K[0, 0]) ** 2),
