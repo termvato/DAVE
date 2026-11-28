@@ -44,7 +44,7 @@ class Twin:
         _import_engine(engine_dir)
         self.el, self.ex = _import_expert(expert_dir)
         install_safety(self.el)
-        for kv in os.environ.get("RCP_BP", "").split(","):  # speed knobs of B's expert, e.g. v_near=0.3
+        for kv in os.environ.get("RCP_BP", "").replace(";", ",").split(","):  # speed knobs of B's expert, e.g. v_near=0.3
             if "=" in kv:
                 k_, v_ = kv.split("=", 1)
                 setattr(self.ex.P, k_, type(getattr(self.ex.P, k_))(float(v_)))
