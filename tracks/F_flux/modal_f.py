@@ -173,7 +173,7 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
         f"--steps={steps}", f"--batch_size={batch}", f"--accelerator.gradient_accumulation.steps={accum}",
         f"--num_workers={workers}", f"--save_freq={save_freq}", f"--eval_steps={save_freq}",
         "--log_freq=" + ("4" if steps <= 200 else "20"),
-        f"--output_dir={out}", f"--job_name={run}", "--wandb.enable=false",
+        f"--output_dir={out}", f"--job_name={run}",
     ] + [x for x in extra.split() if x]
     print("CMD", " ".join(cmd), flush=True)
     t0 = time.time()

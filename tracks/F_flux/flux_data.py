@@ -58,13 +58,20 @@ def patch_meta(meta) -> None:
     meta._flux_patched = True
 
 
+def _fix(item: dict) -> dict:
+    for k in KEYS:
+        if k in item:
+            item[k] = to_droid(item[k])
+    return item
+
+
 class FluxDatasetMixin:
     def __getitem__(self, idx):  # noqa: D105
-        item = super().__getitem__(idx)
-        for k in KEYS:
-            if k in item:
-                item[k] = to_droid(item[k])
-        return item
+        out = super().__getitem__(idx)
+        return [_fix(x) for x in out] if isinstance(out, list) else _fix(out)
+
+    def __getitems__(self, indices):  # noqa: D105  (the DataLoader's batched fetch path)
+        return [_fix(x) for x in super().__getitems__(indices)]
 
 
 from lerobot.datasets.lerobot_dataset import LeRobotDataset  # noqa: E402
