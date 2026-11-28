@@ -5,6 +5,7 @@
 | `PLAN.md` | plan, decisions, and experiment order |
 | `TEAM.md` | roles, five team rules, run logging |
 | `SETUP_DISCORD.md` | connect machine to `#agent-feed` (do first) |
+| `SETUP_DISCORD.md` section 6, `tools/discord_read.py` | let your agent READ the Discord channel (bot token from Dan or Vato by direct message; channel id `1576179226363568169`) |
 | `runlog.py`, `notifier.py` | log runs and post updates to Discord |
 | `tracks/` | active tracks (`A_model`, `B_data`, `C_code_policy`, `D_eval`, `BRIEF_skills.md`) |
 | `reality-check-contestant-pack/` | organisers' simulator, starter, rules, runtime locks |
