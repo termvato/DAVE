@@ -51,6 +51,7 @@ image = (
     .add_local_file(HERE / "flux_data.py", "/root/f/flux_data.py", copy=True)
     .add_local_file(HERE / "train_flux.py", "/root/f/train_flux.py", copy=True)
     .add_local_file(HERE / "lora.json", "/root/f/lora.json", copy=True)
+    .add_local_file(HERE / "full.json", "/root/f/full.json", copy=True)
     .add_local_file(HERE / "manifest.json", "/root/f/repo/manifest.json", copy=True)
     .add_local_dir(HERE / "policy", "/root/f/repo/policy", copy=True, ignore=["**/__pycache__"])
     .add_local_dir(STARTER / "rc_sdk", "/root/f/repo/rc_sdk", copy=True, ignore=["**/__pycache__"])
@@ -159,7 +160,7 @@ def fetch(name: str, revision: str = "v3.0", weights: bool = True):
 
 
 def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                eval_split: float, n_gpus: int, extra: str, rel_k: str = "") -> dict:
+                eval_split: float, n_gpus: int, extra: str, rel_k: str = "", full: bool = False) -> dict:
     import torch
 
     root = data if data.startswith("/") else f"/vol/data/{data}"  # /simvol/<name>: Track B sim sets
@@ -173,8 +174,12 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
     log = Path(f"/vol/logs/{run}.log")
     base = [sys.executable, "/root/f/train_flux.py"] if n_gpus == 1 else \
         ["accelerate", "launch", f"--num_processes={n_gpus}", "--multi_gpu", "/root/f/train_flux.py"]
-    cmd = base + [
-        "--config_path=/root/f/lora.json", f"--policy.path={DROID}", "--policy.device=cuda",
+    shard = []
+    if full and n_gpus > 1:  # FSDP2: weights, gradients and optimizer state are split across the GPUs
+        base = ["torchrun", f"--nproc-per-node={n_gpus}", "/root/f/train_flux.py"]
+        shard = [f"--parallelism.dp_shard={n_gpus}"]
+    cmd = base + shard + [
+        f"--config_path=/root/f/{'full' if full else 'lora'}.json", f"--policy.path={DROID}", "--policy.device=cuda",
         f"--dataset.repo_id=local/{data}", f"--dataset.root={root}", f"--dataset.eval_split={eval_split}",
         f"--rename_map={json.dumps(RENAME)}",
         f"--steps={steps}", f"--batch_size={batch}", f"--accelerator.gradient_accumulation.steps={accum}",
@@ -191,6 +196,7 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
     VOL.commit()
     step_lines = [ln for ln in tail if "step:" in ln or "loss" in ln][-6:]
     res = {"run": run, "rc": rc, "data": data, "steps": steps, "batch": batch, "accum": accum, "n_gpus": n_gpus,
+           "full": full,
            "gpu": torch.cuda.get_device_name(0), "wall_s": round(time.time() - t0, 1), "out": out,
            "last_log": step_lines, "tail": tail[-25:] if rc else []}
     print("RESULT " + json.dumps(res), flush=True)
@@ -449,3 +455,37 @@ def rel_stats_remote(data: str, horizon: int = 32) -> dict:
 @app.local_entrypoint()
 def rel_stats(data: str):
     print(json.dumps(rel_stats_remote.remote(data), indent=1))
+
+
+# ---------------------------------------------------------------------------------------------- full fine-tune
+# No LoRA: every trunk weight trains (lerobot-train without a peft section), fp32 master weights with bf16 compute,
+# as in BFL's standalone recipe (flux-action configs/droid/train.json). Optimizer state for 7B weights needs an H200.
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="H200", cpu=16, memory=196608,
+              timeout=24 * 3600)
+def train_full_1(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
+                 extra: str, rel_k: str) -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 1, extra, rel_k, full=True)
+
+
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H200:8", "H100:8"], cpu=64,
+              memory=393216, timeout=24 * 3600)
+def train_full_8(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
+                 extra: str, rel_k: str) -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 8, extra, rel_k, full=True)
+
+
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="H200:2", cpu=24,
+              memory=262144, timeout=24 * 3600)
+def train_full_2(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
+                 extra: str, rel_k: str) -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 2, extra, rel_k, full=True)
+
+
+@app.local_entrypoint()
+def train_full(data: str, run: str, steps: int = 24, batch: int = 4, accum: int = 1, workers: int = 6,
+               save_freq: int = 1000, gpus: int = 1, extra: str = "", rel_k: str = ""):
+    fn = {8: train_full_8, 2: train_full_2}.get(gpus, train_full_1)
+    res = fn.remote(data, run, steps, batch, accum, workers, save_freq, extra, rel_k)
+    (HERE / "outputs").mkdir(exist_ok=True)
+    (HERE / "outputs" / f"train_{run}.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps(res, indent=1))

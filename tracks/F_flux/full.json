@@ -1,0 +1,20 @@
+{
+  "dataset": {"repo_id": "YOUR_ORG/YOUR_DATASET", "eval_split": 0.0},
+  "policy": {
+    "path": "PATH_TO_PRETRAINED_POLICY", "device": "cuda", "push_to_hub": false,
+    "caption_dropout": 0.1, "augment": false, "gradient_checkpointing": true,
+    "optimizer_lr": 0.00002, "optimizer_lr_heads_multiplier": 5,
+    "optimizer_betas": [0.9, 0.99], "optimizer_weight_decay": 0.05,
+    "optimizer_eps": 1e-8, "optimizer_grad_clip_norm": 1,
+    "scheduler_freeze_backbone_steps": 0, "scheduler_warmup_steps": 200,
+    "scheduler_warmup_steps_heads": 0, "scheduler_decay_steps": 0,
+    "scheduler_cooldown_steps": 0
+  },
+  "accelerator": {"mixed_precision": "bf16", "gradient_accumulation": {"steps": 1}},
+  "batch_size": 4, "steps": 3000, "save_freq": 1000,
+  "seed": 42, "num_workers": 6, "prefetch_factor": 2,
+  "persistent_workers": true, "dataloader_multiprocessing_context": "spawn",
+  "log_freq": 20,
+  "env_eval_freq": 0, "eval_steps": 0,
+  "output_dir": "outputs/flux3_full"
+}
