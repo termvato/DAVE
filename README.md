@@ -130,3 +130,5 @@ Start here: `SETUP_DISCORD.md`, then `PLAN.md`, then `pre_event/briefing_2026112
 - **Event portal (requires Discord login)**
   - Policy runs: https://www.aiengine.exchange/sessions/045d4495-f69a-4c4a-bd6c-91b3394e84c3/policy
   - Perks and Credits: https://www.aiengine.exchange/sessions/045d4495-f69a-4c4a-bd6c-91b3394e84c3/perks
+
+  *djb*
