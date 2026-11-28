@@ -474,7 +474,114 @@ def insert_bolt_centred(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> 
     recentre_bolt(ctl, sc, name, seat_id)
 
 
-SWAPS = {"bolt_corner": bolt_corner, "bolt_tip_depth": bolt_tip_depth, "insert_bolt": insert_bolt_centred}
+def topple_nut(ctl: Ctl, sc, name: str) -> None:
+    """B's topple_nut with the push high on the nut (pad tips SK_TOPH below its top: a tipping moment, not a
+    shove), slower, and repeated (alternating sides) until the nut lies on a face."""
+    for attempt in range(int(_f("SK_TOPN", 3))):
+        if not X.is_on_edge(sc, name):
+            return
+        pos, R = sc.pose(name)
+        part = sc.part(name)
+        n = np.array([R[0, 2], R[1, 2], 0.0])
+        n /= np.linalg.norm(n)
+        fp = sc.env.fixture_pose
+
+        def clearance(nn):
+            start = pos[:2] - nn[:2] * (0.5 * part.thickness + 0.012)
+            land = pos[:2] + nn[:2] * (0.5 * part.across_flats + 0.01)
+            return min(fp.distance(start) - 0.02, fp.distance(land))
+
+        if (clearance(-n) > clearance(n)) != bool(attempt % 2):
+            n = -n
+        yaw = X.yaw_near(math.atan2(n[1], n[0]), X.cur_yaw(ctl))
+        Rg = X.topdown_R(yaw)
+        top = pos[2] + 0.5 * part.across_flats
+        tip_z = top - _f("SK_TOPH", 0.012)
+        start = pos - n * (0.5 * part.thickness + 0.012)
+        gz = tip_z + X.tip_depth(0.0)
+        ctl.phase(f"topple {name}")
+        X.approach_from_above(ctl, sc, np.array([start[0], start[1], gz + 0.03]), Rg, 0.0)
+        X.descend_slow(ctl, np.array([start[0], start[1], gz]), Rg, 0.0)
+        end = pos + n * (0.5 * part.thickness + _f("SK_TOPD", 0.03))
+        ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=_f("SK_TOPV", 0.08), grip=0.0)
+        X.lift(ctl, 0.05, v=X.P.v_free)
+        ctl.hold(6, grip=1.0)
+
+
+def hex_wiggle(ctl: Ctl, R: np.ndarray, lag0: np.ndarray, amp: float = 0.08, n: int = 8, grip=None) -> bool:
+    """Small yaw oscillation of the tool about vertical while pressing lightly down (z target 1.5 mm below the
+    measured pose): lets a held nut's flats find the pocket's. True when the nut dropped in (no vertical lag)."""
+    p, _ = ctl.kin.fk(ctl.env.target)
+    for k in range(n):
+        ang = amp * math.sin(2 * math.pi * (k + 1) / n)
+        Rk = X.Rz(ang) @ R
+        q, err = ctl.kin.ik(p - np.array([0, 0, 0.0015]), Rk, ctl.env.target)
+        if err > 0.005:
+            continue
+        ctl.step_to(q, grip)
+        if (tool_lag(ctl) - lag0)[2] < 0.001:
+            q, _e = ctl.kin.ik(p - np.array([0, 0, 0.0015]), R, ctl.env.target)
+            ctl.step_to(q, grip)
+            return True
+    q, _e = ctl.kin.ik(p, R, ctl.env.target)
+    ctl.step_to(q, grip)
+    return False
+
+
+def place_nut(ctl: Ctl, sc, name: str, seat_id: str) -> None:
+    """B's place_nut, with the last centimetres as a guarded seat: lateral compliance, stop on vertical lag,
+    then a hex wiggle, then a spiral search; release only once down (or after the search)."""
+    seat = sc.seat(seat_id)
+    part = sc.part(name)
+    p_l, R_l = X.in_hand(ctl, sc, name)
+    target_z = seat.floor_z + 0.5 * part.thickness + 0.002
+    cands = []
+    for k in range(6):
+        for flip in (np.eye(3), X._FLIP_X):
+            R_part = X.Rz(seat.flat_normal_yaw + k * math.pi / 3) @ flip
+            Rg = R_part @ R_l.T
+            pg = np.array([seat.xy[0], seat.xy[1], target_z]) - Rg @ p_l
+            cands.append((pg, Rg))
+    i = X.choose_tool(ctl, cands)
+    if i is None:
+        raise ExpertFailure("no feasible nut placement")
+    pg, Rg = cands[i]
+    above = _f("SK_NUTABOVE", 0.012)  # guarded from this far above the seated pose (pocket depth + lead-in)
+    depth = (seat.top_z - seat.floor_z)
+    pre = pg + np.array([0, 0, depth + above])
+    z_travel = max(pre[2] + 0.04, X.BLOCK_TOP + X.P.clear + (pg[2] - target_z) + 0.5 * part.thickness)
+    ctl.phase(f"transit {name}")
+    X.transit_to(ctl, pre, Rg, z_travel)
+    ctl.servo(ctl.q, tol=0.001, max_n=10)
+    ctl.phase(f"seat {name}")
+    lag0 = tool_lag(ctl)
+    v = _f("SK_VSEAT", X.P.v_contact)
+    st, p_cmd = guarded_line(ctl, pg, Rg, v, lag0)
+    if st == "contact":
+        ctl.phase("seat contact: hex wiggle")
+        if hex_wiggle(ctl, Rg, lag0):
+            st, p_cmd = guarded_line(ctl, pg, Rg, v, lag0)
+    if st == "contact":
+        rings = [(r, k) for r in (0.002, 0.004, 0.006) for k in range(6)]
+        for r, k in rings:
+            ctl.phase("seat contact: spiral")
+            up = p_cmd + np.array([0, 0, 0.002])
+            guarded_line(ctl, up, Rg, 0.05, lag0, comply=False, z_stop=1.0)
+            ang = 2 * math.pi * k / 6
+            probe = np.array([pg[0] + r * math.cos(ang), pg[1] + r * math.sin(ang), up[2]])
+            guarded_line(ctl, probe, Rg, 0.05, lag0, comply=False, z_stop=1.0)
+            st, p_cmd = guarded_line(ctl, np.array([probe[0], probe[1], pg[2]]), Rg, v, lag0)
+            if st == "contact" and hex_wiggle(ctl, Rg, lag0):
+                st, p_cmd = guarded_line(ctl, np.array([probe[0], probe[1], pg[2]]), Rg, v, lag0)
+            if st == "reached":
+                break
+    ctl.hold(2)
+    ctl.phase(f"release {name}")
+    X.release(ctl, 0.75)
+    X.retreat(ctl, 0.05)
+
+
+SWAPS = {"bolt_corner": bolt_corner, "bolt_tip_depth": bolt_tip_depth, "insert_bolt": insert_bolt_centred, "topple_nut": topple_nut, "place_nut": place_nut}
 
 
 def install(names=None) -> None:
