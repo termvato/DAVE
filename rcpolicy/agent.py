@@ -444,6 +444,59 @@ class Agent:
     FORCE_SOFT = 135.0  # N: twin peak above this -> try the gentle expert (protective stop at 150 N)
 
     def _twin_plan(self, world, pr, step, tried):
+        plan = self._twin_plan_g(world, pr, step, tried)
+        if plan is not None and plan.get("success") and os.environ.get("RCP_PLACEFIX", "0") == "1":
+            plan = self._placefix(plan, world, pr, step)
+        return plan
+
+    def _placefix(self, plan, world, pr, step):
+        """The expert seats parts up to ~1.5 mm off the seat centre even in its own twin (M30 bolts, washers):
+        measure that offset in the twin's final state, aim the same plan's seats the opposite way, keep the
+        re-plan if it still succeeds and lands closer to the real seat centres."""
+        import copy
+        import dataclasses
+        from .twin import generic_expert, safe_name
+        fin = plan.get("final") or {}
+        seats = fin.get("_seats") or {}
+        offs = {}
+        for gp_, sg_ in plan.get("goals") or []:
+            sid = sg_.split("+")[0]
+            tn = safe_name(gp_)
+            if sid in seats and sid != "tray" and tn in fin:
+                offs[sid] = (tn, np.asarray(fin[tn][:2], float) - seats[sid])
+        bad = {k: v for k, v in offs.items() if 0.0005 < np.linalg.norm(v[1]) < 0.006}
+        if not bad or self.budget_left() < 15.0:
+            return plan
+        ordered = bool(getattr(self.perceiver, "ordered", False))
+        w = copy.copy(world)
+        w.goals = plan["goals"]
+        env, _n = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+        if env is None:
+            return plan
+        true_xy = {k: np.array(env.seats[k].xy, float) for k in bad}
+        for k, (_tn, o) in bad.items():
+            env.seats[k] = dataclasses.replace(env.seats[k], xy=tuple(float(v) for v in true_xy[k] - o))
+        alt = self.twin.plan(env, generic_expert(self.twin.ex, self.twin.el, ordered=ordered))
+        self.twin.ex._c_checkpoints = True
+        if not (alt["success"] or alt.get("checkpoint")) or alt["err"]:
+            # success there is judged on the shifted seat: judge it on the real one instead
+            pass
+        fa = alt.get("final") or {}
+        before = sum(np.linalg.norm(o) for _tn, o in bad.values())
+        after = 0.0
+        for k, (tn, _o) in bad.items():
+            if tn not in fa:
+                return plan
+            after += float(np.linalg.norm(np.asarray(fa[tn][:2], float) - true_xy[k]))
+        self.log(f"[agent] place fix: seat offsets {before * 1000:.1f} -> {after * 1000:.1f} mm (sum), "
+                 f"alt success {alt['success']}, err {alt['err']}")
+        if alt["err"] or not alt["actions"] or after >= 0.7 * before or (not alt["success"] and not alt.get("checkpoint")):
+            return plan
+        alt["goals"] = plan["goals"]
+        alt["final"] = dict(fa, _seats=dict(fa.get("_seats", {}), **true_xy))
+        return alt
+
+    def _twin_plan_g(self, world, pr, step, tried):
         plan = self._twin_plan_raw(world, pr, step, tried)
         if (plan is None or plan.get("force", 0.0) <= self.FORCE_SOFT or not plan.get("goals")
                 or os.environ.get("RCP_GENTLE", "1") != "1" or self.budget_left() < 15.0):
@@ -1042,7 +1095,12 @@ class Agent:
                                 ld[(self._placed_ep, k2)] = ld.get((self._placed_ep, k2), 0) + 1
                     break
             if os.environ.get("RCP_F1", "1") == "1":
-                if not diverged and plan.get("success") and plan.get("goals"):
+                if (not diverged and plan.get("success") and plan.get("goals") and os.environ.get("RCP_PLACEDG", "1") == "1"
+                        and {tuple(g_) for g_ in plan["goals"]} >= {tuple(g_) for g_ in world.goals}):
+                    # the plan covered every remaining goal and predicted success, yet the episode runs on: at least
+                    # one of them is not in its seat; none of them may later count as placed without being seen
+                    self.log("[agent] plan covered all goals but the episode continues: no goal counted as placed")
+                elif not diverged and plan.get("success") and plan.get("goals"):
                     self._placed.update((sg, _pid(n_)) for n_, sg in plan["goals"])
                 elif diverged and plan.get("goals"):
                     # goals the plan finished before it diverged (release phase over, no retry of that part after)
