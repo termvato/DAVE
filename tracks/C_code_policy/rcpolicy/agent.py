@@ -574,6 +574,11 @@ class Agent:
                     kw_h = {"height": float(os.environ["RCP_REFINE_H"])} if os.environ.get("RCP_REFINE_H") else {}
                     st = yield from self.perceiver.refine(self, world.parts[pname],
                                                           force="lying" if lay_div >= 2 else None, **kw_h)
+                    nb = os.environ.get("RCP_NUTBIAS", "")
+                    if nb and st.part_id.startswith("nut") and not st.extra.get("on_edge"):
+                        # measured close-look bias of nut centres vs truth (sim): +1.0 mm x, +0.8 mm y
+                        bx, by = (float(v) for v in nb.split(":"))
+                        st.pos = np.asarray(st.pos, float) - np.array([bx, by, 0.0]) * 1e-3
                     if (getattr(self, "_posealt", {}).get((getattr(self, "_placed_ep", None), seat))
                             and st.part_id.startswith("bolt")):
                         # the grasp twice closed narrower than planned: the bolt is probably in the other pose
