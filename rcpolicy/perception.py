@@ -569,6 +569,23 @@ class Perceiver:
         SEG_ACTIVE[0] = seg.active
         self.log(f"[perc] colour gate: fixture cyan {cyan:.2f} parts grey {grey:.2f} -> {seg.active} segmenter")
 
+    def _first_view_enough(self, mentions, parts) -> bool:
+        """Speed: skip the second survey when the text names exactly one part per mention (no size / position
+        choice, no 'all' / 'both') and the first view already has exactly one table part of each named kind."""
+        if not mentions or getattr(self, "_want_survey2", False):
+            return False
+        kinds = {}
+        for n, p in parts.items():
+            if p.part_id in G.TARGET_PARTS:
+                k = G.KIT[p.part_id]["shape"]
+                kinds[k] = kinds.get(k, 0) + 1
+        for m in mentions:
+            if m["kind"] == "any" or m.get("mod") is not None or m.get("count", 1) > 1 or m.get("exclude") \
+                    or m.get("not_mod") or kinds.get(m["kind"], 0) != 1:
+                return False
+        self.log("[perc] first survey sees every named part: second survey skipped")
+        return True
+
     def initial(self, agent, obs):
         from . import task_parse, views
         mentions = task_parse.parse(obs.get("instruction", ""))
@@ -622,7 +639,8 @@ class Perceiver:
         # second survey (mapping pass): the near strip of the table (x 0.30-0.50, incl. the +y side by the robot)
         # is outside the first view; fuse its detections into the map (same place = same part)
         if os.environ.get("RCP_SURVEY2", "1") == "1" and (self.goal_episode != obs.get("episode_id")
-                                                           or getattr(self, "_want_survey2", False)):
+                                                           or getattr(self, "_want_survey2", False)) \
+                and not (os.environ.get("RCP_S2SKIP", "1") == "1" and self._first_view_enough(mentions, parts)):
             self._want_survey2 = False
             q2 = views.survey_q(self.robot, views.SURVEY2_TCP)
             yield agent.motion.joint_move(q2, grip=1.0)
@@ -881,6 +899,26 @@ class Perceiver:
         return f2
 
     def refine(self, agent, part: G.PartState, height: float = 0.36, force: str | None = None):
+        """Speed (RCP_RCACHE=1): a part refined earlier this episode whose survey position has not moved (< 8 mm,
+        same type) keeps that close-up estimate instead of a new close look (~25-35 steps each)."""
+        use_cache = os.environ.get("RCP_RCACHE", "1") == "1" and force is None
+        cache = getattr(self, "_rcache", None)
+        if cache is None or cache[0] != self.goal_episode:
+            cache = self._rcache = (self.goal_episode, [])
+        if use_cache:
+            for sp, pid, st0 in cache[1]:
+                if pid == part.part_id and np.linalg.norm(sp[:2] - part.pos[:2]) < 0.008:
+                    st = G.PartState(part.name, st0.part_id, st0.pos.copy(), st0.rot.copy())
+                    st.extra = dict(st0.extra)
+                    st.conf = part.conf
+                    self.log(f"[perc] refine {part.name}: unchanged since the last close look, kept")
+                    return st
+        st = yield from self._refine(agent, part, height, force)
+        if use_cache and st is not part:
+            cache[1].append((part.pos.copy(), part.part_id, st))
+        return st
+
+    def _refine(self, agent, part: G.PartState, height: float = 0.36, force: str | None = None):
         """Move the camera straight above the part, re-detect it; returns the updated PartState (or the old)."""
         from . import views
         cam_pos = np.array([part.pos[0], part.pos[1], TABLE_Z + height])
