@@ -5,8 +5,9 @@ per-task noise sliders that replay one episode on Modal with that noise.
 
 Run it with a Python that has Modal installed and from the repo root. Lists every result file in
 tracks/D_eval/results. Scores, end reasons and policy log lines come from the result file. Pictures exist only for
-runs made with `dave_eval.py --frames`: they are downloaded once from the Modal volume `rc-track-d` (frames/<run>/)
-into data/eval_frames/<run>/ (git-ignored) the first time the run is opened.
+runs made with `dave_eval.py --frames`. They live on the Modal volume `rc-track-d` (frames/<run>/); start the viewer
+with --download to fetch a run into data/eval_frames/<run>/ (git-ignored, 200 MB to 1 GB) the first time it is opened.
+Without it, only runs already on disk show pictures.
 
 "Run with this noise" on a tile starts `modal run tracks/D_eval/dave_eval.py --only task:seed:profile --noise {...}
 --frames` for that one episode (one small GPU container, about 2 minutes); the build must be on the volume of the
@@ -40,7 +41,8 @@ def runs() -> list[dict]:
             continue
         rep = d["report"]
         out.append({"file": f.name, "build": rep["build"], "set": rep["set"], "reps": rep["reps"],
-                    "proxy": rep["variants"]["normal"]["proxy"], "frames": bool(rep.get("frames")),
+                    "proxy": rep["variants"]["normal"]["proxy"],
+                    "frames": bool(rep.get("frames")) and (DOWNLOAD or (FRAMES / rep["frames"]).is_dir()),
                     "noise": rep.get("noise"), "seeds": rep.get("seeds", "hashed"),
                     "time": time.strftime("%H:%M", time.localtime(f.stat().st_mtime))})
     return out
@@ -61,19 +63,27 @@ def replays(build: str, task: str, seed: int) -> list[dict]:
     return out
 
 
+DOWNLOAD = False  # --download: fetch the pictures of a run from Modal the first time it is opened
+
+
 def fetch_frames(name: str) -> None:
-    if (FRAMES / name).is_dir():
-        return
-    FRAMES.mkdir(parents=True, exist_ok=True)
-    subprocess.run([sys.executable, "-m", "modal", "volume", "get", "rc-track-d", f"frames/{name}", str(FRAMES)],
-                   check=True)
+    """Into a .part folder first, so a stopped download never looks like a complete run."""
+    part = FRAMES / "part" / name
+    part.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, "-m", "modal", "volume", "get", "--force", "rc-track-d", f"frames/{name}",
+                    str(part.parent)], check=True)
+    part.rename(FRAMES / name)
 
 
 def run(file: str) -> dict:
     d = json.loads((RESULTS / Path(file).name).read_text())
     rep = d["report"]
-    if rep.get("frames"):
-        fetch_frames(rep["frames"])
+    frames = rep.get("frames")
+    if frames and not (FRAMES / frames).is_dir():
+        if DOWNLOAD:
+            fetch_frames(frames)
+        else:
+            frames = None  # scores and log only, until the viewer is started with --download
     episodes = []
     for r in d["raw"]:
         if not isinstance(r, dict) or "episodes" not in r:  # a task that errored: no episode to show
@@ -95,7 +105,7 @@ def run(file: str) -> dict:
     summary = {k: {"proxy": v["proxy"], "interval": v.get("proxy_interval95"), "worst": v.get("proxy_worst_task"),
                    "public": v["public"], "groups": v["groups"], "errors": len(v["errors"])}
                for k, v in rep["variants"].items()}
-    return {"file": file, "build": rep["build"], "set": rep["set"], "reps": rep["reps"], "frames": rep.get("frames"),
+    return {"file": file, "build": rep["build"], "set": rep["set"], "reps": rep["reps"], "frames": frames,
             "noise": rep.get("noise"), "summary": summary, "episodes": episodes}
 
 
@@ -189,7 +199,10 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8791)
+    ap.add_argument("--download", action="store_true", help="fetch a run's pictures from Modal when it is first opened")
     args = ap.parse_args()
+    global DOWNLOAD
+    DOWNLOAD = args.download
     print(f"episode viewer: http://127.0.0.1:{args.port}", flush=True)
     ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
 

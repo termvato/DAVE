@@ -113,7 +113,7 @@
         <span id="step"></span>
       </div>
     </div>
-    <div id="nopics" class="dim" hidden>This run was made without <code>--frames</code>: scores and log only.</div>
+    <div id="nopics" class="dim" hidden>No pictures on this machine for this run: scores and log only. Runs made with <code>--frames</code> are fetched when the viewer is started with <code>--download</code>.</div>
     <details open id="noiseBox">
       <summary>Replay this episode with added noise</summary>
       <p class="dim" id="noiseHelp" style="margin:6px 0 0"></p>
@@ -183,7 +183,7 @@ async function loadRuns() {
 
 async function loadRun() {
   closeSide();
-  $("summary").innerHTML = '<span class="dim">Loading. The first opening of a run downloads its pictures (up to a minute).</span>';
+  $("summary").innerHTML = '<span class="dim">Loading.</span>';
   $("grid").innerHTML = "";
   run = await (await get("/api/run?file=" + encodeURIComponent($("runs").value))).json();
   const v = run.summary.normal, n = run.episodes.filter(e => !e.safety), k = n.filter(e => e.success).length;
