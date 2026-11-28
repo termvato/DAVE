@@ -672,7 +672,7 @@ def bolt_tip_depth(part) -> float:
 
 
 def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s: float = None,
-                     toward_head: bool = False) -> None:
+                     toward_head: bool = False, flip: int | None = None) -> None:
     """Grasp a lying bolt across its shank with the tool tilted `phi` about the closing axis (toward the tip),
     so the later head-up insertion needs the tool only (90 deg - phi) off vertical. `corner_s`: along-shank
     position (from the tip) of the pads' tip-edge centre."""
@@ -695,6 +695,8 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
     g = g_for_gap(part.diameter)
     pg = T - approach * tip_depth(g)
     cands = [(pg, Rg), (pg, Rg @ np.diag([-1.0, -1.0, 1.0]))]
+    if flip is not None:  # force which side of the bolt the wrist camera bracket ends up on
+        cands = [cands[flip]]
     i = choose_tool(ctl, cands)
     if i is None:  # widen the search: other tilts and grasp points along the shank
         for dphi in (math.radians(5), -math.radians(5), math.radians(10), -math.radians(10)):
@@ -707,6 +709,8 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
                 T2[2] = BOLT_PAD_LOW + 0.0135 * math.sin(ph)
                 p2 = T2 - ap * tip_depth(g)
                 cands = [(p2, R2), (p2, R2 @ np.diag([-1.0, -1.0, 1.0]))]
+                if flip is not None:
+                    cands = [cands[flip]]
                 i = choose_tool(ctl, cands)
                 if i is not None:
                     break
@@ -729,6 +733,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
         raise ExpertFailure(f"{name} not in hand before insertion")
     p_l, R_l = in_hand(ctl, sc, name)
     ctl.kin.held = (name, p_l, R_l)  # collision checks carry the bolt (and see seated parts)
+    ctl.kin.held_ok = {sc.env.part_body[on]} if on else set()
     cands, pres = [], []
     for k in range(24):
         R_part = Rz(k * math.pi / 12) @ _HEAD_UP
@@ -883,7 +888,10 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
         tray_place(ctl, sc, name)  # plumbs a hanging bolt head-down and sets it on its head
         retreat(ctl)
         return
-    pick_bolt_tilted(ctl, sc, name, toward_head=True)
+    try:  # flip 1 keeps the wrist camera bracket above the tool when the bolt is turned head-down
+        pick_bolt_tilted(ctl, sc, name, toward_head=True, flip=1)
+    except ExpertFailure:
+        pick_bolt_tilted(ctl, sc, name, toward_head=True)
     tray = sc.seat("tray")
     p_l, R_l = in_hand(ctl, sc, name)
     ctl.kin.held = (name, p_l, R_l)
