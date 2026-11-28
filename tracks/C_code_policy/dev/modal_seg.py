@@ -26,7 +26,7 @@ image = (
     .add_local_dir(HERE / "rcpolicy", "/c/rcpolicy", ignore=["**/__pycache__"])
     .add_local_dir(HERE / "dev", "/c/dev", ignore=["**/__pycache__"])
     .add_local_dir(HERE / "packs", "/c/packs")
-    .add_local_dir("/tmp/claude-1000/bsnap", "/rc/tracks/bdata")
+    .add_local_dir("/tmp/claude-1000/bsnap_b24", "/rc/tracks/bdata")
     .add_local_dir("/home/termvato/VatoLabs/reality-check-hack/tracks/B_data/tasks_gen", "/c/packs_b")
     .add_local_dir("/home/termvato/VatoLabs/reality-check-hack/tracks/D_eval/packs_hard/packs", "/c/packs_hard")
     .add_local_dir("/home/termvato/VatoLabs/reality-check-hack/tracks/D_eval/packs_sweep/packs", "/c/packs_sweep")
