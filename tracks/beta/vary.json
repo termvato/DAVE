@@ -1,0 +1,270 @@
+{
+ "axes": {
+  "track_rad": {
+   "sd": 0.0001,
+   "max": 0.001,
+   "where": "wire",
+   "scaled": true,
+   "label": "Commanded joint target jitter (rad)",
+   "basis": "estimate: a UR e-Series arm repeats a pose within about 0.05 mm, about 0.1 mrad at the joints; the real episodes cannot show it (their action column is the next reading)"
+  },
+  "joint_rad": {
+   "sd": 3e-05,
+   "max": 0.0005,
+   "where": "wire",
+   "scaled": true,
+   "label": "Joint reading noise (rad)",
+   "basis": "measured: joint readings of the real episodes jitter by 0.02 to 0.03 mrad while the arm is still"
+  },
+  "gripper": {
+   "sd": 0.0015,
+   "max": 0.02,
+   "where": "wire",
+   "scaled": true,
+   "label": "Gripper reading noise (0..1)",
+   "basis": "measured: the gripper reading of the real episodes moves by 0.0014 from step to step while nearly still"
+  },
+  "pixel": {
+   "sd": 2.0,
+   "max": 10.0,
+   "where": "wire",
+   "scaled": true,
+   "label": "Pixel noise (grey levels)",
+   "basis": "estimate: an indoor colour camera at normal gain has about 1 to 3 grey levels of noise"
+  },
+  "gain": {
+   "sd": 0.05,
+   "max": 0.3,
+   "where": "wire",
+   "scaled": true,
+   "label": "Brightness change per camera",
+   "basis": "estimate: automatic exposure drifts by a few per cent"
+  },
+  "jpeg": {
+   "sd": 80,
+   "max": 95,
+   "min": 50,
+   "off": 90,
+   "where": "wire",
+   "scaled": false,
+   "label": "JPEG quality (engine sends 90)",
+   "basis": "estimate: camera pipelines commonly compress at 75 to 90"
+  },
+  "delay": {
+   "sd": 1,
+   "max": 3,
+   "where": "wire",
+   "scaled": false,
+   "label": "Reading delay (steps of 50 ms)",
+   "basis": "estimate: camera capture plus transport takes 30 to 80 ms on a real cell"
+  },
+  "spawn_m": {
+   "sd": 0.06,
+   "max": 0.06,
+   "step": 0.005,
+   "where": "engine",
+   "scaled": false,
+   "label": "Part start position spread, each side per axis (m)",
+   "basis": "the engine's own limit, which the public tray task already uses (6 cm each side, 8.5 cm in the diagonal); each task is widened only as far as its layout allows (parts stay clear of each other and of the fixture)"
+  },
+  "clutter": {
+   "sd": 1,
+   "max": 1,
+   "where": "engine",
+   "scaled": false,
+   "label": "Clustered clutter in place of the engine's (0 or 1)",
+   "basis": "track beta's generator: 0 to 4 parts in one or two loose clusters 7 to 16 cm from the task parts, never on a goal part's grasp zone; the judged engine spreads 0 to 2 parts (4 in its wider profile) over the free table"
+  },
+  "clutter_heavy": {
+   "sd": 0.2,
+   "max": 1.0,
+   "step": 0.05,
+   "where": "engine",
+   "scaled": false,
+   "label": "Share of episodes with heavy clutter (5 to 12 parts)",
+   "basis": "track beta's data setting; far beyond judging. Needs clutter = 1"
+  },
+  "clutter_pile": {
+   "sd": 0.4,
+   "max": 1.0,
+   "step": 0.05,
+   "where": "engine",
+   "scaled": false,
+   "label": "Share of 4+ part episodes with a settled pile",
+   "basis": "track beta's data setting. Needs clutter = 1"
+  },
+  "clutter_sizes": {
+   "sd": 1,
+   "max": 1,
+   "where": "engine",
+   "scaled": false,
+   "label": "All 51 part sizes and metal looks as clutter (0 or 1)",
+   "basis": "track beta's data setting; needs data/beta_parts (tracks/beta/convert_simready.py). Off: the kit's small nuts and washers, grey. Needs clutter = 1"
+  },
+  "jig_colour": {
+   "sd": 0.5,
+   "max": 1.0,
+   "step": 0.05,
+   "where": "engine",
+   "scaled": false,
+   "label": "Share of episodes with a randomly coloured fixture",
+   "basis": "track beta's data setting; the judged and the real fixture are always cyan"
+  },
+  "start_arm": {
+   "sd": 0.2,
+   "max": 1.0,
+   "step": 0.05,
+   "where": "engine",
+   "scaled": false,
+   "label": "Share of episodes starting from a random arm pose near home",
+   "basis": "track beta's data setting; judging always starts at home, and a policy that tracks its target from home is off by the whole offset"
+  },
+  "start_recovery": {
+   "sd": 0.15,
+   "max": 1.0,
+   "step": 0.05,
+   "where": "engine",
+   "scaled": false,
+   "label": "Share of episodes starting after a mishap (goal part dropped or knocked over)",
+   "basis": "track beta's data setting (with start_home off, a third of them leave the arm at a random pose with a random gripper opening)"
+  },
+  "start_home": {
+   "sd": 1,
+   "max": 1,
+   "where": "engine",
+   "scaled": false,
+   "label": "Arm back at home after a mishap start (0 or 1)",
+   "basis": "evaluation: the policy must find the arm where judging starts it; data generation leaves this off"
+  },
+  "home_deg": {
+   "sd": 0.05,
+   "max": 1.0,
+   "where": "engine",
+   "scaled": true,
+   "label": "Arm start pose offset (deg)",
+   "basis": "measured: the real episodes start within 0.003 deg of home (median), with rare episodes that start elsewhere; 0.05 is generous"
+  },
+  "mass": {
+   "sd": 0.15,
+   "max": 0.5,
+   "where": "engine",
+   "scaled": true,
+   "label": "Part mass (log-normal sd)",
+   "basis": "estimate: the rules say the real prints' mass can differ from the simulated one; infill and wall settings move it by 10 to 20 %"
+  },
+  "friction": {
+   "sd": 0.2,
+   "max": 0.6,
+   "where": "engine",
+   "scaled": true,
+   "label": "Part friction (log-normal sd)",
+   "basis": "estimate: printed PLA on a table or in a fixture, friction coefficient known to about 20 %"
+  },
+  "pad_friction": {
+   "sd": 0.2,
+   "max": 0.6,
+   "where": "engine",
+   "scaled": true,
+   "label": "Gripper pad friction (log-normal sd)",
+   "basis": "estimate: rubber pads on printed PLA, known to about 20 %"
+  },
+  "wrist_cam_m": {
+   "sd": 0.003,
+   "max": 0.015,
+   "where": "engine",
+   "scaled": true,
+   "label": "Wrist camera position (m)",
+   "basis": "estimate: a camera on a bracket is placed within a few millimetres; the real wrist camera was found to differ from the simulator's model"
+  },
+  "wrist_cam_deg": {
+   "sd": 1.0,
+   "max": 4.0,
+   "where": "engine",
+   "scaled": true,
+   "label": "Wrist camera rotation (deg)",
+   "basis": "estimate: bracket mounting within about 1 deg"
+  },
+  "exec_noise": {
+   "sd": 0.5,
+   "max": 1.0,
+   "step": 0.05,
+   "where": "expert",
+   "scaled": false,
+   "label": "Share of recorded demos with noisy execution (2 to 8 mrad per step)",
+   "basis": "track beta's data setting (recorder only): the executed target is noisy, the stored clean label is not"
+  }
+ },
+ "presets": {
+  "judged": {},
+  "realistic": {
+   "track_rad": 0.0001,
+   "joint_rad": 3e-05,
+   "gripper": 0.0015,
+   "pixel": 2.0,
+   "gain": 0.05,
+   "jpeg": 80,
+   "delay": 1,
+   "spawn_m": 0.06,
+   "home_deg": 0.05,
+   "mass": 0.15,
+   "friction": 0.2,
+   "pad_friction": 0.2,
+   "wrist_cam_m": 0.003,
+   "wrist_cam_deg": 1.0
+  },
+  "data": {
+   "clutter": 1,
+   "clutter_heavy": 0.2,
+   "clutter_pile": 0.4,
+   "clutter_sizes": 1,
+   "jig_colour": 0.5,
+   "start_arm": 0.2,
+   "start_recovery": 0.15,
+   "exec_noise": 0.5
+  }
+ },
+ "wide_profile": {
+  "profile": "eval",
+  "light": {
+   "azimuth_deg": 70,
+   "elevation_deg": [
+    45,
+    85
+   ],
+   "intensity": [
+    0.65,
+    1.35
+   ],
+   "kelvin": [
+    3800,
+    7800
+   ],
+   "ambient": [
+    0.75,
+    1.25
+   ]
+  },
+  "table_tint": 0.12,
+  "fixture_shade": 0.12,
+  "part_shade": 0.1,
+  "camera_jitter": {
+   "pos_m": 0.04,
+   "rot_deg": 4.0
+  },
+  "sky_rotation": true,
+  "rooms": [
+   "workshop",
+   "office",
+   "industrial_bay",
+   "real_cell"
+  ],
+  "fixture_pose": {
+   "xy_m": 0.06,
+   "yaw_deg": 30
+  },
+  "clutter": {
+   "max": 4,
+   "touching": true
+  }
+ }
+}

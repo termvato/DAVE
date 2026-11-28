@@ -6,7 +6,7 @@ dataset names `eren_...`. Where the expert still fails, we add sim teleop demos.
 ## Where the code came from (forked, then ours to change)
 | file | source |
 |---|---|
-| expert_lib.py, experts.py, recorder.py, wide_profile.py, referee.py, gen_tasks.py, seed_bank.json, tasks_gen/ | `tracks/B_data/` at main `02ef349` |
+| expert_lib.py, experts.py, recorder.py, referee.py, gen_tasks.py, seed_bank.json, tasks_gen/ | `tracks/B_data/` at main `02ef349` |
 | skills.py | `tracks/B_skills/skills.py` at track/B-skills `4df57a6` (beat B's expert 94.8 vs 85.4 mean points, 62 pairings x 30 seeds) |
 | compare_ref.py | `tracks/B_skills/compare.py`, same commit, for reference |
 
@@ -61,9 +61,10 @@ tasks (g_b16_hole_d30, g_b24_hole_d30, g_b30_hole_d16, g_b30_hole_d24: 18/20 eac
   pockets, washer/bolt stacks, tray (small parts, bolts standing), long multi-goal (engine max 4 parts per task).
 - `mix.py`: 104 tasks in 6 families, demos split bolt_hole 20 / nut_pocket 20 / tray 15 / washer_on_bolt 15 /
   other 20 / long 10 %.
-- `beta_clutter.py`: per-episode clutter (80 % 0-4 parts, 20 % 5-12), all 51 SimReady sizes incl. bolts, 4 material
-  looks (PLA mass), clustered near the task parts, piles settled by physics, jig recoloured in half the episodes
-  (`preview_clutter_jig.png`). In-process engine patch only.
+- `vary.py` + `vary.json`: every way a scene varies, for the recorder AND the evaluator (`tracks/D_eval`): the wider
+  profile, clutter (clustered, heavy, piles, 51 sizes, 4 looks; `preview_clutter_jig.png`), fixture colour, arm and
+  mishap starts, sensor / arm / physics noise, wider part positions; what each episode drew goes to the sidecar.
+  Tests: `test_vary.py`. Details: `SIM_DEMOS.md`.
 - `beta_modal.py::record_main`: records the mix on Modal (L4, 6 shards per container) into beta-data
   `<name>_parts/c<i>` (LeRobot v3, + `meta/rc_episodes_s<k>.jsonl` with seed and clutter plan). Smoke: 14/14 saved,
   loads with LeRobotDataset. About 16 MB per episode (6 videos).

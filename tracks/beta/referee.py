@@ -158,11 +158,12 @@ def _expert_worker(args: tuple) -> list[dict]:
     for k, v in (params or {}).items():
         if k not in ("task_pack", "clutter", "profile"):
             setattr(experts.P, k, v)
-    clutter = bool((params or {}).get("clutter"))  # track beta: beta_clutter plan per episode
+    import vary  # noqa: PLC0415
+    clutter = bool((params or {}).get("clutter"))  # track beta: the "data" preset's clutter, a new env per episode
     options = {"profile": "eval"} if (params or {}).get("profile") == "wide" else None
     if options:
-        import wide_profile  # noqa: PLC0415
-        wide_profile.install()
+        vary.install_wide()
+    vary.configure({k: v for k, v in vary.PRESETS["data"].items() if k.startswith("clutter")} if clutter else {})
     pack = (params or {}).get("task_pack")
     if pack and (Path(pack) / f"{task}.json").exists():
         from rc_engine.tasks.tabletop import load_task_file  # noqa: PLC0415
@@ -173,8 +174,7 @@ def _expert_worker(args: tuple) -> list[dict]:
     rows = []
     for seed in seeds:
         if clutter:
-            import beta_clutter  # noqa: PLC0415
-            env, _plan = beta_clutter.make_env(task_def, seed)
+            env = vary.make_env(task_def, seed)
         env.render = False
         env.reset(seed, options=options)
         ctl = Ctl(env)

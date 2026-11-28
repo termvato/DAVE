@@ -15,9 +15,9 @@ plus, for this event:
   task (LeRobot task string) = the episode's instruction
 Sidecar meta/rc_episodes.jsonl: seed, task_id, instruction, profile, recovery start, room, fixture pose, score.
 
-Variation: a share of episodes uses the public profile, the rest a WIDER one (wide_profile.py). Recovery starts:
-an unrecorded prefix leaves the scene off-nominal (arm moved away, part dropped mid-carry, part knocked to a new
-pose), then the expert is recorded from there. Only successful episodes are written.
+Variation: everything is in vary.py / vary.json (preset "data"): a share of episodes uses the public profile, the
+rest the wider one; clustered and heavy clutter; fixture colour; starts from another arm pose or after a mishap (the
+expert acts before step 0, unrecorded); noisy execution with clean labels. Only successful episodes are written.
 
   env -u PYTHONPATH .venv/bin/python tracks/beta/recorder.py --task bolt_to_tray --episodes 500 --shards 4 \
       --name rc_sim_tray_v1
@@ -65,91 +65,6 @@ def features() -> dict:
     return f
 
 
-# ----------------------------------------------------------------------------- recovery prefixes
-
-def prefix_arm(ctl, rng) -> str:
-    import numpy as np
-    from expert_lib import topdown_R, axis_angle_R
-
-    for _ in range(6):
-        p = np.array([rng.uniform(0.35, 0.78), rng.uniform(-0.40, 0.20), rng.uniform(0.15, 0.45)])
-        R = topdown_R(rng.uniform(-math.pi, math.pi))
-        tilt_axis = np.array([rng.normal(), rng.normal(), 0.0])
-        R = axis_angle_R(tilt_axis, rng.uniform(0, math.radians(20))) @ R
-        if ctl.goto(p, R, grip=float(rng.uniform(0.2, 1.0))):
-            ctl.hold(int(rng.integers(0, 4)))
-            return "arm_moved"
-    return "none"
-
-
-def prefix_arm_jitter(ctl, rng) -> str:
-    """Start from a random joint configuration near home (judged runs start at home; this widens the
-    start-state distribution). Collision-checked."""
-    import numpy as np
-
-    q0 = ctl.env.target.copy()
-    for _ in range(8):
-        q = q0 + rng.uniform(-1, 1, 6) * np.array([0.35, 0.25, 0.30, 0.35, 0.35, 0.6])
-        q[2] = np.clip(q[2], -2.7, 2.7)
-        p, _R = ctl.kin.fk(q)
-        if p[2] < 0.25 or ctl.collides(q, True):
-            continue
-        ctl.joint_move(q)
-        ctl.settle(tol=0.01, max_n=10)
-        return "arm_jitter"
-    return "none"
-
-
-def prefix_drop(ctl, rng) -> str:
-    import numpy as np
-    import experts
-
-    env = ctl.env
-    sc = experts.Scene(env)
-    name = env.task.goals[0].part
-    try:
-        if sc.part(name).shape == "bolt":
-            experts.pick_bolt(ctl, sc, name)
-        elif sc.part(name).shape == "washer":
-            experts.pick_washer(ctl, sc, name)
-        else:
-            experts.pick_nut(ctl, sc, name)
-        p, R = ctl.cmd_pose()
-        tray = sc.seat("tray").xy
-        f = rng.uniform(0.0, 0.7)
-        q = np.array([p[0] + f * (tray[0] - p[0]), p[1] + f * (tray[1] - p[1]), rng.uniform(0.12, 0.28)])
-        q[2] = max(q[2], p[2])
-        ctl.line(q, R, vmax=0.8)
-        ctl.hold(int(rng.integers(3, 8)), grip=1.0)
-        ctl.hold(10)
-        return "dropped"
-    except experts.ExpertFailure:
-        ctl.hold(3, grip=1.0)
-        return "drop_attempt"
-
-
-def prefix_knock(ctl, rng) -> str:
-    import mujoco
-    import numpy as np
-
-    env = ctl.env
-    name = env.task.goals[0].part
-    pos, _R = env.part_pose(name)
-    xy = pos[:2] + rng.uniform(-0.04, 0.04, 2)
-    q = rng.normal(size=4)
-    q /= np.linalg.norm(q)
-    if rng.random() < 0.5:  # mostly near-flat
-        yaw = rng.uniform(-math.pi, math.pi)
-        q = np.array([math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)])
-    env._set_part(env.data, name, np.array([xy[0], xy[1], 0.07]), q)  # noqa: SLF001
-    mujoco.mj_forward(env.model, env.data)
-    ctl.hold(25)
-    p2, _ = env.part_pose(name)
-    if env.fixture_pose.distance(p2[:2]) < 0.005 or p2[2] < -0.01:
-        return "knock_bad"
-    return "knocked"
-
-
 # ----------------------------------------------------------------------------- one shard
 
 def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float, rec_frac: float,
@@ -161,24 +76,28 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
     import experts
-    import wide_profile
     import skills  # noqa: PLC0415
+    import vary
     skills.install()  # track beta: skills expert functions replace B's
-    from expert_lib import Ctl, TabletopEnv
+    from expert_lib import Ctl
 
-    wide_profile.install()
+    # vary.json's "data" preset with this call's shares; without clutter, its axes are left out
+    cfg = {**vary.PRESETS["data"], "start_arm": jitter_frac, "start_recovery": rec_frac, "exec_noise": noise_frac}
+    if not clutter:
+        cfg = {k: v for k, v in cfg.items() if not k.startswith("clutter")}
+    vary.install_wide()
+    vary.configure({k: v for k, v in cfg.items() if k in vary.ENGINE})
     root = OUT_ROOT / f"{name}_shards" / f"s{shard}"
     enc = RGBEncoderConfig(vcodec="h264", pix_fmt="yuv420p", g=2, crf=18, preset="veryfast")
     ds = LeRobotDataset.create(repo_id=f"local/{name}_s{shard}", fps=20, features=features(), root=root,
                                robot_type="ur12e_robotiq_2f140", use_videos=True, rgb_encoder=enc,
                                streaming_encoding=True, encoder_threads=2)
-    import beta_clutter
     if task_file:
         from rc_engine.tasks.tabletop import load_task_file
         task_def = load_task_file(Path(task_file), default_visibility="public")
     else:
         task_def = task
-    env = cplan = None
+    env = None
     side = open(root / "meta" / "rc_episodes.jsonl", "a")
     stats = {"task": task, "tried": 0, "saved": 0, "frames": 0, "recovery": {}, "fail": 0}
     t0 = time.time()
@@ -188,31 +107,15 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
         i += 1
         rng = np.random.default_rng(seed + 7)
         wide = rng.random() < wide_frac
-        if clutter:  # track beta: a fresh env per episode for its clutter plan (beta_clutter.py)
-            env, cplan = beta_clutter.make_env(task_def, seed)
-        elif env is None:
-            env = TabletopEnv(task_def)
+        if clutter or env is None:  # clutter bodies are built with the env: a new one per episode
+            if env is not None:
+                env.close()
+            env = vary.make_env(task_def, seed)
         env.render = False
-        env.reset(seed, options={"profile": "eval"} if wide else None)
-        ctl = Ctl(env)
+        env.reset(seed, options={"profile": "eval"} if wide else None)  # vary.py also plays the start state here
+        drawn = dict(vary.DRAWN)
+        rec = drawn.get("start", "home")  # no engine axis set: vary.py is not in the loop
         stats["tried"] += 1
-        rec = "none"
-        u = rng.random()
-        try:
-            if rng.random() < jitter_frac:
-                rec = prefix_arm_jitter(ctl, rng)
-            if rec != "none":
-                pass
-            elif u < rec_frac / 3:
-                rec = prefix_arm(ctl, rng)
-            elif u < 2 * rec_frac / 3:
-                rec = prefix_drop(ctl, rng)
-            elif u < rec_frac:
-                rec = prefix_knock(ctl, rng)
-        except experts.EpisodeDone:
-            continue
-        if rec in ("knock_bad",):
-            continue
         env.render = True
         goal = env.episode_goal.frames()
         obs = env._obs()  # noqa: SLF001
@@ -225,6 +128,8 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
                     "vel": np.asarray(o.joint_vel, np.float32), "images": o.images}
 
         cur = {"o": snap(obs), "target_before": env.target.copy()}
+        ctl = Ctl(env)
+        ctl.grip = float(obs.gripper)  # a mishap start can leave the gripper part closed
 
         def hook(kind, x):
             if kind == "pre":
@@ -242,7 +147,7 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
                 cur["o"] = nxt
 
         ctl.on_step = hook
-        noisy = rng.random() < noise_frac
+        noisy = rng.random() < cfg["exec_noise"]
         ctl.noise_std = float(rng.uniform(0.002, 0.008)) if noisy else 0.0
         ctl.noise_rng = np.random.default_rng(seed + 11)
         ctl.log.phases.clear()
@@ -265,9 +170,8 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
         side.write(json.dumps({"episode_index": stats["saved"], "seed": seed, "task_id": task, "instruction": instr,
                                "profile": "wide" if wide else "public", "recovery": rec, "room": ep.room,
                                "noise_std": ctl.noise_std,
-                               "clutter_plan": None if cplan is None else {
-                                   "heavy": cplan.heavy, "parts": cplan.parts, "looks": cplan.looks, "pile": cplan.pile,
-                                   "jig_rgb": cplan.jig_rgb},
+                               "clutter_plan": drawn.get("clutter") and {**drawn["clutter"], "jig_rgb": drawn.get("jig_rgb")},
+                               "variation": drawn,
                                "fixture": [ep.fixture.x, ep.fixture.y, ep.fixture.yaw], "clutter": list(env.active_clutter),
                                "frames": len(frames), "score": r["score"], "quality": r["quality"],
                                "engine_steps": r["steps"]}) + "\n")

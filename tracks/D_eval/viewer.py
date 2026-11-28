@@ -87,6 +87,7 @@ def run(file: str) -> dict:
                 "steps": e["steps"], "quality": e["quality"], "quality_limit": e["quality_limit"],
                 "end_reason": e["end_reason"], "act_s": e["act"]["total_s"],
                 "log": e.get("log", []),  # files from before per-episode logs
+                "drawn": e.get("drawn"),  # what the engine and the variation axes drew for this seed (vary.py)
                 # what the seed draws for this scene, from the task definition (start poses as the engine draws them)
                 "scene": (report.episode_factors({**e, "set": rep["set"], "group": ""})
                           if report.spec_path(rep["set"], e["task"]) else None),  # sealed, blind: not in the repo
@@ -164,7 +165,8 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/run":
             self.send_json(run(q["file"][0]))
         elif url.path == "/api/noise":
-            self.send((HERE / "noise.json").read_bytes(), "application/json")
+            axes = json.loads((ROOT / "tracks" / "beta" / "vary.json").read_text())["axes"]  # shared with the recorder
+            self.send_json({k: v for k, v in axes.items() if v["where"] != "expert"})
         elif url.path == "/api/replays":
             self.send_json(replays(q["build"][0], q["task"][0], int(q["seed"][0])))
         elif url.path == "/api/job":

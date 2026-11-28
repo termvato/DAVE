@@ -32,7 +32,7 @@ they disagree.
 | `task` | text | the episode's instruction |
 
 Sidecar `meta/rc_episodes_s<shard>.jsonl` per episode: seed, task id, instruction, profile (public / wide), recovery
-start, room, fixture pose, clutter plan, execution noise, frames, engine score.
+start, room, fixture pose, clutter plan, execution noise, `variation` (every drawn value), frames, engine score.
 
 Note: the judged run sends JPEGs; we store h264. Close but not byte-identical.
 
@@ -54,44 +54,26 @@ Tasks: the 2 public ones, `tasks_gen/` (track B's coverage tasks) and `tasks_bet
 Left out: M12 nut into any pocket (the engine's pocket floor lets it sink and tilt).
 
 ## How the scenes vary (per episode, all seeded)
-1. **Engine variation profile.** 30 % of episodes use the judged `public` profile, 70 % a WIDER one
-   (`wide_profile.py`, installed in-process as the engine's "eval" profile):
-
-   | | public (judged) | wide (ours) |
-   |---|---|---|
-   | light azimuth | ±35 deg | ±70 deg |
-   | light elevation | 55-78 deg | 45-85 deg |
-   | light intensity | 0.85-1.15 | 0.65-1.35 |
-   | colour temperature | 4800-6800 K | 3800-7800 K |
-   | ambient | 0.9-1.1 | 0.75-1.25 |
-   | table / fixture / part shade | ±6 / 6 / 4 % | ±12 / 12 / 10 % |
-   | side camera jitter | ±1.5 cm, ±1.5 deg | ±4 cm, ±4 deg |
-   | fixture pose | ±4 cm, ±15 deg yaw | ±6 cm, ±30 deg yaw |
-   | rooms | workshop, office, industrial bay, real cell (both) | |
-   | sky rotation | yes (both) | |
-   The wrist camera is fixed to the bracket in both.
-2. **Clutter** (`beta_clutter.py`, replaces the engine's clutter draw):
-   - count: 80 % of episodes 0-4 parts (the judged amount), 20 % heavy with 5-12 parts.
-   - parts: any of the 51 ProjectSim SimReady sizes (the kit's 13 + 38 converted by `convert_simready.py` into
-     `data/beta_parts/`, git-ignored, rebuild with that script), bolts included (about 1 in 5 draws); 40 % of
-     draws come from the judged clutter pool (M12-M20 nuts and washers).
-   - look: one of the 4 dataset materials (nylon, stainless steel, brass, aluminium) or the engine's grey PLA
-     (30 %). Visual only: mass stays PLA.
-   - placement: one or two loose clusters 7-16 cm from the task parts, never on a goal part's grasp zone or
-     touching task parts. With 4+ parts, 40 % of episodes stack 3-5 of them into a pile settled by physics.
-     Clutter never covers the target part (the expert has no clear-the-pile skill).
-3. **Jig colour:** half the episodes give the fixture body a random hue (saturation 0.35-0.9, value 0.45-0.95),
-   half keep the real print's cyan.
-4. **Start state** (prefix motions are NOT recorded; the demo starts after them):
-   - 20 %: arm starts at a random collision-free joint pose near home (`arm_jitter`).
-   - 15 % (when no jitter): recovery starts, split evenly: arm moved to a random pose with a random gripper
-     opening (`arm_moved`), the goal part picked and dropped part way to the tray (`dropped`), the goal part
-     knocked to a new pose nearby, sometimes on its side (`knocked`).
-   - otherwise: the engine's home start.
-5. **Execution noise:** in 50 % of episodes the executed joint targets get Gaussian noise (std 2-8 mrad per
-   step); `action.clean` keeps the expert's intended target, so a policy can train on clean labels.
-6. **Goal image:** rendered by the engine from the same episode (same clutter, pile, jig colour, lighting, camera
+Everything is in `vary.json` (axes, their values and sources, presets, the wider profile) and applied by `vary.py`,
+which the evaluator (`tracks/D_eval/dave_eval.py --noise`) uses too. The recorder runs the preset `data`:
+1. **Engine profile:** 30 % of episodes the judged `public` profile, 70 % our wider one (`wide_profile` in
+   `vary.json`: light, tints, side cameras ±4 cm / ±4 deg, fixture ±6 cm / ±30 deg, all four rooms). The wrist
+   camera is fixed to the bracket in both.
+2. **Clutter** (`clutter`, `clutter_heavy`, `clutter_pile`, `clutter_sizes`): 0-4 parts, 5-12 in 20 % of episodes,
+   in one or two loose clusters 7-16 cm from the task parts, never on a goal part's grasp zone; with 4+ parts,
+   40 % get a pile of 3-5 settled by physics. Any of the 51 SimReady sizes (the kit's 13 + 38 converted into
+   `data/beta_parts/`, git-ignored, rebuild with `convert_simready.py`), bolts about 1 in 5, 40 % of draws from
+   the judged pool; one of 4 metal looks or grey PLA (30 %). Visual only: mass stays PLA.
+3. **Fixture colour** (`jig_colour`): half the episodes a random hue, half the real print's cyan.
+4. **Start state** (`start_arm`, `start_recovery`; the expert acts before step 0, unrecorded): 20 % from a random
+   collision-free arm pose near home; 15 % after a mishap, split evenly: arm at a random pose with a random
+   gripper opening, goal part picked and dropped part way to the tray, goal part knocked to a new pose.
+5. **Execution noise** (`exec_noise`): in 50 % of episodes the executed joint targets get Gaussian noise (std
+   2-8 mrad per step); `action.clean` keeps the expert's intended target.
+6. **Goal image:** rendered by the engine from the same episode (same clutter, pile, colour, lighting, camera
    jitter) with every goal part seated and the arm parked at home.
+The sidecar's `variation` field holds what each episode drew (also the engine's own draw: room, fixture pose,
+camera shifts, part positions).
 
 ## Reproduce / record more
 ```

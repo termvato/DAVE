@@ -318,7 +318,7 @@ async function openEpisode(frames, e, replay) {
     `<b class="${e.success ? "ok" : "bad"}">${e.success ? "finished" : "not finished"}</b> · ${e.score.toFixed(1)} points · ${e.steps} steps` +
     (e.quality == null ? "" : ` · precision ${e.quality.toFixed(2)}` + (e.quality_limit ? ` (limited by ${esc(e.quality_limit)})` : "")) +
     (e.end_reason ? ` · ended by ${esc(e.end_reason)}` : "") + ` · policy time ${e.act_s.toFixed(1)} s` +
-    (e.scene ? `<br>This seed's scene: ${esc(e.scene["goal part and pose"].join(", "))} · ${e.scene.decoys[0]} decoy(s) · ` +
+    drawnText(e.drawn) + (e.scene ? `<br>This seed's scene: ${esc(e.scene["goal part and pose"].join(", "))} · ${e.scene.decoys[0]} decoy(s) · ` +
       `goal parts on the ${esc(e.scene["table side"].join(" and "))} side` : "");
   $("banner").hidden = !replay;
   if (replay) $("banner").innerHTML = `Noise replay of ${replay.time} (${esc(noiseText(replay.noise))}). <button id="back">Back to the original episode</button>`;
@@ -341,6 +341,18 @@ async function openEpisode(frames, e, replay) {
   $("goal").src = frameUrl(P, 0);
   $("slider").max = P.meta.frames.length - 1;
   show(1);
+}
+
+// what the engine and the variation axes drew for this seed (recorded by tracks/beta/vary.py, runs with --frames)
+function drawnText(d) {
+  if (!d) return "";
+  const num = v => typeof v === "number" ? +v.toPrecision(3) : v;
+  const one = v => Array.isArray(v) ? v.map(num).join(", ") : v && typeof v === "object"
+    ? Object.entries(v).map(([k, x]) => `${k} ${Array.isArray(x) ? x.map(num).join("/") : num(x)}`).join(", ") : num(v);
+  const skip = new Set(["seed", "parts", "profile"]);
+  const own = v => Object.fromEntries(Object.entries(v).filter(([k]) => !k.startsWith("clutter")));  // task parts only
+  return "<br>This seed drew: " + Object.entries(d).filter(([k]) => !skip.has(k)).map(([k, v]) =>
+    `<b>${esc(k.replace(/_/g, " "))}</b> ${esc(one(k === "clutter" ? {parts: v.parts.length, placed: v.placed, pile: v.pile.length, heavy: v.heavy} : (k === "mass" || k === "friction") ? own(v) : v))}`).join(" · ");
 }
 
 // ---------------------------------------------------------------- noise replay

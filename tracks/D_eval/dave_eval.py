@@ -29,11 +29,11 @@ Score: per task mean points (judged formula, engine-v2), successes with Wilson 9
       WORST-TASK PROXY = the same formula with each group replaced by its lowest task: a judged hidden task is ONE
       task, so a task that fails every repetition costs 19 % of the judged total but only 5 % of the PROXY.
       --safety also runs every episode with RC_SAFETY_STOP=enforce (a second proxy).
-      --noise LEVEL or JSON: a ROBUSTNESS column, never the headline (judging has no noise). LEVEL scales the
-      NOISE table below (1 = nominal); JSON gives the values directly, e.g. '{"pixel": 5, "mass": 0.3}'. Wire noise
-      (commanded target jitter, joint and gripper readings, pixels, brightness, JPEG, delay) is added by frame_tap.py;
-      engine noise (start pose, mass, friction, wrist camera, wider part start positions) by noisy_engine.py. Every draw depends only on the
-      episode seed, so a noisy run pairs with the plain run of the same seeds (report.py pair).
+      --noise LEVEL, PRESET or JSON: a ROBUSTNESS column, never the headline (judging has no noise). The axes, their
+      realistic 1x values and the presets are in tracks/beta/vary.json, shared with the demo recorder: LEVEL scales
+      the "realistic" preset, PRESET names one ("data" = the training mix: clutter, fixture colour, mishap starts),
+      JSON gives values directly, e.g. '{"pixel": 5, "mass": 0.3, "start_recovery": 1, "start_home": 1}'. Every draw
+      depends only on the episode seed, so a varied run pairs with the plain run of the same seeds (report.py pair).
       --only task:seed:profile[,...] replays just those episodes (profile public or eval); no proxy.
       --bank replays the regression bank of the set: every episode any build ever failed (fail_bank.json, made by
       `python tracks/D_eval/report.py bank`); no proxy, compare with report.py pair.
@@ -71,26 +71,29 @@ VOL = modal.Volume.from_name("rc-track-d", create_if_missing=True)
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 GROUPS = ("H1", "H2", "H3", "H4")
 # dev set: group -> task ids in packs_dev (B's tasks_gen + C's packs, 28 Nov)
-# noise.json: per key, the standard deviation at --noise 1 (a realistic amount for the real cell: "basis" says whether
-# it was measured on the organisers' real episodes or is an estimate), where it is applied ("wire" = frame_tap.py, "engine" =
-# noisy_engine.py) and whether the level scales it (jpeg and delay are settings). The viewer's sliders read it too.
-_NOISE = json.loads((HERE / "noise.json").read_text())
-NOISE = {k: v["sd"] for k, v in _NOISE.items()}
-WIRE_KEYS = {k for k, v in _NOISE.items() if v["where"] == "wire"}
-UNSCALED = {k for k, v in _NOISE.items() if not v["scaled"]}
+# Every variation axis, the presets and the wider profile live in tracks/beta/vary.json, shared with the demo
+# recorder; tracks/beta/vary.py applies them ("wire" axes in frame_tap.py, "engine" axes in the engine process).
+VARY = json.loads((ROOT / "tracks" / "beta" / "vary.json").read_text())
+AXES = VARY["axes"]
+WIRE_KEYS = {k for k, v in AXES.items() if v["where"] == "wire"}
 
 
 def noise_config(arg: str) -> dict:
-    """--noise: "" -> {}; a number -> the NOISE table scaled by it; JSON -> those values as given."""
+    """--noise: "" -> {}; a preset name of vary.json; a number -> the "realistic" preset scaled by it (settings
+    such as jpeg and delay are not scaled); JSON -> those values as given."""
     if not arg:
         return {}
-    if arg.lstrip().startswith("{"):
+    if arg in VARY["presets"]:
+        cfg = VARY["presets"][arg]
+    elif arg.lstrip().startswith("{"):
         cfg = json.loads(arg)
-        if set(cfg) - set(NOISE):
-            raise ValueError(f"unknown noise keys {sorted(set(cfg) - set(NOISE))}; known: {sorted(NOISE)}")
-        return cfg
-    level = float(arg)
-    return {k: (v if k in UNSCALED else v * level) for k, v in NOISE.items()} if level else {}
+    else:
+        cfg = {k: v * float(arg) if AXES[k]["scaled"] else v for k, v in VARY["presets"]["realistic"].items()} \
+            if float(arg) else {}
+    bad = sorted(k for k in cfg if k not in AXES or AXES[k]["where"] == "expert")
+    if bad:
+        raise ValueError(f"not evaluation axes: {bad}; known: {sorted(k for k, v in AXES.items() if v['where'] != 'expert')}")
+    return dict(cfg)
 
 
 DEV = {
@@ -100,6 +103,8 @@ DEV = {
     "H4": ["g_b16n24", "g_b24n36_bf", "g_b30n30_nf", "syn_bolt_nut_big"],
 }
 
+BETA = ROOT / "tracks" / "beta"
+PARTS = ROOT / "data" / "beta_parts"  # track beta's converted clutter parts (git-ignored); only clutter_sizes needs them
 image = (
     modal.Image.from_registry(JUDGED).entrypoint([])
     .add_local_dir(PACK / "engine" / "rc_engine", "/pk/engine/rc_engine", copy=True, ignore=["**/__pycache__"])
@@ -109,13 +114,17 @@ image = (
     .add_local_file(HERE / "d_runner.py", "/pk/runner/d_runner.py", copy=True)
     .add_local_file(HERE / "frame_tap.py", "/pk/runner/frame_tap.py", copy=True)
     .add_local_file(HERE / "seeds.py", "/root/seeds.py", copy=True)
-    .add_local_file(HERE / "noise.json", "/root/noise.json", copy=True)
-    .add_local_file(HERE / "noisy_engine.py", "/pk/runner/noisy_engine.py", copy=True)
+    .add_local_file(BETA / "vary.json", "/root/tracks/beta/vary.json", copy=True)
+    # vary.py and the expert it uses for mishap starts, laid out as in the repo
+    .add_local_dir(BETA, "/rc/tracks/beta", copy=True,
+                   ignore=["tasks_gen", "tasks_beta", "referee_runs", "record_runs", "**/__pycache__", "*.md", "*.png"])
 )
+if PARTS.exists():
+    image = image.add_local_dir(PARTS, "/rc/data/beta_parts", copy=True)
 dl_image = (  # this module is imported in every container, so each image carries what it imports at load
     modal.Image.debian_slim(python_version="3.12").pip_install("huggingface_hub")
     .add_local_file(HERE / "seeds.py", "/root/seeds.py", copy=True)
-    .add_local_file(HERE / "noise.json", "/root/noise.json", copy=True)
+    .add_local_file(BETA / "vary.json", "/root/tracks/beta/vary.json", copy=True)
 )
 app = modal.App("rc-track-d")
 
@@ -214,10 +223,11 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
         eng_env["RC_SAFETY_STOP"] = "enforce"
     wire = {k: v for k, v in noise.items() if k in WIRE_KEYS}
     physical = {k: v for k, v in noise.items() if k not in WIRE_KEYS}
-    launcher = ["-m", "rc_engine"]
-    if physical:
-        eng_env["DAVE_ENGINE_NOISE"] = json.dumps(physical)
-        launcher = ["/pk/runner/noisy_engine.py"]
+    launcher, vlog = ["-m", "rc_engine"], Path(f"/tmp/vary{slot}.jsonl")
+    if physical or frames:  # vary.py in front of the engine: the engine axes, and what every reset drew (the viewer)
+        vlog.unlink(missing_ok=True)
+        eng_env.update(DAVE_VARIATION=json.dumps(physical), DAVE_VARIATION_LOG=str(vlog))
+        launcher = ["/rc/tracks/beta/vary.py"]
     eng = subprocess.Popen([sys.executable, *launcher, "--port", str(ep), "--task-packs", str(packs)],
                            cwd="/pk/engine", env=eng_env, stdout=open(elog, "w"), stderr=subprocess.STDOUT)
     # each slot gets its own writable scratch (policies assemble files under RC_SCRATCH; shared paths collide)
@@ -263,7 +273,7 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
                        "--seed", str(s), "--noise", json.dumps(wire)]
                 if frames:
                     cmd += ["--out", f"/vol/frames/{frames}/{task_id}__{s}{'__safe' if safety else ''}"]
-                tap = subprocess.Popen(cmd)
+                tap = subprocess.Popen(cmd, env={**os.environ, "PYTHONPATH": "/rc/tracks/beta"})
                 while not _wait_ready(f"http://127.0.0.1:{eport}/tasks", "tasks"):
                     if tap.poll() is not None:
                         raise RuntimeError(f"frame_tap exited with {tap.returncode}")
@@ -281,6 +291,8 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
                 for e in json.loads(js[-1]).get("episodes", []):
                     e["profile"] = "eval" if opts else "public"
                     e["log"] = seg[:60] + (["..."] if len(seg) > 360 else []) + seg[max(60, len(seg) - 300):]
+                    if vlog.exists():  # the scene this seed drew (last reset of the seed: the warmup resets come first)
+                        e["drawn"] = [d for d in map(json.loads, vlog.read_text().splitlines()) if d["seed"] == s][-1]
                     eps.append(e)
             else:
                 out.setdefault("runner_errors", []).append((r.stdout + r.stderr)[-2000:])
@@ -458,7 +470,7 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     ROUND, PER_GROUP, STRATIFIED = practice_round, per_group, stratified
     if not skip_upload:
         _upload_build(build, code_dir, weights_dir, tag, hf, revision)
-    profile = json.loads((HERE / "profiles" / "eval.json").read_text())
+    profile = dict(VARY["wide_profile"])
     global ALL_EVAL
     if cam_jitter:  # CAMERA-JITTER column: e.g. "0.03,3" = side cameras +-3 cm / +-3 deg on EVERY repetition
         ALL_EVAL = True
