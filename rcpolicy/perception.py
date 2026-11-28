@@ -6,6 +6,7 @@ bracket), so every wrist image is a calibrated view. The table top is the plane 
 from __future__ import annotations
 
 import math
+import os
 
 import cv2
 import numpy as np
@@ -89,9 +90,10 @@ def _descend(score, p, steps, min_step, iters=40):
 
 
 def fit_fixture(img: np.ndarray, K, cam_pos, cam_R, valid: np.ndarray | None = None, init=None,
-                scale: float = 0.5, yaw_range=math.radians(30)) -> tuple[tuple | None, float]:
-    """Fit (x, y, yaw) of the fixture to the cyan silhouette. Returns (pose, IoU)."""
-    m_full = cyan_mask(img)
+                scale: float = 0.5, yaw_range=math.radians(30), mask: np.ndarray | None = None) -> tuple[tuple | None, float]:
+    """Fit (x, y, yaw) of the fixture's known shape to its silhouette (the segmenter's fixture class when given,
+    else the cyan colour mask). Returns (pose, IoU)."""
+    m_full = cyan_mask(img) if mask is None else mask.astype(np.uint8)
     m_full = cv2.morphologyEx(m_full, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     if valid is None:
         valid = np.ones_like(m_full)
@@ -136,6 +138,20 @@ def fit_fixture(img: np.ndarray, K, cam_pos, cam_R, valid: np.ndarray | None = N
 FIT_BIAS_LOCAL = (-0.0015, 0.0006)
 
 
+
+
+def fit_fixture_any(img, lab, K, cp, cR, **kw):
+    """Colour-agnostic first: the segmenter's fixture class; the cyan mask as a second hypothesis. Best IoU wins."""
+    valid = (lab != 2).astype(np.uint8)
+    best = (None, 0.0)
+    seg_mask = lab == 1
+    if seg_mask.sum() > 200:
+        best = fit_fixture(img, K, cp, cR, valid=valid, mask=seg_mask, **kw)
+    if best[1] < 0.97:
+        alt = fit_fixture(img, K, cp, cR, valid=valid, **kw)
+        if alt[0] is not None and alt[1] > best[1]:
+            best = alt
+    return best
 
 
 # ---------------------------------------------------------------- part instances from a class map
@@ -396,18 +412,21 @@ def relabel_nuts(insts: list, K, cp, cR) -> list:
     return insts
 
 
-GOAL_ARM_Q = np.array([-0.5729, -1.8367, 1.9775, -1.9350, -1.1251, 1.8863 - 7 * math.pi / 8])  # engine capture pose
+# Goal pictures are taken with the arm at HOME (contestant pack a4979fc; the real-arm final photographs its goal
+# with the arm at its start pose). The older engine used a separate capture pose; it is kept as a fallback.
+GOAL_ARM_Q = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307])
+_OLD_GOAL_ARM_Q = np.array([-0.5729, -1.8367, 1.9775, -1.9350, -1.1251, 1.8863 - 7 * math.pi / 8])
 
 
 def goal_view_seats(img, lab, robot) -> tuple[set, tuple | None]:
     """Seats filled in the goal wrist view (camera at the engine's fixed capture pose; wrist 3 is turned 0.4 rad
     for stacked goals, so both are tried). Returns ({seat ids, 'bore_x:washer', 'tray'}, fixture pose)."""
     best = None
-    for dq in (0.0, -0.4):
-        q = GOAL_ARM_Q.copy()
-        q[5] += dq
+    for q in (GOAL_ARM_Q, _OLD_GOAL_ARM_Q, _OLD_GOAL_ARM_Q + np.array([0, 0, 0, 0, 0, -0.4])):
+        if best is not None and best[1] > 0.9:
+            break
         cp, cR = robot.wrist_cam(q)
-        fx, iou = fit_fixture(img, robot.K_wrist, cp, cR, valid=(lab != 2).astype(np.uint8))
+        fx, iou = fit_fixture_any(img, lab, robot.K_wrist, cp, cR)
         if fx is not None and (best is None or iou > best[1]):
             best = (fx, iou, cp, cR)
     if best is None or best[1] < 0.85:
@@ -484,7 +503,7 @@ class Perceiver:
         obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
         img, lab, cp, cR = self.look(obs)
         K = self.robot.K_wrist
-        fixture, iou = fit_fixture(img, K, cp, cR, valid=(lab != 2).astype(np.uint8))
+        fixture, iou = fit_fixture_any(img, lab, K, cp, cR)
         self.fixture = fixture
         self.log(f"[perc] fixture {np.round(fixture, 4) if fixture else None} iou {iou:.3f}")
         if fixture is None:
@@ -494,7 +513,7 @@ class Perceiver:
         insts = relabel_nuts(relabel_bolts(part_instances(lab), K, cp, cR), K, cp, cR)
         # grey PLA only: drop coloured blobs (tape, cables, reflections on the real cell)
         hsv_img = hsv(img)
-        insts = [i for i in insts if float(hsv_img[..., 1][i["mask"]].mean()) < 70]
+        del hsv_img  # (no colour filter: parts may be tinted in judged scenes)
         for inst in sorted(insts, key=lambda d: -d["px"]):
             st = estimate_part(inst, K, cp, cR, fixture)
             if st is None:
@@ -510,6 +529,41 @@ class Perceiver:
                 continue  # outside the reachable table area: phantom
             parts[name] = st
             self._inst_centroid[name] = inst["centroid"]
+        # second survey (mapping pass): the near strip of the table (x 0.30-0.50, incl. the +y side by the robot)
+        # is outside the first view; fuse its detections into the map (same place = same part)
+        if os.environ.get("RCP_SURVEY2", "1") == "1" and (self.goal_episode != obs.get("episode_id")
+                                                           or getattr(self, "_want_survey2", False)):
+            self._want_survey2 = False
+            q2 = views.survey_q(self.robot, views.SURVEY2_TCP)
+            yield agent.motion.joint_move(q2, grip=1.0)
+            obs2 = yield from agent.wait_obs()
+            img2, lab2, cp2, cR2 = self.look(obs2)
+            insts2 = relabel_nuts(relabel_bolts(part_instances(lab2), K, cp2, cR2), K, cp2, cR2)
+            hsv2 = hsv(img2)
+            del hsv2
+            added = []
+            for inst in sorted(insts2, key=lambda d: -d["px"]):
+                st = estimate_part(inst, K, cp2, cR2, fixture)
+                if st is None or not (0.30 <= st.pos[0] <= 1.02 and -0.62 <= st.pos[1] <= 0.32):
+                    continue
+                if not (st.pos[0] < 0.50 or st.pos[1] > 0.18):
+                    continue  # the first survey covers the rest of the table better
+                if any(np.linalg.norm(p.pos[:2] - st.pos[:2]) < (0.08 if p.part_id == st.part_id else 0.04)
+                       for p in parts.values()):
+                    continue
+                if min_fixture_dist(fixture, st.pos[None, :2]) <= 0.0:
+                    continue  # on the fixture: the first survey judges those
+                name = inst["cls"]
+                i = 1
+                while name in parts:
+                    i += 1
+                    name = f"{inst['cls']}#{i}"
+                st.name = name
+                st.conf = inst["px"] * inst["purity"]
+                parts[name] = st
+                added.append(name)
+            if added:
+                self.log(f"[perc] second survey adds {added}")
         self.log(f"[perc] parts {[(n, np.round(p.pos, 3).tolist(), p.extra.get('pose')) for n, p in parts.items()]}")
         # parts on the fixture (seated, or in the tray) are not table parts to pick: their xy estimated at table
         # height lies inside the footprint, or the blob sits on the block top face (seated parts stand above it)
@@ -542,7 +596,7 @@ class Perceiver:
         step = int(obs.get("step", 0))
         if self.goal_spec is None or self.goal_episode != obs.get("episode_id"):
             table = {n: p for n, p in parts.items() if not p.extra.get("on_fixture")}
-            goals = task_parse.resolve(mentions, table, fixture)
+            goals = task_parse.resolve(mentions, table, fixture, alt=getattr(self, "variant", 0) == 1)
             self.ordered = any(m.get("ordered") for m in mentions)
             goals = task_parse.apply_seat_words(obs.get("instruction", ""), goals, table)
             goals = self.merge_goal_view(obs, goals, table)
@@ -593,6 +647,7 @@ class Perceiver:
                     exact = [n]
                     self.log(f"[perc] {pid} not seen: searching at its last place {np.round(last, 3).tolist()}")
                 if not exact:
+                    self._want_survey2 = True  # look at the near strip on the next survey
                     continue
                 n = exact[0]
                 parts[n].part_id = pid
@@ -631,7 +686,9 @@ class Perceiver:
             if seat in G.SEAT_PART and filled and seat not in filled:
                 alts = [f for f in filled if f in G.SEAT_PART and kind_of(f) == kind_of(seat) and f not in claimed
                         and f not in {g[1] for g in goals}]
-                if len(alts) == 1:
+                if len(alts) == 1 and getattr(self, "variant", 0) == 1:
+                    self.log(f"[perc] memory variant 1: text seat {seat} kept over goal view {alts[0]}")
+                elif len(alts) == 1:
                     new = alts[0]
                     other = [m for m, p in table.items() if p.part_id == G.SEAT_PART[new] and m != n
                              and m not in used and m not in {g[0] for g in goals}]
@@ -714,7 +771,7 @@ class Perceiver:
         yield agent.motion.joint_move(q, vfrac=0.9)
         obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
         img, lab, cp, cR = self.look(obs)
-        f2, iou = fit_fixture(img, self.robot.K_wrist, cp, cR, valid=(lab != 2).astype(np.uint8), init=fixture,
+        f2, iou = fit_fixture_any(img, lab, self.robot.K_wrist, cp, cR, init=fixture,
                               yaw_range=math.radians(4))
         if f2 is None or iou < 0.9 or np.hypot(f2[0] - fixture[0], f2[1] - fixture[1]) > 0.01:
             self.log(f"[perc] fixture refine rejected (iou {iou:.3f})")

@@ -202,7 +202,13 @@ def parse_kw(instruction: str) -> list[dict]:
     return out
 
 
-def resolve(mentions: list[dict], parts: dict, fixture) -> list[tuple[str, str]]:
+def _pick(cands, key, alt: bool, reverse: bool = False):
+    """Best candidate by key; with alt (E5 memory variant 1) the runner-up when there is one."""
+    srt = sorted(cands, key=key, reverse=reverse)
+    return srt[1] if alt and len(srt) > 1 else srt[0]
+
+
+def resolve(mentions: list[dict], parts: dict, fixture, alt: bool = False) -> list[tuple[str, str]]:
     """Map mentions to (part_name, seat_id) using the detected parts {name: PartState}."""
     seats = G.seats(fixture)
     goals = []
@@ -229,21 +235,21 @@ def resolve(mentions: list[dict], parts: dict, fixture) -> list[tuple[str, str]]
                 goals.extend(_goal_for(m, n, parts[n].part_id))
             continue
         if m["mod"] == "small":
-            name = min(cands, key=lambda n: _size(parts[n].part_id))
+            name = _pick(cands, lambda n: _size(parts[n].part_id), alt)
         elif m["mod"] == "large":
-            name = max(cands, key=lambda n: _size(parts[n].part_id))
+            name = _pick(cands, lambda n: _size(parts[n].part_id), alt, reverse=True)
         elif m["mod"] == "mid":
             srt = sorted(cands, key=lambda n: _size(parts[n].part_id))
             name = srt[len(srt) // 2]
         elif isinstance(m["mod"], str) and m["mod"].split("_")[0] in ("near", "far"):
             ref = m["mod"].split("_", 1)[1]
             t = seats["tray"].xy if ref == "tray" else (np.zeros(2) if ref == "robot" else np.array(fixture[:2]))
-            f = min if m["mod"].startswith("near") else max
-            name = f(cands, key=lambda n: float(np.linalg.norm(parts[n].pos[:2] - t)))
+            name = _pick(cands, lambda n: float(np.linalg.norm(parts[n].pos[:2] - t)), alt,
+                         reverse=not m["mod"].startswith("near"))
         elif isinstance(m["mod"], int):
             name = min(cands, key=lambda n: abs(int(re.findall(r"m(\d+)", parts[n].part_id)[0]) - m["mod"]))
         else:
-            name = max(cands, key=lambda n: parts[n].conf)
+            name = _pick(cands, lambda n: parts[n].conf, alt, reverse=True)
         used.add(name)
         goals.extend(_goal_for(m, name, parts[name].part_id))
     return goals

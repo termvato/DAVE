@@ -32,15 +32,57 @@ class Agent:
         self.finished = False
         self.episode = None
         self.obs = None
+        from . import memory as _mem  # E5: cross-repetition memory (RCP_MEMORY=1)
+        self.memory = _mem.TaskMemory(log=log) if _mem.enabled() else None
+        self.variant = 0
 
     # ------------------------------------------------------------------ driver
+    FLANGE_CAP = 0.45  # m/s; the always-on protective stop is 0.6 m/s at the flange
+
     def act(self, obs: dict) -> list:
         import time as _t
         t_in = _t.time()
+        out = []
         try:
-            return self._act(obs)
+            ep = obs.get("episode_id")
+            if self._pending and self._pending_ep == ep:
+                out, self._pending = self._pending[:MAX_CHUNK], self._pending[MAX_CHUNK:]
+                return out
+            self._pending = []
+            raw = self._act(obs)
+            out = self._speed_limit(raw)
+            self._pending_ep = ep
+            out, self._pending = out[:MAX_CHUNK], out[MAX_CHUNK:]
+            return out
         finally:
-            self.act_time += _t.time() - t_in
+            dt = _t.time() - t_in
+            self.act_time += dt
+            if self.memory is not None:
+                self.memory.note_act(int(obs.get("step", 0)), len(out), dt)
+
+    _pending: list = []
+    _pending_ep = None
+    _real_target = None
+    _real_target_ep = None
+    _target_at_chunk_start = HOME_Q
+
+    def _speed_limit(self, acts: list) -> list:
+        """Split any step whose commanded flange speed would exceed FLANGE_CAP into equal sub-steps (same final
+        joint target, more control steps). Tracks the real commanded target independently of the script."""
+        if self._real_target is None or self._real_target_ep != self.episode:
+            self._real_target = self._target_at_chunk_start.copy()
+            self._real_target_ep = self.episode
+        out = []
+        t = self._real_target
+        for d, g in acts:
+            d = np.clip(np.asarray(d, float), -0.05, 0.05)
+            v = self.robot.flange_speed(t + d, d)
+            n = max(1, int(math.ceil(v / self.FLANGE_CAP)))
+            for _ in range(n):
+                out.append(([float(x) for x in d / n], g))
+            t = t + d
+        self._real_target = t
+        return out
 
     def budget_left(self) -> float:
         """Seconds of the 90 s /act budget we allow ourselves (target <= 50 s of compute, transport aside)."""
@@ -73,6 +115,12 @@ class Agent:
     def _start(self, obs: dict) -> None:
         self.episode = obs.get("episode_id")
         self.act_time = 0.0
+        self._real_target = None
+        self._target_at_chunk_start = HOME_Q.copy()
+        if self.memory is not None:
+            self.variant = self.memory.start(obs.get("task_id", ""), self.episode)
+        if self.perceiver is not None:
+            self.perceiver.variant = self.variant
         self.motion.reset()
         self.buf, self.waiting, self.finished = [], False, False
         self.gen = self._safe_script(obs)

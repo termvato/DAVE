@@ -26,7 +26,8 @@ def tcp_for_cam(robot: Robot, cam_pos, cam_R=DOWN_CAM_R):
     return np.asarray(cam_pos) - Rt @ ptc, Rt
 
 
-SURVEY_TCP = (0.75, -0.15, 0.70)  # palm x, y, height above the table; fingers along base y (home yaw)
+SURVEY_TCP = (0.75, -0.15, 0.70)
+SURVEY2_TCP = (0.55, -0.20, 0.75)  # second view: the near strip x 0.30-0.50, y -0.55..0.32 (100 % visible)  # palm x, y, height above the table; fingers along base y (home yaw)
 
 
 def survey_q(robot: Robot, tcp=SURVEY_TCP) -> np.ndarray:
