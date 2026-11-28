@@ -170,7 +170,7 @@ def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarr
 
 def close_grip(ctl: Ctl) -> None:
     """Close for P.close_steps; with RC_GRIP_STABLE=1, stop early once the measured opening stops changing."""
-    if not os.environ.get("RC_GRIP_STABLE"):
+    if os.environ.get("RC_GRIP_STABLE", "0") != "1":
         ctl.hold(P.close_steps, grip=0.0)
         return
     tol = float(os.environ.get("RC_GRIP_TOL", "0.002"))
@@ -378,7 +378,7 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
     pg[2] = tray.floor_z + drop - low
     z_travel = BLOCK_TOP + P.clear - low
     ctl.phase(f"transit {name}")
-    transit_to(ctl, pg, Rg, z_travel, settle_down=not os.environ.get("RC_TRAY_NOSETTLE"))
+    transit_to(ctl, pg, Rg, z_travel, settle_down=os.environ.get("RC_TRAY_NOSETTLE", "0") != "1")
     ctl.phase(f"release {name}")
     release(ctl)
 
@@ -1003,7 +1003,7 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
         ctl.line(high, Rg, vmax=P.v_near)
     ctl.settle(tol=0.003, max_n=12)
     descend_slow(ctl, pg, Rg)
-    if not os.environ.get("RC_TRAY_NOSETTLE"):
+    if os.environ.get("RC_TRAY_NOSETTLE", "0") != "1":
         ctl.settle(tol=0.002, max_n=10)
     ctl.kin.held = None
     ctl.phase(f"release {name}")
