@@ -425,6 +425,15 @@ class Agent:
                 continue
             tf = plan["final"][tn]
             rf = min(reals, key=lambda v: np.linalg.norm(v[:2] - tf[:2]))
+            if pid.startswith("bolt"):
+                bn = min((n for n in te.part_body if te._parts[n].part.part_id == pid),
+                         key=lambda n: np.linalg.norm(te.part_pose(n)[0][:2] - np.array([0, 0, 0.187])[:2] - tf[:2]))
+                pts = te.bolt_points(bn)
+                c0 = np.array(te.seats[sid].xy, float)
+                tilt = math.degrees(te._tilt(bn))
+                print(f"BOLTDBG {pid} {sid}: tilt {tilt:.2f} deg, tip off {np.linalg.norm(pts['tip'][:2] - c0) * 1000:.2f} mm, "
+                      f"head off {np.linalg.norm(pts['under_head'][:2] - c0) * 1000:.2f} mm, under_head z "
+                      f"{(pts['under_head'][2] - te.seats[sid].top_z) * 1000:.2f} mm above top", flush=True)
             ps = plan["final"]["_seats"][sid]
             ts = np.array(te.seats[sid].xy, float)
             print(f"SEATDBG {pid} {sid}: seat_err {np.round((ps - ts) * 1000, 1).tolist()} "
@@ -844,8 +853,11 @@ class Agent:
                 if pname in world.parts and hasattr(self.perceiver, "refine"):
                     lay_div = getattr(self, "_lay_div", {}).get((getattr(self, "_placed_ep", None), seat), 0)
                     kw_h = {"height": float(os.environ["RCP_REFINE_H"])} if os.environ.get("RCP_REFINE_H") else {}
+                    leanfit = (os.environ.get("RCP_LEANFIT", "1") == "1" and lay_div >= 1
+                               and world.parts[pname].extra.get("pose") == "leaning")
                     st = yield from self.perceiver.refine(self, world.parts[pname],
-                                                          force="lying" if lay_div >= 2 else None, **kw_h)
+                                                          force="lean_fit" if leanfit else
+                                                          ("lying" if lay_div >= 2 else None), **kw_h)
                     nb = os.environ.get("RCP_NUTBIAS", "")
                     if nb and st.part_id.startswith("nut") and not st.extra.get("on_edge"):
                         # measured close-look bias of nut centres vs truth (sim): +1.0 mm x, +0.8 mm y
@@ -855,6 +867,8 @@ class Agent:
                             and st.part_id.startswith("bolt")):
                         # the grasp twice closed narrower than planned: the bolt is probably in the other pose
                         alt = "lying" if st.extra.get("pose") == "standing" else "standing"
+                        if os.environ.get("RCP_LEANFIT", "1") == "1" and st.extra.get("pose") == "leaning":
+                            alt = "lean_fit"  # a leaning bolt keeps leaning (further over): measure its tilt
                         st = yield from self.perceiver.refine(self, st, force=alt)
                         self.log(f"[agent] {pname} re-measured as {alt}")
                     world.parts[pname] = st
@@ -1010,10 +1024,22 @@ class Agent:
                             pa[(self._placed_ep, sg)] = not pa.get((self._placed_ep, sg), False)
                             self.log(f"[agent] same divergence twice ({sg} at step {i}): skip that goal this round "
                                      f"and measure the bolt with the other pose (standing <-> lying)")
-                        if plan.get("checkpoint") == "bolt laid down":
+                        lean_miss = (os.environ.get("RCP_LEANSIZE", "0") == "1" and g < 0.12 and gp > g + 0.08
+                                     and any(_pid(n2).startswith("bolt") and world.parts.get(n2) is not None
+                                             and world.parts[n2].extra.get("pose") == "leaning"
+                                             for n2, _s2 in plan.get("goals") or ()))
+                        if os.environ.get("RCP_DBGLEAN"):
+                            self.log(f"[dbg] lean_miss {lean_miss} goals {plan.get('goals')} poses "
+                                     f"{[(n2, world.parts[n2].extra.get('pose') if n2 in world.parts else None) for n2, _ in plan.get('goals') or ()]}")
+                        if plan.get("checkpoint") == "bolt laid down" or lean_miss:
                             # closed on nothing grasping a 'standing' bolt: after twice, re-measure it as lying
                             ld = self.__dict__.setdefault("_lay_div", {})
-                            ld[(self._placed_ep, sg)] = ld.get((self._placed_ep, sg), 0) + 1
+                            keys_ = {sg}
+                            if os.environ.get("RCP_LEANFIT", "1") == "1":
+                                # the laid-down part is the plan's bolt, not necessarily its first goal
+                                keys_ |= {sg2 for n2, sg2 in plan.get("goals") or () if _pid(n2).startswith("bolt")}
+                            for k2 in keys_:
+                                ld[(self._placed_ep, k2)] = ld.get((self._placed_ep, k2), 0) + 1
                     break
             if os.environ.get("RCP_F1", "1") == "1":
                 if not diverged and plan.get("success") and plan.get("goals"):
