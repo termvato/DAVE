@@ -37,7 +37,7 @@ class Agent:
         self.variant = 0
 
     # ------------------------------------------------------------------ driver
-    FLANGE_CAP = float(os.environ.get("RCP_FCAP", "0.45"))  # m/s; the always-on protective stop is 0.6 m/s at the flange
+    FLANGE_CAP = float(os.environ.get("RCP_FCAP", "0.52"))  # m/s; the always-on protective stop is 0.6 m/s at the flange
 
     def act(self, obs: dict) -> list:
         import time as _t
@@ -495,7 +495,7 @@ class Agent:
                     best, best_n = alt, n
         self.log(f"[agent] robustness: plan holds in {base}/{k} perturbed twins; chosen {best_n}/{k} "
                  f"({_t.time() - t0:.1f}s)")
-        if os.environ.get("RCP_SPEEDSEARCH", "0") == "1" and best_n == k and best.get("success") \
+        if os.environ.get("RCP_SPEEDSEARCH", "1") == "1" and best_n == k and best.get("success") \
                 and not best.get("checkpoint") and self.budget_left() > 25.0:
             best = self._speed_search(best, world, pr, step, ordered, expert, score, k)
         return best

@@ -476,7 +476,7 @@ class LiveRun:
         self.env.__dict__.pop("step", None)
 
 
-FLANGE_CAP = float(os.environ.get("RCP_FCAP", "0.45"))  # m/s (always-on protective stop at 0.6 m/s)
+FLANGE_CAP = float(os.environ.get("RCP_FCAP", "0.52"))  # m/s (always-on protective stop at 0.6 m/s)
 _J1 = (-2.932028 - math.radians(87), -2.932028 + math.radians(87))
 _J3 = (math.radians(-157), math.radians(-33))
 _BOX = dict(bottom=-0.18, left=0.43, right=-0.58, back=-0.48, front=0.93)  # 2 cm inside the safety box

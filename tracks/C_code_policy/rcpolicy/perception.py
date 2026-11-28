@@ -640,7 +640,7 @@ class Perceiver:
         # is outside the first view; fuse its detections into the map (same place = same part)
         if os.environ.get("RCP_SURVEY2", "1") == "1" and (self.goal_episode != obs.get("episode_id")
                                                            or getattr(self, "_want_survey2", False)) \
-                and not (os.environ.get("RCP_S2SKIP", "0") == "1" and self._first_view_enough(mentions, parts)):
+                and not (os.environ.get("RCP_S2SKIP", "1") == "1" and self._first_view_enough(mentions, parts)):
             self._want_survey2 = False
             q2 = views.survey_q(self.robot, views.SURVEY2_TCP)
             yield agent.motion.joint_move(q2, grip=1.0)
@@ -901,7 +901,7 @@ class Perceiver:
     def refine(self, agent, part: G.PartState, height: float = 0.36, force: str | None = None):
         """Speed (RCP_RCACHE=1): a part refined earlier this episode whose survey position has not moved (< 8 mm,
         same type) keeps that close-up estimate instead of a new close look (~25-35 steps each)."""
-        use_cache = os.environ.get("RCP_RCACHE", "0") == "1" and force is None
+        use_cache = os.environ.get("RCP_RCACHE", "1") == "1" and force is None
         cache = getattr(self, "_rcache", None)
         if cache is None or cache[0] != self.goal_episode:
             cache = self._rcache = (self.goal_episode, [])
