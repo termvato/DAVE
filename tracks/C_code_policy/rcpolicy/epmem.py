@@ -27,6 +27,16 @@ class EpisodeMemory:
         return any(g["shape"] == _shape(part.part_id) and np.linalg.norm(g["xy"] - part.pos[:2]) < r
                    for g in self.ghosts)
 
+    def revive(self, part, r: float = 0.03) -> bool:
+        """Drop the (not yet revived) ghost at this part's place; True if one was dropped."""
+        for g in self.ghosts:
+            if (g["shape"] == _shape(part.part_id) and np.linalg.norm(g["xy"] - part.pos[:2]) < r
+                    and not g.get("revived")):
+                g["revived"] = True
+                g["xy"] = np.array([1e3, 1e3])  # inactive
+                return True
+        return False
+
     def observe(self, parts: dict, step: int) -> None:
         """Fuse a survey's table parts into the beliefs (same shape within 3 cm = same part)."""
         for n, p in parts.items():

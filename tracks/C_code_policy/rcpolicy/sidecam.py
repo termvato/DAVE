@@ -257,8 +257,9 @@ class SideViews:
             if d["touches_robot"]:
                 continue
             blind = d["xy"][0] < 0.50 or d["xy"][1] > 0.15  # where the wrist surveys see poorly (near strip, +y)
-            if all(c == "clutter" for c in d["cls"]) and not blind:
-                continue  # side-view classes are unreliable; only in the wrist's blind strip is it worth a look
+            if not blind or d["xy"][1] < -0.45:
+                continue  # elsewhere the wrist surveys are reliable; side probes there only cost steps (and the
+                # far -y edge is next to the safety box plane)
             if len(d["seen_by"]) == 1 and d["px"][0] < 100:
                 continue  # one view only and small: too weak to act on
             if d["xyz"] is not None and d["xyz"][2] > TABLE_Z + 0.035:
