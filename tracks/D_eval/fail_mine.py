@@ -75,11 +75,24 @@ def split_log(lines: list[str]) -> list[list[str]]:
         segs.append(cur)
     # C's policy re-logs the instruction on every re-survey; an episode's FIRST survey is the one that refines
     # the fixture ("fixture refined" / "fixture refine rejected"), so later segments merge into it
+    def fix(seg):
+        for x in seg:
+            m = re.match(r"\[perc\] fixture \[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]", x)
+            if m:
+                return [float(v) for v in m.groups()]
+        return None
+
     out: list[list[str]] = []
+    last = None
     for s in segs:
         if not s or not s[0].startswith("[perc] instruction:"):
             continue  # preamble (load lines)
-        first = any(x.startswith("[perc] fixture refine") for x in s)
+        f = fix(s)
+        jump = f is not None and last is not None and (abs(f[0] - last[0]) + abs(f[1] - last[1]) > 0.012
+                                                        or abs(f[2] - last[2]) > 0.03)
+        first = any(x.startswith("[perc] fixture refine") for x in s) or jump or (f is not None and last is None)
+        if f is not None:
+            last = f
         if first:
             out.append(s)
         elif out:
@@ -186,7 +199,7 @@ def classify(ep: dict, info: dict | None, spec: dict | None, task: str) -> tuple
         for t, seat in tg:
             if t in ptypes:
                 pseat = [g[1] for g in pg if g[0] == t]
-                if seat and seat != "on" and pseat and seat not in pseat and pseat[0] != "on":
+                if seat and seat != "on" and pseat and not any(str(x).startswith(seat) for x in pseat) and pseat[0] != "on":
                     return "goal", f"{t} planned to {pseat[0]}, task wants {seat}; " + detail
                 continue
             kind = t.split("_")[0]
