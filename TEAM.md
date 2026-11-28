@@ -43,7 +43,8 @@ python runlog.py table          # everyone's runs + total GPU-hours and cost (wr
 ```
 In Python: `with Run(track="A", kind="train", owner="p1", what="...") as run: ...` (see runlog.py).
 
-## Discord setup (once, by Vato)
+## Discord setup
+Teammates: follow SETUP_DISCORD.md. Below: how Vato made the webhook (done Sat 28 Nov).
 1. In Discord, use a server where you can manage it (or make one: the "+" at the bottom of the server list ->
    Create My Own -> For me and my friends).
 2. Make a text channel `#agent-feed`.

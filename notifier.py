@@ -136,4 +136,7 @@ if __name__ == "__main__":
         raise SystemExit(0 if ok else "Sending failed; see the message above.")
     if not a.summary:
         ap.error("give a summary or --test")
+    if not webhook_url():
+        print("[notify] no DISCORD_WEBHOOK_URL in the environment or in .env next to notifier.py; "
+              "message kept in feed.log only (see SETUP_DISCORD.md)", flush=True)
     raise SystemExit(0 if notify(a.summary, a.status, a.title, who=a.who) else 1)
