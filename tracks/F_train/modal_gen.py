@@ -102,8 +102,11 @@ def record_main(total: int = 24, name: str = "aym_smoke", containers: int = 1, p
     sys.path.insert(0, str(BETA))
     import mix
 
+    held = {t for ts in json.loads((HERE / "holdout.json").read_text())["groups"].values() for t in ts}
     jobs, shard = [], 0
     for task, (n, f, _fam) in sorted(mix.allocation(total).items()):
+        if task in held:  # kept out of training: scored with dave_eval.py --set holdout
+            continue
         tf = None if f is None else f"{RC}/tracks/beta/{Path(f).parent.name}/{Path(f).name}"
         while n > 0:
             k = min(per_shard, n)

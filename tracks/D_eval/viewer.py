@@ -1,11 +1,16 @@
-"""Local episode viewer for Track D evaluation runs: pick a run, pick an episode, replay its cameras.
+"""Local episode viewer for Track D evaluation runs: a mosaic of every task of a run, a replay of any episode, and
+per-task noise sliders that replay one episode on Modal with that noise.
 
   python tracks/D_eval/viewer.py            # then open http://127.0.0.1:8791
 
-Lists every result file in tracks/D_eval/results. Scores, end reasons and policy log lines come from the result
-file. Pictures exist only for runs made with `dave_eval.py --frames`: they are downloaded once from the Modal volume
-`rc-track-d` (frames/<run>/) into data/eval_frames/<run>/ (git-ignored) the first time the run is opened, with the
-Modal profile of the Python that runs this script.
+Run it with a Python that has Modal installed and from the repo root. Lists every result file in
+tracks/D_eval/results. Scores, end reasons and policy log lines come from the result file. Pictures exist only for
+runs made with `dave_eval.py --frames`: they are downloaded once from the Modal volume `rc-track-d` (frames/<run>/)
+into data/eval_frames/<run>/ (git-ignored) the first time the run is opened.
+
+"Run with this noise" on a tile starts `modal run tracks/D_eval/dave_eval.py --only task:seed:profile --noise {...}
+--frames` for that one episode (one small GPU container, about 2 minutes); the build must be on the volume of the
+Modal workspace in use (it is, for runs made from this machine).
 """
 from __future__ import annotations
 
@@ -13,14 +18,16 @@ import argparse
 import json
 import subprocess
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 RESULTS = HERE / "results"
-FRAMES = HERE.parents[1] / "data" / "eval_frames"
-TYPES = {".json": "application/json", ".bin": "application/octet-stream"}
+FRAMES = ROOT / "data" / "eval_frames"
+JOBS: dict[str, dict] = {}  # id -> {"proc", "log"}
 
 
 def runs() -> list[dict]:
@@ -31,7 +38,8 @@ def runs() -> list[dict]:
             continue
         rep = d["report"]
         out.append({"file": f.name, "build": rep["build"], "set": rep["set"], "reps": rep["reps"],
-                    "proxy": rep["variants"]["normal"]["proxy"], "frames": bool(rep.get("frames"))})
+                    "proxy": rep["variants"]["normal"]["proxy"], "frames": bool(rep.get("frames")),
+                    "noise": rep.get("noise"), "seeds": rep.get("seeds", "hashed")})
     return out
 
 
@@ -62,10 +70,51 @@ def run(file: str) -> dict:
                 "end_reason": e["end_reason"], "act_s": e["act"]["total_s"],
                 "log": e.get("log", []),  # files from before per-episode logs
                 "stem": f"{e['task']}__{e['seed']}{'__safe' if safety else ''}"})
-    summary = {k: {"proxy": v["proxy"], "public": v["public"], "groups": v["groups"], "errors": len(v["errors"])}
+    summary = {k: {"proxy": v["proxy"], "interval": v.get("proxy_interval95"), "worst": v.get("proxy_worst_task"),
+                   "public": v["public"], "groups": v["groups"], "errors": len(v["errors"])}
                for k, v in rep["variants"].items()}
     return {"file": file, "build": rep["build"], "set": rep["set"], "reps": rep["reps"], "frames": rep.get("frames"),
-            "summary": summary, "episodes": episodes}
+            "noise": rep.get("noise"), "summary": summary, "episodes": episodes}
+
+
+def frame(name: str, stem: str, k: int) -> bytes:
+    """One stored picture (the three cameras side by side); k counts like a Python index, 0 is the goal views."""
+    base = FRAMES / Path(name).name / Path(stem).name
+    f = json.loads(base.with_suffix(".json").read_text())["frames"][k]
+    with open(base.with_suffix(".bin"), "rb") as b:
+        b.seek(f["offset"])
+        return b.read(f["size"])
+
+
+def rerun(body: dict) -> dict:
+    """Replay one episode of a run with the given noise, on Modal, in the background."""
+    rep = json.loads((RESULTS / Path(body["file"]).name).read_text())["report"]
+    job = f"{int(time.time() * 1000)}"
+    log = ROOT / "tmp" / f"viewer_rerun_{job}.log"
+    log.parent.mkdir(exist_ok=True)
+    cmd = [sys.executable, "-m", "modal", "run", str(HERE / "dave_eval.py"), "--build", rep["build"], "--skip-upload",
+           "--set", rep["set"], "--no-post", "--frames", "--name-tag", "rerun",
+           "--only", f"{body['task']}:{int(body['seed'])}:{body['profile']}"]
+    if body["noise"]:
+        cmd += ["--noise", json.dumps(body["noise"])]
+    JOBS[job] = {"proc": subprocess.Popen(cmd, cwd=ROOT, stdout=open(log, "w"), stderr=subprocess.STDOUT), "log": log}
+    return {"job": job}
+
+
+def job_state(job: str) -> dict:
+    j = JOBS[job]
+    code = j["proc"].poll()
+    lines = j["log"].read_text(errors="replace").splitlines()
+    if code is None:
+        return {"state": "running"}
+    saved = [ln for ln in lines if ln.startswith("saved ")]
+    if code != 0 or not saved:
+        return {"state": "failed", "tail": lines[-15:]}
+    file = Path(saved[-1][6:]).name
+    episodes = run(file)["episodes"]
+    if not episodes:
+        return {"state": "failed", "tail": ["the replay returned no episode"] + lines[-10:]}
+    return {"state": "done", "file": file, "episode": {k: v for k, v in episodes[0].items() if k != "log"}}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -79,20 +128,36 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_json(self, obj) -> None:
+        self.send(json.dumps(obj).encode(), "application/json")
+
     def do_GET(self) -> None:
         url = urlparse(self.path)
+        q = parse_qs(url.query)
+        parts = url.path.split("/")
         if url.path == "/":
             self.send((HERE / "viewer.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/runs":
-            self.send(json.dumps(runs()).encode(), "application/json")
+            self.send_json(runs())
         elif url.path == "/api/run":
-            self.send(json.dumps(run(parse_qs(url.query)["file"][0])).encode(), "application/json")
-        elif url.path.startswith("/frames/"):
-            _, _, name, file = url.path.split("/")
-            f = FRAMES / Path(name).name / Path(file).name
-            self.send(f.read_bytes(), TYPES[f.suffix])
+            self.send_json(run(q["file"][0]))
+        elif url.path == "/api/noise":
+            self.send((HERE / "noise.json").read_bytes(), "application/json")
+        elif url.path == "/api/job":
+            self.send_json(job_state(q["id"][0]))
+        elif parts[1] == "frame" and len(parts) == 5:  # /frame/<run>/<stem>/<k>
+            self.send(frame(parts[2], parts[3], int(parts[4])), "image/jpeg")
+        elif parts[1] == "frames" and len(parts) == 4:  # /frames/<run>/<file>: a whole episode
+            f = FRAMES / Path(parts[2]).name / Path(parts[3]).name
+            self.send(f.read_bytes(), {".json": "application/json", ".bin": "application/octet-stream"}[f.suffix])
         else:
             self.send_error(404)
+
+    def do_POST(self) -> None:
+        if self.path != "/api/rerun":
+            self.send_error(404)
+            return
+        self.send_json(rerun(json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
 
 
 def main() -> None:

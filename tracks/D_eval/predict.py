@@ -30,7 +30,12 @@ JUDGED = {  # judged leaderboard results (STATUS.md / feed): total, public, hidd
                "hidden": [19.6, 3.7, 24.8, 5.6]},
     "sub-05": {"total": 52.40, "bolt_to_tray": 104.08, "bolt_and_nut_to_fixture": 62.37,
                "hidden": [60.44, 3.67, 41.88, 62.52]},
+    "sub-08": {"total": 71.39, "bolt_to_tray": 102.76, "bolt_and_nut_to_fixture": 46.48,
+               "hidden": [81.34, 94.00, 61.24, 44.68]},
+    "sub-10": {"total": 79.89, "bolt_to_tray": 102.76, "bolt_and_nut_to_fixture": 64.31,
+               "hidden": [81.34, 94.00, 61.24, 78.10]},
 }
+JUDGED["sub08"] = JUDGED["sub-08"]  # the 8-repetition files of that build are named sub08_*
 S_SUCCESS = 95.0  # typical points of a finished hidden episode (judged q = hidden mean / S_SUCCESS)
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 
@@ -39,9 +44,11 @@ def _valid(build: str, set_name: str) -> list[tuple[Path, dict]]:
     out = []
     for f in sorted((HERE / "results").glob(f"{build}_{set_name}_r*.json"), key=lambda p: p.stat().st_mtime,
                     reverse=True):
-        if "_cam" in f.name:
+        if "_cam" in f.name or "_phr-" in f.name:  # camera-jitter and reworded-instruction columns
             continue
         d = json.loads(f.read_text())
+        if d["report"].get("noise") or d["report"].get("seeds") in ("only", "bank"):  # noise column, partial replays
+            continue
         v = d["report"]["variants"].get("normal")
         if v and not v["errors"]:
             out.append((f, d))
@@ -132,7 +139,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", default="hard")
     ap.add_argument("--cand", required=True, help="comma list of builds to predict")
-    ap.add_argument("--cal", default=",".join(JUDGED))
+    ap.add_argument("--cal", default=",".join(b for b in JUDGED if b != "sub-08"))  # sub-08 files are sub08_*
     ap.add_argument("--model", default="logit", choices=("logit", "origin", "affine"))
     ap.add_argument("--boot", type=int, default=2000)
     ap.add_argument("--bar", type=float, default=max(j["total"] for j in JUDGED.values()), help="best judged total")

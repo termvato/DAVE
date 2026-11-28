@@ -15,3 +15,6 @@ tmp/
 
 # Discord webhook address for the leaderboard poster
 leaderboard/.webhook
+
+# episode viewer: single-episode noise replays
+tracks/D_eval/results/*_rerun_*.json

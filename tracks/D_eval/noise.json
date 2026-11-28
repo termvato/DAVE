@@ -1,0 +1,15 @@
+{
+ "track_rad": {"sd": 0.001, "max": 0.005, "where": "wire", "scaled": true, "label": "Commanded joint target jitter (rad)"},
+ "joint_rad": {"sd": 0.0005, "max": 0.005, "where": "wire", "scaled": true, "label": "Joint reading noise (rad)"},
+ "gripper": {"sd": 0.01, "max": 0.1, "where": "wire", "scaled": true, "label": "Gripper reading noise (0..1)"},
+ "pixel": {"sd": 3.0, "max": 30.0, "where": "wire", "scaled": true, "label": "Pixel noise (grey levels)"},
+ "gain": {"sd": 0.05, "max": 0.5, "where": "wire", "scaled": true, "label": "Brightness change per camera"},
+ "jpeg": {"sd": 75, "max": 95, "min": 20, "off": 90, "where": "wire", "scaled": false, "label": "JPEG quality (engine sends 90)"},
+ "delay": {"sd": 1, "max": 5, "where": "wire", "scaled": false, "label": "Reading delay (steps of 50 ms)"},
+ "home_deg": {"sd": 1.0, "max": 5.0, "where": "engine", "scaled": true, "label": "Arm start pose offset (deg)"},
+ "mass": {"sd": 0.2, "max": 1.0, "where": "engine", "scaled": true, "label": "Part mass (log-normal sd)"},
+ "friction": {"sd": 0.2, "max": 1.0, "where": "engine", "scaled": true, "label": "Part friction (log-normal sd)"},
+ "pad_friction": {"sd": 0.2, "max": 1.0, "where": "engine", "scaled": true, "label": "Gripper pad friction (log-normal sd)"},
+ "wrist_cam_m": {"sd": 0.003, "max": 0.02, "where": "engine", "scaled": true, "label": "Wrist camera position (m)"},
+ "wrist_cam_deg": {"sd": 1.0, "max": 5.0, "where": "engine", "scaled": true, "label": "Wrist camera rotation (deg)"}
+}

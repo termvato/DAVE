@@ -2,6 +2,18 @@
 
 Updated: Sat 28 Nov 17:05 CET by lead. #1 at 71.39 (sub-08, build 6). Full lead state: LEAD_STATE.md (NOW section).
 
+## EVALUATOR CHANGED (Aymeric, Sat 28 Nov ~19:30 London): new numbers do not compare with results before this
+`tracks/D_eval/dave_eval.py` defaults changed after an audit of proxy vs judged (the harness is faithful; the old dev seeds
+never drew a leaning bolt or on-edge nut on the public tasks, which is where judging failed):
+- seeds stratified by start pose (`seeds.py`), 8 repetitions, 95 % interval and WORST-TASK PROXY printed, a run with a
+  failed runner call is INVALID, wider-profile repetitions get mild rewording + extra small clutter.
+- To reproduce OLD numbers: `--no-stratified --no-wide-extras --reps 4`. Gates must compare builds run with the SAME settings
+  (`python tracks/D_eval/report.py pair A.json B.json`).
+- sub-10 baselines with the new seeds (before the wide extras): dev 83.78 [79.32, 87.70] (old seeds 85.38), hard 74.44
+  [70.19, 78.25] (old 73.27); public bolt+nut 75.5 on both (old dev 89.1; judged 64.31).
+- New, all off by default: `--frames` + `python tracks/D_eval/viewer.py` (mosaic and replay), `--noise`, `--only`, `--bank`,
+  `--set holdout`; reports in `report.py`; `predict.py` now knows sub-08 and sub-10. Details: TOOLS.md.
+
 ## Score
 Leaderboard: sub-04 judged 31.06 (tray 103.5, bolt+nut 64.4, hidden 19.6 / 3.7 / 24.8 / 5.6). Previous #1 was 31.02.
 sub-04 (C build 2) ready / being submitted: local public 82.6; 50.2 with the safety stop enforced.

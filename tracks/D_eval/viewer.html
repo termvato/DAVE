@@ -5,10 +5,10 @@
 <title>DAVE episode viewer</title>
 <style>
   :root { --bg: #f6f7f9; --panel: #ffffff; --line: #dfe3e8; --text: #1b1f24; --dim: #5b6470; --ok: #1a7f4b;
-          --bad: #c0392b; --sel: #e6effc; --accent: #2563c9; }
+          --bad: #c0392b; --sel: #e6effc; --accent: #2563c9; --shadow: 0 6px 24px rgba(0, 0, 0, .18); }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #14171b; --panel: #1c2026; --line: #2f353d; --text: #e6e9ed; --dim: #98a2ae; --ok: #4cc38a;
-            --bad: #f0796b; --sel: #24344d; --accent: #6ea3f5; }
+            --bad: #f0796b; --sel: #24344d; --accent: #6ea3f5; --shadow: 0 6px 24px rgba(0, 0, 0, .6); }
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -19,8 +19,53 @@
   select, button, input { font: inherit; color: inherit; }
   select, button { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
   button { cursor: pointer; }
+  button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .seg { display: flex; } .seg button:first-child { border-radius: 6px 0 0 6px; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
   #summary { color: var(--dim); font-variant-numeric: tabular-nums; }
-  main { flex: 1; display: flex; min-height: 0; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .dim { color: var(--dim); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* mosaic */
+  #mosaic { flex: 1; overflow-y: auto; padding: 14px; display: grid; gap: 14px; align-content: start;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); padding-bottom: 420px; }
+  .tile { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .tile.open, .tile:hover, .tile:focus-within, .tile.busy { border-color: var(--accent); }
+  .tile.open, .tile:hover, .tile:focus-within { z-index: 5; }
+  .pic { aspect-ratio: 16 / 9; background: #000 center / 300% 100% no-repeat; border-radius: 7px 7px 0 0;
+         cursor: pointer; position: relative; }
+  .pic .badge { position: absolute; top: 6px; right: 6px; background: rgba(0, 0, 0, .65); color: #fff;
+                border-radius: 5px; padding: 1px 7px; font-variant-numeric: tabular-nums; }
+  .pic .cam { position: absolute; bottom: 6px; left: 6px; display: flex; gap: 3px; opacity: 0; }
+  .tile.open .cam, .tile:hover .cam { opacity: 1; }
+  .cam button { padding: 0 6px; font-size: 11px; background: rgba(0, 0, 0, .65); color: #fff; border-color: transparent; }
+  .cam button.on { background: var(--accent); }
+  .meta { padding: 6px 10px 8px; }
+  .meta .name { font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+  .meta .name span:last-child { font-weight: 400; color: var(--dim); white-space: nowrap; }
+  .dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .dot.s { background: var(--ok); } .dot.f { background: var(--bad); }
+  .dot.wide { border-radius: 3px; }
+  .dot.cur { border-color: var(--text); }
+  .result { margin-top: 6px; font-size: 13px; }
+  .result a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+  .noise { display: none; position: absolute; top: calc(100% - 2px); left: -1px; right: -1px; min-width: 300px;
+           background: var(--panel); border: 1px solid var(--accent); border-radius: 0 0 8px 8px; padding: 8px 10px 10px;
+           box-shadow: var(--shadow); }
+  .tile.open .noise, .tile:hover .noise, .tile:focus-within .noise { display: block; }
+  .noise h4 { margin: 6px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
+  .row { display: grid; grid-template-columns: 1fr 88px 52px; gap: 6px; align-items: center; font-size: 12px; }
+  .row input { width: 100%; accent-color: var(--accent); }
+  .row .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .noise .bar { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; font-size: 12px; }
+  .noise .bar button { padding: 1px 8px; }
+  .noise .go { width: 100%; margin-top: 8px; padding: 6px; background: var(--accent); border-color: var(--accent);
+               color: #fff; font-weight: 600; }
+  .noise .go:disabled { opacity: .6; cursor: default; }
+
+  /* list and replay */
+  #split { flex: 1; display: flex; min-height: 0; }
   #list { width: 360px; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); }
   .task { padding: 6px 12px; font-weight: 600; border-top: 1px solid var(--line); display: flex;
           justify-content: space-between; position: sticky; top: 0; background: var(--panel); }
@@ -30,31 +75,30 @@
   .ep:hover { background: var(--bg); }
   .ep.sel { background: var(--sel); }
   .ep .n { text-align: right; }
-  .ok { color: var(--ok); } .bad { color: var(--bad); }
-  .dim { color: var(--dim); }
   #view { flex: 1; overflow-y: auto; padding: 12px 16px; min-width: 0; }
   #instruction { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
   #facts { color: var(--dim); margin-bottom: 10px; font-variant-numeric: tabular-nums; }
   .strip { max-width: 1100px; }
   .strip img { width: 100%; display: block; border-radius: 6px; background: #000; aspect-ratio: 48 / 9; }
-  .caps { display: grid; grid-template-columns: repeat(3, 1fr); color: var(--dim); font-size: 12px;
-          margin: 8px 0 2px; }
+  .caps { display: grid; grid-template-columns: repeat(3, 1fr); color: var(--dim); font-size: 12px; margin: 8px 0 2px; }
   .controls { display: flex; gap: 10px; align-items: center; margin: 10px 0; max-width: 1100px; }
   .controls input[type=range] { flex: 1; accent-color: var(--accent); }
   #step { min-width: 190px; font-variant-numeric: tabular-nums; }
   pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px;
-        white-space: pre-wrap; word-break: break-word; font: 12px/1.45 ui-monospace, Menlo, monospace;
-        max-width: 1100px; }
+        white-space: pre-wrap; word-break: break-word; font: 12px/1.45 ui-monospace, Menlo, monospace; max-width: 1100px; }
   #empty { color: var(--dim); padding: 40px 0; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <header>
   <select id="runs" aria-label="Evaluation run"></select>
+  <div class="seg"><button id="vMosaic" class="on">Mosaic</button><button id="vList">Episodes</button></div>
   <label><input type="checkbox" id="fails"> Failures only</label>
   <span id="summary"></span>
 </header>
-<main>
+<div id="mosaic"></div>
+<div id="split" hidden>
   <div id="list"></div>
   <div id="view">
     <div id="empty">Pick an episode on the left.</div>
@@ -82,52 +126,169 @@
       <pre id="log"></pre>
     </div>
   </div>
-</main>
+</div>
 <script>
 const $ = id => document.getElementById(id);
-let run = null, shown = [], current = -1, meta = null, buf = null, urls = [], timer = null;
+const CAMS = ["wrist", "left", "right"];
+let run = null, noiseSpec = null, shown = [], current = -1, meta = null, buf = null, urls = [], timer = null;
+let openKey = null;  // the tile under the pointer: kept open across re-renders
+let tiles = {};  // task key -> {ep, cam, noise: {key: value}, job, status, result}
 
 async function get(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(url + " -> " + r.status);
   return r;
 }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const taskKey = e => e.task + (e.safety ? " (safety stop)" : "");
+const offValue = k => noiseSpec[k].off ?? 0;
+const fmt = (k, v) => v === offValue(k) ? "off" : (+v).toPrecision(v < 0.01 ? 1 : 2).replace(/\.?0+$/, "");
 
-async function loadRuns() {
+async function loadRuns(select) {
   const runs = await (await get("/api/runs")).json();
-  $("runs").innerHTML = runs.map(r =>
-    `<option value="${r.file}">${r.frames ? "▶ " : ""}${r.file.replace(".json", "")} (${r.proxy})</option>`).join("");
-  const withFrames = runs.find(r => r.frames);
-  if (withFrames) $("runs").value = withFrames.file;
+  $("runs").innerHTML = runs.map(r => {
+    const tags = [r.frames ? "▶" : "", r.noise ? "noise" : "", r.seeds === "only" ? "replay" : ""].filter(Boolean).join(" ");
+    return `<option value="${esc(r.file)}">${tags} ${esc(r.file.replace(".json", ""))} (${r.proxy ?? "partial"})</option>`;
+  }).join("");
+  const pick = select || (runs.find(r => r.frames && r.seeds !== "only") || runs[0]).file;
+  $("runs").value = pick;
   await loadRun();
 }
 
 async function loadRun() {
   stop();
-  $("summary").textContent = "loading (first open of a run downloads its pictures)";
+  $("summary").textContent = "loading (the first opening of a run downloads its pictures)";
   run = await (await get("/api/run?file=" + encodeURIComponent($("runs").value))).json();
   $("summary").textContent = Object.entries(run.summary).map(([k, v]) =>
-    `${k}: proxy ${v.proxy} | public ${Object.values(v.public).map(x => x.toFixed(1)).join(" / ")} | ` +
-    Object.entries(v.groups).map(([g, x]) => `${g} ${x}`).join(" ")).join("   ");
-  current = -1;
+    `${k}: proxy ${v.proxy ?? "none (partial replay)"}` + (v.interval ? ` [${v.interval.join(", ")}]` : "") +
+    (v.worst != null ? ` | worst-task proxy ${v.worst}` : "") +
+    ` | public ${Object.values(v.public).map(x => x.toFixed(1)).join(" / ")} | ` +
+    Object.entries(v.groups).map(([g, x]) => `${g} ${x}`).join(" ")).join("   ") +
+    (run.noise ? "   noise: " + Object.entries(run.noise).map(([k, v]) => `${k} ${v}`).join(", ") : "");
+  current = -1; tiles = {};
   $("episode").hidden = true; $("empty").hidden = false;
-  renderList();
+  render();
 }
 
+function render() { renderMosaic(); renderList(); }
+
+// ------------------------------------------------------------------ mosaic
+function groupsOf() {
+  const g = new Map();
+  run.episodes.forEach((e, i) => { const k = taskKey(e); if (!g.has(k)) g.set(k, []); g.get(k).push({...e, i}); });
+  return g;
+}
+
+function tileState(key, eps) {
+  if (!tiles[key]) {
+    const firstFail = eps.find(e => !e.success);
+    tiles[key] = {ep: (firstFail || eps[0]).i, cam: 1, noise: Object.fromEntries(Object.keys(noiseSpec).map(k => [k, offValue(k)]))};
+  }
+  return tiles[key];
+}
+
+function renderMosaic() {
+  const fails = $("fails").checked;
+  let html = "";
+  for (const [key, eps] of groupsOf()) {
+    if (fails && eps.every(e => e.success)) continue;
+    const st = tileState(key, eps), e = run.episodes[st.ep];
+    const pts = eps.reduce((a, x) => a + x.score, 0) / eps.length, k = eps.filter(x => x.success).length;
+    const pic = run.frames ? `background-image:url('/frame/${run.frames}/${e.stem}/-1');background-position:${st.cam * 50}% 0` : "";
+    const rows = where => Object.entries(noiseSpec).filter(([, s]) => s.where === where).map(([n, s]) =>
+      `<div class="row"><label for="${esc(key)}-${n}">${esc(s.label)}</label>
+         <input type="range" id="${esc(key)}-${n}" data-k="${n}" min="${s.min ?? 0}" max="${s.max}" step="${s.scaled ? s.max / 100 : 1}" value="${st.noise[n]}">
+         <span class="val" data-v="${n}">${fmt(n, st.noise[n])}</span></div>`).join("");
+    const res = st.result ? `<div class="result">With noise: <span class="${st.result.success ? "ok" : "bad"}">${st.result.success ? "✓ finished" : "✗ not finished"}</span>
+        <span class="num">${st.result.score.toFixed(1)} pts, ${st.result.steps} steps</span> <a data-watch="${esc(st.file)}">watch</a></div>`
+      : st.status ? `<div class="result dim">${esc(st.status)}</div>` : "";
+    html += `<div class="tile${st.job ? " busy" : ""}${key === openKey ? " open" : ""}" data-key="${esc(key)}" tabindex="0">
+      <div class="pic" style="${pic}" title="Open this episode">
+        <span class="badge">${k}/${eps.length} · ${pts.toFixed(1)}</span>
+        <span class="cam">${CAMS.map((c, j) => `<button data-cam="${j}" class="${j === st.cam ? "on" : ""}">${c}</button>`).join("")}</span>
+      </div>
+      <div class="meta">
+        <div class="name"><span>${esc(key)}</span><span>${eps[0].group}</span></div>
+        <div class="dots">${eps.map(x => `<button class="dot ${x.success ? "s" : "f"}${x.profile === "eval" ? " wide" : ""}${x.i === st.ep ? " cur" : ""}" data-ep="${x.i}"
+            title="seed ${x.seed}, ${x.profile === "eval" ? "wide" : "public"} variation, ${x.score.toFixed(1)} pts, ${x.steps} steps"></button>`).join("")}</div>
+        ${res}
+      </div>
+      <div class="noise">
+        <div class="bar"><span class="dim">Noise for seed ${e.seed}:</span>
+          <button data-level="0">Off</button><button data-level="1">1x</button><button data-level="2">2x</button></div>
+        <h4>On the wire</h4>${rows("wire")}
+        <h4>In the simulator</h4>${rows("engine")}
+        <button class="go" ${st.job ? "disabled" : ""}>${st.job ? "Running on Modal (about 2 min)" : "Run this episode with this noise"}</button>
+      </div>
+    </div>`;
+  }
+  $("mosaic").innerHTML = html || '<div class="dim">No task matches.</div>';
+}
+
+function noiseArg(st) {
+  return Object.fromEntries(Object.entries(st.noise).filter(([k, v]) => v !== offValue(k)));
+}
+
+async function launch(key) {
+  const st = tiles[key], e = run.episodes[st.ep];
+  st.result = null; st.status = "Starting on Modal";
+  const r = await fetch("/api/rerun", {method: "POST", body: JSON.stringify(
+    {file: run.file, task: e.task, seed: e.seed, profile: e.profile, noise: noiseArg(st)})});
+  st.job = (await r.json()).job;
+  renderMosaic();
+  const file = run.file;
+  const poll = setInterval(async () => {
+    const j = await (await get("/api/job?id=" + st.job)).json();
+    if (j.state === "running") return;
+    clearInterval(poll);
+    st.job = null;
+    if (j.state === "done") { st.result = j.episode; st.file = j.file; st.status = ""; }
+    else st.status = "Failed: " + j.tail.slice(-3).join(" | ");
+    if (run.file === file) renderMosaic();
+  }, 5000);
+}
+
+function setOpen(key) {
+  if (key === openKey) return;
+  openKey = key;
+  for (const t of document.querySelectorAll(".tile")) t.classList.toggle("open", t.dataset.key === key);
+}
+for (const type of ["mouseover", "mousemove"])
+  $("mosaic").addEventListener(type, ev => { const t = ev.target.closest(".tile"); setOpen(t ? t.dataset.key : null); });
+$("mosaic").addEventListener("mouseleave", () => setOpen(null));
+$("mosaic").addEventListener("input", ev => {
+  const tile = ev.target.closest(".tile"), k = ev.target.dataset.k;
+  if (!k) return;
+  tiles[tile.dataset.key].noise[k] = +ev.target.value;
+  tile.querySelector(`[data-v="${k}"]`).textContent = fmt(k, +ev.target.value);
+});
+$("mosaic").addEventListener("click", ev => {
+  const tile = ev.target.closest(".tile");
+  if (!tile) return;
+  const key = tile.dataset.key, st = tiles[key], t = ev.target;
+  if (t.dataset.watch) return loadRuns(t.dataset.watch).then(() => { setView("list"); openEpisode(0); });
+  if (t.dataset.ep) { st.ep = +t.dataset.ep; st.result = null; st.status = ""; return renderMosaic(); }
+  if (t.dataset.cam) { st.cam = +t.dataset.cam; return renderMosaic(); }
+  if (t.dataset.level) {
+    const level = +t.dataset.level;
+    for (const [k, s] of Object.entries(noiseSpec)) st.noise[k] = level === 0 ? offValue(k) : s.scaled ? Math.min(s.max, s.sd * level) : s.sd;
+    return renderMosaic();
+  }
+  if (t.classList.contains("go")) return launch(key);
+  if (t.closest(".pic")) { setView("list"); openEpisode(st.ep); }
+});
+
+// ------------------------------------------------------------------ list and replay
 function renderList() {
   const fails = $("fails").checked;
   shown = run.episodes.map((e, i) => ({...e, i})).filter(e => !fails || !e.success);
   const groups = new Map();
-  for (const e of shown) {
-    const key = e.task + (e.safety ? " (safety stop)" : "");
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(e);
-  }
+  for (const e of shown) { const k = taskKey(e); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
   let html = "";
   for (const [key, eps] of groups) {
-    const all = run.episodes.filter(e => e.task === eps[0].task && e.safety === eps[0].safety);
+    const all = run.episodes.filter(e => taskKey(e) === key);
     const pts = all.reduce((a, e) => a + e.score, 0) / all.length;
-    html += `<div class="task">${key}<span>${eps[0].group} · ${all.filter(e => e.success).length}/${all.length} · ${pts.toFixed(1)}</span></div>`;
+    html += `<div class="task">${esc(key)}<span>${eps[0].group} · ${all.filter(e => e.success).length}/${all.length} · ${pts.toFixed(1)}</span></div>`;
     for (const e of eps)
       html += `<div class="ep${e.i === current ? " sel" : ""}" data-i="${e.i}">
         <span class="${e.success ? "ok" : "bad"}">${e.success ? "✓" : "✗"}</span>
@@ -189,14 +350,22 @@ function toggle() {
   }, 1000 * meta.every / 20 / +$("speed").value);
 }
 
+function setView(v) {
+  $("mosaic").hidden = v !== "mosaic"; $("split").hidden = v !== "list";
+  $("vMosaic").classList.toggle("on", v === "mosaic"); $("vList").classList.toggle("on", v === "list");
+  if (v !== "list") stop();
+}
+
+$("vMosaic").onclick = () => setView("mosaic");
+$("vList").onclick = () => setView("list");
 $("runs").onchange = loadRun;
-$("fails").onchange = renderList;
+$("fails").onchange = render;
 $("list").onclick = ev => { const el = ev.target.closest(".ep"); if (el) openEpisode(+el.dataset.i); };
 $("play").onclick = toggle;
 $("slider").oninput = () => { stop(); show(+$("slider").value); };
 $("speed").onchange = () => { if (timer) { stop(); toggle(); } };
 document.onkeydown = ev => {
-  if (ev.target.tagName === "SELECT") return;
+  if ($("split").hidden || ["SELECT", "INPUT"].includes(ev.target.tagName)) return;
   if (ev.key === " ") { ev.preventDefault(); toggle(); }
   if (!meta) return;
   const k = +$("slider").value;
@@ -206,7 +375,7 @@ document.onkeydown = ev => {
   if (ev.key === "ArrowDown" && pos < shown.length - 1) { ev.preventDefault(); openEpisode(shown[pos + 1].i); }
   if (ev.key === "ArrowUp" && pos > 0) { ev.preventDefault(); openEpisode(shown[pos - 1].i); }
 };
-loadRuns();
+(async () => { noiseSpec = await (await get("/api/noise")).json(); await loadRuns(); })();
 </script>
 </body>
 </html>
