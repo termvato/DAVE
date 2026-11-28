@@ -127,6 +127,29 @@ class Robot:
             pos, R = self.data.xpos[self._tool0] + Rt @ self._real_p, Rt @ self._real_R
         return pos, R
 
+    def silhouette(self, q, K, cam_pos, cam_R, shape, grow: float = 1.2) -> np.ndarray:
+        """MV2: uint8 mask of the arm and gripper in a camera image (each geom's bounding box, grown by `grow`,
+        projected and filled). The finger joints are not posed: the grown boxes cover them open or closed."""
+        import cv2
+        self.fk(q)
+        m, d = self.model, self.data
+        base = d.xpos[self.base]
+        out = np.zeros(shape[:2], np.uint8)
+        sgn = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float)
+        for g in range(m.ngeom):
+            if m.geom_bodyid[g] == 0:
+                continue
+            c, h = m.geom_aabb[g, :3], m.geom_aabb[g, 3:] * grow + 0.004
+            pts = (c + sgn * h) @ d.geom_xmat[g].reshape(3, 3).T + d.geom_xpos[g] - base
+            v = (pts - cam_pos) @ cam_R
+            if np.any(v[:, 2] > -0.02):
+                continue  # behind or at the camera
+            uv = project(K, cam_pos, cam_R, pts)
+            if not np.all(np.isfinite(uv)) or np.abs(uv).max() > 1e5:
+                continue
+            cv2.fillConvexPoly(out, cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
+        return out
+
     def body_pos(self, q, body: str) -> np.ndarray:
         self.fk(q)
         return self.data.xpos[self.model.body(body).id].copy()

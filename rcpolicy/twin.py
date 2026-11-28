@@ -51,6 +51,12 @@ class Twin:
         if os.environ.get("RCP_C2LAY", "1") == "1":
             from . import c2plan
             c2plan.install(self.ex, self.el)
+        if os.environ.get("RCP_CENTRE", "1") == "1":
+            from . import c2plan
+            c2plan.install_centre(self.ex, self.el)
+        if os.environ.get("RCP_PRESS", "1") == "1":
+            from . import c2plan
+            c2plan.install_press(self.ex, self.el)
         if os.environ.get("RCP_EDGE_SHIFT", "1") == "1":
             from . import c2plan
             c2plan.install_edge_shift(self.ex, self.el)
@@ -144,6 +150,13 @@ class Twin:
         env.enforce_safety_stop = False  # the twin plans; the protective stop belongs to the real run
         env.reset(0)
         fx, fy, fyaw = world.fixture
+        # RCP_RETARGET keeps the close-look fixture fit for every plan of the episode: its seat bias is
+        # +0.04 / -0.10 mm (84 seats, 14 episodes) against +1.08 / -0.33 mm for the survey fit, so no shift then
+        sb = os.environ.get("RCP_SEATBIAS", "" if os.environ.get("RCP_RETARGET", "0") == "1" else "-0.6:0.3")
+        if sb and not any(world.parts[g[0]].part_id.startswith("washer") for g in world.goals if g[0] in world.parts):
+            # bolts / nuts only: on washer goals the shift measured worse
+            bx, by = (float(v) * 1e-3 for v in sb.split(":"))
+            fx, fy = fx + bx, fy + by
         fp = FixturePose(float(fx), float(fy), float(fyaw))
         env.fixture_pose = fp
         env.seats = seats_for(env.task.fixture_spec or FIXTURE_SPEC, fp)
@@ -232,9 +245,17 @@ class Twin:
             pass
         except Checkpoint as exc:
             ctl.hold(4, grip=1.0)
+            fin_c = {}
+            if os.environ.get("RCP_MV2", "0") == "1":
+                # MV2: the twin's part poses at the checkpoint (where the disturbed part is predicted to lie)
+                try:
+                    fin_c = {n: (env.part_pose(n)[0] - np.array([0, 0, BASE_Z]), np.asarray(env.part_pose(n)[1]))
+                             for n in env.part_body if not n.startswith("clutter")}
+                except Exception:  # noqa: BLE001
+                    fin_c = {}
             return dict(actions=actions, pred=pred, ok=True, err=None, success=False, checkpoint=str(exc), met=_met(),
                         force=float(getattr(env, "safety_peaks", {}).get("tcp_force_n", 0.0)),
-                        phases=ctl.log.phases)
+                        phases=ctl.log.phases, final_ck=fin_c)
         except Exception as exc:  # noqa: BLE001 - ExpertFailure or IK trouble: keep what was planned
             ok, err = False, repr(exc)
         success = bool(ctl.last is not None and ctl.last.success)
@@ -242,7 +263,7 @@ class Twin:
         if stop and err is None:
             err = f"protective_stop {stop}"
         final = {}
-        if os.environ.get("RCP_FORCEDBG") == "1":
+        if True:  # final part poses and the twin's seats (place correction, dev logs)
             try:
                 final = {n: env.part_pose(n)[0] - np.array([0, 0, BASE_Z]) for n in env.part_body
                          if not n.startswith("clutter")}

@@ -168,3 +168,122 @@ def install_edge_shift(ex, el) -> None:
             shift_in(ctl)
             return _o(ctl, sc, name, *a, **k)
         setattr(ex, fname, wrapped)
+
+
+def install_press(ex, el) -> None:
+    """After a bolt is inserted and released: closed fingers come down slowly onto the centre of its head, 1 mm
+    past the seated head top, and lift again. A head resting on one edge (bolt leaning ~1.5 deg in the hole, tip
+    1.6 mm off axis: 'bolt position' quality ~0.6) is pushed flat onto the counterbore."""
+    if getattr(ex, "_c2_press", False):
+        return
+    ex._c2_press = True
+    P = ex.P
+    orig = ex.insert_bolt
+
+    def insert_bolt(ctl, sc, name, seat_id, *a, **k):
+        r = orig(ctl, sc, name, seat_id, *a, **k)
+        try:
+            seat = sc.seat(seat_id)
+            part = sc.part(name)
+            pts = sc.env.bolt_points(name)
+            top = float(pts["under_head"][2]) + part.head_height
+            if not sc.env._occupies(name, seat):
+                return r
+            kinds = os.environ.get("RCP_PRESS_KINDS", "bolt_m16x50").split(",")
+            if part.part_id not in kinds and "all" not in kinds:
+                return r  # measured gain only on the M16 (most lean in its hole); others: time cost only
+            over = float(os.environ.get("RCP_PRESS_MM", "3.0")) * 1e-3
+            Rg = ex.topdown_R(ex.cur_yaw(ctl))
+            z = top + ex.tip_depth(0.0) - over
+            c = np.array([seat.xy[0], seat.xy[1]])
+            ctl.phase(f"press {name}")
+            p_now, _R = ctl.cmd_pose()
+            ctl.hold(4, grip=0.0)
+            ctl.line(np.array([p_now[0], p_now[1], max(z + 0.03, p_now[2])]), _R, vmax=P.v_near, grip=0.0)
+            ctl.line(np.array([c[0], c[1], max(z + 0.03, p_now[2])]), Rg, vmax=P.v_near, grip=0.0)
+            ctl.line(np.array([c[0], c[1], z + 0.006]), Rg, vmax=P.v_near, grip=0.0)
+            ctl.line(np.array([c[0], c[1], z]), Rg, vmax=0.02, grip=0.0)
+            ctl.hold(4, grip=0.0)
+            ctl.line(np.array([c[0], c[1], z + 0.04]), Rg, vmax=P.v_near, grip=0.0)
+        except el.ExpertFailure:
+            pass
+        return r
+
+    ex.insert_bolt = insert_bolt
+
+
+def install_centre(ex, el) -> None:
+    """Centre a bolt on its hole axis BEFORE letting go: the episode ends (and quality is frozen) the moment the
+    goal holds after release, so nothing after the release can fix the 1-2 mm an M30 lands off axis. While the
+    bolt is still held in the bore, move the tool by the twin's measured offset of the bolt axis (tip and bearing
+    face midpoint) from the hole centre, then release as before."""
+    import sys
+    sk = sys.modules.get("skills")
+    if sk is None or getattr(ex, "_c2_centre", False):
+        return
+    ex._c2_centre = True
+    ctx = {}
+    orig_sr = sk.soft_release
+
+    def soft_release(ctl, g_final=0.5):
+        if ctx:
+            try:
+                sc, name, seat_id = ctx["sc"], ctx["name"], ctx["seat"]
+                seat = sc.seat(seat_id)
+                if os.environ.get("RCP_CENTRE_TILT", "1") == "1":
+                    # first make the held bolt plumb (it hangs ~1 deg off in the pads): turn the tool about the
+                    # bearing-face centre so the bolt axis is vertical; the release then drops it straight
+                    for _ in range(2):
+                        pts = sc.env.bolt_points(name)
+                        a = np.asarray(pts["axis"], float)
+                        a = a / np.linalg.norm(a)
+                        up = np.array([0.0, 0.0, 1.0]) if a[2] > 0 else np.array([0.0, 0.0, -1.0])
+                        ax = np.cross(a, up)
+                        sn = float(np.linalg.norm(ax))
+                        ang = math.atan2(sn, float(a @ up))
+                        if ang < math.radians(0.15) or ang > math.radians(4):
+                            break
+                        Rf = ex.axis_angle_R(ax / sn, ang)
+                        h = np.asarray(pts["under_head"], float)
+                        p, R = ctl.cmd_pose()
+                        ctl.line(h + Rf @ (p - h), Rf @ R, vmax=0.02)
+                        ctl.servo(ctl.q, tol=0.0008, max_n=8)
+                for _ in range(2):
+                    pts = sc.env.bolt_points(name)
+                    mid = 0.5 * (pts["tip"][:2] + pts["under_head"][:2])
+                    e = np.array(seat.xy, float) - mid
+                    if not (0.0003 < np.linalg.norm(e) < 0.004):
+                        break
+                    p, R = ctl.cmd_pose()
+                    ctl.line(p + np.array([e[0], e[1], 0.0]), R, vmax=0.02)
+                    ctl.servo(ctl.q, tol=0.0008, max_n=8)
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                low = float(os.environ.get("RCP_PRELOWER_MM", "1.5")) * 1e-3
+                kinds = os.environ.get("RCP_PRELOWER_KINDS", "bolt_m24x70,bolt_m30x100").split(",")
+                if ctx and sc.part(ctx["name"]).part_id not in kinds and "all" not in kinds:
+                    low = 0.0  # M16 gets the press-down instead
+                if low > 0:
+                    # seat the head before letting go: push the held bolt down a little past where it rests, slowly,
+                    # so its bearing face sits flat (a bolt dropped from above leans ~1 deg in the bore clearance)
+                    p, R = ctl.cmd_pose()
+                    ctl.line(p - np.array([0, 0, low]), R, vmax=0.01)
+                    ctl.hold(3)
+            except Exception:  # noqa: BLE001
+                pass
+        return orig_sr(ctl, g_final)
+
+    sk.soft_release = soft_release
+    orig_ins = ex.insert_bolt
+
+    def insert_bolt(ctl, sc, name, seat_id, *a, **k):
+        on = k.get("on", a[0] if a else "")
+        if not on and os.environ.get("RCP_CENTRE", "1") == "1":
+            ctx.update(sc=sc, name=name, seat=seat_id)
+        try:
+            return orig_ins(ctl, sc, name, seat_id, *a, **k)
+        finally:
+            ctx.clear()
+
+    ex.insert_bolt = insert_bolt
