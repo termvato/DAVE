@@ -23,7 +23,7 @@ def main() -> None:
     ap.add_argument("--every", type=int, default=2)
     ap.add_argument("--score", type=float, default=0.5)
     a = ap.parse_args()
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"  # cuda: remote.py masks
     model = maskrcnn_resnet50_fpn_v2(weights=MaskRCNN_ResNet50_FPN_V2_Weights.COCO_V1).eval().to(device)
     cap = cv2.VideoCapture(str(a.capture / "rgb.mp4"))
     if not cap.isOpened():

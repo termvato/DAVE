@@ -15,18 +15,23 @@ const w = Math.round(cams.width * scale), h = Math.round(cams.height * scale);
 await mkdir(out, { recursive: true });
 const port = 8900 + Math.floor(Math.random() * 90);
 const server = await serve(port);
-const browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--ignore-gpu-blocklist', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)] });
 const page = await browser.newPage({ viewport: { width: w, height: h } });
-page.on('pageerror', (e) => { throw e; });
+page.on('response', (r) => { if (r.status() >= 400) console.log(`[http ${r.status()}] ${r.url()}`); });
+page.on("pageerror", (e) => { throw new Error(`page error: ${e?.message} ${e?.stack ?? ""}`); });
 page.on('console', (m) => { if (m.type() === 'error') console.log('[page]', m.text()); });
 await page.goto(`http://127.0.0.1:${port}/?headless=1`);
 await page.waitForFunction(() => window.simReady === true, null, { timeout: 120000 });
 await page.evaluate(([p, w, h]) => { window.sim.setParams(p); window.sim.resize(w, h); }, [fixed, w, h]);
 for (const f of frames) {
   const c = cams.frames[f];
-  const url = await page.evaluate(([m, k, s]) => {
+  const url = await page.evaluate(async ([m, k, s]) => {
     window.sim.setProbe(m, k[0] * s, k[1] * s, k[2] * s, k[3] * s, Math.round(1920 * s), Math.round(1440 * s));
-    return window.sim.capture('probe', 12);
+    const sim = window.sim;  // as render.mjs: wait on the GPU queue, not requestAnimationFrame (throttled headless)
+    if (sim.params.renderer === 1) return sim.capture('probe', 12);  // the path tracer has its own loop
+    if (sim.active !== sim.cameras.probe) sim.setCamera('probe');
+    for (let i = 0; i < 12; i++) { await sim.render(); await sim.renderer.backend.device.queue.onSubmittedWorkDone(); }
+    return sim.renderer.domElement.toDataURL('image/png');
   }, [c.cam_to_world_opencv, [c.fx, c.fy, c.cx, c.cy], scale]);
   await writeFile(`${out}/sim_${String(f).padStart(4, '0')}.png`, Buffer.from(url.split(',')[1], 'base64'));
 }

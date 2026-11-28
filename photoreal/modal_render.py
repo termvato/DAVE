@@ -11,16 +11,19 @@ from pathlib import Path
 import modal
 
 WEB = Path(__file__).resolve().parent / "web"
-# Chrome finds the NVIDIA Vulkan driver through this ICD file; Modal mounts the driver libraries.
-ICD = '{"file_format_version":"1.0.0","ICD":{"library_path":"libGLX_nvidia.so.0","api_version":"1.3"}}'
+# Chrome finds the NVIDIA Vulkan driver through this ICD file; Modal mounts the driver libraries. libEGL_nvidia, not
+# libGLX_nvidia: without an X server the GLX one fails ("Could not get vkCreateInstance") and Vulkan falls back to
+# llvmpipe on the CPU (checked on an L4, 28 Nov). Modal mounts its own /etc/vulkan/icd.d/nvidia_icd.json (GLX), so
+# ours lives in /opt and VK_ICD_FILENAMES selects it. remote.py render is the maintained version of this.
+ICD = '{"file_format_version":"1.0.0","ICD":{"library_path":"libEGL_nvidia.so.0","api_version":"1.3"}}'
 CHROME_ARGS = "--use-vulkan=native --use-angle=vulkan --disable-vulkan-surface --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan"
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("curl", "ca-certificates", "libvulkan1", "vulkan-tools", "mesa-vulkan-drivers")
     .run_commands("curl -fsSL https://deb.nodesource.com/setup_22.x | bash -", "apt-get install -y nodejs")
-    .run_commands("mkdir -p /etc/vulkan/icd.d", f"echo '{ICD}' > /etc/vulkan/icd.d/nvidia_icd.json")
-    .env({"NVIDIA_DRIVER_CAPABILITIES": "all", "CHROME_ARGS": CHROME_ARGS})
+    .run_commands("mkdir -p /opt/vulkan", f"echo '{ICD}' > /opt/vulkan/nvidia_egl_icd.json")
+    .env({"NVIDIA_DRIVER_CAPABILITIES": "all", "CHROME_ARGS": CHROME_ARGS, "VK_ICD_FILENAMES": "/opt/vulkan/nvidia_egl_icd.json"})
     .add_local_file(WEB / "package.json", "/web/package.json", copy=True)
     .add_local_file(WEB / "package-lock.json", "/web/package-lock.json", copy=True)
     .run_commands("cd /web && npm ci && npx playwright install --with-deps chromium")

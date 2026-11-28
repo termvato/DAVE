@@ -336,17 +336,16 @@ fn sampleBSDF(s: Surf, v: vec3f, L: Lobes) -> vec4f {  // direction, lobe roughn
 fn lightWeight(i: u32, p: vec3f, n: vec3f) -> f32 {
   let L = lights[i];
   let t = u32(L.a.x);
-  let pw = lum(L.b.xyz);
-  if (t == 2u) { return pw * max(dot(n, L.c.xyz), 0.05); }
+  // Luminance (x area for rect lights) is precomputed on the CPU: rect d.w, spot/point d.y, directional d.x.
+  if (t == 2u) { return L.d.x * max(dot(n, L.c.xyz), 0.05); }
   let dv = L.a.yzw - p; let d2 = max(dot(dv, dv), 1e-4);
   let ld = dv * inverseSqrt(d2);
   if (t == 0u) {
-    let area = 4.0 * length(L.d.xyz) * length(L.e.xyz);
     let cl = max(dot(-ld, L.c.xyz), 0.0);
-    return pw * area * (cl + 0.05) * (max(dot(n, ld), 0.0) + 0.05) / d2;
+    return L.d.w * (cl + 0.05) * (max(dot(n, ld), 0.0) + 0.05) / d2;
   }
   let cone = smoothstep(L.c.w, L.d.w, dot(-ld, L.c.xyz));
-  return pw * cone * (max(dot(n, ld), 0.0) + 0.05) / d2;
+  return L.d.y * cone * (max(dot(n, ld), 0.0) + 0.05) / d2;
 }
 
 fn offsetP(p: vec3f, n: vec3f) -> vec3f { return p + n * (2e-5 * (1.0 + max(max(abs(p.x), abs(p.y)), abs(p.z)))); }
@@ -354,18 +353,17 @@ fn offsetP(p: vec3f, n: vec3f) -> vec3f { return p + n * (2e-5 * (1.0 + max(max(
 fn nee(s: Surf, v: vec3f, Lb: Lobes) -> vec3f {
   let nL = P.counts.x;
   if (nL == 0u) { return vec3f(0.0); }
-  // Light chosen in proportion to its unshadowed estimate at the point (all lights, two passes).
-  var tot = 0.0;
-  for (var i = 0u; i < nL; i++) { tot += lightWeight(i, s.p, s.n); }
-  if (tot <= 0.0) { return vec3f(0.0); }
-  var x = rnd() * tot; var k = nL - 1u; var wk = 0.0;
+  // Light chosen in proportion to its unshadowed estimate at the point, in one pass over the lights (weighted
+  // reservoir sampling: light i replaces the choice with probability w_i / running total; same distribution as
+  // the former two-pass inverse-CDF choice, half the light evaluations).
+  var tot = 0.0; var k = 0u; var wk = 0.0;
   for (var i = 0u; i < nL; i++) {
     let w = lightWeight(i, s.p, s.n);
-    if (x < w) { k = i; wk = w; break; }
-    x -= w;
+    if (w <= 0.0) { continue; }
+    tot += w;
+    if (rnd() * tot < w) { k = i; wk = w; }
   }
-  if (wk <= 0.0) { wk = lightWeight(k, s.p, s.n); }
-  if (wk <= 0.0) { return vec3f(0.0); }
+  if (tot <= 0.0 || wk <= 0.0) { return vec3f(0.0); }
   let pk = wk / tot;
   let L = lights[k];
   let t = u32(L.a.x);

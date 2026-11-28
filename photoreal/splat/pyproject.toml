@@ -9,6 +9,7 @@ dependencies = [
     "plyfile>=1.1",
     "torch>=2.8",
     "torchvision>=0.23",
+    "lpips==0.1.4",
 ]
 
 [tool.uv]

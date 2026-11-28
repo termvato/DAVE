@@ -380,17 +380,21 @@ export class PathTracer {
     let n = 0;
     const p = new THREE.Vector3(), q = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
     const visible = (o) => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
+    const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const rects = [];
+    const push = (row) => {
+      if (n >= MAX_LIGHTS) throw new Error(`path tracer: more than ${MAX_LIGHTS} lights`);
+      out.set(row, 4 * LIGHT_VEC4 * n++);
+    };
     this.sim.scene.traverse((l) => {
       if (!l.isLight || l.isHemisphereLight || l.isAmbientLight || l.isLightProbe || !(l.intensity > 0) || !visible(l)) return;
-      if (n >= MAX_LIGHTS) throw new Error(`path tracer: more than ${MAX_LIGHTS} lights`);
-      const o = 4 * LIGHT_VEC4 * n++;
       const c = [l.color.r * l.intensity, l.color.g * l.intensity, l.color.b * l.intensity];
       p.setFromMatrixPosition(l.matrixWorld);
       if (l.isRectAreaLight) {
         l.matrixWorld.extractBasis(x, y, z);
         const sx = x.length(), sy = y.length();
-        out.set([0, p.x, p.y, p.z, ...c, 0, ...z.normalize().negate().toArray(), 0,
-          ...x.normalize().multiplyScalar(0.5 * l.width * sx).toArray(), 0, ...y.normalize().multiplyScalar(0.5 * l.height * sy).toArray(), 0], o);
+        rects.push({ p: p.clone(), n: z.clone().normalize().negate(), hx: x.clone().normalize().multiplyScalar(0.5 * l.width * sx),
+          hy: y.clone().normalize().multiplyScalar(0.5 * l.height * sy), c });
       } else if (l.isSpotLight || l.isPointLight) {
         let axis = [0, -1, 0], cosO = -2, cosI = -1;
         if (l.isSpotLight) {
@@ -398,13 +402,67 @@ export class PathTracer {
           axis = q.sub(p).normalize().toArray();
           cosO = Math.cos(l.angle); cosI = Math.cos(l.angle * (1 - l.penumbra));
         }
-        out.set([1, p.x, p.y, p.z, ...c, l.distance, ...axis, cosO, l.userData.radius ?? SPOT_RADIUS, 0, 0, cosI, 0, 0, 0, l.decay], o);
+        // d.y: luminance of the intensity, precomputed for the light choice (lightWeight)
+        push([1, p.x, p.y, p.z, ...c, l.distance, ...axis, cosO, l.userData.radius ?? SPOT_RADIUS, lum(c), 0, cosI, 0, 0, 0, l.decay]);
       } else if (l.isDirectionalLight) {
         q.setFromMatrixPosition(l.target.matrixWorld);
-        out.set([2, p.x, p.y, p.z, ...c, 0, ...p.clone().sub(q).normalize().toArray(), 0, 0, 0, 0, 0, 0, 0, 0, 0], o);
+        push([2, p.x, p.y, p.z, ...c, 0, ...p.clone().sub(q).normalize().toArray(), 0, lum(c), 0, 0, 0, 0, 0, 0, 0]);  // d.x: luminance
       }
     });
+    // Rect lights in a row (LED battens of one track: same colour, normal and width, on one line, gaps under
+    // 0.35 m) become one light with the same emitted power (radiance x area / merged area). The light choice loops
+    // over every light at every path vertex, so fewer lights is a direct saving (64 ceiling fittings -> about half);
+    // the fittings' emissive faces stay separate, so what the cameras and the glossy reflections see is unchanged.
+    const key = (r) => {
+      const u = r.hy.clone().normalize();
+      const line = r.p.clone().addScaledVector(u, -r.p.dot(u));  // which line (track) the light sits on
+      return [...r.c, ...r.n.toArray(), r.hx.length(), ...u.toArray().map(Math.abs), ...line.toArray().map((v) => v * 0.1)]
+        .map((v) => Math.round(v * 1000) || 0).join();  // || 0: -0 and 0 alike; line to 1 cm
+    };
+    const groups = new Map();
+    let merged = 0;
+    for (const r of rects) { const k = key(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+    for (const g of groups.values()) {
+      const u = g[0].hy.clone().normalize();
+      g.sort((a, b) => a.p.dot(u) - b.p.dot(u));
+      let run = [g[0]];
+      const flush = () => {
+        const a = run[0], b = run[run.length - 1];
+        const lo = a.p.dot(u) - a.hy.length(), hi = b.p.dot(u) + b.hy.length();
+        const centre = a.p.clone().addScaledVector(u, (lo + hi) / 2 - a.p.dot(u));
+        const hy = u.clone().multiplyScalar((hi - lo) / 2);
+        const scale = run.reduce((s, r) => s + r.hy.length(), 0) / hy.length();  // emitting length / merged length
+        const c = a.c.map((v) => v * scale);
+        const area = 4 * a.hx.length() * hy.length();
+        // d.w: luminance x area, precomputed for the light choice
+        push([0, centre.x, centre.y, centre.z, ...c, 0, ...a.n.toArray(), 0, ...a.hx.toArray(), lum(c) * area, ...hy.toArray(), 0]);
+        merged++;
+      };
+      for (const r of g.slice(1)) {
+        const prev = run[run.length - 1];
+        const off = r.p.clone().sub(prev.p);
+        const gap = off.dot(u) - prev.hy.length() - r.hy.length();
+        if (gap < 0.35 && off.clone().addScaledVector(u, -off.dot(u)).length() < 0.01) run.push(r);
+        else { flush(); run = [r]; }
+      }
+      flush();
+    }
+    this.stats.rectLights = `${rects.length} -> ${merged}`;
     return { data: out, count: n };
+  }
+
+  // World matrices of the dynamic instances (static geometry is in world space already), for change detection.
+  instanceMatrices() {
+    const all = this.instances;
+    const out = new Float32Array(16 * all.length);
+    const m = new THREE.Matrix4(), mi = new THREE.Matrix4();
+    all.forEach((b, i) => {
+      if (!b.mesh) return;
+      m.copy(b.mesh.matrixWorld);
+      if (b.mesh.isInstancedMesh) { b.mesh.getMatrixAt(b.k, mi); m.multiply(mi); }
+      out.set(m.elements, 16 * i);
+    });
+    return out;
   }
 
   updateInstances() {
@@ -465,16 +523,26 @@ export class PathTracer {
       this.lastKey = null;
     }
     this.sim.scene.updateMatrixWorld(true);
-    const { inst, tlas } = this.updateInstances();
+    // Per frame, only what changed is rebuilt and uploaded: the instance matrices are compared before the top-level
+    // BVH is rebuilt (an orbiting viewer camera moves nothing), and change detection compares numbers, not strings.
+    const mats = this.instanceMatrices();
+    const same = (a, b) => { if (!a || a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+    const instChanged = !same(this.lastMats, mats);
+    if (instChanged) {
+      const { inst, tlas } = this.updateInstances();
+      this.device.queue.writeBuffer(this.instBuf, 0, inst);
+      this.device.queue.writeBuffer(this.tlasBuf, 0, tlas);
+      this.lastMats = mats;
+    }
     const { data: ld, count } = this.lightsData();
     this.lightCount = count;
     this.stats.lights = count;
-    const key = [Array.from(cam.matrixWorld.elements), cam.fov, cam.aspect, Array.from(inst), Array.from(ld.subarray(0, 4 * LIGHT_VEC4 * count)), this.sim.params.ptBounces, this.sim.params.ptClamp].join(',');
-    const changed = key !== this.lastKey;
-    this.lastKey = key;
-    this.device.queue.writeBuffer(this.instBuf, 0, inst);
-    this.device.queue.writeBuffer(this.tlasBuf, 0, tlas);
-    this.device.queue.writeBuffer(this.lightBuf, 0, ld);
+    const p = this.sim.params;
+    const view = new Float32Array([...cam.matrixWorld.elements, cam.fov, cam.aspect, p.ptBounces, p.ptClamp]);
+    const lightsNow = ld.subarray(0, 4 * LIGHT_VEC4 * count);
+    const changed = this.lastKey === null || instChanged || !same(this.lastKey?.view, view) || !same(this.lastKey?.lights, lightsNow);
+    if (changed || !same(this.lastKey?.lights, lightsNow)) this.device.queue.writeBuffer(this.lightBuf, 0, ld);
+    this.lastKey = { view, lights: lightsNow.slice() };
     if (changed) { this.samples = 0; this.seed = (this.seed + 104729) >>> 0; }
     if (!this.bind) this.makeBindGroups();
     return changed;

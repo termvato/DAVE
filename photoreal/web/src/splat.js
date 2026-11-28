@@ -2,9 +2,10 @@
 // loadSplat adds the splat to sim.world (MuJoCo frame) and returns { object, setParams(p) }, or null when
 // assets/scene/venue_splat.json is absent.
 //
-// The splat is trained in the LiDAR scan's ARKit frame (y up, metres) and placed with the similarity
-// arkit_to_world from venue_splat.json; its uniform scale is the one free parameter (param splatScale,
-// default the registered value, applied about the table centre). The robot, table, fixture and parts volume is cropped out at export.
+// The splat is trained on Modal (photoreal/splat/modal_splat.py, gsplat 3DGS-MCMC) directly in the metric world
+// frame (MuJoCo: z up, metres, table top z = 0), from LiDAR captures 1 and 2 (ARKit poses registered to the world)
+// and the venue video (COLMAP, aligned on posed capture frames), so it is drawn with an identity transform. The
+// robot, table, fixture and parts volume is cropped out at export (they are MuJoCo meshes).
 //
 // A splat carries the capture's baked light: it is not relit. Its colours are the phone's sRGB pixels,
 // brought back through the sensor model so a default render reproduces them (inverse of the neutral tone
@@ -41,11 +42,7 @@ export async function loadSplat(sim) {
   splat.frustumCulled = false;
   splat.renderOrder = 10;  // after the opaque cell, which occludes it through the depth test
 
-  // arkit_to_world = [s R | t], row-major.
-  const A = new THREE.Matrix4().set(...meta.arkit_to_world.flat());
-  const t = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
-  A.decompose(t, q, s);
-  splat.matrixAutoUpdate = false;
+  if (meta.frame !== 'world') throw new Error(`venue_splat.json: frame ${meta.frame}, expected world`);
   sim.world.add(splat);
 
   const wb0 = kelvin(6500 - 2500 * DEFAULTS.whiteBalance);
@@ -64,23 +61,20 @@ export async function loadSplat(sim) {
     return vec4(inverseNeutral(y).mul(u.sensor).mul(gain), raw.a);
   })();
 
-  let ref = null;  // room gains under the default variation: sim.init calls setParams({}) with DEFAULTS first
+  // Room gains under the default variation (the capture's light): set the defaults once, read, restore.
+  const saved = { ...sim.params };
+  sim.setParams({ ...DEFAULTS });
+  const ref = { interior: sim.uniforms.interiorGain.value, sky: sim.uniforms.skyGain.value, kelvin: DEFAULTS.ceilingKelvin };
+  sim.setParams(saved);
   return {
     object: splat,
     setParams(p) {
       const g = sim.uniforms;
-      ref ??= { interior: g.interiorGain.value, sky: g.skyGain.value, kelvin: p.ceilingKelvin };
       const k = kelvin(p.ceilingKelvin), k0 = kelvin(ref.kelvin);
       const gain = (p.splatGain ?? 1) * p.roomGain;
       const gi = gain * g.interiorGain.value / ref.interior;
       u.interior.value.set(gi * k.r / k0.r, gi * k.g / k0.g, gi * k.b / k0.b);
       u.sky.value = gain * g.skyGain.value / ref.sky;
-      // Scale about the table centre (scale_pivot_world), where the registration anchored the scan.
-      const scale = p.splatScale ?? s.x;
-      const pivot = new THREE.Vector3().fromArray(meta.scale_pivot_world);
-      const tt = t.clone().sub(pivot).multiplyScalar(scale / s.x).add(pivot);
-      splat.matrix.compose(tt, q, new THREE.Vector3(scale, scale, scale));
-      splat.matrixWorldNeedsUpdate = true;
     },
   };
 }
