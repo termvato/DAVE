@@ -65,12 +65,20 @@ app = modal.App("rc-track-d")
 
 # ------------------------------------------------------------------------------------------------ container side
 def _wait_ready(url: str, key: str) -> bool:
+    """True when the route answers 200 and, for /readyz, reports ready (JSON parsed: rc_runtime writes
+    '"ready":true' without a space, rc_sdk with one)."""
     import urllib.request
 
     try:
-        return key in urllib.request.urlopen(url, timeout=3).read().decode()
+        body = urllib.request.urlopen(url, timeout=3).read().decode()
     except Exception:  # noqa: BLE001
         return False
+    if "readyz" in url:
+        try:
+            return json.loads(body).get("ready") is True
+        except ValueError:
+            return False
+    return key in body
 
 
 _PREP_LOCK = None
@@ -155,8 +163,10 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
     out = {"build": build, "task": task_id, "seeds": seeds, "eval_seeds": eval_seeds, "safety": safety}
     while not (_wait_ready(f"http://127.0.0.1:{pp}/readyz", '"ready": true')
                and _wait_ready(f"http://127.0.0.1:{ep}/tasks", "tasks")):
-        if pol.poll() is not None or eng.poll() is not None or time.time() - t0 > 1800:
-            out["error"] = "startup failed"
+        if pol.poll() is not None or eng.poll() is not None or time.time() - t0 > 900:
+            out["error"] = (f"startup failed: policy exit {pol.poll()}, engine exit {eng.poll()}, "
+                            f"{time.time() - t0:.0f} s, readyz {_wait_ready(f'http://127.0.0.1:{pp}/readyz', '')}, "
+                            f"engine {_wait_ready(f'http://127.0.0.1:{ep}/tasks', 'tasks')}")
             out["policy_log"] = Path(plog).read_text()[-3000:]
             out["engine_log"] = Path(elog).read_text()[-3000:]
             pol.kill(); eng.kill()
