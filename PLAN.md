@@ -64,8 +64,10 @@
 2. Model: pi0.5 FULL fine-tune (not LoRA, not expert-only), fp32 weights (do not pass the documented bf16 flag),
    batch 32/H100, lr 2.5e-5 cosine over the real step count, 8-12k steps. SmolVLA with the fixed recipe is the fast
    baseline and fallback (execute 10 actions, not 50; reset input features so the goal camera is used).
-3. Execution: receding horizon (no temporal ensembling), execute 10-16, re-plan 4-8 near contact, absolute joint
-   targets in the model converted to clipped deltas at the server, gripper hysteresis + dwell + empty-grasp retry.
+3. Execution: receding horizon (no temporal ensembling), execute 10-16, re-plan 4-8 near contact, gripper
+   hysteresis + dwell + empty-grasp retry. Action space: RELATIVE joint actions in the model (stand-in, 28 Nov:
+   absolute targets 0/160, relative fixed grasping; pi0.5 `use_relative_actions=true` + relative stats), turned
+   into clipped deltas at the server.
 4. Goal image as the LAST image key, always present, future-frame relabelling + 20 % dropout; goal-swap self-test.
 5. Speed last: trim idle frames, 1.3x time compression away from contact. Never uniform 3x.
 Skip: LoRA, expert-only, temporal ensembling, Isaac Lab Mimic as main generator, Cosmos re-texturing, RL fine-tuning,
