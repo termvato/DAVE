@@ -420,6 +420,30 @@ def replay(env, actions) -> bool:
     return False
 
 
+def replay_rec(env, actions) -> dict:
+    """Replay an action list open loop in a twin and record it like Twin.plan does: the actions actually applied
+    (cut at the step the task ended), the predicted proprio after each, success, peak force and final part poses."""
+    from rc_engine.schema import JointDelta
+    acts, pred = [], []
+    res = None
+    seq = [(list(d), float(g)) for d, g in actions]
+    hold = [([0.0] * 6, seq[-1][1] if seq else 1.0)] * 12
+    for d, g in seq + hold:
+        res = env.step(JointDelta(list(d), float(g)))
+        acts.append((list(d), float(g)))
+        pred.append((res.obs.joint_pos.copy(), float(res.obs.gripper), env.target.copy()))
+        if res.done:
+            break
+    final = {}
+    try:
+        final = {n: env.part_pose(n)[0] - np.array([0, 0, BASE_Z]) for n in env.part_body if not n.startswith("clutter")}
+    except Exception:  # noqa: BLE001
+        final = {}
+    stop = (getattr(res, "limits", None) or {}).get("protective_stop") if res is not None else None
+    return dict(actions=acts, pred=pred, success=bool(res is not None and res.done and res.success and not stop),
+                final=final, force=float(getattr(env, "safety_peaks", {}).get("tcp_force_n", 0.0)))
+
+
 def perturb_world(world, rng, sig_xy=0.001, sig_yaw=0.035, sig_fx=0.0007, sig_fyaw=0.004):
     """A copy of the world with pose noise of about the perception error."""
     import copy

@@ -700,8 +700,34 @@ class Perceiver:
         self.log(f"[perc] instruction: {obs.get('instruction')!r} -> {[(m['kind'], m['mod'], m['dest']) for m in mentions]}")
         if not mentions:
             self.log("[perc] instruction parsed to no goals: the goal view decides")
-        yield agent.motion.joint_move(views.survey_q(self.robot), grip=1.0)
-        obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
+        use_home = False
+        if (os.environ.get("RCP_HOMESURVEY", "0") == "1" and obs.get("step", 0) == 0 and not self.robot.real_cam
+                and mentions and not getattr(self, "_want_survey2", False)):
+            # step 0: the home wrist view already fits the fixture as well as the survey view (IoU 0.99, pose
+            # within 1 mm). When it also shows exactly one table part of each named kind, plan from it and skip
+            # the trip to the survey pose (about 12 steps); the close looks measure the parts as before.
+            try:
+                self.colour_gate(obs)
+                _img, _lab, _cp, _cR = self.look(obs)
+                _K = self.robot.K_wrist
+                _fx, _iou = fit_fixture_any(_img, _lab, _K, _cp, _cR)
+                if _fx is not None and _iou >= float(os.environ.get("RCP_HOMESURVEY_IOU", "0.975")):
+                    from . import plausible as _pl
+                    _ins = relabel_nuts(relabel_bolts(part_instances(_lab), _K, _cp, _cR), _K, _cp, _cR)
+                    _ins = _pl.filter_instances(_ins, _K, _cp, _cR, _fx, log=lambda *a_, **k_: None, lab=_lab)
+                    _parts = {}
+                    for _i, inst in enumerate(sorted(_ins, key=lambda d: -d["px"])):
+                        st = estimate_part(inst, _K, _cp, _cR, _fx)
+                        if st is not None and 0.30 <= st.pos[0] <= 1.02 and -0.62 <= st.pos[1] <= 0.32:
+                            _parts[f"{inst['cls']}#{_i}"] = st
+                    use_home = self._first_view_enough(mentions, _parts)
+                self.log(f"[perc] home view: fixture iou {_iou:.3f}, " + ("enough: no survey trip" if use_home else "survey needed"))
+            except Exception as exc:  # noqa: BLE001
+                self.log(f"[perc] home view check failed: {exc!r}"[:160])
+                use_home = False
+        if not use_home:
+            yield agent.motion.joint_move(views.survey_q(self.robot), grip=1.0)
+            obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
         self.colour_gate(obs)
         img, lab, cp, cR = self.look(obs)
         K = self.robot.K_wrist

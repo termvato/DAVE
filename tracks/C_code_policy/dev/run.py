@@ -183,6 +183,11 @@ def run_episode(env, agent, seed: int, oracle: bool, frames: list | None = None,
         t_act += time.time() - t0
         for delta, grip in actions:
             _pk = env.safety_peaks.get("tcp_force_n", 0.0) if os.environ.get("RCP_FORCEDBG") == "1" else None
+            if os.environ.get("RCP_STEPDUMP"):
+                _q = np.asarray(raw.joint_pos, float)
+                _d = np.asarray(delta, float)
+                with open(os.environ["RCP_STEPDUMP"], "a") as _f:
+                    _f.write(f"{step} {float(np.abs(_d).max()):.4f} {agent.robot.flange_speed(_q + _d, _d):.3f} {float(grip):.2f}\n")
             res = env.step(JointDelta(list(delta), float(grip)))
             if _pk is not None and env.safety_peaks.get("tcp_force_n", 0.0) > max(_pk, 60.0):
                 print(f"[forcedbg] step {step + 1} peak {env.safety_peaks['tcp_force_n']:.0f} N grip {grip:.2f} ee {np.round(res.obs.ee_pos, 3).tolist()} "
