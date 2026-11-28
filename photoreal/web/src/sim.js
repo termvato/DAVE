@@ -299,9 +299,11 @@ export class CellSim {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 64;
     const x = c.getContext('2d');
-    x.fillStyle = '#e8c21a'; x.fillRect(0, 0, 256, 64);
-    x.fillStyle = '#141414';
-    for (let i = -64; i < 256 + 64; i += 64) { x.beginPath(); x.moveTo(i, 64); x.lineTo(i + 32, 64); x.lineTo(i + 96, 0); x.lineTo(i + 64, 0); x.fill(); }
+    // The real table tape is black with sparse slanted yellow blocks (capture 1 frame 300 close-up: black
+    // #100f07 at (660,650), yellow #f8e633 at (670,690)), not dense 50/50 stripes.
+    x.fillStyle = '#100f07'; x.fillRect(0, 0, 256, 64);
+    x.fillStyle = '#f8e633';
+    for (let i = -64; i < 256 + 64; i += 64) { x.beginPath(); x.moveTo(i, 64); x.lineTo(i + 22, 64); x.lineTo(i + 86, 0); x.lineTo(i + 64, 0); x.fill(); }
     const map = new THREE.CanvasTexture(c);
     map.colorSpace = THREE.SRGBColorSpace;
     map.wrapS = THREE.RepeatWrapping;
