@@ -206,6 +206,37 @@ class Agent:
     # ------------------------------------------------------------------ twin mode
     twin = None  # set to a twin.Twin to plan with Track B's expert inside a perceived-scene twin
 
+    def _relocate_plan(self, world, pr, step):
+        """No plan reaches the first goal: change the part's pose (lay down / topple / move to a free central
+        spot) in the twin; at most twice per part per episode."""
+        import copy
+        from .twin import relocate_expert
+        if not world.goals or self.budget_left() < 25.0:
+            return None
+        pname, seat = world.goals[0]
+        part = world.parts.get(pname)
+        if part is None:
+            return None
+        key = (getattr(self.perceiver, "goal_episode", None), seat)
+        cnt = getattr(self, "_reloc", {})
+        self._reloc = cnt
+        if cnt.get(key, 0) >= 2:
+            return None
+        cnt[key] = cnt.get(key, 0) + 1
+        w = copy.copy(world)
+        w.goals = [(pname, seat)]
+        env, names = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step)
+        if env is None or pname not in names:
+            return None
+        state = {}
+        plan = self.twin.plan(env, relocate_expert(self.twin.ex, self.twin.el, names[pname], state))
+        self.twin.ex._c_checkpoints = True
+        self.log(f"[agent] relocate {pname}: {state.get('done')}, {len(plan['actions'])} steps, err {plan['err']}")
+        if not state.get("done") or plan["err"] or not plan["actions"]:
+            return None
+        plan["checkpoint"] = state["done"]
+        return plan
+
     def _twin_plan(self, world, pr, step, tried):
         """Full plan if the twin says it succeeds; else (unordered) the shortest single-goal plan that succeeds,
         (ordered) only the first goal. A plan the twin predicts to fail runs at most once per goal set."""
@@ -240,6 +271,8 @@ class Agent:
             plan["goals"] = goals
             self.log(f"[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, "
                      f"err {plan['err']}, {(_t.time() - t1):.1f}s")
+            if plan["err"] and "protective_stop" in str(plan["err"]):
+                self.log(f"[agent] twin phases {str(plan.get('phases'))[-300:]}")
             if plan.get("checkpoint"):
                 self.log(f"[agent] twin checkpoint: {plan['checkpoint']}")
                 return plan
@@ -445,6 +478,8 @@ class Agent:
                     world.parts[b] = st
             obs = yield OBS
             plan = self._twin_plan(world, obs["proprio"], obs.get("step", 0), tried)
+            if plan is None and os.environ.get("RCP_RELOC", "1") == "1":
+                plan = self._relocate_plan(world, obs["proprio"], obs.get("step", 0))
             if plan is None:
                 self.log("[agent] no twin plan succeeds: escalate (skip that goal for now) and look again")
                 for _n, sg in world.goals[:1]:
