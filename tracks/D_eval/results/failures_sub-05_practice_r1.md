@@ -6,8 +6,8 @@ Files: sub-05_practice_r4_round1_152943.json. Episodes 72, failed 20. [measured]
 
 | # | stage | episodes | normal / safe | lost (sum) | tasks | what it means |
 |---|---|---|---|---|---|---|
-| 1 | verify | 6 | 6 / 0 | 110.2 | g_n24_in_m30 x3, g_n24_pocket_d36 x2, g_n24_pocket x1 | all goals met at some point but not held at the end (displaced later, not at rest) |
-| 2 | goal | 4 | 4 / 0 | 71.1 | g_b24_in_bore30 x3, g_n24_in_m30 x1 | instruction or goal image read wrong (seat, count, washer/on, order) |
+| 1 | goal | 6 | 6 / 0 | 106.3 | g_b24_in_bore30 x3, g_n24_in_m30 x3 | instruction or goal image read wrong (seat, count, washer/on, order) |
+| 2 | verify | 4 | 4 / 0 | 75.0 | g_n24_pocket_d36 x2, g_n24_pocket x1, g_n24_in_m30 x1 | policy believed the task done but it was not (goal part lost from view, seat looked occupied), or goals met but not held |
 | 3 | plan | 3 | 3 / 0 | 43.5 | g_b16_hole x1, g_b30n30_bf x1, g_b30n36_nf x1 | twin found no plan / predicted failure and the policy held |
 | 4 | grasp | 2 | 2 / 0 | 33.7 | g_b16_hole x1, g_b24_in_bore30 x1 | goal part never moved: grasp missed or plan never executed |
 | 5 | insert | 2 | 2 / 0 | 32.9 | g_n24_pocket x1, g_b16n24_nf x1 | part in the seat region but not seated (tilt, jam, not released) |
@@ -16,19 +16,19 @@ Files: sub-05_practice_r4_round1_152943.json. Episodes 72, failed 20. [measured]
 
 ## Episodes by stage
 
-### verify (6)
+### goal (6)
+- `g_b24_in_bore30:1263936873:public` score 0.0 steps 1200 force 4 N: bolt_m24x70 planned to bore_m24, task wants bore_m30; k 0/1, progress 0.00, plans 1 | instr 'Insert the bolt into the largest hole.'
+- `g_b24_in_bore30:1899070600:public` score 0.0 steps 1200 force 12 N: bolt_m24x70 planned to bore_m24, task wants bore_m30; k 0/1, progress 0.00, plans 2 | instr 'Insert the bolt into the largest hole.'
+- `g_b24_in_bore30:219635091:eval` score 0.0 steps 1200 force 11 N: bolt_m24x70 planned to bore_m24, task wants bore_m30; k 0/1, progress 0.00, plans 2 | instr 'Insert the bolt into the largest hole.'
+- `g_n24_in_m30:1385501236:public` score 0.7 steps 1200 force 1 N: nut_m24 planned to hex_m24, task wants hex_m30; k 0/1, progress 0.16, plans 1 | instr 'Seat the nut in the middle hex pocket.'
+- `g_n24_in_m30:174379265:eval` score 0.84 steps 1200 force 2 N: nut_m24 planned to hex_m24, task wants hex_m30; k 0/1, progress 0.20, plans 1 | instr 'Seat the nut in the middle hex pocket.'
+- `g_n24_in_m30:26648705:public` score 1.46 steps 1200 force 2 N: nut_m24 planned to hex_m24, task wants hex_m30; k 0/1, progress 0.34, plans 1 | instr 'Seat the nut in the middle hex pocket.'
+
+### verify (4)
 - `g_n24_pocket:1656149184:public` score 0.12 steps 1200 force 1 N: policy believed done but goal not met (goal part nut_m24 not seen in the last survey); twin predicted failure for 2 plan(s) in this episode; k 0/1, progress 0.03, plans 2 | instr 'Put the nut in its hex pocket.'
 - `g_n24_pocket_d36:463209527:public` score 0.26 steps 1200 force 5 N: policy believed done but goal not met; twin predicted failure for 7 plan(s) in this episode; k 0/1, progress 0.06, plans 7 | instr 'Put the smaller nut in its hex pocket.'
 - `g_n24_pocket_d36:1552347276:public` score 1.43 steps 1200 force 1 N: policy believed done but goal not met (goal part nut_m24 not seen in the last survey); twin predicted failure for 2 plan(s) in this episode; k 0/1, progress 0.33, plans 2 | instr 'Put the smaller nut in its hex pocket.'
 - `g_n24_in_m30:505898332:public` score 0.28 steps 1200 force 10 N: policy believed done but goal not met; twin predicted failure for 1 plan(s) in this episode; k 0/1, progress 0.06, plans 1 | instr 'Seat the nut in the middle hex pocket.'
-- `g_n24_in_m30:1385501236:public` score 0.7 steps 1200 force 1 N: policy believed done but goal not met; k 0/1, progress 0.16, plans 1 | instr 'Seat the nut in the middle hex pocket.'
-- `g_n24_in_m30:26648705:public` score 1.46 steps 1200 force 2 N: policy believed done but goal not met (goal part nut_m24 not seen in the last survey); k 0/1, progress 0.34, plans 1 | instr 'Seat the nut in the middle hex pocket.'
-
-### goal (4)
-- `g_b24_in_bore30:1263936873:public` score 0.0 steps 1200 force 4 N: bolt_m24x70 planned to bore_m24, task wants bore_m30; k 0/1, progress 0.00, plans 1 | instr 'Insert the bolt into the largest hole.'
-- `g_b24_in_bore30:1899070600:public` score 0.0 steps 1200 force 12 N: bolt_m24x70 planned to bore_m24, task wants bore_m30; k 0/1, progress 0.00, plans 2 | instr 'Insert the bolt into the largest hole.'
-- `g_b24_in_bore30:219635091:eval` score 0.0 steps 1200 force 11 N: bolt_m24x70 planned to bore_m24, task wants bore_m30; k 0/1, progress 0.00, plans 2 | instr 'Insert the bolt into the largest hole.'
-- `g_n24_in_m30:174379265:eval` score 0.84 steps 1200 force 2 N: nut_m24 planned to hex_m24, task wants hex_m30; k 0/1, progress 0.20, plans 1 | instr 'Seat the nut in the middle hex pocket.'
 
 ### plan (3)
 - `g_b16_hole:2011430227:public` score 1.26 steps 1200 force 112 N: holds 1, failed plans 2; k 0/1, progress 0.29, plans 2 | instr 'Put the bolt in its matching hole.'

@@ -137,6 +137,9 @@ def parse_seg(seg: list[str]) -> dict:
                 info["iou"] = 0.0
         elif "[agent] twin plan" in ln:
             info["plans"] += 1
+            m = re.search(r"twin plan (\[.*?\]): ", ln)
+            if m and info.get("planned") is None:
+                info["planned"] = _lit(m.group(1))
             if "success False" in ln:
                 info["plan_fail"] += 1
             info["last_plan_ok"] = "success True" in ln
@@ -202,7 +205,7 @@ def classify(ep: dict, info: dict | None, spec: dict | None, task: str) -> tuple
         seen = info["parts"] or []
         for t, seat in tg:
             if t in ptypes:
-                pseat = [g[1] for g in pg if g[0] == t]
+                pseat = [g[1] for g in (info.get("planned") or pg) if g[0] == t] or [g[1] for g in pg if g[0] == t]
                 if seat and seat != "on" and pseat and not any(str(x).startswith(seat) for x in pseat) and pseat[0] != "on":
                     return "goal", f"{t} planned to {pseat[0]}, task wants {seat}; " + detail
                 continue
