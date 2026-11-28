@@ -230,7 +230,7 @@ def train(data: str, run: str, steps: int = 40, batch: int = 2, accum: int = 4, 
 
 
 # ---------------------------------------------------------------------------------------------- package + checks
-@app.function(image=image, volumes={"/vol": VOL, "/vold": VOL_D}, secrets=[HF], cpu=8, memory=32768, timeout=3600)
+@app.function(image=image, volumes={"/vol": VOL, "/vold": VOL_D}, secrets=[HF], cpu=8, memory=131072, timeout=3600)
 def package_remote(run: str, step: str, build: str, ema: bool, settings: dict) -> dict:
     """Checkpoint -> an evaluator build on the rc-track-d volume: builds/<build>/{repo,weights}.
     weights/ is laid out as the public HF repo would be (see policy/dave_flux.py). run="" packages the plain DROID
@@ -264,9 +264,20 @@ def package_remote(run: str, step: str, build: str, ema: bool, settings: dict) -
         src = ck / name / ("pretrained_model_ema" if ema else "pretrained_model")
         if not src.is_dir():
             raise FileNotFoundError(f"{src} missing; have {[p.name for p in (ck / name).iterdir()]}")
-        shutil.copytree(src, w / "adapter")
-        res["adapter"] = {"from": str(src), "files": {p.name: round(p.stat().st_size / 1e6, 1)
-                                                      for p in (w / "adapter").iterdir() if p.is_file()}}
+        if (src / "adapter_config.json").is_file():  # LoRA checkpoint: adapter next to the DROID base
+            shutil.copytree(src, w / "adapter")
+            res["adapter"] = {"from": str(src), "files": {p.name: round(p.stat().st_size / 1e6, 1)
+                                                          for p in (w / "adapter").iterdir() if p.is_file()}}
+        else:  # full fine-tune: the checkpoint IS the policy; it replaces the DROID weights (stored as bf16)
+            import torch
+            from safetensors.torch import load_file, save_file
+
+            sd = load_file(str(src / "model.safetensors"))
+            save_file({k: (v.to(torch.bfloat16) if v.is_floating_point() else v) for k, v in sd.items()},
+                      str(w / "droid" / "model.safetensors"))
+            shutil.copyfile(src / "config.json", w / "droid" / "config.json")
+            res["full"] = {"from": str(src), "tensors": len(sd),
+                           "GB_bf16": round((w / "droid" / "model.safetensors").stat().st_size / 1e9, 1)}
     (w / "dave_flux.json").write_text(json.dumps(settings, indent=1))
     shutil.copytree("/root/f/repo", dst / "repo")
     VOL_D.commit()

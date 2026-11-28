@@ -65,6 +65,8 @@ def build_policy(w: Path, st: dict, device: str = "cuda"):
     cfg.text_encoder_id = str(w / "base" / "text_encoder")
     cfg.device = device
     cfg.compile_model = False
+    cfg.dtype = torch.bfloat16  # full fine-tunes are trained with fp32 master weights; inference runs in bf16
+    cfg.use_peft = False
     policy = Flux3Policy.from_pretrained(str(w / "droid"), config=cfg)
     if (w / "adapter" / "adapter_config.json").is_file():
         from peft import PeftModel
