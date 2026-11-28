@@ -11,6 +11,7 @@ import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { buildVenue } from './venue.js';
+import { robotMaterial } from './robot_look.js';
 import { loadSplat } from './splat.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 
@@ -248,26 +249,7 @@ export class CellSim {
     if (g.name.startsWith('table_leg')) return std({ color: 0x2a211b, roughness: 0.6 });
     if (g.name === 'pedestal_column') return std({ color: 0x18181a, roughness: 0.45, metalness: 0.2 });
     if (g.name === 'pedestal_disc') return std({ color: 0x8e9093, roughness: 0.35, metalness: 0.7 });
-    if (g.name.startsWith('fixture_body')) return std({ color: rgb, roughness: 0.62, sheen: 0.2 });
-    if (g.name.startsWith('fixture_text')) {  // engraved in the body's cyan on the real print (dataset frames), not white
-      const body = this.meta.geoms.find((x) => x.name === 'fixture_body_visual').rgba;
-      return std({ color: new THREE.Color().setRGB(body[0] * 0.85, body[1] * 0.85, body[2] * 0.85, THREE.SRGBColorSpace), roughness: 0.75 });
-    }
-    if (g.name.startsWith('part_')) return std({ color: 0x9c9ea2, roughness: 0.68 });  // grey PLA prints
-    if (g.name.startsWith('wrist_')) return std({ color: rgb, roughness: 0.5, metalness: 0.3 });
-    if (body.startsWith('gripper') || (g.material || '').startsWith('gripper')) {
-      if (g.rgba[0] > 0.4 && g.material) return std({ color: 0x737579, roughness: 0.35, metalness: 0.8 });
-      if (!g.material) return std({ color: 0x2a2a2c, roughness: 0.8 });  // pads
-      return std({ color: 0x1b1b1d, roughness: 0.42, metalness: 0.4 });
-    }
-    // UR12e: rgba picks the part. Purple wraps on the upper arm and forearm tubes (venue video).
-    const r = g.rgba[0];
-    if (r < 0.1) return std({ color: 0x0e0e0f, roughness: 0.55 });                       // black rings
-    if (r < 0.35) return std({ color: 0x8e9297, roughness: 0.38, metalness: 0.4 });      // joint housings
-    if (g.rgba[2] > 0.75 && g.rgba[0] < 0.6) return std({ color: 0xa4a8ad, roughness: 0.3, clearcoat: 0.3 });  // caps
-    if (body === 'upper_arm_link' || body === 'forearm_link')
-      return std({ color: 0x6f55c0, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25 });  // wrap
-    return std({ color: 0x9a9ea3, roughness: 0.35, metalness: 0.5 });                    // bare aluminium
+    return robotMaterial(g, body, rgb, std, this.meta);  // robot, gripper, fixture, parts: src/robot_look.js
   }
 
   // The scans carry their own (baked) lighting: shown as emission, split into window/exterior pixels
@@ -555,6 +537,7 @@ export class CellSim {
     const m = new THREE.Matrix4(), mi = new THREE.Matrix4(), v = new THREE.Vector3();
     this.world.traverse((o) => {
       if (!o.isMesh || !visible(o) || dynamic(o)) return;
+      if (o.material.transparent && o.material.opacity < 0.5) return;  // glass: the real LiDAR sees through it
       const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
       const pos = geo.attributes.position;
       const count = o.isInstancedMesh ? o.count : 1;
@@ -573,7 +556,7 @@ export class CellSim {
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     const pivots = {};
-    for (const c of this.venue.group.children) if (c.userData.instance) pivots[c.userData.instance] = [c.position.x, c.position.y, c.rotation.z];
+    this.venue.group.traverse((c) => { if (c.userData.instance) pivots[c.userData.instance] = [c.position.x, c.position.y, c.rotation.z]; });
     return { positions: btoa(bin), labels, pivots };
   }
 

@@ -25,7 +25,7 @@ def backproject(depth: np.ndarray, conf: np.ndarray, K: tuple, T_wc: np.ndarray,
 def check_convention(folder: Path, odo: list[dict]) -> None:
     """Back-project frame pairs with POSE_TO_CV and with the ARKit -> OpenCV flip; POSE_TO_CV must agree better."""
     scale = 256 / RGB_SIZE[0]
-    for i, j in [(100, 130), (300, 340), (500, 530)]:
+    for i, j in [(100, 102), (300, 302), (500, 502)]:  # close pairs: they overlap even in a fast, wide sweep
         res = {}
         for name, flip in [("flip", ARKIT_TO_CV), ("used", POSE_TO_CV)]:
             a = backproject(*read_depth(folder, i), odo[i]["K"], odo[i]["T_wc"] @ flip, scale)

@@ -69,6 +69,9 @@ def main() -> None:
     ap.add_argument("model")
     ap.add_argument("out", type=Path)
     ap.add_argument("--every", type=int, default=4)
+    ap.add_argument("--only", default="", help="comma-separated name prefixes to fit (default: all furniture)")
+    ap.add_argument("--coarse", type=float, default=0.15, help="coarse step in metres (grid is 7 x 7 steps)")
+    ap.add_argument("--start", type=Path, default=None, help="existing pose_fit.json: its moves are applied first and kept")
     a = ap.parse_args()
     cams = json.loads(a.cameras.read_text())
     O, D, T = lidar_rays(a.capture, cams, a.every)
@@ -77,11 +80,13 @@ def main() -> None:
     meta = json.loads(Path(a.model + ".json").read_text())
     lab = np.repeat([l for l, _ in meta["labels"]], [n for _, n in meta["labels"]])
     insts = [i for i in meta["pivots"] if not i.split("#")[0].startswith(SKIP)]
+    if a.only:
+        insts = [i for i in insts if i.startswith(tuple(a.only.split(",")))]
     base = scene_of(tri)
     hit = base.cast_rays(o3d.core.Tensor(np.concatenate([O, D], 1)))
     prim = hit["primitive_ids"].numpy()
     hit_lab = np.where(np.isfinite(hit["t_hit"].numpy()), lab[np.minimum(prim, len(lab) - 1)], "")
-    result = {}
+    result = dict(json.loads(a.start.read_text())["objects"]) if a.start else {}
     for inst in insts:
         own = lab == inst
         if not own.any():
@@ -100,7 +105,7 @@ def main() -> None:
         er = score(0, 0, 0, True)
         if er < best[0]:
             best = (er, 0.0, 0.0, 0.0, True)
-        for step, span, ystep in ((0.15, 3, 0.35), (0.04, 2, 0.1)):
+        for step, span, ystep in ((a.coarse, 3, 0.35), (a.coarse / 3, 2, 0.12), (0.04, 2, 0.06)):
             if best[4]:
                 break
             cx, cy, cyaw = best[1], best[2], best[3]
@@ -113,13 +118,11 @@ def main() -> None:
         gain = e0 - best[0]
         print(f"{inst:18s} rays {int(near.sum()):7d}  err {100 * e0:6.2f}% -> {100 * best[0]:6.2f}%  "
               f"{'REMOVE' if best[4] else f'dx {best[1]:+.2f} dy {best[2]:+.2f} dyaw {best[3]:+.2f}'}", flush=True)
-        if gain > 0.002:  # keep changes worth more than 0.2 points on their own rays
-            result[inst] = {"dx": round(best[1], 3), "dy": round(best[2], 3), "dyaw": round(best[3], 3), "remove": best[4],
+        if gain > 0.002 and not best[4]:  # keep moves worth more than 0.2 points on their own rays; removals are reported only
+            prev = result.get(inst, {"dx": 0, "dy": 0, "dyaw": 0})
+            result[inst] = {"dx": round(prev["dx"] + best[1], 3), "dy": round(prev["dy"] + best[2], 3), "dyaw": round(prev["dyaw"] + best[3], 3), "remove": False,
                             "rays": int(near.sum()), "error_before_pct": round(100 * e0, 2), "error_after_pct": round(100 * best[0], 2)}
-            if best[4]:
-                tri = tri[~own]; lab = lab[~own]
-            else:
-                tri[own] = moved(tri[own], pv, best[1], best[2], best[3])
+            tri[own] = moved(tri[own], pv, best[1], best[2], best[3])
     a.out.write_text(json.dumps({"source": "photoreal/fit_poses.py against the metric LiDAR registration", "objects": result}, indent=1))
     print(f"{len(result)} objects changed -> {a.out}")
 
