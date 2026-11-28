@@ -660,7 +660,7 @@ class Agent:
     def _try_shorter_topple(self, plan, world, pr, step, ordered, expert):
         if (plan.get("checkpoint") != "bolt laid down" or self.robot.real_cam
                 or getattr(self, "_real_off", None) or self.budget_left() < 25.0
-                or os.environ.get("RCP_DIRECT_TOPPLE", "1") != "1"):
+                or os.environ.get("RCP_DIRECT_TOPPLE", "0") != "1"):
             return plan
         env, _ = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
         if env is None:
