@@ -11,6 +11,19 @@ import time
 from pathlib import Path
 from typing import Any
 
+# Build 15 feature defaults (each measured on the 48x8 against build 14). An explicit environment value wins,
+# so any feature can be switched off for an A/B with e.g. RCP_SIDECAM=0.
+BUILD_DEFAULTS = {
+    "RCP_SIDECAM": "1",   # side cameras: find parts the wrist misses (MV: 353 -> 359/384)
+    "RCP_EPMEM": "1",     # per-episode memory: ghosts, clear-all goals re-resolved
+    "RCP_RETARGET": "1",  # keep the close-look fixture fit, release shifted by the twin residual (R2C)
+    "RCP_R2C": "1",       # render-and-compare refine of xy/yaw/tilt ...
+    "RCP_R2C_MODE": "refine",  # ... only within the heuristic's own pose mode (R2C B2: Q 0.853 -> 0.898)
+    "RCP_FIXER": "1",     # stall detector + look/gvtrust/reparse rungs (FIX-lite: 357 -> 360/384, enforce 353 -> 358)
+}
+for _k, _v in BUILD_DEFAULTS.items():
+    os.environ.setdefault(_k, _v)
+
 try:
     from rc_sdk.policy import Policy
 except Exception:  # noqa: BLE001 - dev harness without rc_sdk

@@ -60,6 +60,8 @@ class Agent:
         from . import memory as _mem  # E5: cross-repetition memory (RCP_MEMORY=1)
         self.memory = _mem.TaskMemory(log=log) if _mem.enabled() else None
         self.variant = 0
+        from . import fixer as _fx  # adaptive fixer: stall detector + escalation ladder + per-task memory
+        self.fixer = _fx.Fixer(log=log) if _fx.enabled() else None
 
     # ------------------------------------------------------------------ driver
     FLANGE_CAP = float(os.environ.get("RCP_FCAP", "0.52"))  # m/s; the always-on protective stop is 0.6 m/s at the flange
@@ -84,6 +86,8 @@ class Agent:
             self.act_time += dt
             if self.memory is not None:
                 self.memory.note_act(int(obs.get("step", 0)), len(out), dt)
+            if self.fixer is not None:
+                self.fixer.note_act(int(obs.get("step", 0)), len(out))
 
     _pending: list = []
     _pending_ep = None
@@ -139,7 +143,7 @@ class Agent:
 
     # Per-task feature switches, applied at each episode start; every other task keeps the flags it had at load time.
     # RCP_TASKFLAGS="3:RCP_SIDECAM=1+RCP_EPMEM=1;4:..." overrides the default.
-    TASK_FLAGS_DEFAULT = "3:RCP_SIDECAM=1+RCP_EPMEM=1"
+    TASK_FLAGS_DEFAULT = ""
 
     def _apply_task_flags(self, task_id) -> None:
         for k, v in getattr(self, "_flag_undo", {}).items():  # undo the previous task's switches
@@ -180,6 +184,8 @@ class Agent:
             self.variant = self.memory.start(obs.get("task_id", ""), self.episode)
         if self.perceiver is not None:
             self.perceiver.variant = self.variant
+        if self.fixer is not None:
+            self.fixer.start(self, obs.get("task_id", ""), self.episode)
         self.motion.reset()
         self.buf, self.waiting, self.finished = [], False, False
         self.gen = self._safe_script(obs)
@@ -246,9 +252,13 @@ class Agent:
         return cur + wrap(best - cur)
 
     def _init_world(self, obs):
+        if self.fixer is not None:
+            self.fixer.pre_survey()
         w = self.perceiver.initial(self, obs)
         if hasattr(w, "__next__"):
             w = yield from w
+        if self.fixer is not None and w is not None:
+            self.fixer.progress(len(w.goals), int((self.obs or {}).get("step", 0)))
         return w
 
     # ------------------------------------------------------------------ twin mode
@@ -425,6 +435,109 @@ class Agent:
             out_a[j] = (list(tq[j] - last), acts[j][1])
         self.log(f"[agent] in-hand shift applied to plan steps {i}-{end}")
         return out_a, out_p
+
+    def _twin_place_errs(self, world, pr, step, actions, ordered):
+        """Replay `actions` in the nominal twin: per goal part in a hole or pocket, its final xy minus its seat's
+        (twin) xy, plus success. No ground truth: the twin is built from the perceived world."""
+        from .twin import replay, safe_name
+        env, names = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+        if env is None:
+            return None, False
+        ok = replay(env, actions)
+        errs = {}
+        for pn, seat in world.goals:
+            sid = seat.split("+")[0]
+            sn = names.get(pn)
+            if sn is None or sid not in env.seats or env.seats[sid].kind == "tray":
+                continue
+            fxy = env.part_pose(sn)[0][:2]
+            errs[sn] = np.asarray(fxy, float) - np.asarray(env.seats[sid].xy, float)
+            te = getattr(self, "_truth_env", None)
+            if os.environ.get("RCP_RETARGET_ORACLE") == "1" and te is not None and sid in te.seats:
+                # dev oracle (offline only): also remove the perceived seat's error against the true seat
+                errs[sn] = errs[sn] + np.asarray(env.seats[sid].xy, float) - np.asarray(te.seats[sid].xy, float)
+        return errs, ok
+
+    def _shift_base(self, acts, pred, a, end, d):
+        """Plan steps a..end-1 with the tool moved by -d (base frame xy), blended back over 10 steps after."""
+        tq = [np.asarray(pred[j][2], float) for j in range(len(pred))]
+        out_a, out_p = list(acts), list(pred)
+        last = tq[a - 1].copy() if a > 0 else tq[0] - np.asarray(acts[0][0], float)
+        qs = last.copy()
+        new_t = []
+        for j in range(a, end):
+            # ramp the shift in over the first 10 steps (in the air, during the transit)
+            w = min(1.0, (j - a + 1) / 10.0)
+            p, R = self.robot.tcp(tq[j])
+            qn, ok = self.robot.ik(p - w * np.array([d[0], d[1], 0.0]), R, qs, iters=60)
+            if not ok:
+                return None
+            new_t.append(qn)
+            qs = qn
+        for k_, j in enumerate(range(a, end)):
+            qn = new_t[k_]
+            out_a[j] = (list(qn - last), acts[j][1])
+            out_p[j] = (np.asarray(pred[j][0], float) + (qn - tq[j]), pred[j][1], qn)
+            last = qn
+        for k_, j in enumerate(range(end, min(len(acts), end + 10))):
+            w = 1.0 - (k_ + 1) / 10.0
+            qn = tq[j] + w * (new_t[-1] - tq[end - 1])
+            out_a[j] = (list(qn - last), acts[j][1])
+            out_p[j] = (np.asarray(pred[j][0], float) + (qn - tq[j]), pred[j][1], qn)
+            last = qn
+        if end + 10 < len(acts):
+            j = end + 10
+            out_a[j] = (list(tq[j] - last), acts[j][1])
+        return out_a, out_p
+
+    def _retarget(self, plan, world, pr, step0):
+        RETARGET_MIN = float(os.environ.get("RCP_RETARGET_MIN", "0.0003"))
+        """RCP_RETARGET: the twin's own placement residual (where the replayed plan leaves each seated part vs its
+        seat) is removed by shifting that part's transit + release by minus the residual. Kept only when a
+        re-replay of the shifted plan succeeds and shrinks the largest residual (a bad shift never runs)."""
+        import time as _t
+        if not plan.get("success") or plan.get("checkpoint") or self.budget_left() < 15.0:
+            return plan
+        t0 = _t.time()
+        ordered = bool(getattr(self.perceiver, "ordered", False))
+        acts, pred = list(plan["actions"]), list(plan["pred"])
+        errs, ok = self._twin_place_errs(world, pr, step0, acts, ordered)
+        if not errs or not ok:
+            return plan
+        ph = list(plan.get("phases") or [])
+        s0 = int(step0)
+        new_a, new_p, shifted = acts, pred, []
+        for sn, e in errs.items():
+            n = float(np.linalg.norm(e))
+            if not (RETARGET_MIN < n < 0.003):
+                continue
+            # the last transit of that part up to the end of its release
+            a = end = None
+            for k_, (ps, name) in enumerate(ph):
+                if name == f"transit {sn}":
+                    a = ps - s0
+                if name == f"release {sn}" and a is not None:
+                    end = (ph[k_ + 1][0] - s0) if k_ + 1 < len(ph) else len(acts)
+            if a is None or end is None or not (0 < a < end <= len(acts)):
+                continue
+            r = self._shift_base(new_a, new_p, a, end, e)
+            if r is None:
+                continue
+            new_a, new_p = r
+            shifted.append((sn, np.round(e * 1000, 2).tolist()))
+        if not shifted:
+            return plan
+        errs2, ok2 = self._twin_place_errs(world, pr, step0, new_a, ordered)
+        m1 = max(float(np.linalg.norm(e)) for e in errs.values())
+        m2 = max((float(np.linalg.norm(e)) for e in (errs2 or {}).values()), default=9.9)
+        keep = bool(ok2 and errs2 and m2 < 0.8 * m1)
+        self.log(f"[agent] retarget {shifted}: twin residual max {m1 * 1000:.2f} -> {m2 * 1000:.2f} mm, "
+                 f"{'kept' if keep else 'dropped'} ({_t.time() - t0:.1f}s)")
+        if not keep:
+            return plan
+        out = dict(plan)
+        out["actions"], out["pred"] = new_a, new_p
+        return out
 
     def seatdbg(self, te):
         """Dev: decompose the last plan's seat errors against the true env (seat, twin placement, real vs twin)."""
@@ -906,10 +1019,20 @@ class Agent:
         tried = set()
         pressed = False
         fails: dict = {}  # seat -> failed attempts (divergence or not placed afterwards)
-        for attempt in range(14):
+        fx = self.fixer
+        for attempt in range(14 if fx is None or fx.dry else 40):
             if self.budget_left() < 5.0:
                 self.log(f"[agent] /act compute budget used ({self.act_time:.0f} s): holding")
                 return
+            if fx is not None and attempt > 0 and fx.check(int((self.obs or {}).get("step", 0))) and not fx.dry:
+                # stall: a rung was added; give every goal a fresh chance and look again with it
+                fails.clear()
+                tried.clear()
+                pressed = False
+                for k_ in [k_ for k_ in self.__dict__.get("_divsig", {}) if k_[0] == getattr(self, "_placed_ep", None)]:
+                    del self._divsig[k_]
+                world = yield from self._init_world((yield OBS))
+                self.world = world
             # escalation: a goal that failed twice goes last; three times: skipped this round
             if world.goals and fails:
                 world.goals = sorted(world.goals, key=lambda g: fails.get(g[1], 0) >= 2)
@@ -932,12 +1055,14 @@ class Agent:
                 world.parts.pop(n_, None)
                 self.log(f"[agent] {n_} unseen but {s_} was filled by a completed plan: goal done")
             if not world.goals:
+                if fx is not None:
+                    fx.idle()
                 if pressed:
                     # never idle: look again every ~8 s while the episode runs (a part may have been missed)
                     self.log("[agent] no goals left: re-check after a pause")
                     for k_ in list(fails):
                         fails[k_] = max(0, fails[k_] - 1)
-                    yield self.motion.hold(16 * 10, grip=1.0)
+                    yield self.motion.hold(16 * (10 if fx is None or fx.dry else 2), grip=1.0)
                     world = yield from self._init_world((yield OBS))
                     self.world = world
                     continue
@@ -973,6 +1098,17 @@ class Agent:
                     world.parts[pname] = st
                     if st.extra.get("lost") and os.environ.get("RCP_F2", "1") == "1":
                         lost_.append((pname, seat))
+                    gvf = getattr(self.perceiver, "goal_view_filled", set())
+                    if (fx is not None and st.extra.get("retyped_from") and seat in G.SEAT_PART and seat in gvf
+                            and G.PART_SEAT.get(st.part_id) not in gvf):
+                        if fx.has("gvtrust"):
+                            # fixer rung: the goal view shows this seat filled and not the re-measured size's seat:
+                            # keep the goal view's seat and its size
+                            st.part_id = G.SEAT_PART[seat]
+                            st.extra.pop("retyped_from", None)
+                            self.log(f"[fix] {pname}: goal view seat {seat} kept over the re-measured size")
+                        else:
+                            fx.gv_conflict()
                     if st.extra.get("retyped_from") and seat in G.SEAT_PART:
                         world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
                         self.log(f"[agent] goal re-targeted: {pname} is {st.part_id} -> {G.PART_SEAT[st.part_id]}")
@@ -987,6 +1123,8 @@ class Agent:
                     world.goals.remove(g_)
                     self.log(f"[agent] {g_[0]} not found near its last place: goal set aside this round")
             if lost_ and not world.goals:
+                if fx is not None:
+                    fx.idle()
                 yield self.motion.hold(16 * 4, grip=1.0)
                 world = yield from self._init_world((yield OBS))
                 self.world = world
@@ -1017,6 +1155,8 @@ class Agent:
             if plan is None and os.environ.get("RCP_RELOC", "1") == "1":
                 plan = self._relocate_plan(world, obs["proprio"], obs.get("step", 0))
             if plan is None:
+                if fx is not None:
+                    fx.plan_fail()
                 self.log("[agent] no twin plan succeeds: escalate (skip that goal for now) and look again")
                 for _n, sg in world.goals[:1]:
                     fails[sg] = fails.get(sg, 0) + 3
@@ -1038,6 +1178,11 @@ class Agent:
                 world = yield from self._init_world((yield OBS))
                 self.world = world
                 continue
+            if os.environ.get("RCP_RETARGET", "0") == "1" and self.twin is not None:
+                try:
+                    plan = self._retarget(plan, world, obs["proprio"], step0)
+                except Exception as exc:  # noqa: BLE001
+                    self.log(f"[agent] retarget failed: {exc!r}"[:200])
             acts, pred = plan["actions"], plan["pred"]
             self.FLANGE_CAP = plan.get("fcap", type(self).FLANGE_CAP)
             self._last_plan = (plan, {n_: p_.part_id for n_, p_ in world.parts.items()})
@@ -1076,6 +1221,8 @@ class Agent:
                                if c_["part"].startswith(kind) else None)
                     else:
                         fix = self._inhand_offset(obs, c_)
+                        if os.environ.get("RCP_INHAND_MEASURE") == "1":
+                            fix = None  # dev: log the in-hand offsets only
                     if fix is not None:
                         acts, pred = self._shift_rest(acts, pred, i, fix, plan.get("phases"), step0, c_["part"])
                 n = min(16, len(acts) - i)
@@ -1102,6 +1249,9 @@ class Agent:
                 if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > tol_q:
                     self.log(f"[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}")
                     diverged = True
+                    if fx is not None:
+                        fx.divergence(next((sg for _n, sg in (plan.get("goals") or [])[:1]), None),
+                                      air=bool(i in checks and g < gp - 0.08))
                     if hasattr(self.perceiver, "_rcache"):
                         self.perceiver._rcache = None  # close-up estimates may be stale after a surprise
                     if (os.environ.get("RCP_F3", "1") == "1" and i in checks and g >= 0.12
@@ -1143,12 +1293,16 @@ class Agent:
                             for k2 in keys_:
                                 ld[(self._placed_ep, k2)] = ld.get((self._placed_ep, k2), 0) + 1
                     break
+            if fx is not None and not diverged and (plan.get("success") or plan.get("checkpoint")):
+                fx.placed(int(obs.get("step", 0)))  # a plan ran through as the twin predicted: work is being done
             if os.environ.get("RCP_F1", "1") == "1":
                 if (not diverged and plan.get("success") and plan.get("goals") and os.environ.get("RCP_PLACEDG", "1") == "1"
                         and {tuple(g_) for g_ in plan["goals"]} >= {tuple(g_) for g_ in world.goals}):
                     # the plan covered every remaining goal and predicted success, yet the episode runs on: at least
                     # one of them is not in its seat; none of them may later count as placed without being seen
                     self.log("[agent] plan covered all goals but the episode continues: no goal counted as placed")
+                    if fx is not None:
+                        fx.idle()
                 elif not diverged and plan.get("success") and plan.get("goals"):
                     self._placed.update((sg, _pid(n_)) for n_, sg in plan["goals"])
                 elif diverged and plan.get("goals"):
