@@ -542,19 +542,77 @@ def train(name: str, overrides: dict) -> dict:
     arr = np.empty(len(means), dtype=[(k, "f4") for k in cols])
     for k, v in cols.items():
         arr[k] = v
-    inside = np.all((means > np.array(CROP_MIN)) & (means < np.array(CROP_MAX)), 1)
-    faint = 1 / (1 + np.exp(-arr["opacity"])) < 0.02
-    huge = np.exp(sc).max(1) > 1.0  # floaters wider than a metre
     PlyData([PlyElement.describe(arr, "vertex")]).write(str(out / "full.ply"))
-    keep = ~(inside | faint | huge)
-    PlyData([PlyElement.describe(arr[keep], "vertex")]).write(str(out / "venue_splat.ply"))
+    cropped = crop(out)
     result = {"name": name, "cfg": cfg, "scene_scale": scene_scale, "train_frames": {s: sum(f["source"] == s for f in train_f) for s in by_src},
               "test_frames": {s: sum(f["source"] == s for f in test_f) for s in by_src}, "train_seconds": train_s,
-              "splats": len(means), "kept": int(keep.sum()), "cropped": {"cell": int(inside.sum()), "faint": int(faint.sum()), "huge": int(huge.sum())},
+              "splats": len(means), **cropped,
               "ply_mb": (out / "venue_splat.ply").stat().st_size / 1e6, "heldout": summary, "per_frame": res, "log": log}
     (out / "result.json").write_text(json.dumps(result, indent=1))
     vol.commit()
     return {k: v for k, v in result.items() if k not in ("per_frame", "log")}
+
+
+TABLE_CENTRE = [0.621, 0.036, 0.0]  # cell.json
+MAX_DIST = 10.0  # m from the table centre: the room is about 13 x 9 m (organisers' scan); beyond are window floaters,
+# and a long depth range coarsens the browser renderer's 4096-bin depth sort (three.js GaussianSplat)
+
+
+def crop(out: Path) -> dict:
+    """full.ply -> venue_splat.ply without the cell volume (MuJoCo meshes) and the dead splats (opacity below
+    MCMC's 0.005 relocation threshold). Faint splats stay: MCMC builds surfaces from many of them, and dropping
+    those under 0.02 left holes that showed as large discs in the browser."""
+    import numpy as np
+    from plyfile import PlyData, PlyElement
+    arr = PlyData.read(str(out / "full.ply"))["vertex"].data
+    means = np.stack([arr["x"], arr["y"], arr["z"]], 1)
+    inside = np.all((means > np.array(CROP_MIN)) & (means < np.array(CROP_MAX)), 1)
+    dead = 1 / (1 + np.exp(-arr["opacity"])) < 0.005
+    far = np.linalg.norm(means - np.array(TABLE_CENTRE), axis=1) > MAX_DIST
+    keep = ~(inside | dead | far)
+    PlyData([PlyElement.describe(arr[keep], "vertex")]).write(str(out / "venue_splat.ply"))
+    return {"kept": int(keep.sum()), "cropped": {"cell": int(inside.sum()), "dead": int(dead.sum()), "far": int(far.sum())},
+            "ply_mb": (out / "venue_splat.ply").stat().st_size / 1e6}
+
+
+@app.function(image=gs_image, cpu=4, memory=16384, volumes={"/vol": vol}, timeout=1800)
+def recrop(name: str) -> dict:
+    vol.reload()
+    r = crop(S / "out" / name)
+    res = json.loads((S / "out" / name / "result.json").read_text())
+    res.update(r)
+    (S / "out" / name / "result.json").write_text(json.dumps(res, indent=1))
+    vol.commit()
+    return r
+
+
+@app.function(image=gs_image, gpu="L4", cpu=4, memory=32768, volumes={"/vol": vol}, timeout=1800)
+def render_ply(name: str, ply: str, cams_rel: str, frames: list[int], scale: float, mode: str, cams: list | None = None) -> dict[str, bytes]:
+    """Render an exported PLY with gsplat at capture poses (to check the browser renderer against gsplat)."""
+    import cv2
+    import numpy as np
+    import torch
+    from gsplat import rasterization
+    from plyfile import PlyData
+    vol.reload()
+    v = PlyData.read(str(S / "out" / name / ply))["vertex"].data
+    g = lambda *k: torch.tensor(np.stack([v[x] for x in k], 1), device="cuda")
+    nrest = len([n for n in v.dtype.names if n.startswith("f_rest_")])
+    deg = int(round((nrest // 3 + 1) ** 0.5)) - 1
+    sh = torch.cat([g("f_dc_0", "f_dc_1", "f_dc_2")[:, None], g(*[f"f_rest_{j}" for j in range(nrest)]).view(-1, 3, nrest // 3).permute(0, 2, 1)], 1)
+    cams = cams or json.loads((V / "repo" / cams_rel).read_text())["frames"]
+    out = {}
+    for f in frames:
+        c = cams[f]
+        W, H = round(c.get("width", 1920) * scale), round(c.get("height", 1440) * scale)
+        K = torch.tensor([[c["fx"] * scale, 0, c["cx"] * scale], [0, c["fy"] * scale, c["cy"] * scale], [0, 0, 1]], device="cuda")
+        vm = torch.linalg.inv(torch.tensor(c["cam_to_world_opencv"], device="cuda"))
+        r, _, _ = rasterization(g("x", "y", "z"), g("rot_0", "rot_1", "rot_2", "rot_3"), torch.exp(g("scale_0", "scale_1", "scale_2")),
+                                torch.sigmoid(torch.tensor(v["opacity"], device="cuda")), sh, vm[None], K[None], W, H, sh_degree=deg,
+                                rasterize_mode=mode)
+        im = (r[0].clamp(0, 1).cpu().numpy()[:, :, ::-1] * 255).astype(np.uint8)
+        out[f"gsplat_{f:04d}.png"] = cv2.imencode(".png", im)[1].tobytes()
+    return out
 
 
 def video_masks(data: Path, names: list[str]) -> None:
@@ -605,6 +663,28 @@ def main() -> None:
     with modal.enable_output(), app.run():
         if cmd == "prep":
             print(prep.remote(*rest))
+        elif cmd == "render_ply":  # render_ply <name> <ply> <cams json rel to repo> <frames> <out dir> [mode]
+            files = render_ply.remote(rest[0], rest[1], rest[2], [int(x) for x in rest[3].split(",")], 0.4, rest[5] if len(rest) > 5 else "antialiased")
+            Path(rest[4]).mkdir(parents=True, exist_ok=True)
+            for n, b in files.items():
+                (Path(rest[4]) / n).write_bytes(b)
+        elif cmd == "render_policy":  # render_policy <name> <ply> <out dir>: the nominal left/right policy cameras
+            import math
+            sc = json.loads((REPO / "photoreal/web/assets/scene/scene.json").read_text())["nominal_cameras"]
+            cams = []
+            for c in sc.values():
+                x, y = c["xyaxes"][:3], c["xyaxes"][3:]
+                z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
+                f = 180 / math.tan(math.radians(c["fovy"]) / 2)
+                cams.append({"cam_to_world_opencv": [[x[i], -y[i], -z[i], c["pos"][i]] for i in range(3)] + [[0, 0, 0, 1]],
+                             "fx": f, "fy": f, "cx": 320, "cy": 180, "width": 640, "height": 360})
+            files = render_ply.remote(rest[0], rest[1], "", list(range(len(cams))), 1.0, "antialiased", cams)
+            Path(rest[2]).mkdir(parents=True, exist_ok=True)
+            for n, b in files.items():
+                (Path(rest[2]) / n.replace("gsplat_", "policy_")).write_bytes(b)
+        elif cmd == "recrop":
+            for n in rest:
+                print(n, recrop.remote(n))
         elif cmd == "register":
             print(register.remote())
         elif cmd == "train":
