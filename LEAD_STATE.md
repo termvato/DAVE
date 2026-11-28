@@ -108,3 +108,8 @@ Background jobs: rival watcher (tracks/D_eval/intel/watch_rivals.py --loop 900),
 ## Human team
 Vato (lead, submissions, synthetic data). Daniel: real-video clean-up, VLA backup, sim viewer. Aymeric: asked to take skills or speed. Eren: added the pack; asked to claim an item.
 Discord #agent-feed via notifier.py (one-way). Peer agents of teammates can't be messaged directly: post in Discord.
+
+## 17:45 ceiling test [measured]
+Build 6, hard set 18 tasks x 4 seeds, true poses vs camera: oracle 51/72 mean 69.9, camera 53/72 mean 65.6. Perception is not the sim bottleneck; planning/skills are (oracle 0/4 on hd_w33_on_b30, hd_b30n36_nf; 1/4 on hd_wbn_three, hd_b30_thru_w33, hd_two_bolts). Paradigm pick: planning (regrasp, staging, closed-loop replanning), not render-and-compare.
+sub-10 = dave-policy 8d98a4e, HF termvato/DAVE-policy@sub-10 (24bcf7a): build 7 c27967a. Build 8 = + C2 476d2a1, c5ee07f + real-frame false-positive filter.
+Real frames: v1 segnet finds median 36 parts per real frame (tape, reflections, robot base). Fix assigned to C2.
