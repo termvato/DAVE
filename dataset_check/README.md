@@ -1,4 +1,12 @@
-# Real dataset vs simulator: sanity check (Dan, Sat 28 Nov 2026)
+# Real dataset: checks and clean-up (Dan)
+
+| file | what |
+|---|---|
+| this page | real recordings vs simulator: sanity check, Sat 28 Nov 2026 (done) |
+| `PLAN_real_video.md` | plan for cleaning the real recordings, removing people and making variations (draft) |
+| `check_*.py` | the scripts behind the numbers on this page |
+
+## Real dataset vs simulator: sanity check
 
 Question: are there simple mistakes (units, extents, joint order, arm positions) between the organisers' real-arm
 dataset and the MuJoCo simulator in the contestant pack?

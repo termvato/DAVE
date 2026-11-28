@@ -8,6 +8,8 @@
 | `runlog.py`, `notifier.py` | log every run; posts starts, results and approvals to Discord |
 | `tracks/` | active weekend work (`A_model`, `B_data`, `C_code_policy`, `D_eval`, `BRIEF_skills.md`) |
 | `reality-check-contestant-pack/` | organisers' practice simulator, policy starter, rules, and runtime locks |
+| `dataset_check/` | real dataset vs simulator check (done) and Dan's plan for cleaning the real recordings and making variations |
+| `tools/sim_viewer.py` | drive the organisers' simulator by hand in a browser |
 | `pre_event/` | everything built before Sat 28 Nov 12:00 (see its README) |
 
 Start here: `SETUP_DISCORD.md`, then `PLAN.md`, then `pre_event/briefing_20261128.md`.
