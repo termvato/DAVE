@@ -46,6 +46,11 @@ class P:
     bolt_high_h = 0.06 # transit end point above the pre-insert pose
     z_safe = 0.32      # gripperframe height for free reconfiguration moves
     nut_first = 0      # bolt_and_nut: seat the nut first (saves one arm reconfiguration)
+    servo_tol_high = 0.005
+    servo_max_high = 12
+    servo_tol_pre = 0.001
+    servo_max_pre = 40
+    servo_max_ins = 25
     straighten_all = 1 # straighten light bolts in hand too (always on for heavy ones)
     pad_clear = 0.03   # pad tips this far above the fixture top when passing over it
     slow_zone = 0.02   # last metres before a contact at v_contact
@@ -749,7 +754,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
                 raise ExpertFailure("no collision-free path to the insertion pose")
             ctl.line(high, Rg, vmax=P.v_free)
     q_high = ctl.q
-    ctl.servo(q_high, tol=0.002, max_n=30)
+    ctl.servo(q_high, tol=P.servo_tol_high, max_n=P.servo_max_high)
     # the bolt may have turned in the grip on the way: re-measure and straighten it before going down
     # (plain moves from the nominal target; no integral correction here)
     for _ in range(int(os.environ.get("RC_STRAIGHTEN", "2")) if (heavy or P.straighten_all) else 0):
@@ -775,12 +780,12 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
         ctl.phase(f"straighten {name}")
         ctl.line(high, Rg, vmax=P.v_near, wmax=0.6)
         q_high = ctl.q
-        ctl.servo(q_high, tol=0.002, max_n=30)
+        ctl.servo(q_high, tol=P.servo_tol_high, max_n=P.servo_max_high)
     off = ctl.env.target - q_high  # steady-state servo offset in this pose: keep it while descending
     qs = ctl.plan_line(pre, Rg, q0=q_high)
     ctl.follow([q + off for q in qs], vmax=P.v_near)
     q_pre = qs[-1]
-    ctl.servo(q_pre, tol=0.001, max_n=40)
+    ctl.servo(q_pre, tol=P.servo_tol_pre, max_n=P.servo_max_pre)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped in transit")
     # correct for in-hand slip seen at the pre-insert pose
@@ -794,7 +799,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
     qs = ctl.plan_line(pg + err, Rg, q0=q_pre)
     off = ctl.env.target - q_pre  # keep the servo offset found at the pre pose while descending
     ctl.follow([q + off for q in qs], vmax=P.v_contact)
-    ctl.servo(qs[-1], tol=0.001, max_n=25)
+    ctl.servo(qs[-1], tol=P.servo_tol_pre, max_n=P.servo_max_ins)
     ctl.phase(f"release {name}")
     release(ctl, 0.5)
     ctl.hold(2)
