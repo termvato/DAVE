@@ -238,9 +238,17 @@ class Twin:
             pass
         except Checkpoint as exc:
             ctl.hold(4, grip=1.0)
+            fin_c = {}
+            if os.environ.get("RCP_MV2", "0") == "1":
+                # MV2: the twin's part poses at the checkpoint (where the disturbed part is predicted to lie)
+                try:
+                    fin_c = {n: (env.part_pose(n)[0] - np.array([0, 0, BASE_Z]), np.asarray(env.part_pose(n)[1]))
+                             for n in env.part_body if not n.startswith("clutter")}
+                except Exception:  # noqa: BLE001
+                    fin_c = {}
             return dict(actions=actions, pred=pred, ok=True, err=None, success=False, checkpoint=str(exc),
                         force=float(getattr(env, "safety_peaks", {}).get("tcp_force_n", 0.0)),
-                        phases=ctl.log.phases)
+                        phases=ctl.log.phases, final_ck=fin_c)
         except Exception as exc:  # noqa: BLE001 - ExpertFailure or IK trouble: keep what was planned
             ok, err = False, repr(exc)
         success = bool(ctl.last is not None and ctl.last.success)

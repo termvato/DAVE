@@ -112,6 +112,50 @@ def install_tint(env):
 
 
 _STEP = [0]
+PHASES: dict = {}
+
+
+def install_phases():
+    """RCP_PHASES=1 (dev only): count the actions each perception phase emits (innermost phase wins)."""
+    from rcpolicy import agent as _ag, perception as _pc
+    stack: list = []
+    calls = {"n": 0}
+
+    def wrap(cls, meth, name):
+        f = getattr(cls, meth)
+
+        def w(self, agent, *a, **k):
+            tag = name
+            if meth == "initial":
+                tag = "survey0" if calls["n"] == 0 else "resurvey"
+                calls["n"] += 1
+            stack.append(tag)
+            try:
+                r = f(self, agent, *a, **k)
+                if hasattr(r, "__next__"):
+                    r = yield from r
+            finally:
+                stack.pop()
+            return r
+        setattr(cls, meth, w)
+    for m, n in (("initial", ""), ("refine", "refine"), ("verify_seat", "verify"),
+                 ("refine_fixture", "fixref"), ("_side_probe", "sideprobe")):
+        wrap(_pc.Perceiver, m, n)
+    orig_adv = _ag.Agent._advance
+
+    def adv(self, value):
+        n0 = len(self.buf)
+        orig_adv(self, value)
+        d = len(self.buf) - n0
+        if d > 0:
+            tag = stack[-1] if stack else "exec"
+            PHASES[tag] = PHASES.get(tag, 0) + d
+    _ag.Agent._advance = adv
+
+    def reset():
+        PHASES.clear()
+        calls["n"] = 0
+    return reset
 
 
 def run_episode(env, agent, seed: int, oracle: bool, frames: list | None = None, verbose=False, jpeg=True):
@@ -185,7 +229,10 @@ def main():
         from rcpolicy.twin import Twin
         agent.twin = Twin(str(sim.ENGINE), args.bdata, log=log)
     results = []
+    ph_reset = install_phases() if os.environ.get("RCP_PHASES") == "1" else None
     for seed in parse_seeds(args.seeds):
+        if ph_reset:
+            ph_reset()
         frames = [] if args.video else None
         t0 = time.time()
         res, steps, t_act = run_episode(env, agent, seed, args.oracle, frames)
@@ -196,6 +243,8 @@ def main():
                  goals=[(g.goal.part, g.pose_ok, g.released, g.at_rest, g.wrong_seat if hasattr(g, "wrong_seat") else None) for g in ev.goals] if ev else None,
                  violations=ev.violations if ev else None,
                  stop=(res.limits or {}).get("protective_stop") if res is not None else None)
+        if ph_reset:
+            r["phases"] = dict(PHASES)
         if os.environ.get("RCP_FORCEDBG") == "1":
             agent.seatdbg(env)
             agent._last_plan = None

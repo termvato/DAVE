@@ -1079,9 +1079,15 @@ class Agent:
                     kw_h = {"height": float(os.environ["RCP_REFINE_H"])} if os.environ.get("RCP_REFINE_H") else {}
                     leanfit = (os.environ.get("RCP_LEANFIT", "1") == "1" and lay_div >= 1
                                and world.parts[pname].extra.get("pose") == "leaning")
-                    st = yield from self.perceiver.refine(self, world.parts[pname],
-                                                          force="lean_fit" if leanfit else
-                                                          ("lying" if lay_div >= 2 else None), **kw_h)
+                    force_ = "lean_fit" if leanfit else ("lying" if lay_div >= 2 else None)
+                    wp_ = world.parts[pname]
+                    if (force_ is None and os.environ.get("RCP_MV2", "0") == "1" and wp_.extra.get("side_pose") == "lying"
+                            and wp_.extra.get("pose") == "standing"
+                            and not getattr(self, "_posealt", {}).get((getattr(self, "_placed_ep", None), seat))):
+                        # MV2: the wrist survey reads a standing bolt, both side views see it under 50 mm tall
+                        force_ = "lying"
+                        self.log(f"[mv2] {pname}: side views say lying, wrist said standing: close look as lying")
+                    st = yield from self.perceiver.refine(self, wp_, force=force_, **kw_h)
                     nb = os.environ.get("RCP_NUTBIAS", "")
                     if nb and st.part_id.startswith("nut") and not st.extra.get("on_edge"):
                         # measured close-look bias of nut centres vs truth (sim): +1.0 mm x, +0.8 mm y
@@ -1327,8 +1333,91 @@ class Agent:
                 yield self.motion.line(p + np.array([0, 0, 0.10]), R, vmax=0.3 if diverged else 0.6, grip=1.0)
             except IKError:
                 pass
-            world = yield from self._init_world((yield OBS))
+            obs = yield OBS
+            if os.environ.get("RCP_MV2", "0") == "1" and not diverged and plan.get("checkpoint") and plan.get("goals"):
+                # goals the plan finished before its checkpoint (release over, no retry after) count as placed
+                for n_, sg in _done_before(plan, int(step0), len(acts)):
+                    self._placed.add((sg, _pid(n_)))
+            if (os.environ.get("RCP_MV2", "0") == "1" and not diverged and plan.get("checkpoint")
+                    and self.perceiver is not None):
+                w2 = self._mv2_update(world, plan, int(step0), obs)
+                if w2 is not None:
+                    world = self.world = w2
+                    continue
+            world = yield from self._init_world(obs)
             self.world = world
+
+    def _mv2_update(self, world, plan, step0: int, obs):
+        """MV2: after a twin checkpoint (nut toppled / bolt laid down, plan ran without divergence) skip the wrist
+        re-survey when the side views show the scene unchanged apart from what the plan moved on purpose. Parts
+        the plan finished go out of the map (counted placed), the disturbed part takes the twin's predicted pose
+        (the close look before the next grasp measures it), everything else stays. Returns the new world or None
+        (then the wrist re-survey runs as before)."""
+        import copy
+        from .twin import safe_name
+        pc = self.perceiver
+        sv = getattr(pc, "side", None)
+        fin = plan.get("final_ck") or {}
+        if sv is None or sv.ep != obs.get("episode_id") or not fin or not world.goals:
+            return None
+        done = _done_before(plan, step0, len(plan["actions"]))
+        done_n = {n for n, _s in done}
+        moved, ignore = {}, []
+        for n, _sg in plan.get("goals") or []:
+            if n not in world.parts:
+                continue
+            f = fin.get(safe_name(n))
+            if f is None:
+                return None
+            old = np.asarray(world.parts[n].pos, float)
+            if n in done_n or np.linalg.norm(f[0][:2] - old[:2]) > 0.004 or not np.allclose(f[1], world.parts[n].rot, atol=0.2):
+                moved[n] = f
+                ignore += [old[:2], np.asarray(f[0][:2])]
+        if not moved:
+            return None
+        try:
+            ch = sv.changes(obs, world.fixture, ignore, robot=self.robot)
+        except Exception as exc:  # noqa: BLE001
+            self.log(f"[mv2] side change check failed: {exc!r}")
+            return None
+        if ch is None:
+            self.log("[mv2] side views cannot judge the scene: wrist re-survey")
+            return None
+        if ch:
+            self.log(f"[mv2] side views see unexpected changes {ch}: wrist re-survey")
+            return None
+        w = copy.copy(world)
+        w.parts = {n: copy.deepcopy(p) for n, p in world.parts.items()}
+        w.goals = list(world.goals)
+        for n, sg in done:
+            if (n, sg) in w.goals:
+                w.goals.remove((n, sg))
+            w.parts.pop(n, None)
+            self._placed.add((sg, _pid(n)))
+        for n, (pos, rot) in moved.items():
+            if n in done_n or n not in w.parts:
+                continue
+            p = w.parts[n]
+            old = p.pos.copy()
+            p.pos, p.rot = np.asarray(pos, float).copy(), np.asarray(rot, float).copy()
+            for k in ("on_edge", "lean_fit"):
+                p.extra.pop(k, None)
+            if p.part_id.startswith("bolt"):
+                p.extra["pose"] = "lying" if abs(p.rot[2, 0]) < 0.5 else p.extra.get("pose")
+            # a close look must measure it again: drop cached close-ups near where it was
+            cache = getattr(pc, "_rcache", None)
+            if cache is not None:
+                cache[1][:] = [e for e in cache[1] if np.linalg.norm(e[0][:2] - old[:2]) > 0.03]
+            for k_, v_ in list(getattr(pc, "goal_last", {}).items()):
+                if np.linalg.norm(np.asarray(v_)[:2] - old[:2]) < 0.01:
+                    pc.goal_last[k_] = p.pos.copy()
+            for rn, rp in getattr(pc, "registry", {}).items():
+                if np.linalg.norm(rp.pos[:2] - old[:2]) < 0.01:
+                    rp.pos = p.pos.copy()
+        sv.accept()
+        self.log(f"[mv2] side views: scene as planned after '{plan.get('checkpoint')}': no wrist re-survey; "
+                 f"placed {sorted(done_n)}, moved {[(n, np.round(m[0], 3).tolist()) for n, m in moved.items() if n not in done_n]}")
+        return w
 
     # ------------------------------------------------------------------ script
     def script(self, obs):
