@@ -661,6 +661,8 @@ class Agent:
                 if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > tol_q:
                     self.log(f"[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}")
                     diverged = True
+                    if hasattr(self.perceiver, "_rcache"):
+                        self.perceiver._rcache = None  # close-up estimates may be stale after a surprise
                     # the same plan diverging again and again (e.g. a grasp on a part that is not there) must not
                     # use the episode up: count it like a failed attempt (twice: goes last; three times: skipped)
                     sig = (tuple(plan.get("goals") or ()), i, plan.get("checkpoint"))

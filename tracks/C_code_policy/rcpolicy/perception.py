@@ -899,6 +899,26 @@ class Perceiver:
         return f2
 
     def refine(self, agent, part: G.PartState, height: float = 0.36, force: str | None = None):
+        """Speed (RCP_RCACHE=1): a part refined earlier this episode whose survey position has not moved (< 8 mm,
+        same type) keeps that close-up estimate instead of a new close look (~25-35 steps each)."""
+        use_cache = os.environ.get("RCP_RCACHE", "0") == "1" and force is None
+        cache = getattr(self, "_rcache", None)
+        if cache is None or cache[0] != self.goal_episode:
+            cache = self._rcache = (self.goal_episode, [])
+        if use_cache:
+            for sp, pid, st0 in cache[1]:
+                if pid == part.part_id and np.linalg.norm(sp[:2] - part.pos[:2]) < 0.008:
+                    st = G.PartState(part.name, st0.part_id, st0.pos.copy(), st0.rot.copy())
+                    st.extra = dict(st0.extra)
+                    st.conf = part.conf
+                    self.log(f"[perc] refine {part.name}: unchanged since the last close look, kept")
+                    return st
+        st = yield from self._refine(agent, part, height, force)
+        if use_cache and st is not part:
+            cache[1].append((part.pos.copy(), part.part_id, st))
+        return st
+
+    def _refine(self, agent, part: G.PartState, height: float = 0.36, force: str | None = None):
         """Move the camera straight above the part, re-detect it; returns the updated PartState (or the old)."""
         from . import views
         cam_pos = np.array([part.pos[0], part.pos[1], TABLE_Z + height])
