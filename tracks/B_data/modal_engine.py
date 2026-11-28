@@ -144,6 +144,128 @@ def referee_chunk(task: str, seeds: list[int], params: dict | None = None) -> li
     return referee._expert_worker((task, seeds, params or {}))
 
 
+# ----------------------------------------------------------------------------- policy referee (judged image)
+
+JUDGED = "ghcr.io/lucasucal/rc-policy@sha256:35798e9e7beb1bad67e375b3b8b6ad4173672dd4bd72c33e182bfba9ea3850f4"
+PACK = ROOT / "reality-check-contestant-pack" / "reality-check-practice"
+judged_ref = (
+    modal.Image.from_registry(JUDGED).entrypoint([])
+    .env({"MUJOCO_GL": "egl", "PYOPENGL_PLATFORM": "egl"})
+    .add_local_dir(ENGINE_PKG, "/rcpack/engine/rc_engine", ignore=["**/__pycache__"])
+    .add_local_dir(PACK / "runner" / "rc_runner", "/rcpack/runner/rc_runner", ignore=["**/__pycache__"])
+    .add_local_dir(PACK / "checks" / "rc_checks" / "rc_checks", "/rcpack/checks/rc_checks",
+                   ignore=["**/__pycache__"])
+)
+POLVOL = modal.Volume.from_name("rc-rehearsal", create_if_missing=True)  # Track A packages live here
+
+
+def _wait_http(url: str, key: str | None, timeout: float) -> bool:
+    import urllib.request
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        try:
+            with urllib.request.urlopen(url, timeout=2) as r:
+                body = json.loads(r.read() or b"{}")
+                if key is None or body.get(key):
+                    return True
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(1)
+    return False
+
+
+def _referee_policy(repo: str, weights: str, tasks: str, seeds: str, max_steps: int = 0) -> dict:
+    """Engine + the policy (served by the judged image's own rc_runtime, offline, read-only /weights) +
+    the organisers' rc_runner.practice loop, inside one container. repo / weights: paths on the rc-rehearsal
+    volume (mounted at /vol), e.g. repo=/vol/repo/<name> (manifest.json + code), weights=/vol/package/<name>."""
+    import shutil
+    import subprocess
+    import sys
+
+    for d, src in (("/submission", repo), ("/weights", weights)):
+        if os.path.exists(d):
+            shutil.rmtree(d, ignore_errors=True)
+        shutil.copytree(src, d)
+    subprocess.run(["chmod", "-R", "a-w", "/weights"])
+    os.makedirs("/scratch/tmp", exist_ok=True)
+    base = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    eng_env = {**base, "PYTHONPATH": "/rcpack/engine", "MUJOCO_GL": "egl"}
+    pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
+               "TMPDIR": "/scratch/tmp", "PYTHONPATH": ""}
+    eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", "8090"], env=eng_env,
+                           stdout=open("/tmp/engine.log", "w"), stderr=subprocess.STDOUT)
+    pol = subprocess.Popen([sys.executable, "-m", "rc_runtime", "--submission", "/submission", "--port", "8080"],
+                           env=pol_env, cwd="/scratch", stdout=open("/tmp/policy.log", "w"), stderr=subprocess.STDOUT)
+    res: dict = {"tasks": tasks, "seeds": seeds}
+    try:
+        if not _wait_http("http://127.0.0.1:8090/readyz", "ready", 600):
+            res["error"] = "engine not ready"
+            return res
+        cmd = [sys.executable, "-m", "rc_runner.practice", "--engine", "http://127.0.0.1:8090",
+               "--policy", "http://127.0.0.1:8080", "--tasks", tasks, "--seeds", seeds, "--judged",
+               "--ready-timeout", "1500"]
+        if max_steps:
+            cmd += ["--max-steps", str(max_steps)]
+        run_env = {**base, "PYTHONPATH": "/rcpack/runner:/rcpack/checks"}
+        p = subprocess.run(cmd, env=run_env, capture_output=True, text=True)
+        res["stderr_tail"] = p.stderr.splitlines()[-40:]
+        out = p.stdout.strip().splitlines()
+        if p.returncode == 0 and out:
+            rep = json.loads(out[-1])
+            res["episodes"] = rep["episodes"]
+            res["startup"] = rep.get("startup")
+        else:
+            res["error"] = f"runner exit {p.returncode}"
+    finally:
+        for proc in (pol, eng):
+            proc.terminate()
+        res["policy_log_tail"] = open("/tmp/policy.log").read().splitlines()[-30:]
+    return res
+
+
+@app.function(image=judged_ref, gpu="L40S", cpu=8.0, memory=65536, volumes={"/vol": POLVOL}, timeout=3 * 3600)
+def referee_policy_l40s(repo: str, weights: str, tasks: str, seeds: str, max_steps: int = 0) -> dict:
+    return _referee_policy(repo, weights, tasks, seeds, max_steps)
+
+
+@app.function(image=judged_ref, gpu="H100", cpu=8.0, memory=65536, volumes={"/vol": POLVOL}, timeout=3 * 3600)
+def referee_policy_h100(repo: str, weights: str, tasks: str, seeds: str, max_steps: int = 0) -> dict:
+    return _referee_policy(repo, weights, tasks, seeds, max_steps)
+
+
+@app.local_entrypoint()
+def referee_policy_main(repo: str, weights: str, bank: str = "dev", tasks: str = "bolt_to_tray,bolt_and_nut_to_fixture",
+                        containers: int = 10, gpu: str = "L40S", label: str = "policy", max_steps: int = 0):
+    """Score a policy on a seed bank, seeds split across containers (each: engine + policy + runner)."""
+    import sys
+    sys.path.insert(0, str(HERE))
+    import referee
+
+    seeds = referee.load_bank(bank)
+    fn = referee_policy_l40s if gpu == "L40S" else referee_policy_h100
+    chunks = [seeds[i::containers] for i in range(containers) if seeds[i::containers]]
+    t0 = time.time()
+    outs = list(fn.starmap([(repo, weights, tasks, ",".join(map(str, c)), max_steps) for c in chunks],
+                           return_exceptions=True))
+    rows, errors = [], []
+    for o in outs:
+        if not isinstance(o, dict) or "episodes" not in o:
+            errors.append(o if not isinstance(o, dict) else {k: o.get(k) for k in ("error", "stderr_tail",
+                                                                                     "policy_log_tail")})
+            continue
+        for e in o["episodes"]:
+            rows.append({k: e.get(k) for k in ("task", "seed", "success", "score", "steps", "quality",
+                                               "quality_limit", "end_reason", "failure_code")} | {"act": e.get("act")})
+    wall = time.time() - t0
+    path = referee.save("policy-modal", label, bank, rows, {"wall_s": round(wall, 1), "repo": repo,
+                                                            "weights": weights, "errors": [str(e)[:2000] for e in errors]})
+    if rows:
+        print(referee.table(referee.summarize(rows)))
+    if errors:
+        print("ERRORS:", json.dumps([str(e)[:1500] for e in errors], indent=1))
+    print(f"report: {path}  wall {wall:.0f} s, containers {len(chunks)} x {gpu}")
+
+
 @app.local_entrypoint()
 def bench(gpu: str = "L4", procs: int = 4, episodes: int = 6, task: str = "bolt_to_tray"):
     """One container: `procs` processes x `episodes` each. Prints episodes/hour and $/1000 episodes."""
