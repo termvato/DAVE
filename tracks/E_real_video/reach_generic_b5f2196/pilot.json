@@ -1,0 +1,643 @@
+[
+  {
+    "ep": 0,
+    "mode": "plain",
+    "instruction": "Move the object from the table into the tray.",
+    "recorded_pick": {
+      "step": 112,
+      "xy": [
+        0.7882667234929436,
+        0.20221583356062972
+      ],
+      "vertical": true
+    },
+    "surveys": [
+      {
+        "step": 26,
+        "goals": [
+          [
+            "bolt_m30x100",
+            "tray"
+          ]
+        ],
+        "parts": {
+          "bolt_m30x100": {
+            "kind": "bolt_m30x100",
+            "xy": [
+              0.7349219006718131,
+              -0.1621173643006332
+            ]
+          },
+          "bolt_m30x100#2": {
+            "kind": "bolt_m30x100",
+            "xy": [
+              0.6190295809399825,
+              -0.1621173643006332
+            ]
+          },
+          "bolt_m30x100#3": {
+            "kind": "bolt_m30x100",
+            "xy": [
+              0.3470156042418289,
+              0.05651608492392025
+            ]
+          },
+          "bolt_m16x50": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.4514601042469287,
+              -0.3239119868348828
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "plain"
+      },
+      {
+        "step": 93,
+        "goals": [
+          [
+            "bolt_m30x100",
+            "tray"
+          ]
+        ],
+        "parts": {
+          "bolt_m30x100": {
+            "kind": "bolt_m30x100",
+            "xy": [
+              0.8032745870092731,
+              0.21366329405658963
+            ]
+          },
+          "bolt_m24x70": {
+            "kind": "bolt_m24x70",
+            "xy": [
+              0.6555752618688465,
+              -0.15128811096386696
+            ]
+          },
+          "bolt_m16x50": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.7835027090753477,
+              0.04953390863894492
+            ]
+          },
+          "bolt_m16x50#2": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.7796211166144695,
+              0.07766017613474967
+            ]
+          },
+          "bolt_m16x50#3": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.7626298181253894,
+              0.12284769351194673
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "plain"
+      },
+      {
+        "step": 187,
+        "goals": [
+          [
+            "bolt_m30x100@last",
+            "tray"
+          ]
+        ],
+        "parts": {
+          "bolt_m16x50": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.7055232100176835,
+              -0.14014297300288212
+            ]
+          },
+          "bolt_m30x100@last": {
+            "kind": "bolt_m30x100",
+            "xy": [
+              0.8032745870092731,
+              0.21366329405658963
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "plain"
+      }
+    ],
+    "plan": null,
+    "tracebacks": 0
+  },
+  {
+    "ep": 0,
+    "mode": "robust",
+    "instruction": "Move the object from the table into the tray.",
+    "recorded_pick": {
+      "step": 112,
+      "xy": [
+        0.7882667234929436,
+        0.20221583356062972
+      ],
+      "vertical": true
+    },
+    "surveys": [
+      {
+        "step": 26,
+        "goals": [
+          [
+            "bolt_m30x100",
+            "tray"
+          ]
+        ],
+        "parts": {
+          "bolt_m30x100": {
+            "kind": "bolt_m30x100",
+            "xy": [
+              0.6574554601441216,
+              -0.1621173643006332
+            ]
+          },
+          "bolt_m16x50": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.8045858003787738,
+              0.21676840181936768
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "robust"
+      },
+      {
+        "step": 97,
+        "goals": [
+          [
+            "bolt_m16x50",
+            "tray"
+          ]
+        ],
+        "parts": {
+          "bolt_m16x50": {
+            "kind": "bolt_m30x100",
+            "xy": [
+              0.659183135368732,
+              -0.14014297300288212
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "robust"
+      },
+      {
+        "step": 165,
+        "goals": [
+          [
+            "bolt_m30x100@last",
+            "tray"
+          ]
+        ],
+        "parts": {
+          "bolt_m30x100@last": {
+            "kind": "bolt_m30x100",
+            "xy": [
+              0.659183135368732,
+              -0.14014297300288212
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "robust"
+      }
+    ],
+    "plan": null,
+    "tracebacks": 0
+  },
+  {
+    "ep": 30,
+    "mode": "plain",
+    "instruction": "Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.",
+    "recorded_pick": {
+      "step": 117,
+      "xy": [
+        0.8659006493747001,
+        -0.053810302334004946
+      ],
+      "vertical": true
+    },
+    "surveys": [
+      {
+        "step": 26,
+        "goals": [],
+        "parts": {},
+        "real_camera": true,
+        "active": "plain"
+      },
+      {
+        "step": 40,
+        "goals": [],
+        "parts": {
+          "bolt_m16x50": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.7274644105670637,
+              -0.14014297300288212
+            ]
+          },
+          "clutter": {
+            "kind": "clutter",
+            "xy": [
+              0.8751027741523405,
+              -0.0494847327407293
+            ]
+          },
+          "bolt_m16x50#2": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.6750693581869863,
+              -0.3689940089281239
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "plain"
+      },
+      {
+        "step": 73,
+        "goals": [],
+        "parts": {
+          "bolt_m24x70": {
+            "kind": "bolt_m24x70",
+            "xy": [
+              0.9254235779801622,
+              -0.018913418329371986
+            ]
+          },
+          "bolt_m24x70#2": {
+            "kind": "bolt_m24x70",
+            "xy": [
+              0.8775987314631336,
+              -0.044567307102850194
+            ]
+          },
+          "bolt_m16x50": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.7817184694027542,
+              0.019561549490292623
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "plain"
+      },
+      {
+        "step": 88,
+        "goals": [
+          [
+            "bolt_m16x50",
+            "hex_m30"
+          ]
+        ],
+        "parts": {
+          "bolt_m24x70": {
+            "kind": "bolt_m24x70",
+            "xy": [
+              0.9279875867971853,
+              -0.020106916136641163
+            ]
+          },
+          "bolt_m24x70#2": {
+            "kind": "bolt_m24x70",
+            "xy": [
+              0.879615040625066,
+              -0.041324647510946534
+            ]
+          },
+          "bolt_m16x50": {
+            "kind": "nut_m30",
+            "xy": [
+              0.7978238320158612,
+              0.01822745935240715
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "plain"
+      },
+      {
+        "step": 168,
+        "goals": [
+          [
+            "nut_m30@last",
+            "hex_m30"
+          ]
+        ],
+        "parts": {
+          "bolt_m30x100": {
+            "kind": "bolt_m30x100",
+            "xy": [
+              0.623816340909722,
+              -0.3461242687829484
+            ]
+          },
+          "bolt_m16x50": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.7900617719172939,
+              0.2915970244642298
+            ]
+          },
+          "clutter": {
+            "kind": "clutter",
+            "xy": [
+              0.34371684144384834,
+              -0.010863796383081584
+            ]
+          },
+          "nut_m30@last": {
+            "kind": "nut_m30",
+            "xy": [
+              0.7978238320158612,
+              0.01822745935240715
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "plain"
+      }
+    ],
+    "plan": null,
+    "tracebacks": 0
+  },
+  {
+    "ep": 30,
+    "mode": "robust",
+    "instruction": "Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.",
+    "recorded_pick": {
+      "step": 117,
+      "xy": [
+        0.8659006493747001,
+        -0.053810302334004946
+      ],
+      "vertical": true
+    },
+    "surveys": [
+      {
+        "step": 26,
+        "goals": [
+          [
+            "bolt_m30x100",
+            "hex_m30"
+          ]
+        ],
+        "parts": {
+          "bolt_m30x100": {
+            "kind": "nut_m30",
+            "xy": [
+              0.4111458804331894,
+              -0.05509566219869524
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "robust"
+      },
+      {
+        "step": 176,
+        "goals": [
+          [
+            "nut_m30@last",
+            "hex_m30"
+          ]
+        ],
+        "parts": {
+          "nut_m30@last": {
+            "kind": "nut_m30",
+            "xy": [
+              0.4111458804331894,
+              -0.05509566219869524
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "robust"
+      }
+    ],
+    "plan": null,
+    "tracebacks": 0
+  },
+  {
+    "ep": 75,
+    "mode": "plain",
+    "instruction": "Move the object from the table into the tray.",
+    "recorded_pick": {
+      "step": 129,
+      "xy": [
+        0.6426987307275989,
+        0.25456461374762934
+      ],
+      "vertical": true
+    },
+    "surveys": [
+      {
+        "step": 26,
+        "goals": [
+          [
+            "bolt_m24x70",
+            "tray"
+          ]
+        ],
+        "parts": {
+          "bolt_m24x70": {
+            "kind": "bolt_m24x70",
+            "xy": [
+              0.7243104606812847,
+              -0.15128811096386693
+            ]
+          },
+          "washer_m33": {
+            "kind": "washer_m33",
+            "xy": [
+              0.6512191726814911,
+              0.2597764272645694
+            ]
+          },
+          "bolt_m16x50": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.5713304303740707,
+              -0.14014297300288212
+            ]
+          },
+          "bolt_m30x100": {
+            "kind": "bolt_m30x100",
+            "xy": [
+              0.35803597785846636,
+              0.04730636763646021
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "plain"
+      },
+      {
+        "step": 135,
+        "goals": [
+          [
+            "bolt_m24x70@last",
+            "tray"
+          ]
+        ],
+        "parts": {
+          "washer_m33": {
+            "kind": "washer_m33",
+            "xy": [
+              0.6510486268999841,
+              0.25104618527190664
+            ]
+          },
+          "bolt_m16x50": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.6179846808943933,
+              0.27906316579679175
+            ]
+          },
+          "bolt_m24x70@last": {
+            "kind": "bolt_m24x70",
+            "xy": [
+              0.7243104606812847,
+              -0.15128811096386693
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "plain"
+      }
+    ],
+    "plan": null,
+    "tracebacks": 0
+  },
+  {
+    "ep": 75,
+    "mode": "robust",
+    "instruction": "Move the object from the table into the tray.",
+    "recorded_pick": {
+      "step": 129,
+      "xy": [
+        0.6426987307275989,
+        0.25456461374762934
+      ],
+      "vertical": true
+    },
+    "surveys": [
+      {
+        "step": 26,
+        "goals": [
+          [
+            "nut_m36",
+            "tray"
+          ]
+        ],
+        "parts": {
+          "nut_m36": {
+            "kind": "nut_m36",
+            "xy": [
+              0.651848686137635,
+              0.24914562891092412
+            ]
+          },
+          "bolt_m16x50": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.6040187336352704,
+              -0.5923627831041145
+            ]
+          },
+          "bolt_m16x50#2": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.347059053117958,
+              -0.5797830252994582
+            ]
+          },
+          "bolt_m16x50#3": {
+            "kind": "bolt_m16x50",
+            "xy": [
+              0.7226569171848397,
+              -0.5892949979090779
+            ]
+          }
+        },
+        "real_camera": true,
+        "active": "robust"
+      }
+    ],
+    "plan": {
+      "step": 60,
+      "goals": [
+        [
+          "nut_m36",
+          "tray"
+        ]
+      ],
+      "phases": [
+        [
+          60,
+          "approach nut_m36"
+        ],
+        [
+          72,
+          "descend nut_m36"
+        ],
+        [
+          85,
+          "close nut_m36"
+        ],
+        [
+          95,
+          "transit nut_m36"
+        ],
+        [
+          147,
+          "release nut_m36"
+        ]
+      ],
+      "parts": {
+        "nut_m36": {
+          "kind": "nut_m36",
+          "xy": [
+            0.6649298916899045,
+            0.2537442453327566
+          ]
+        },
+        "bolt_m16x50": {
+          "kind": "bolt_m16x50",
+          "xy": [
+            0.6040187336352704,
+            -0.5923627831041145
+          ]
+        },
+        "bolt_m16x50#2": {
+          "kind": "bolt_m16x50",
+          "xy": [
+            0.347059053117958,
+            -0.5797830252994582
+          ]
+        },
+        "bolt_m16x50#3": {
+          "kind": "bolt_m16x50",
+          "xy": [
+            0.7226569171848397,
+            -0.5892949979090779
+          ]
+        }
+      }
+    },
+    "tracebacks": 0
+  }
+]
