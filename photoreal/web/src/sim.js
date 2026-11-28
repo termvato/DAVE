@@ -51,7 +51,7 @@ export const DEFAULTS = {
   whiteBalance: -0.75,
   noise: 0.012,
   vignette: 0.25,
-  renderer: 0,           // 0 rasteriser (fast preview), 1 path tracer (src/pathtracer/)
+  renderer: 1,           // 1 path tracer (default, src/pathtracer/), 0 rasteriser (fast preview)
   ptSamples: 64,         // path tracer: samples per pixel for capture()
   ptBounces: 3,          // path tracer: bounces after the first hit
   ptAdaptive: 0.5,       // path tracer: extra adaptive samples, as a fraction of ptSamples, for noisy pixels only
@@ -63,7 +63,7 @@ export const DEFAULTS = {
   tableCoatRoughness: 0.2,  // varnish roughness: the real right camera sees the arm and fixture mirrored in the
                              // top (dataset frames 0..11), so the coat is near-mirror; blur comes from the wood under it
   roomGain: 1.0,         // baked room scan brightness
-  background: 0,         // 0 organisers' scans, 1 modelled venue, 2 Gaussian splat
+  background: 1,         // 1 modelled venue (default), 0 organisers' scans, 2 Gaussian splat
 };
 
 // Chunks are collected and joined at the end; Content-Length only drives the progress fraction (it can be
