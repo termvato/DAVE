@@ -11,6 +11,7 @@ import cv2
 import numpy as np
 
 from . import geometry as G
+from . import task_parse
 from .robot import IMG_H, IMG_W, TABLE_Z, backproject_plane, project
 
 MM = 0.001
