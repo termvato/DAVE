@@ -34,6 +34,12 @@
   Reaper Chicken.Co (#2): HanshangZhu/reality-check-policy is only the starter; real repo not found
   (members Martin Chan, Kevin/XZY). tng4480/kestrel-loop (team unknown): leaning-bolt top-down/side grasp, place-lying.
   Clones in /tmp/claude-1000/rivals/.
+- THE BIBLE (Vato, 29 Nov; memory public-release-bible): 1) push a sub tag public only minutes before Vato submits, best
+  build in the last slot; 2) public repo = package only (research, tools, branches stay private in termvato/DAVE);
+  3) every public build stripped: `python3 tools/strip_public.py <bNN>/repo` (comments + docstrings, not vendor_engine),
+  then selftest (stripped b26s replayed identical to b26 on 3 real episodes); 4) no results or approach in public places.
+- STAGED: sub-22 = b26s (stripped) in submit_wt, tag local only. Code: explore/S22 505a37c = explore/REAL (b23) + task 3
+  RCP_MEMORY=1+RCP_FIXER_PRE=1 (memory created per task on first use). Push on Vato's "give 22".
 - CANDIDATE BUILDS:
   b23 (scratchpad/b23, branch explore/REAL cd041d9, pushed to origin) = sub-20 code + Daniel's real-arm fixes (04) +
   real-arm switches (REAL_FLAGS_DEFAULT turns SIDECAM, MV2, GOALSIDE, R2C, RETARGET off when the real arm is detected;
