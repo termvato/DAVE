@@ -257,12 +257,12 @@ class Ctl:
         return qs
 
     def follow(self, qs: list[np.ndarray], vmax: float = 0.5, grip: float | None = None,
-               final_tol: float = 1e-4) -> None:
+               final_tol: float = 1e-4, wmax: float = 3.0) -> None:
         """Retime a dense joint path: per step, the farthest waypoint within the joint clamp and vmax."""
         if not qs:
             return
         i, n = -1, len(qs)
-        p_prev, _ = self.kin.fk(self.env.target)
+        p_prev, R_prev = self.kin.fk(self.env.target)
         for _guard in range(4 * n + 200):
             cur = self.env.target
             j = i
@@ -270,20 +270,20 @@ class Ctl:
                 cand = qs[j + 1]
                 if np.max(np.abs(cand - cur)) > STEP_SAFE:
                     break
-                pc, _ = self.kin.fk(cand)
-                if np.linalg.norm(pc - p_prev) > vmax * DT:
+                pc, Rc = self.kin.fk(cand)
+                if np.linalg.norm(pc - p_prev) > vmax * DT or rot_angle(Rc, R_prev) > wmax * DT:
                     break
                 j += 1
             tgt = qs[min(j + 1, n - 1)] if j == i else qs[j]  # j == i: next point too far, the clip moves part way
             self.step_to(tgt, grip)
-            p_prev, _ = self.kin.fk(self.env.target)
+            p_prev, R_prev = self.kin.fk(self.env.target)
             i = j
             if i >= n - 1 and np.max(np.abs(qs[-1] - self.env.target)) <= final_tol:
                 return
 
-    def line(self, p1, R1, vmax=0.5, grip=None) -> None:
+    def line(self, p1, R1, vmax=0.5, grip=None, wmax=3.0) -> None:
         qs = self.plan_line(np.asarray(p1, float), R1)
-        self.follow(qs, vmax, grip)
+        self.follow(qs, vmax, grip, wmax=wmax)
 
     def joint_move(self, q1: np.ndarray, grip=None) -> None:
         """Straight line in joint space at the joint speed limit."""
