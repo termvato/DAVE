@@ -117,6 +117,17 @@ class Agent:
         self.act_time = 0.0
         self._real_target = None
         self._target_at_chunk_start = HOME_Q.copy()
+        # Real arm or simulator (PR #2)? Decided only from the first observation of an episode: the real gripper
+        # reads about 0.80 when open, the simulator 0.997. Anything else keeps the simulator's camera.
+        from .robot import REAL_GRIPPER_START_MAX
+        try:
+            g0 = float(obs["proprio"]["gripper"])
+        except Exception:  # noqa: BLE001
+            g0 = 1.0
+        real = obs.get("step", 0) == 0 and 0.5 < g0 < REAL_GRIPPER_START_MAX
+        self.robot.set_real_camera(real)
+        if real:
+            self.log(f"[agent] real arm (gripper reads {g0:.2f} at step 0): using the real wrist camera")
         if self.memory is not None:
             self.variant = self.memory.start(obs.get("task_id", ""), self.episode)
         if self.perceiver is not None:
