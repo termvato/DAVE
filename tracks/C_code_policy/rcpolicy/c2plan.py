@@ -230,6 +230,24 @@ def install_centre(ex, el) -> None:
             try:
                 sc, name, seat_id = ctx["sc"], ctx["name"], ctx["seat"]
                 seat = sc.seat(seat_id)
+                if os.environ.get("RCP_CENTRE_TILT", "1") == "1":
+                    # first make the held bolt plumb (it hangs ~1 deg off in the pads): turn the tool about the
+                    # bearing-face centre so the bolt axis is vertical; the release then drops it straight
+                    for _ in range(2):
+                        pts = sc.env.bolt_points(name)
+                        a = np.asarray(pts["axis"], float)
+                        a = a / np.linalg.norm(a)
+                        up = np.array([0.0, 0.0, 1.0]) if a[2] > 0 else np.array([0.0, 0.0, -1.0])
+                        ax = np.cross(a, up)
+                        sn = float(np.linalg.norm(ax))
+                        ang = math.atan2(sn, float(a @ up))
+                        if ang < math.radians(0.15) or ang > math.radians(4):
+                            break
+                        Rf = ex.axis_angle_R(ax / sn, ang)
+                        h = np.asarray(pts["under_head"], float)
+                        p, R = ctl.cmd_pose()
+                        ctl.line(h + Rf @ (p - h), Rf @ R, vmax=0.02)
+                        ctl.servo(ctl.q, tol=0.0008, max_n=8)
                 for _ in range(2):
                     pts = sc.env.bolt_points(name)
                     mid = 0.5 * (pts["tip"][:2] + pts["under_head"][:2])
@@ -239,6 +257,16 @@ def install_centre(ex, el) -> None:
                     p, R = ctl.cmd_pose()
                     ctl.line(p + np.array([e[0], e[1], 0.0]), R, vmax=0.02)
                     ctl.servo(ctl.q, tol=0.0008, max_n=8)
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                low = float(os.environ.get("RCP_PRELOWER_MM", "1.5")) * 1e-3
+                if low > 0:
+                    # seat the head before letting go: push the held bolt down a little past where it rests, slowly,
+                    # so its bearing face sits flat (a bolt dropped from above leans ~1 deg in the bore clearance)
+                    p, R = ctl.cmd_pose()
+                    ctl.line(p - np.array([0, 0, low]), R, vmax=0.01)
+                    ctl.hold(3)
             except Exception:  # noqa: BLE001
                 pass
         return orig_sr(ctl, g_final)
