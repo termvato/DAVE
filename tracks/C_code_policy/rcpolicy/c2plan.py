@@ -261,6 +261,9 @@ def install_centre(ex, el) -> None:
                 pass
             try:
                 low = float(os.environ.get("RCP_PRELOWER_MM", "1.5")) * 1e-3
+                kinds = os.environ.get("RCP_PRELOWER_KINDS", "bolt_m24x70,bolt_m30x100").split(",")
+                if ctx and sc.part(ctx["name"]).part_id not in kinds and "all" not in kinds:
+                    low = 0.0  # M16 gets the press-down instead
                 if low > 0:
                     # seat the head before letting go: push the held bolt down a little past where it rests, slowly,
                     # so its bearing face sits flat (a bolt dropped from above leans ~1 deg in the bore clearance)
