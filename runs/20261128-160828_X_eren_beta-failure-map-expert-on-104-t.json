@@ -1,0 +1,37 @@
+{
+ "run_id": "20261128-160828_X_eren_beta-failure-map-expert-on-104-t",
+ "track": "X",
+ "kind": "eval",
+ "owner": "eren",
+ "what": "beta: failure map, expert on 104 tasks x 50 seeds, clutter + wide profile",
+ "status": "done",
+ "device": "Modal CPU (erensckin)",
+ "data": "none",
+ "config": {},
+ "parent": null,
+ "started": "2026-11-28T16:08:28+00:00",
+ "ended": "2026-11-28T16:08:28+00:00",
+ "gpu_hours": null,
+ "cost_usd": 2.0,
+ "checkpoint": null,
+ "metrics": {
+  "success": {
+   "k": 4295,
+   "n": 5200,
+   "rate": 0.826,
+   "wilson95": [
+    0.8154,
+    0.836
+   ]
+  }
+ },
+ "leaderboard": null,
+ "summary": "beta: washer_on_bolt 57%, tray 72%, nut 83%, bolt_hole 93%; small washers fail",
+ "notes": [],
+ "git": {
+  "commit": "f3889e8",
+  "dirty": false
+ },
+ "extra": {},
+ "schema_version": 1
+}
