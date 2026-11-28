@@ -1,5 +1,5 @@
 diff --git a/rcpolicy/task_parse.py b/rcpolicy/task_parse.py
-index 56ba5c1..4e16c33 100644
+index 56ba5c1..9c66234 100644
 --- a/rcpolicy/task_parse.py
 +++ b/rcpolicy/task_parse.py
 @@ -17,6 +17,10 @@ PART_WORDS = {"bolt": "bolt", "bolts": "bolt", "screw": "bolt", "screws": "bolt"
@@ -17,7 +17,7 @@ index 56ba5c1..4e16c33 100644
      all (the) parts except X" becomes one any-kind mention for all parts."""
      text, excl = exclusions(instruction)
      out = _parse(text)
-+    if not out:
++    if not out and os.environ.get("RCP_GENERICNOUN", "0") == "1":
 +        out = _parse_generic(text)  # no part word at all: "the object" / "the part"
      if excl:
          out = [m for m in out if not any(m["kind"] == k and (mod is None or m.get("mod") == mod) and m["kind"] != "any"
