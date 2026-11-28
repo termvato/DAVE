@@ -41,6 +41,8 @@ def gen_one(name: str, cidx: int, per: int, procs: int = 4, seed0: int = 0) -> i
     os.chdir("/c")
     os.environ["MUJOCO_GL"] = "osmesa"
     os.environ["PYOPENGL_PLATFORM"] = "osmesa"
+    if "side" in name:
+        os.environ["SEG_SIDE"] = "1"
     out = f"/vol/{name}/data"
     os.makedirs(out, exist_ok=True)
     t = time.time()

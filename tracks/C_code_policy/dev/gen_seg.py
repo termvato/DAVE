@@ -111,11 +111,19 @@ def _one(env, s, robot, qs, rng, imgs, labs, kinds):
         # goal view
         goal = env.spec.episode_goal.frames()
         imgs.append(goal["wrist"]); labs.append(remap(seg.render_seg(env, "wrist", data=env._goal_data))); kinds.append(1)
+        side = os.environ.get("SEG_SIDE", "0") == "1"  # side cameras too: start, goal, survey-pose arm (kinds 4-6)
+        if side:
+            for cam in ("left", "right"):
+                imgs.append(raw.images[cam]); labs.append(remap(seg.render_seg(env, cam))); kinds.append(4)
+                imgs.append(goal[cam]); labs.append(remap(seg.render_seg(env, cam, data=env._goal_data))); kinds.append(5)
         # survey (jittered)
         q = qs + rng.normal(0, 0.02, 6)
         d.qpos[:6] = q
         mujoco.mj_forward(env.model, d)
         imgs.append(env._grab(d, "wrist", (640, 360))); labs.append(remap(seg.render_seg(env, "wrist"))); kinds.append(2)
+        if side:
+            for cam in ("left", "right"):
+                imgs.append(env._grab(d, cam, (640, 360))); labs.append(remap(seg.render_seg(env, cam))); kinds.append(6)
         # hover over a random on-table part
         on = [nm for nm in names if env.part_pose(nm)[0][2] > -0.05]
         nm = on[rng.integers(len(on))]
