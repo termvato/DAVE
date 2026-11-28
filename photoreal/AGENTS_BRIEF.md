@@ -83,6 +83,12 @@ colour table removes each image's exposure/white-balance gain first ("dE"; "dE r
 Also: rays whose model hit is an exterior/* object (through the windows; the phone's depth through glass is not the
 exterior's distance) are counted as `unscored_through_glass` and left out. Re-score both sides of any before/after.
 
+## Shared sim-vs-real evaluation split (with the ultisim session)
+`capture/eval_frames/manifest.json` (format_version 1, README.md beside it): 270 dataset frames x 3 cameras, split by
+episode (225 train, 45 held-out; episodes 59..89 always train because the side cameras were fitted on them), each
+with video path, timestamp and joint state. Fit anything (camera model, lighting, colours) on train frames only and
+report held-out numbers.
+
 ## Shared scoreboard and judge tools (infra agent, ready)
 ```
 cd photoreal/lidar && uv run python ../scoreboard.py --out ../../tmp/<you>/sb --quick --visual --note "..."
