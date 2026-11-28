@@ -404,14 +404,14 @@ def topple_nut(ctl: Ctl, sc: Scene, name: str) -> None:
         n = -n
     yaw = yaw_near(math.atan2(n[1], n[0]), cur_yaw(ctl))
     Rg = topdown_R(yaw)
-    tip_z = pos[2] + 0.5 * part.across_flats - 0.012  # pad tips 12 mm below the nut's top
+    tip_z = pos[2] + 0.5 * part.across_flats - 0.030  # pad tips ~24 mm below the nut's top (6 mm FK offset when closed)
     start = pos - n * (0.5 * part.thickness + 0.012)
     gz = tip_z + tip_depth(0.0)
     ctl.phase(f"topple {name}")
     ctl.line(np.array([start[0], start[1], gz + 0.05]), Rg, vmax=P.v_free, grip=0.0)
     ctl.line(np.array([start[0], start[1], gz]), Rg, vmax=P.v_near, grip=0.0)
-    end = pos + n * (0.5 * part.thickness + 0.015)
-    ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=0.25, grip=0.0)
+    end = pos + n * (0.5 * part.thickness + 0.04)
+    ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=0.2, grip=0.0)
     lift(ctl, 0.05, v=P.v_free)
     ctl.hold(6, grip=1.0)
 
