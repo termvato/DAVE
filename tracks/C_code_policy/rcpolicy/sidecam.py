@@ -189,6 +189,27 @@ def fuse(views: dict, match_m: float = 0.06) -> list[dict]:
 
 # ---------------------------------------------------------------- policy hook
 
+_SIDE_NET = []
+
+
+def side_net():
+    """The side-view segmenter (RCP_SIDENET_PATH, set by the policy when /weights has segnet_side.safetensors);
+    loaded once. RCP_SIDENET=0 switches it off."""
+    if os.environ.get("RCP_SIDENET", "1") != "1":
+        return None
+    if not _SIDE_NET:
+        p = os.environ.get("RCP_SIDENET_PATH", "")
+        net = None
+        if p and os.path.isfile(p):
+            try:
+                from .segnet import Segmenter
+                net = Segmenter(p)
+            except Exception:  # noqa: BLE001
+                net = None
+        _SIDE_NET.append(net)
+    return _SIDE_NET[0]
+
+
 class SideViews:
     """Per-episode side-camera state: calibrated poses (fixture-aligned once per episode) and probe memory.
     Memory never outlives the episode (reset when the episode id changes)."""
@@ -222,6 +243,9 @@ class SideViews:
                 p0, R0 = nom[c]
                 nets = [("plain", self.seg.plain), ("robust", self.seg.robust)] if hasattr(self.seg, "robust") \
                     else [("seg", self.seg)]
+                sn = side_net()
+                if sn is not None:  # the side-view net (trained on side-camera renders) competes on the fixture fit
+                    nets = [("side", sn)] if os.environ.get("RCP_SIDENET_ONLY", "0") == "1" else nets + [("side", sn)]
                 best = None
                 for nn, net in nets:
                     lab = net(img)
