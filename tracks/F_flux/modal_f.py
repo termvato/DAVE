@@ -297,7 +297,7 @@ def package(build: str, run: str = "", step: str = "last", ema: bool = True, ste
     print(json.dumps(package_remote.remote(run, step, build, ema, st), indent=1))
 
 
-@app.function(image=image, volumes={"/vol": VOL, "/vold": VOL_D, "/simvol": SIMVOL}, gpu=["H100", "H200"], cpu=8,
+@app.function(image=image, volumes={"/vol": VOL, "/vold": VOL_D, "/simvol": SIMVOL}, gpu=["H100", "H200", "A100-80GB", "L40S", "B200"], cpu=8,
               memory=65536, timeout=3600)
 def infer_test_remote(build: str, data: str, n: int, seed: int) -> dict:
     """Open-loop check of a packaged build on dataset frames, through the same code the judged policy runs
