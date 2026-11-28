@@ -1,0 +1,91 @@
+episode,mode,active,instruction,real_camera,close_step,vertical,in_view,home_offset_rad,goal,seat,distance_mm,within_6cm,kept_targets,detected_rank,ranked
+0,auto,robust,Move the object from the table into the tray.,True,112,True,False,4.306314086921503e-05,bolt_m16x50,tray,410.6,False,1,,"[[""bolt_m16x50"", 410.6]]"
+1,auto,robust,Move the object from the table into the tray.,True,116,True,False,0.0002529906997681408,,,,False,0,,[]
+2,auto,robust,Move the object from the table into the tray.,True,97,True,False,0.00017979436953730055,,,,False,0,,[]
+3,auto,robust,Move the object from the table into the tray.,True,103,True,True,7.57842644042439e-05,bolt_m16x50,tray,10.6,True,2,1,"[[""bolt_m16x50"", 10.6], [""bolt_m16x50#2"", 414.4]]"
+4,auto,robust,Move the object from the table into the tray.,True,94,True,False,3.215366442865797e-05,bolt_m16x50,tray,31.9,True,1,1,"[[""bolt_m16x50"", 31.9]]"
+5,auto,robust,Move the object from the table into the tray.,True,108,True,False,6.297837829594144e-05,,,,False,0,,[]
+6,auto,robust,Move the object from the table into the tray.,True,120,True,False,0.008869738601684496,bolt_m16x50,tray,332.1,False,1,,"[[""bolt_m16x50"", 332.1]]"
+7,auto,robust,Move the object from the table into the tray.,True,82,True,False,0.0004025369270629353,bolt_m16x50,tray,320.7,False,1,,"[[""bolt_m16x50"", 320.7]]"
+8,auto,robust,Move the object from the table into the tray.,True,103,True,False,0.00012334877093500562,bolt_m30x100,tray,277.8,False,1,,"[[""bolt_m30x100"", 277.8]]"
+9,auto,robust,Move the object from the table into the tray.,True,112,True,True,0.00011158029174795914,bolt_m30x100,tray,14.4,True,2,1,"[[""bolt_m30x100"", 14.4], [""bolt_m16x50"", 443.5]]"
+10,auto,robust,Move the object from the table into the tray.,True,91,True,True,0.00034311109622187086,bolt_m30x100,tray,17.6,True,2,1,"[[""bolt_m30x100"", 17.6], [""bolt_m30x100#2"", 452.3]]"
+11,auto,robust,Move the object from the table into the tray.,True,120,True,False,0.00018313222964472242,bolt_m16x50,tray,191.2,False,1,,"[[""bolt_m16x50"", 191.2]]"
+12,auto,robust,Move the object from the table into the tray.,True,97,True,False,4.765087207025953e-05,,,,False,0,,[]
+13,auto,robust,Move the object from the table into the tray.,True,111,True,False,0.0001430515441893654,bolt_m30x100,tray,253.8,False,1,,"[[""bolt_m30x100"", 253.8]]"
+14,auto,plain,Move the object from the table into the tray.,True,93,True,False,4.4074593383736094e-05,bolt_m30x100,tray,194.4,False,2,,"[[""bolt_m30x100"", 194.4], [""bolt_m30x100#2"", 488.6]]"
+15,auto,robust,Move the object from the table into the tray.,True,90,True,True,0.00022247129519648023,bolt_m30x100,tray,13.7,True,2,1,"[[""bolt_m30x100"", 13.7], [""bolt_m30x100#2"", 71.1]]"
+16,auto,robust,Move the object from the table into the tray.,True,117,True,False,4.771047671503492e-05,bolt_m30x100,tray,299.8,False,1,,"[[""bolt_m30x100"", 299.8]]"
+17,auto,robust,Move the object from the table into the tray.,True,106,True,True,0.00011136823733515211,bolt_m30x100,tray,370.9,False,1,,"[[""bolt_m30x100"", 370.9]]"
+18,auto,robust,Move the object from the table into the tray.,True,101,True,True,9.027730560307035e-05,bolt_m30x100,tray,8.7,True,3,1,"[[""bolt_m30x100"", 8.7], [""bolt_m30x100#2"", 444.0], [""bolt_m16x50"", 131.0]]"
+19,auto,robust,Move the object from the table into the tray.,True,98,True,True,0.00021555715640253492,bolt_m30x100,tray,11.7,True,2,1,"[[""bolt_m30x100"", 11.7], [""bolt_m24x70"", 437.5]]"
+20,auto,robust,Move the object from the table into the tray.,True,101,True,False,0.00021090799411005445,bolt_m30x100,tray,390.3,False,2,2,"[[""bolt_m30x100"", 390.3], [""bolt_m16x50"", 16.3]]"
+21,auto,robust,Move the object from the table into the tray.,True,133,True,False,0.0002828445663451973,,,,False,0,,[]
+22,auto,robust,Move the object from the table into the tray.,True,130,True,False,8.03142174071736e-05,bolt_m16x50,tray,281.8,False,1,,"[[""bolt_m16x50"", 281.8]]"
+23,auto,robust,Move the object from the table into the tray.,True,131,True,True,0.00017484718402094312,nut_m36,tray,4.3,True,2,1,"[[""nut_m36"", 4.3], [""bolt_m16x50"", 380.5]]"
+24,auto,robust,Move the object from the table into the tray.,True,138,True,False,0.00023427484130866816,,,,False,0,,[]
+25,auto,robust,Move the object from the table into the tray.,True,149,True,False,9.140068133539625e-05,,,,False,0,,[]
+26,auto,robust,Move the object from the table into the tray.,True,140,True,False,0.00015839006805418165,bolt_m24x70,tray,237.0,False,1,,"[[""bolt_m24x70"", 237.0]]"
+27,auto,robust,Move the object from the table into the tray.,True,130,True,True,0.0003511577232665486,bolt_m30x100,tray,420.3,False,2,2,"[[""bolt_m30x100"", 420.3], [""nut_m36"", 8.9]]"
+28,auto,robust,Move the object from the table into the tray.,True,136,True,False,0.00048132803344724806,,,,False,0,,[]
+29,auto,robust,Move the object from the table into the tray.,True,88,True,False,0.00017526441653437086,bolt_m30x100,tray,232.3,False,1,,"[[""bolt_m30x100"", 232.3]]"
+30,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,117,True,False,0.00022979643249509962,,,,False,0,,[]
+31,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,96,True,True,0.00011388074493412503,nut_m36,hex_m36,5.3,True,1,1,"[[""nut_m36"", 5.3]]"
+32,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,85,True,False,0.00010776559448233414,,,,False,0,,[]
+33,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,89,True,False,8.395010073847242e-05,bolt_m16x50,hex_m30,245.1,False,1,,"[[""bolt_m16x50"", 245.1]]"
+34,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,83,True,False,7.152597045889664e-05,bolt_m16x50,hex_m30,245.4,False,1,,"[[""bolt_m16x50"", 245.4]]"
+35,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,84,True,False,7.152597045889664e-05,bolt_m16x50,hex_m30,383.4,False,1,,"[[""bolt_m16x50"", 383.4]]"
+36,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,90,True,False,0.00017507936859129103,bolt_m30x100,hex_m30,184.0,False,1,,"[[""bolt_m30x100"", 184.0]]"
+37,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,130,True,True,0.00017507936859129103,nut_m36,hex_m36,17.4,True,1,1,"[[""nut_m36"", 17.4]]"
+38,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,98,True,True,0.00017043020629881056,nut_m36,hex_m36,13.5,True,1,1,"[[""nut_m36"", 13.5]]"
+39,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,87,True,False,0.00011515657043448257,,,,False,0,,[]
+40,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,81,True,False,0.00011070635223386915,bolt_m30x100,hex_m30,391.0,False,1,,"[[""bolt_m30x100"", 391.0]]"
+41,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,72,True,False,0.00010252038574209976,bolt_m30x100,hex_m30,265.4,False,1,,"[[""bolt_m30x100"", 265.4]]"
+42,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,92,True,False,5.912820434561539e-05,,,,False,0,,[]
+43,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,113,True,False,0.0003616419067382637,bolt_m16x50,hex_m30,172.5,False,1,,"[[""bolt_m16x50"", 172.5]]"
+44,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,129,False,False,0.00014778667529291578,bolt_m30x100,hex_m30,361.5,False,1,,"[[""bolt_m30x100"", 361.5]]"
+45,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,120,False,False,0.0001041893157958107,bolt_m30x100,bore_m30,334.3,False,1,,"[[""bolt_m30x100"", 334.3]]"
+46,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,119,False,False,0.00011515657043448257,bolt_m30x100,bore_m30,287.8,False,1,,"[[""bolt_m30x100"", 287.8]]"
+47,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,101,False,False,0.00012424284060663648,bolt_m24x70,bore_m24,309.5,False,1,,"[[""bolt_m24x70"", 309.5]]"
+48,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,112,False,False,0.00010776559448233414,bolt_m30x100#2,bore_m30,85.6,False,2,,"[[""bolt_m30x100#2"", 85.6], [""bolt_m30x100"", 376.4]]"
+49,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,101,False,False,8.312474823002347e-05,bolt_m16x50,bore_m16,367.4,False,1,,"[[""bolt_m16x50"", 367.4]]"
+50,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,111,False,False,9.536782836905289e-05,bolt_m30x100,bore_m30,243.9,False,1,,"[[""bolt_m30x100"", 243.9]]"
+51,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,False,,False,False,8.293058776853712e-05,,,,False,0,,[]
+52,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,119,False,False,0.0003615226974487129,,,,False,0,,[]
+53,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,108,False,False,0.0007543567810057716,bolt_m16x50,bore_m16,249.0,False,1,,"[[""bolt_m16x50"", 249.0]]"
+54,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,103,False,False,0.0002382602920532051,,,,False,0,,[]
+55,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,142,False,False,0.00012334877093500562,,,,False,0,,[]
+56,auto,plain,Pick the bolt and insert it into the matching round hole on the fixture.,True,97,False,False,0.0003338145980835705,bolt_m30x100,bore_m30,505.9,False,1,,"[[""bolt_m30x100"", 505.9]]"
+57,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,124,False,False,0.0001072492828368965,,,,False,0,,[]
+58,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,146,False,False,0.0001869205627440529,bolt_m16x50,bore_m16,378.3,False,1,,"[[""bolt_m16x50"", 378.3]]"
+59,auto,robust,Move the object from the table into the tray.,True,101,True,False,0.21830931610028081,,,,False,0,,[]
+60,auto,plain,Move the object from the table into the tray.,True,58,True,True,0.5148009420547486,bolt_m30x100,tray,10.0,True,3,1,"[[""bolt_m30x100"", 10.0], [""bolt_m24x70"", 328.4], [""bolt_m30x100#2"", 172.5]]"
+61,auto,robust,Move the object from the table into the tray.,True,95,True,False,0.18043962425152593,bolt_m30x100,tray,853.5,False,2,,"[[""bolt_m30x100"", 853.5], [""bolt_m16x50"", 903.5]]"
+62,auto,robust,Move the object from the table into the tray.,True,100,True,True,0.0007180334243774844,bolt_m24x70,tray,922.5,False,1,,"[[""bolt_m24x70"", 922.5]]"
+63,auto,robust,Move the object from the table into the tray.,True,99,True,False,0.05712286244964604,bolt_m30x100,tray,721.9,False,3,,"[[""bolt_m30x100"", 721.9], [""bolt_m16x50"", 836.6], [""bolt_m16x50#2"", 757.8]]"
+64,auto,robust,Move the object from the table into the tray.,True,81,True,False,2.1895431518537123e-05,,,,False,0,,[]
+65,auto,robust,Move the object from the table into the tray.,True,102,True,False,0.00180706077655024,bolt_m16x50,tray,811.7,False,2,,"[[""bolt_m16x50"", 811.7], [""bolt_m16x50#2"", 257.7]]"
+66,auto,robust,Move the object from the table into the tray.,True,90,True,True,3.548849487300387e-05,,,,False,0,,[]
+67,auto,robust,Move the object from the table into the tray.,True,111,True,False,2.2650161743076325e-05,,,,False,0,,[]
+68,auto,robust,Move the object from the table into the tray.,True,92,True,False,1.2397369384853363e-05,,,,False,0,,[]
+69,auto,robust,Move the object from the table into the tray.,True,78,True,True,0.21297553788757329,bolt_m30x100,tray,17.9,True,2,1,"[[""bolt_m30x100"", 17.9], [""bolt_m16x50"", 63.5]]"
+70,auto,robust,Move the object from the table into the tray.,True,97,True,True,4.2144897460794084e-05,bolt_m30x100,tray,22.0,True,1,1,"[[""bolt_m30x100"", 22.0]]"
+71,auto,robust,Move the object from the table into the tray.,True,102,True,True,0.313907063117981,,,,False,0,,[]
+72,auto,robust,Move the object from the table into the tray.,True,123,True,False,0.00412484699328608,,,,False,0,,[]
+73,auto,robust,Move the object from the table into the tray.,True,131,True,True,2.378666686997377e-05,nut_m36,tray,14.0,True,2,1,"[[""nut_m36"", 14.0], [""bolt_m16x50"", 910.8]]"
+74,auto,robust,Move the object from the table into the tray.,True,129,True,False,0.07493737947082524,bolt_m30x100,tray,618.0,False,1,,"[[""bolt_m30x100"", 618.0]]"
+75,auto,robust,Move the object from the table into the tray.,True,129,True,True,1.3856864929273627e-05,nut_m36,tray,16.4,True,1,1,"[[""nut_m36"", 16.4]]"
+76,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,67,True,True,0.2769434842834473,nut_m36,hex_m36,9.2,True,2,2,"[[""bolt_m30x100"", 616.7], [""nut_m36"", 9.2]]"
+77,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,116,True,False,2.3309829711770647e-05,bolt_m16x50,hex_m30,757.1,False,1,,"[[""bolt_m16x50"", 757.1]]"
+78,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,75,True,True,0.18821255300140383,nut_m30,hex_m30,15.8,True,1,1,"[[""nut_m30"", 15.8]]"
+79,auto,plain,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,56,True,True,0.584364685477417,nut_m30,hex_m30,19.5,True,4,2,"[[""bolt_m24x70"", 452.5], [""nut_m30"", 19.5], [""bolt_m16x50"", 182.4], [""bolt_m16x50#2"", 80.8]]"
+80,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,62,True,False,0.26681343648529054,nut_m36,hex_m36,7.2,True,3,1,"[[""nut_m36"", 7.2], [""bolt_m24x70"", 621.5], [""bolt_m30x100"", 691.7]]"
+81,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,69,True,False,0.09528974305725102,nut_m30,hex_m30,201.2,False,3,,"[[""bolt_m30x100"", 802.0], [""nut_m30"", 201.2], [""bolt_m16x50"", 882.7]]"
+82,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,97,True,True,2.0468124389605435e-05,nut_m36,hex_m36,13.8,True,1,1,"[[""nut_m36"", 13.8]]"
+83,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,87,True,False,1.5736022949131012e-05,,,,False,0,,[]
+84,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,80,True,False,3.234159088139066e-05,,,,False,0,,[]
+85,auto,robust,Pick the hex nut and seat it in the matching hexagonal pocket on the fixture.,True,71,True,False,3.544103240971097e-05,,,,False,0,,[]
+86,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,119,False,False,0.04039064656829838,bolt_m16x50,bore_m16,329.5,False,2,,"[[""bolt_m16x50"", 329.5], [""bolt_m16x50#2"", 860.6]]"
+87,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,75,False,True,0.5115923080215454,bolt_m24x70,bore_m24,85.5,False,1,,"[[""bolt_m24x70"", 85.5]]"
+88,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,123,False,False,2.6783012390119154e-05,,,,False,0,,[]
+89,auto,robust,Pick the bolt and insert it into the matching round hole on the fixture.,True,145,False,False,2.464044952388278e-05,,,,False,0,,[]

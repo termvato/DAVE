@@ -18,7 +18,7 @@ app = modal.App("dan-home-targets")
 
 @app.function(image=image, volumes={"/vol": modal.Volume.from_name("rc-real")}, cpu=4, memory=8192,
               timeout=1500, max_containers=5)
-def score_file(fi: int):
+def score_file(fi: int, modes: tuple[str, ...]):
     import sys
     import cv2
     import numpy as np
@@ -69,8 +69,9 @@ def score_file(fi: int):
         obs = dict(step=0, episode_id=f"home{i}", task_id="real", instruction=ep["tasks"][0],
                    images_np={"wrist": frame(first)}, goal_np={"wrist": frame(end - 1)},
                    proprio=dict(joint_pos=q.tolist(), gripper=float(state[0, 6])))
-        for mode in ("plain", "robust"):
-            seg.mode = seg.active = mode
+        for mode in modes:
+            seg.mode = mode
+            seg.active = "plain" if mode == "auto" else mode
             per = Perceiver(robot, seg, log=lambda *_: None)
             agent = Agent(robot, per, log=lambda *_: None)
             agent._start(obs)
@@ -101,7 +102,7 @@ def score_file(fi: int):
                 cp, cr = robot.wrist_cam(q)
                 uv = project(robot.K_wrist, cp, cr, np.array([[*pick_xy, -0.187 + 0.02]]))[0]
                 in_view = bool(20 <= uv[0] <= 620 and 20 <= uv[1] <= 240)
-            rows.append(dict(episode=i, mode=mode, instruction=obs["instruction"], real_camera=robot.real_cam,
+            rows.append(dict(episode=i, mode=mode, active=seg.active, instruction=obs["instruction"], real_camera=robot.real_cam,
                              close_step=int(close[0]) if len(close) else None, vertical=vertical, in_view=in_view,
                              home_offset_rad=float(max(abs(q - rv.HOME_Q))), goal=chosen, seat=world.goals[0][1] if chosen else None,
                              distance_mm=None if dist is None else round(1000 * dist, 1),
@@ -113,12 +114,15 @@ def score_file(fi: int):
 
 
 @app.local_entrypoint()
-def main(out: str):
+def main(out: str, modes: str = "plain,robust"):
+    selected = tuple(modes.split(","))
+    if not selected or any(m not in ("auto", "robust", "plain") for m in selected):
+        raise ValueError("expected auto, robust or plain")
     results = []
-    for batch in score_file.map(range(5)):
+    for batch in score_file.starmap([(i, selected) for i in range(5)]):
         results.extend(batch)
     keys = {(r["episode"], r["mode"]) for r in results}
-    assert len(results) == len(keys) and len(keys) >= 180
+    assert len(results) == len(keys) and len(keys) == 90 * len(selected)
     with Path(out).open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(results[0]), lineterminator="\n")
         writer.writeheader()
