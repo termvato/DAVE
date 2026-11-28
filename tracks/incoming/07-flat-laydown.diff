@@ -1,0 +1,163 @@
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index f519409..01e671e 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -11,7 +11,7 @@ import sys
+ 
+ import numpy as np
+ 
+-from expert_lib import (Ctl, EpisodeDone, ExpertFailure, axis_angle_R, rot_angle, topdown_R, wrap)
++from expert_lib import (Ctl, EpisodeDone, ExpertFailure, STEP_SAFE, axis_angle_R, rot_angle, topdown_R, wrap)
+ 
+ TABLE_Z = 0.0
+ BLOCK_TOP = 0.115
+@@ -558,7 +558,17 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+ 
+ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
+     """A bolt standing or leaning on its head: grasp the upper shank top-down, lift, tilt the tool so the bolt
+-    leans 50 deg toward a free direction, set the head down and let go: it falls onto its side."""
++    leans 50 deg toward a free direction, set the head down and let go: it falls onto its side.
++    RC_LAYFLAT=1: place it lying flat instead (lay_down_flat), this way only when no flat plan is feasible."""
++    if LAY_FLAT:
++        ctl.flat_started = False
++        try:
++            lay_down_flat(ctl, sc, name)
++            return
++        except ExpertFailure as exc:
++            if getattr(ctl, "flat_started", False):
++                raise
++            ctl.phase(f"laydown fallback: {exc}")
+     pos, R = sc.pose(name)
+     part = sc.part(name)
+     p, Rg, w = bolt_grasp_pose(ctl, sc, name, cur_yaw(ctl))
+@@ -622,6 +632,130 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
+         push_over(ctl, sc, name, d)
+ 
+ 
++LAY_FLAT = os.environ.get("RC_LAYFLAT", "0") == "1"  # lay a standing/leaning bolt down by placing it flat
++
++
++def _side_grasp(part, pts, f: np.ndarray, beta: float):
++    """Grasp across the upper shank of a standing/leaning bolt, pads closing horizontally, perpendicular to the
++    fall direction f; the approach lies in the plane of the shank and f, perpendicular to the shank and tilted
++    `beta` further down. Turning the tool about the closing axis then lays the bolt along f, tool top-down."""
++    u = pts["tip"] - pts["under_head"]
++    u /= np.linalg.norm(u)  # up the shank
++    y = np.cross(np.array([0, 0, 1.0]), f)
++    y /= np.linalg.norm(y)
++    a0 = np.cross(y, u)  # perpendicular to the shank, toward f and down
++    a0 -= y * float(a0 @ y)
++    a0 /= np.linalg.norm(a0)
++    a = math.cos(beta) * a0 - math.sin(beta) * u
++    x = np.cross(y, a)
++    Rg = np.column_stack([x, y, a])
++    g = g_for_gap(part.diameter)
++    c = pts["tip"] - u * min(0.016, 0.3 * part.length)
++    return c - a * (tip_depth(g) - 0.6 * part.diameter), Rg, u
++
++
++def _flat_target(ctl, part, p_l, R_l, Rg_now, f, d, head_xy, g):
++    """Tool pose that sets the held bolt down lying along d (tip toward d) with its head centre over head_xy."""
++    t_w = -(Rg_now @ R_l[:, 0])
++    ax = np.cross(t_w, f)
++    sn = np.linalg.norm(ax)
++    Rt = np.eye(3) if sn < 1e-6 else axis_angle_R(ax / sn, math.atan2(sn, float(t_w @ f)))
++    psi = math.atan2(d[1], d[0]) - math.atan2(f[1], f[0])
++    Rg2 = Rz(psi) @ Rt @ Rg_now
++    head_l = p_l + R_l @ np.array([part.head_local_x, 0, 0])
++    head_c = np.array([head_xy[0], head_xy[1], 0.5 * part.across_flats + 0.003])
++    pg = head_c - Rg2 @ head_l
++    pad_z = (pg + Rg2[:, 2] * tip_depth(g))[2]
++    if pad_z < 0.004:
++        pg[2] += 0.004 - pad_z
++    return pg, Rg2
++
++
++def _laydown_spots(ctl, sc, name, part, head_now):
++    fix = np.array([sc.env.fixture_pose.x, sc.env.fixture_pose.y])
++    others = [sc.pose(n)[0][:2] for n in sc.env.part_body
++              if n != name and (not n.startswith("clutter") or n in sc.env.active_clutter)]
++    L = part.length + part.head_height
++    away = (head_now[:2] - fix) / max(1e-6, np.linalg.norm(head_now[:2] - fix))
++    side = np.array([-away[1], away[0]])
++    spots = []
++    for r in (0.07, 0.10):
++        for lat in (0.0, -0.05, 0.05):
++            head = head_now[:2] + away * r + side * lat
++            for k in range(12):
++                ang = k * math.pi / 6
++                d = np.array([math.cos(ang), math.sin(ang), 0.0])
++                seg = [head + d[:2] * t for t in np.linspace(0, L + 0.01, 6)]
++                clear = min(sc.env.fixture_pose.distance(q) for q in seg)
++                clear_o = min([min(np.linalg.norm(q - o) for q in seg) for o in others] or [1.0])
++                reach = max(np.linalg.norm(q) for q in seg)
++                if clear < 0.05 or clear_o < 0.05 or reach > 0.92:
++                    continue
++                score = min(clear, 0.12) + min(clear_o, 0.12) - 0.3 * r
++                spots.append([score, d, head])
++    spots.sort(key=lambda s: -s[0])
++    return spots
++
++
++def lay_down_flat(ctl: Ctl, sc: Scene, name: str) -> None:
++    """A bolt standing or leaning on its head: grip it from the side across the upper shank, lift, turn it in hand
++    until it lies horizontal (tool top-down) and set it down flat ~7 cm away in a free direction. Raises
++    ExpertFailure before touching the bolt when no plan is feasible (the caller falls back to tilt-and-drop)."""
++    part = sc.part(name)
++    pts = sc.env.bolt_points(name)
++    u = pts["tip"] - pts["under_head"]
++    u /= np.linalg.norm(u)
++    lean = np.array([u[0], u[1], 0.0])
++    leaning = np.linalg.norm(lean) > math.sin(math.radians(8))
++    g = g_for_gap(part.diameter)
++    spots = _laydown_spots(ctl, sc, name, part, pts["head"])
++    for s in spots:
++        s[0] += 1.0 if tilted_grasp_feasible(ctl, part, s[2], s[1]) else 0.0
++    spots.sort(key=lambda s: -s[0])
++    plan, best = None, 1e9
++    q0 = ctl.q
++    for rank, (_s, d, head) in enumerate(spots[:8]):
++        falls = [lean / np.linalg.norm(lean)] if leaning else [d, -d]
++        for f in falls:
++            for beta in (0.0, math.radians(20), math.radians(35), math.radians(50)):
++                pg0, Rg0, _u = _side_grasp(part, pts, f, beta)
++                for Rg in (Rg0, Rg0 @ np.diag([-1.0, -1.0, 1.0])):
++                    q = feasible(ctl, pg0, Rg)
++                    if q is None or feasible(ctl, pg0 - Rg[:, 2] * P.approach_h, Rg, q) is None:
++                        continue
++                    pos, Rb = sc.pose(name)
++                    p_l, R_l = Rg.T @ (pos - pg0), Rg.T @ Rb
++                    pd, Rd = _flat_target(ctl, part, p_l, R_l, Rg, f, d, head, g)
++                    qd = feasible(ctl, pd, Rd, q)
++                    if qd is None or feasible(ctl, pd + np.array([0, 0, 0.03]), Rd, qd) is None:
++                        continue
++                    cost = (np.max(np.abs(q - q0)) + np.max(np.abs(qd - q))) / STEP_SAFE + 4 * rank
++                    if cost < best:
++                        plan, best = (pg0, Rg, f, d, head), cost
++    if plan is None:
++        raise ExpertFailure("no feasible flat lay-down")
++    pg0, Rg, f, d, head = plan
++    ctl.laydown_plan = (head.copy(), d.copy())
++    ctl.flat_started = True
++    grasp(ctl, sc, name, pg0, Rg, part.diameter, pre_open=0.02)
++    lift(ctl, 0.02, v=P.v_near)
++    if not holding(ctl, name):
++        raise ExpertFailure(f"{name} dropped while lifting to lay it down")
++    p_l, R_l = in_hand(ctl, sc, name)
++    _p, R_now = ctl.cmd_pose()
++    pd, Rd = _flat_target(ctl, part, p_l, R_l, R_now, f, d, head, gripper_meas(ctl))
++    ctl.phase(f"laydown flat {name}")
++    if not ctl.goto(pd + np.array([0, 0, 0.03]), Rd, check_parts=False):
++        ctl.line(pd + np.array([0, 0, 0.03]), Rd, vmax=P.v_near)
++    descend_slow(ctl, pd, Rd)
++    ctl.settle(tol=0.003, max_n=6)
++    release(ctl, 0.6)
++    retreat(ctl, 0.04)
++    _p, Rb = sc.pose(name)
++    if abs(Rb[2, 0]) > 0.3:
++        push_over(ctl, sc, name, d)
++
++
+ def push_over(ctl: Ctl, sc: Scene, name: str, d: np.ndarray) -> None:
+     pos, R = sc.pose(name)
+     part = sc.part(name)
