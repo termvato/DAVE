@@ -1,0 +1,127 @@
+"""Run the agent in-process on engine episodes and report scores.
+
+  python dev/run.py --task bolt_to_tray --seeds 0-9 [--oracle] [--video out.mp4]
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import io
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sim  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+from rc_engine.schema import JointDelta  # noqa: E402
+from rcpolicy import geometry as G  # noqa: E402
+from rcpolicy.agent import Agent  # noqa: E402
+from rcpolicy.robot import Robot  # noqa: E402
+
+
+class OraclePerceiver:
+    """Ground-truth world from the engine (for controller development)."""
+
+    def __init__(self, env):
+        self.env = env
+
+    def initial(self, agent, obs):
+        t = sim.truth(self.env)
+        parts = {n: G.PartState(n, v["part_id"], v["pos"], v["rot"]) for n, v in t["parts"].items()}
+        goals = [(g[0], g[1]) for g in t["goals"]]
+        return G.World(t["fixture"], parts, goals)
+
+
+def parse_seeds(s: str) -> list[int]:
+    out = []
+    for tok in s.split(","):
+        if "-" in tok:
+            a, b = tok.split("-")
+            out += list(range(int(a), int(b) + 1))
+        else:
+            out.append(int(tok))
+    return out
+
+
+def jpeg_roundtrip(img: np.ndarray, q: int = 90) -> np.ndarray:
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.fromarray(img).save(buf, format="JPEG", quality=q)
+    return np.array(Image.open(io.BytesIO(buf.getvalue())).convert("RGB"))
+
+
+def run_episode(env, agent, seed: int, oracle: bool, frames: list | None = None, verbose=False, jpeg=True):
+    raw = env.reset(seed)
+    if oracle:
+        agent.perceiver = OraclePerceiver(env)
+    goal = {k: (jpeg_roundtrip(v) if jpeg else v) for k, v in env.spec.episode_goal.frames().items()}
+    step = 0
+    res = None
+    t_act = 0.0
+    ep_id = f"ep{seed}-{time.time()}"
+    while True:
+        obs = {"episode_id": ep_id, "step": step, "task_id": env.spec.task_id, "instruction": env.spec.instruction,
+               "images_np": {k: (jpeg_roundtrip(v) if jpeg else v) for k, v in raw.images.items()}, "goal_np": goal,
+               "proprio": {"joint_pos": raw.joint_pos.tolist(), "joint_vel": raw.joint_vel.tolist(),
+                           "gripper": float(raw.gripper), "ee_pos": raw.ee_pos.tolist(),
+                           "ee_quat": raw.ee_quat.tolist()}}
+        t0 = time.time()
+        actions = agent.act(obs)
+        t_act += time.time() - t0
+        for delta, grip in actions:
+            res = env.step(JointDelta(list(delta), float(grip)))
+            step += 1
+            raw = res.obs
+            if frames is not None and step % 2 == 0:
+                frames.append(np.concatenate([raw.images["wrist"], raw.images["left"]], 1))
+            if res.done:
+                return res, step, t_act
+        if step >= 1200:
+            return res, step, t_act
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--task", default="bolt_to_tray")
+    ap.add_argument("--seeds", default="0-3")
+    ap.add_argument("--oracle", action="store_true")
+    ap.add_argument("--video", default="")
+    ap.add_argument("--quiet", action="store_true")
+    args = ap.parse_args()
+    env = sim.make(args.task)
+    robot = Robot(str(sim.ASSETS))
+    log = (lambda *a, **k: None) if args.quiet else print
+    from rcpolicy.perception import Perceiver
+    agent = Agent(robot, Perceiver(robot) if not args.oracle else None, log=log)
+    results = []
+    for seed in parse_seeds(args.seeds):
+        frames = [] if args.video else None
+        t0 = time.time()
+        res, steps, t_act = run_episode(env, agent, seed, args.oracle, frames)
+        ev = env.last_eval
+        r = dict(seed=seed, success=bool(res.success), score=round(res.score, 2), steps=steps,
+                 quality=round(res.quality or 0, 3), limit=res.quality_limit, act_s=round(t_act, 1),
+                 wall_s=round(time.time() - t0, 1),
+                 goals=[(g.goal.part, g.pose_ok, g.released, g.at_rest, g.wrong_seat if hasattr(g, "wrong_seat") else None) for g in ev.goals] if ev else None,
+                 violations=ev.violations if ev else None)
+        print(json.dumps(r), flush=True)
+        results.append(r)
+        if frames:
+            import cv2
+            path = args.video.replace(".mp4", f"_{seed}.mp4")
+            h, w = frames[0].shape[:2]
+            vw = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"mp4v"), 10, (w, h))
+            for f in frames:
+                vw.write(f[..., ::-1])
+            vw.release()
+    sc = [r["score"] for r in results]
+    print(f"TASK {args.task} n={len(sc)} success={sum(r['success'] for r in results)}/{len(sc)} "
+          f"mean_score={np.mean(sc):.2f}")
+
+
+if __name__ == "__main__":
+    main()
