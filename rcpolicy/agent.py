@@ -122,22 +122,97 @@ class Agent:
     # ------------------------------------------------------------------ twin mode
     twin = None  # set to a twin.Twin to plan with Track B's expert inside a perceived-scene twin
 
-    def twin_script(self, obs):
+    def _twin_plan(self, world, pr, step, tried):
+        """Full plan if the twin says it succeeds; else the shortest single-goal plan that succeeds in the twin;
+        never a plan the twin already failed with (same goals, same length)."""
+        import copy
         from .twin import generic_expert
+        expert = generic_expert(self.twin.ex, self.twin.el)
+        options = [list(world.goals)] + ([[g] for g in world.goals] if len(world.goals) > 1 else [])
+        fallback = None
+        best = None
+        for goals in options:
+            w = copy.copy(world)
+            w.goals = goals
+            env, _names = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step)
+            if env is None:
+                continue
+            plan = self.twin.plan(env, expert)
+            sig = (tuple(goals), len(plan["actions"]))
+            self.log(f"[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, err {plan['err']}")
+            if plan.get("checkpoint"):
+                self.log(f"[agent] twin checkpoint: {plan['checkpoint']}")
+                return plan
+            if plan["success"]:
+                if goals == options[0]:
+                    return plan
+                if best is None or len(plan["actions"]) < len(best["actions"]):
+                    best = plan
+            elif sig not in tried and fallback is None and plan["actions"]:
+                fallback = (sig, plan)
+        if best is not None:
+            return best
+        if fallback is not None:
+            tried.add(fallback[0])
+            return fallback[1]
+        return None
+
+    def press_seats(self, world):
+        """Closed fingers straight down onto each seated part (bolt head, nut face), slowly, then back up."""
+        spec = getattr(self.perceiver, "goal_spec", None) or []
+        seats = G.seats(world.fixture)
+        for seat_id, pid in spec:
+            if seat_id not in seats or seat_id == "tray":
+                continue
+            st = seats[seat_id]
+            k = G.KIT[pid]
+            if k["shape"] == "bolt":
+                top = st.top_z - G.head_sink(pid, st) + k["hh"]
+            elif k["shape"] == "nut":
+                top = st.floor_z + k["th"]
+            else:
+                top = st.top_z + k["th"]
+            reach = GR.depth_for_gap(0.0) + GR.PAD_HALF
+            _p, R = self.motion.pose()
+            yaw = math.atan2(R[1, 1], R[0, 1])
+            Rd = topdown_R(yaw)
+            try:
+                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach + 0.05]), Rd, vmax=0.8, grip=0.0)
+                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach - 0.003]), Rd, vmax=0.05, grip=0.0)
+                yield self.motion.hold(4, grip=0.0)
+                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach + 0.06]), Rd, vmax=0.4, grip=0.0)
+            except IKError:
+                continue
+        yield self.motion.hold(2, grip=1.0)
+
+    def twin_script(self, obs):
         world = yield from self._init_world(obs)
         self.world = world
-        for pname, _seat in world.goals:
-            if pname in world.parts and hasattr(self.perceiver, "refine"):
-                world.parts[pname] = yield from self.perceiver.refine(self, world.parts[pname])
-        for attempt in range(4):
+        tried = set()
+        pressed = False
+        for attempt in range(8):
+            if not world.goals:
+                if pressed:
+                    self.log("[agent] no goals left")
+                    return
+                self.log("[agent] seats look full but the episode runs on: press the seated parts down")
+                yield from self.press_seats(world)
+                pressed = True
+                world = yield from self._init_world((yield OBS))
+                self.world = world
+                continue
+            for gi, (pname, seat) in enumerate(list(world.goals)):
+                if pname in world.parts and hasattr(self.perceiver, "refine"):
+                    st = yield from self.perceiver.refine(self, world.parts[pname])
+                    world.parts[pname] = st
+                    if st.extra.get("retyped_from") and seat in G.SEAT_PART:
+                        world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
+                        self.log(f"[agent] goal re-targeted: {pname} is {st.part_id} -> {G.PART_SEAT[st.part_id]}")
             obs = yield OBS
-            pr = obs["proprio"]
-            env, names = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, obs.get("step", 0))
-            if env is None:
-                self.log("[agent] twin: no supported goals")
+            plan = self._twin_plan(world, obs["proprio"], obs.get("step", 0), tried)
+            if plan is None:
+                self.log("[agent] no new twin plan: holding")
                 return
-            plan = self.twin.plan(env, generic_expert(self.twin.ex, self.twin.el))
-            self.log(f"[agent] twin plan {len(plan['actions'])} steps, twin success {plan['success']}, err {plan['err']}")
             acts, pred = plan["actions"], plan["pred"]
             i = 0
             diverged = False
@@ -157,7 +232,7 @@ class Agent:
                     self.log(f"[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}")
                     diverged = True
                     break
-            if not diverged:
+            if not diverged and not plan.get("checkpoint"):
                 self.log("[agent] plan finished but episode continues: re-survey")
             # recover: open, lift, re-perceive
             p, R = self.motion.pose()

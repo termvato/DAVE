@@ -64,12 +64,29 @@ class Twin:
             parts.append({"id": sn, "part": world.parts[n].part_id,
                           "spawn": {"xy": list(xy), "jitter": [0.0, 0.0], "yaw_jitter_deg": 0}})
         goals = []
-        for pn, seat in world.goals:
-            if pn in names and seat in ("tray", "bore_m16", "bore_m24", "bore_m30", "hex_m24", "hex_m30", "hex_m36"):
+        on_base = {}
+        for g in world.goals:
+            pn, seat = g[0], g[1]
+            if pn not in names:
+                continue
+            if seat in ("tray", "bore_m16", "bore_m24", "bore_m30", "hex_m24", "hex_m30", "hex_m36"):
                 goals.append({"part": names[pn], "seat": seat})
+            elif seat.endswith("+washer"):
+                w = next((names[n] for n, p in world.parts.items() if n in names and p.part_id == "washer_m33"), None)
+                if w:
+                    goals.append({"part": names[pn], "seat": seat.split("+")[0], "on": w})
+            elif seat == "on":
+                b = next((names[n] for n, p in world.parts.items() if n in names and p.part_id.startswith("bolt")
+                          and p.extra.get("pose") == "standing"), None)
+                if b:
+                    goals.append({"part": names[pn], "on": b})
+                    on_base[b] = True
+        for p_ in parts:
+            if p_["id"] in on_base:
+                p_["spawn"]["pose"] = "standing"
         if not goals:
             return None, names
-        key = (tuple((p["id"], p["part"]) for p in parts), tuple((g["part"], g["seat"]) for g in goals))
+        key = (tuple((p["id"], p["part"]) for p in parts), tuple((g["part"], g.get("seat", ""), g.get("on", "")) for g in goals))
         env = self._cache.get(key)
         if env is None:
             task = TableTask.from_json({"task_id": "twin", "kind": "tabletop", "visibility": "public",
@@ -79,6 +96,7 @@ class Twin:
             env.profile = "nominal" if "nominal" in _profiles() else env.profile
             self._cache[key] = env
         env.render = False
+        env.enforce_safety_stop = False  # the twin plans; the protective stop belongs to the real run
         env.reset(0)
         fx, fy, fyaw = world.fixture
         fp = FixturePose(float(fx), float(fy), float(fyaw))
@@ -138,6 +156,10 @@ class Twin:
             expert_fn(ctl)
         except el.EpisodeDone:
             pass
+        except Checkpoint as exc:
+            ctl.hold(4, grip=1.0)
+            return dict(actions=actions, pred=pred, ok=True, err=None, success=False, checkpoint=str(exc),
+                        phases=ctl.log.phases)
         except Exception as exc:  # noqa: BLE001 - ExpertFailure or IK trouble: keep what was planned
             ok, err = False, repr(exc)
         success = bool(ctl.last is not None and ctl.last.success)
@@ -152,14 +174,20 @@ def _profiles():
         return set()
 
 
-def generic_expert(ex, el):
+class Checkpoint(Exception):
+    """The expert disturbed a part (toppled a nut, laid a bolt down): stop here and re-perceive."""
+
+
+def generic_expert(ex, el, checkpoints: bool = True):
     """Dispatch Track B's primitives over the twin task's goals (tray, holes, pockets)."""
 
     def run(ctl):
         env = ctl.env
         sc = ex.Scene(env)
         goal_of = {g.part: g for g in env.task.goals}
-        order = sorted(env.task.goals, key=lambda g: 0 if g.seat.startswith("bore") else 1)
+        # washers over holes first (a bolt goes through them), then bolts, then the rest
+        order = sorted(env.task.goals, key=lambda g: (0 if sc.part(g.part).shape == "washer" and g.seat else
+                                                      1 if g.seat.startswith("bore") else 2))
         for g in order:
             name = g.part
             part = sc.part(name)
@@ -167,12 +195,18 @@ def generic_expert(ex, el):
                 if env._goal_ok(goal_of[name]):
                     break
                 try:
-                    if g.seat == "tray":
+                    if not g.seat and g.on:
+                        washer_on_bolt(ctl, sc, ex, name, g.on)
+                    elif part.shape == "washer" and g.seat.startswith("bore"):
+                        washer_over_hole(ctl, sc, ex, name, g.seat)
+                    elif g.seat == "tray":
                         if part.shape == "bolt":
                             ex.pick_bolt(ctl, sc, name)
                         elif part.shape == "nut":
                             if ex.is_on_edge(sc, name):
                                 ex.topple_nut(ctl, sc, name)
+                                if checkpoints:
+                                    raise Checkpoint("nut toppled")
                             ex.pick_nut(ctl, sc, name)
                         else:
                             ex.pick_washer(ctl, sc, name)
@@ -182,11 +216,15 @@ def generic_expert(ex, el):
                         _p, R = sc.pose(name)
                         if abs(R[2, 0]) > math.sin(math.radians(45)):
                             ex.lay_down_leaning_bolt(ctl, sc, name)
+                            if checkpoints:
+                                raise Checkpoint("bolt laid down")
                         ex.pick_bolt_tilted(ctl, sc, name)
                         ex.insert_bolt(ctl, sc, name, g.seat)
                     elif g.seat.startswith("hex"):
                         if ex.is_on_edge(sc, name):
                             ex.topple_nut(ctl, sc, name)
+                            if checkpoints:
+                                raise Checkpoint("nut toppled")
                         ex.pick_nut(ctl, sc, name)
                         ex.place_nut(ctl, sc, name, g.seat)
                     break
@@ -195,3 +233,46 @@ def generic_expert(ex, el):
                     ex.safe_retreat(ctl)
         ctl.hold(12)
     return run
+
+
+def _place_held(ctl, sc, ex, name, xy, z_centre, z_clear):
+    """Carry the held part so its centre ends at (xy, z_centre), keeping the tool orientation; release."""
+    p_l, R_l = ex.in_hand(ctl, sc, name)
+    _p, R_now = ctl.cmd_pose()
+    # keep the gripper top-down at its current yaw
+    pg = np.array([xy[0], xy[1], z_centre]) - R_now @ p_l
+    ex.transit_to(ctl, pg, R_now, max(pg[2] + 0.05, z_clear))
+    ctl.settle(tol=0.002, max_n=8)
+    ex.release(ctl, 0.75)
+    ex.retreat(ctl, 0.05)
+
+
+def washer_over_hole(ctl, sc, ex, name, seat_id):
+    seat = sc.seat(seat_id)
+    part = sc.part(name)
+    ex.pick_washer(ctl, sc, name)
+    z = seat.top_z + 0.5 * part.thickness + 0.002
+    _place_held(ctl, sc, ex, name, seat.xy, z, ex.BLOCK_TOP + 0.06)
+
+
+def washer_on_bolt(ctl, sc, ex, name, bolt):
+    part = sc.part(name)
+    pts = None
+    pos, R = sc.pose(bolt)
+    bp = sc.part(bolt)
+    under = pos + R[:, 0] * bp.under_head_x  # bearing face (up when the bolt stands on its head)
+    tip = pos + R[:, 0] * bp.tip_x
+    ex.pick_washer(ctl, sc, name)
+    z = under[2] + 0.5 * part.thickness + 0.003
+    # lower straight down over the shank from above its tip
+    p_l, R_l = ex.in_hand(ctl, sc, name)
+    _p, R_now = ctl.cmd_pose()
+    above = np.array([tip[0], tip[1], tip[2] + 0.5 * part.thickness + 0.02]) - R_now @ p_l
+    ex.transit_to(ctl, above, R_now, max(above[2], ex.BLOCK_TOP + 0.06))
+    ctl.settle(tol=0.002, max_n=8)
+    pg = np.array([tip[0], tip[1], z]) - R_now @ p_l
+    ctl.line(pg, R_now, vmax=0.1)
+    ctl.settle(tol=0.002, max_n=6)
+    ex.release(ctl, 0.75)
+    ex.retreat(ctl, 0.06)
+    del pts

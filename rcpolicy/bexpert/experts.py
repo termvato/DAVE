@@ -38,11 +38,15 @@ class P:
     close_steps = 7
     open_steps = 4
     lift_h = 0.08
-    clear = 0.035      # part clearance over the fixture block top during transit
+    clear = 0.05       # part clearance over the fixture block top during transit
+    corner_tol = 0.03  # rad: wait at path corners until the servo has caught up this far
     w_bolt = 2.0       # rad/s tool rotation cap while turning a bolt head-up
     bolt_pre_h = 0.03  # pre-insert: bolt tip this much above its release depth
     bolt_high_h = 0.06 # transit end point above the pre-insert pose
     z_safe = 0.32      # gripperframe height for free reconfiguration moves
+    pad_clear = 0.03   # pad tips this far above the fixture top when passing over it
+    slow_zone = 0.02   # last metres before a contact at v_contact
+    v_contact = 0.08
 
 
 # ----------------------------------------------------------------------------- part helpers
@@ -95,6 +99,40 @@ def cur_yaw(ctl: Ctl) -> float:
 
 # ----------------------------------------------------------------------------- primitives
 
+def _near_fixture(sc: Scene, p0: np.ndarray, p1: np.ndarray, margin: float = 0.08) -> bool:
+    fp = sc.env.fixture_pose
+    return any(fp.distance(p0[:2] + t * (p1[:2] - p0[:2])) < margin for t in np.linspace(0, 1, 9))
+
+
+def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray, grip: float) -> None:
+    """Free move to p_target, coming down vertically; over or near the fixture the pads first clear its top
+    (contact with the block edge costs hundreds of newtons of TCP force)."""
+    p_now, _R = ctl.cmd_pose()
+    z_clear = BLOCK_TOP + P.pad_clear + tip_depth(grip)
+    high = p_target.copy()
+    if _near_fixture(sc, p_now, p_target):
+        high[2] = max(p_target[2] + 0.03, z_clear)
+    else:
+        high[2] = p_target[2] + 0.03
+    if p_now[2] < high[2] - 0.01 and _near_fixture(sc, p_now, p_now):
+        ctl.line(np.array([p_now[0], p_now[1], high[2]]), _R, vmax=P.v_free, grip=grip)
+    if not ctl.goto(high, R, grip=grip):
+        safe_retreat(ctl, max(0.30, high[2]))
+        if not ctl.goto(high, R, grip=grip):
+            ctl.line(high, R, vmax=P.v_free, grip=grip)
+    ctl.line(p_target, R, vmax=P.v_free, grip=grip)
+
+
+def descend_slow(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, grip: float | None = None) -> None:
+    """Approach a contact: normal speed, then the last `slow_zone` metres at `v_contact`."""
+    p_now, _R = ctl.cmd_pose()
+    d = p_goal - p_now
+    L = float(np.linalg.norm(d))
+    if L > P.slow_zone:
+        ctl.line(p_goal - d / L * P.slow_zone, R, vmax=P.v_near, grip=grip)
+    ctl.line(p_goal, R, vmax=P.v_contact, grip=grip)
+
+
 def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarray, width: float,
           pre_open: float = 0.025) -> None:
     """Pre-shape, approach from above along the tool axis, descend, close, check."""
@@ -102,12 +140,9 @@ def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarr
     approach = R_grasp[:, 2]
     p_pre = p_grasp - approach * P.approach_h
     ctl.phase(f"approach {name}")
-    if not ctl.goto(p_pre, R_grasp, grip=g_open):
-        safe_retreat(ctl, max(0.25, p_pre[2]))
-        if not ctl.goto(p_pre, R_grasp, grip=g_open):
-            ctl.line(p_pre, R_grasp, vmax=P.v_free, grip=g_open)
+    approach_from_above(ctl, sc, p_pre, R_grasp, g_open)
     ctl.phase(f"descend {name}")
-    ctl.line(p_grasp, R_grasp, vmax=P.v_near, grip=g_open)
+    descend_slow(ctl, p_grasp, R_grasp, g_open)
     ctl.settle(tol=0.003, max_n=6)
     ctl.phase(f"close {name}")
     ctl.hold(P.close_steps, grip=0.0)
@@ -151,9 +186,11 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
     p, R = ctl.cmd_pose()
     if p[2] < z_travel - 1e-3:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free, grip=grip)
+        ctl.settle(tol=P.corner_tol, max_n=6)  # no corner cutting over the block edge
     ctl.line(np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])]), R_goal, vmax=P.v_free, grip=grip)
     if p_goal[2] < z_travel - 1e-3:
-        ctl.line(p_goal, R_goal, vmax=P.v_place, grip=grip)
+        ctl.settle(tol=P.corner_tol, max_n=6)
+        descend_slow(ctl, p_goal, R_goal, grip)
 
 
 def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
@@ -399,8 +436,14 @@ def topple_nut(ctl: Ctl, sc: Scene, name: str) -> None:
     part = sc.part(name)
     n = np.array([R[0, 2], R[1, 2], 0.0])
     n /= np.linalg.norm(n)
-    fix = np.array([sc.env.fixture_pose.x, sc.env.fixture_pose.y])
-    if float(n[:2] @ (pos[:2] - fix)) < 0:  # push away from the fixture
+    fp = sc.env.fixture_pose
+
+    def clearance(nn):
+        start = pos[:2] - nn[:2] * (0.5 * part.thickness + 0.012)
+        land = pos[:2] + nn[:2] * (0.5 * part.across_flats + 0.01)
+        return min(fp.distance(start) - 0.02, fp.distance(land))
+
+    if clearance(-n) > clearance(n):
         n = -n
     yaw = yaw_near(math.atan2(n[1], n[0]), cur_yaw(ctl))
     Rg = topdown_R(yaw)
@@ -408,8 +451,8 @@ def topple_nut(ctl: Ctl, sc: Scene, name: str) -> None:
     start = pos - n * (0.5 * part.thickness + 0.012)
     gz = tip_z + tip_depth(0.0)
     ctl.phase(f"topple {name}")
-    ctl.line(np.array([start[0], start[1], gz + 0.05]), Rg, vmax=P.v_free, grip=0.0)
-    ctl.line(np.array([start[0], start[1], gz]), Rg, vmax=P.v_near, grip=0.0)
+    approach_from_above(ctl, sc, np.array([start[0], start[1], gz + 0.03]), Rg, 0.0)
+    descend_slow(ctl, np.array([start[0], start[1], gz]), Rg, 0.0)
     end = pos + n * (0.5 * part.thickness + 0.04)
     ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=0.2, grip=0.0)
     lift(ctl, 0.05, v=P.v_free)
@@ -562,7 +605,7 @@ def tilted_grasp_feasible(ctl: Ctl, part, head_xy: np.ndarray, d: np.ndarray) ->
 BOLT_PHI = math.radians(float(__import__("os").environ.get("RC_BOLT_PHI", "15")))  # pick tilt about the closing axis, toward the tip
 BOLT_CORNER = float(__import__("os").environ.get("RC_BOLT_CORNER", "0.033"))  # pads tip-edge centre along the shank from the tip (m)
 BOLT_PAD_LOW = 0.004           # lowest pad point above the table at the grasp (m)
-BOLT_TIP_DEPTH = 0.009         # release with the tip this far below the hole's top face
+BOLT_TIP_DEPTH = 0.005         # release with the tip this far below the hole's top face
 
 
 def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s: float = None) -> None:
@@ -641,9 +684,10 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     ctl.phase(f"transit {name}")
     p_now, R_now = ctl.cmd_pose()
     high = pre + np.array([0, 0, P.bolt_high_h])
+    # straight up first (the joint move would sweep the held bolt through the block), then the joint move
+    ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
+    ctl.settle(tol=P.corner_tol, max_n=6)
     if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",)):
-        # straight up first, then the joint move from up there
-        ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
         if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), n_check=20):
             top = np.array([high[0], high[1], max(high[2], P.z_safe)])
             if not ctl.goto(top, Rg, check_parts=False, ignore=("pad",), n_check=20):
@@ -668,7 +712,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     ctl.phase(f"insert {name}")
     qs = ctl.plan_line(pg + err, Rg, q0=q_pre)
     off = ctl.env.target - q_pre  # keep the servo offset found at the pre pose while descending
-    ctl.follow([q + off for q in qs], vmax=0.15)
+    ctl.follow([q + off for q in qs], vmax=P.v_contact)
     ctl.servo(qs[-1], tol=0.001, max_n=25)
     ctl.phase(f"release {name}")
     release(ctl, 0.5)
@@ -724,12 +768,65 @@ def expert_bolt_and_nut(ctl: Ctl) -> None:
     ctl.hold(10)
 
 
+def _do_goal(ctl: Ctl, sc: Scene, goal) -> None:
+    """One goal of any task: part -> seat, for the seat kinds the expert knows."""
+    name = goal.part
+    part = sc.part(name)
+    seat = sc.seat(goal.seat) if goal.seat else None
+    if seat is None or goal.on or goal.pose:
+        raise ExpertFailure(f"goal kind not supported: {goal}")
+    if part.shape == "nut" and is_on_edge(sc, name):
+        topple_nut(ctl, sc, name)
+    if seat.kind == "tray":
+        if part.shape == "bolt":
+            pick_bolt(ctl, sc, name)
+        elif part.shape == "washer":
+            pick_washer(ctl, sc, name)
+        else:
+            pick_nut(ctl, sc, name)
+        tray_place(ctl, sc, name)
+        retreat(ctl)
+    elif seat.kind == "hole_vertical" and part.shape == "bolt":
+        _p, R = sc.pose(name)
+        if abs(R[2, 0]) > math.sin(math.radians(45)):
+            lay_down_leaning_bolt(ctl, sc, name)
+        pick_bolt_tilted(ctl, sc, name)
+        insert_bolt(ctl, sc, name, goal.seat)
+    elif seat.kind == "hex_pocket" and part.shape == "nut":
+        pick_nut(ctl, sc, name)
+        place_nut(ctl, sc, name, goal.seat)
+    else:
+        raise ExpertFailure(f"no skill for {part.shape} -> {seat.kind}")
+
+
+def expert_generic(ctl: Ctl) -> None:
+    """Goal-driven expert for engine tasks (public or generated): goals in task order, tray goals last
+    (a carried part never passes over a seated one twice), up to 3 attempts per goal."""
+    env = ctl.env
+    sc = Scene(env)
+    goals = list(env.task.goals)
+    if not env.task.ordered:
+        goals.sort(key=lambda g: (g.seat == "tray", sc.part(g.part).shape != "bolt"))
+    for goal in goals:
+        for attempt in range(3):
+            if env._goal_ok(goal):
+                break
+            try:
+                _do_goal(ctl, sc, goal)
+                break
+            except ExpertFailure as exc:
+                ctl.phase(f"retry {goal.part} after: {exc}")
+                ctl.hold(2, grip=1.0)
+                safe_retreat(ctl)
+    ctl.hold(10)
+
+
 EXPERTS = {"bolt_to_tray": expert_bolt_to_tray, "bolt_and_nut_to_fixture": expert_bolt_and_nut}
 
 
 def run_expert(ctl: Ctl) -> dict:
     task_id = ctl.env.task.task_id
-    fn = EXPERTS[task_id]
+    fn = EXPERTS.get(task_id, expert_generic)
     err = None
     try:
         fn(ctl)
