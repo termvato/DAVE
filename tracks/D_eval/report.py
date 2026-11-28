@@ -50,12 +50,19 @@ def load(path: str) -> tuple[dict, list[dict]]:
     return rep, eps
 
 
-def spec(set_name: str, task: str) -> dict:
+def spec_path(set_name: str, task: str) -> Path | None:
     for f in (PUBLIC_TASKS / f"{task}.json", HERE / f"packs_{set_name}" / f"{task}.json",
               HERE / f"packs_{set_name}" / "packs" / f"{task}.json", HERE.parent / "B_data" / "tasks_gen" / f"{task}.json"):
         if f.exists():
-            return json.loads(f.read_text())
-    raise FileNotFoundError(f"no task definition for {task} of set {set_name}")
+            return f
+    return None
+
+
+def spec(set_name: str, task: str) -> dict:
+    f = spec_path(set_name, task)
+    if f is None:
+        raise FileNotFoundError(f"no task definition for {task} of set {set_name}")
+    return json.loads(f.read_text())
 
 
 def proxy(scores: dict[str, list[float]], group_of: dict[str, str]) -> float:

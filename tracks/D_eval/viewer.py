@@ -25,6 +25,8 @@ from urllib.parse import parse_qs, urlparse
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import report  # noqa: E402
 RESULTS = HERE / "results"
 FRAMES = ROOT / "data" / "eval_frames"
 JOBS: dict[str, dict] = {}  # id -> {"proc", "log", "task", "seed", "profile", "noise"}
@@ -85,6 +87,9 @@ def run(file: str) -> dict:
                 "steps": e["steps"], "quality": e["quality"], "quality_limit": e["quality_limit"],
                 "end_reason": e["end_reason"], "act_s": e["act"]["total_s"],
                 "log": e.get("log", []),  # files from before per-episode logs
+                # what the seed draws for this scene, from the task definition (start poses as the engine draws them)
+                "scene": (report.episode_factors({**e, "set": rep["set"], "group": ""})
+                          if report.spec_path(rep["set"], e["task"]) else None),  # sealed, blind: not in the repo
                 "stem": f"{e['task']}__{e['seed']}{'__safe' if safety else ''}"})
     summary = {k: {"proxy": v["proxy"], "interval": v.get("proxy_interval95"), "worst": v.get("proxy_worst_task"),
                    "public": v["public"], "groups": v["groups"], "errors": len(v["errors"])}

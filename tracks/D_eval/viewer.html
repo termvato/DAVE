@@ -115,7 +115,8 @@
     </div>
     <div id="nopics" class="dim" hidden>This run was made without <code>--frames</code>: scores and log only.</div>
     <details open id="noiseBox">
-      <summary>Replay this episode with noise</summary>
+      <summary>Replay this episode with added noise</summary>
+      <p class="dim" id="noiseHelp" style="margin:6px 0 0"></p>
       <div class="bar" style="margin-top:6px"><span class="dim">Presets</span>
         <span class="seg" id="presets"><button data-l="0">Off</button><button data-l="0.5">0.5x</button><button data-l="1">1x</button><button data-l="2">2x</button></span>
         <button id="go" class="primary">Run on Modal</button><span class="dim" id="goNote">one episode, about 3 minutes</span></div>
@@ -316,13 +317,22 @@ async function openEpisode(frames, e, replay) {
   $("facts").innerHTML = `${e.group} · seed ${e.seed} · ${e.profile === "eval" ? "wide" : "public"} variation · ` +
     `<b class="${e.success ? "ok" : "bad"}">${e.success ? "finished" : "not finished"}</b> · ${e.score.toFixed(1)} points · ${e.steps} steps` +
     (e.quality == null ? "" : ` · precision ${e.quality.toFixed(2)}` + (e.quality_limit ? ` (limited by ${esc(e.quality_limit)})` : "")) +
-    (e.end_reason ? ` · ended by ${esc(e.end_reason)}` : "") + ` · policy time ${e.act_s.toFixed(1)} s`;
+    (e.end_reason ? ` · ended by ${esc(e.end_reason)}` : "") + ` · policy time ${e.act_s.toFixed(1)} s` +
+    (e.scene ? `<br>This seed's scene: ${esc(e.scene["goal part and pose"].join(", "))} · ${e.scene.decoys[0]} decoy(s) · ` +
+      `goal parts on the ${esc(e.scene["table side"].join(" and "))} side` : "");
   $("banner").hidden = !replay;
   if (replay) $("banner").innerHTML = `Noise replay of ${replay.time} (${esc(noiseText(replay.noise))}). <button id="back">Back to the original episode</button>`;
   $("sideDots").innerHTML = replay ? "" : dotsHtml(t.eps, t.ep);
   $("log").textContent = e.log.join("\n") || "No log lines kept for this episode.";
   $("pictures").hidden = !frames; $("nopics").hidden = !!frames;
-  if (!replay) { renderSliders(); refreshReplays(); }
+  // the sliders are settings for the NEXT replay; they start from the noise the shown episode was run with
+  const used = replay ? replay.noise : (run.noise || {});
+  noise = Object.fromEntries(Object.keys(spec).map(k => [k, used[k] ?? offValue(k)]));
+  $("noiseHelp").textContent = (Object.keys(used).length ? `This episode ran with: ${noiseText(used)}. ` : "This episode ran with no noise. ") +
+    "The seed sets the scene (part positions, start poses, lighting, room, fixture and camera placement), not these sliders: " +
+    "they set how much noise to add in a new replay of the same seed.";
+  renderSliders();
+  if (!replay) refreshReplays();
   if (!frames) return;
   const entry = await episodeFrames(frames, e.stem).ready;
   if (P.token !== token) return;
