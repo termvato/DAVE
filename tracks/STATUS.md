@@ -16,7 +16,7 @@ Order: fixture seating for every part x seat -> hidden-task goal reading -> cont
 ## Who owns what
 | track | owner | now | hands to |
 |---|---|---|---|
-| B expert + data | agent-B (Vato owns data) | [14:45] expert public: tray 100/100 (110.6; enforced 99/100, 109.5), bolt+nut 95/100 (84.2; enforced 86/100, 76.6). Per pairing: tracks/B_data/logs/survey_20261128_1415.txt (59-task pack tracks/B_data/tasks_gen). API for C: experts.expert_generic(ctl, ordered, goal_order), experts.do_goal. Washer skills 8/8 each. NOW: item 6 contact forces (enforced = normal). Datasets on rc-sim-data: rc_sim_tray_v1, rc_sim_fix_v1, rc_sim_d1_v1, rc_sim_d2_v1; D0/D3/D4 paused | C pulls expert; A gets datasets + task packs |
+| B expert + data | agent-B (Vato owns data) | [15:00] expert public (true state, bank full): tray 100/100 110.6 (enforced 99/100 109.5); bolt+nut 96/100 85.0 (enforced 94/100 83.2). 59-pairing pack mean 85.0 / 80.4 enforced (tracks/B_data/logs/survey_v5_normal_vs_enforce.txt). API for C: experts.expert_generic(ctl, ordered, goal_order), experts.do_goal. Weakest: M24 nut 12/16, washer over M30 hole enforced 11/16, M24/M30 bolt+nut pairs. Datasets on rc-sim-data: rc_sim_tray_v1, rc_sim_fix_v1, rc_sim_d1_v1, rc_sim_d2_v1; D0/D3/D4 paused | C pulls expert; A gets datasets + task packs |
 | B-skills | agent "skills" (branch track/B-skills, tracks/B_skills/) + Aymeric if free | PLAN_EXEC item 5: M30 bolt->hole, washer, standing/leaning parts, gentle descents | B integrates |
 | C camera policy | agent-C (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy) | build 3 ready in build/ (commit 27f1a20, awaiting D gating): hidden-like bank 36/48 local; next: bolt-in-hole reliability, joint size assignment, real-frame blob filtering | lead packages build/ as sub-NN |
 | D evaluator | agent-A | tracks/D_eval/dave_eval.py: judged image, public + 16 hidden-like tasks, proxy total, safety-enforced score; sealed set only D runs | everyone: ask D to score a build |
@@ -32,6 +32,6 @@ Order: fixture seating for every part x seat -> hidden-task goal reading -> cont
 - Post milestones to Discord with notifier.py; log runs with runlog.py.
 
 ## Open problems (take one, say so in Discord)
-1. Part size misclassification between surveys (C).  2. Contact forces (B, agent-B on it): descend/approach fixed (approach from above, slow last 2 cm); remaining: held bolt vs fixture in transit/insert; enforced bolt+nut 86 vs 95/100.
-3. M30 bolt -> hole insertion fails even with true state (B).  4. Washer: done in B expert (flat over each hole 16/16, onto standing M30 16/16, M30 through washer 8/8) [measured, true state].
+1. Part size misclassification between surveys (C).  2. Contact forces (B): bolt+nut enforced 94/100 vs 96 normal; reps >150 N 3/100 (was 12). Remaining: washer over holes under enforce, a few bolt transits.
+3. M30 bolt -> hole (B / skills): 11-15/16 now (straighten in hand before insert); skills agent may beat it.  4. Washer: done in B expert (flat over each hole 16/16, onto standing M30 16/16, M30 through washer 8/8) [measured, true state].
 5. Instruction phrasings outside the public pool; goal-image reading for unseen tasks (C).
