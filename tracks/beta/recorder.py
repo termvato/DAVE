@@ -264,6 +264,7 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
         ep = env.episode
         side.write(json.dumps({"episode_index": stats["saved"], "seed": seed, "task_id": task, "instruction": instr,
                                "profile": "wide" if wide else "public", "recovery": rec, "room": ep.room,
+                               "retries": sum(1 for _s, ph in ctl.log.phases if ph.startswith("retry")),
                                "noise_std": ctl.noise_std,
                                "clutter_plan": None if cplan is None else {
                                    "heavy": cplan.heavy, "parts": cplan.parts, "looks": cplan.looks, "pile": cplan.pile,
