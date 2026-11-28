@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 RESULTS = HERE / "results"
 FRAMES = ROOT / "data" / "eval_frames"
-JOBS: dict[str, dict] = {}  # id -> {"proc", "log"}
+JOBS: dict[str, dict] = {}  # id -> {"proc", "log", "task", "seed", "profile", "noise"}
 
 
 def runs() -> list[dict]:
@@ -39,7 +39,23 @@ def runs() -> list[dict]:
         rep = d["report"]
         out.append({"file": f.name, "build": rep["build"], "set": rep["set"], "reps": rep["reps"],
                     "proxy": rep["variants"]["normal"]["proxy"], "frames": bool(rep.get("frames")),
-                    "noise": rep.get("noise"), "seeds": rep.get("seeds", "hashed")})
+                    "noise": rep.get("noise"), "seeds": rep.get("seeds", "hashed"),
+                    "time": time.strftime("%H:%M", time.localtime(f.stat().st_mtime))})
+    return out
+
+
+def replays(build: str, task: str, seed: int) -> list[dict]:
+    """Earlier single-episode replays of this episode (any noise), newest first, and the ones still running."""
+    out = [{"state": "running", "job": j, "noise": m["noise"]} for j, m in JOBS.items()
+           if m["proc"].poll() is None and (m["build"], m["task"], m["seed"]) == (build, task, seed)]
+    for f in sorted(RESULTS.glob(f"{build}_*_rerun_*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+        d = json.loads(f.read_text())
+        for r in d["raw"]:
+            for e in (r.get("episodes", []) if isinstance(r, dict) else []):
+                if e["task"] == task and e["seed"] == seed:
+                    out.append({"state": "done", "file": f.name, "noise": d["report"].get("noise") or {},
+                                "success": e["success"], "score": e["score"], "steps": e["steps"],
+                                "time": time.strftime("%H:%M", time.localtime(f.stat().st_mtime))})
     return out
 
 
@@ -97,7 +113,8 @@ def rerun(body: dict) -> dict:
            "--only", f"{body['task']}:{int(body['seed'])}:{body['profile']}"]
     if body["noise"]:
         cmd += ["--noise", json.dumps(body["noise"])]
-    JOBS[job] = {"proc": subprocess.Popen(cmd, cwd=ROOT, stdout=open(log, "w"), stderr=subprocess.STDOUT), "log": log}
+    JOBS[job] = {"proc": subprocess.Popen(cmd, cwd=ROOT, stdout=open(log, "w"), stderr=subprocess.STDOUT), "log": log,
+                 "build": rep["build"], "task": body["task"], "seed": int(body["seed"]), "noise": body["noise"]}
     return {"job": job}
 
 
@@ -143,6 +160,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(run(q["file"][0]))
         elif url.path == "/api/noise":
             self.send((HERE / "noise.json").read_bytes(), "application/json")
+        elif url.path == "/api/replays":
+            self.send_json(replays(q["build"][0], q["task"][0], int(q["seed"][0])))
         elif url.path == "/api/job":
             self.send_json(job_state(q["id"][0]))
         elif parts[1] == "frame" and len(parts) == 5:  # /frame/<run>/<stem>/<k>
