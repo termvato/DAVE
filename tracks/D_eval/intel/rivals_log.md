@@ -179,3 +179,9 @@ Appended by watch_rivals.py. Times UTC.
 - NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T15:04:56Z Merge pull request #3 from neomatrix369/devin/1795877828-policy-hardening (+2 more)
 - NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T15:09:00Z Measure guarded regrasp on new layouts and record full native trials for Rerun (+9 more)
 - NEW HF model (team) https://huggingface.co/jimmytyt28/rc-smolvla-smoke created 2026-11-28T14:56
+
+## 2026-11-28T15:28:35Z
+- NEW commit https://github.com/Sahanave/rc-qwen-pi0-policy : 2026-11-28T15:17:51Z Disable Qwen planner by default for judged submission
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T15:25:37Z Protective-stop guard on every outgoing step (J1/J3 ranges, safety box, flange <= 0.5 m/s) (+1 more)
+- NEW GitHub repo (team) https://github.com/londrwus/tabletop-ctrl-7a03 : Control policy. | last: 2026-11-28T14:29:41Z initial
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T15:17:42Z Link synchronized fixture videos on the hosted tester and preserve local Rerun playback (+3 more)
