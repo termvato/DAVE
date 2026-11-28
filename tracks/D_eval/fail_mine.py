@@ -48,7 +48,7 @@ HINT = {
     "grasp": "goal part never moved: grasp missed or plan never executed",
     "transport": "part moved but ended outside its seat region (dropped, knocked, mis-placed)",
     "insert": "part in the seat region but not seated (tilt, jam, not released)",
-    "verify": "all goals met at some point but not held at the end (displaced later, not at rest)",
+    "verify": "policy believed the task done but it was not (goal part lost from view, seat looked occupied), or goals met but not held",
     "unknown": "no log segment for this episode",
 }
 
