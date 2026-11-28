@@ -23,7 +23,62 @@ reading, not checked. Scores quoted from rivals' READMEs are their own claims, n
    train_summary shows 3500 steps) [read], which looks like it breaks the FAQ rule on pre-event policies [inference].
    Not our job to report; noted in case it comes up.
 
-## GitHub and Hugging Face table
+## Refresh 13:00 London: one line per rival (latest code read)
+
+Format: approach | data | goal image | maturity | idea worth taking (idea only, no code).
+
+- **krishnanefx/reality-check-hack-2026** (team, pushed 12:58) [read]: privileged scripted expert in the MuJoCo
+  practice engine (true poses, damped-least-squares IK on the pinch point) -> record LeRobot v3 demos -> train SmolVLA.
+  Expert claims 93/96 bolt_to_tray, 74/96 bolt_and_nut_to_fixture. Goal image: not used yet. Maturity: data
+  generation + Hub upload, no trained policy yet. This is the closest rival to our plan. Ideas: washer "inside grip"
+  (closed fingers into the hole, open against the rim, because the 2F-140 housings hit the table before the pads
+  pinch a 5 mm part); small bolt grasped by the HEAD at 3.7 cm pinch height, then a slow quarter-turn to head-up;
+  try 48 hand directions and keep the one IK reaches with the arm clear of the table; "set down first" for standing
+  nuts / leaning bolts (pick, turn in air, lay flat, re-grasp; pushing them over failed); null-space pull to home
+  posture keeps the elbow up; turn held parts at <= 0.03 rad/step or they fly out; retry up to 4 grasps if the part
+  did not rise; release a bolt 6 mm above its seated height, nut 4 mm above the pocket top. Their plan: 2 pairs,
+  big overnight run from 18:30, freeze 11:00 Sunday.
+- **tng4480/reality-check-submission** (team, no change since 11:35) [read]: scripted teacher skills + YOLO11s-pose
+  part detector + w3joe classical perception, joint deltas. Data: detector trained on sim images [inference]. Goal
+  image: via the planner/goal parser in `ghost/goals.py` [inference from file name]. Maturity: SUBMITTED (11:35).
+  Idea: a learned keypoint/pose detector feeding a scripted controller is a small (20 MB) and fast submission.
+- **Shawn404/realitycheck-policy** (team, HF only, 12:22; GitHub repo not public) [read]: weights are
+  `part_masks_v1`: an OpenCV random-forest pixel classifier ("trained from scratch") on official sim seeds 100-123
+  of both public tasks, plus `goal_camera.json` (camera pose for the goal image, fovy 61.1, taken from GOAL_ARM_Q in
+  training seed 100). So: classical segmentation -> scripted/IK [inference]. Goal image: they back-project it with
+  the known goal camera pose to find target seats [inference]. Maturity: weights uploaded, likely submitted or about to
+  be [inference]. Idea: the goal images come from a FIXED known camera pose, so goal-image parts can be located
+  geometrically instead of learned.
+- **FHL-08/reality_check_learn** (+ azarath-faisal HF, king1atilade HF; one team) [read]: pi0.5 on 4 images, own
+  pre-event Isaac data; PR #1 (merged 12:10) adds `rc_entry:TeamPolicy` serving `ur12e_pi05_challenge_v1_sft`, plus
+  an official-cell Isaac loader and a FLUX 3 pipeline. Goal image: one of the 4 inputs, with goal dropout 0.15.
+  Maturity: submission path ready, probably SUBMITTED via king1atilade's HF repo [inference]. Ideas: `/act` never
+  blocks on the model (inference runs in a thread, act answers with the last plan); refuse to serve if the tokenizer
+  is missing instead of silently falling back; v13 rejects a class manifest without `schema_version: 3`
+  (exit 70, `policy_schema_incompatible`).
+- **lukaschudy/reality-check-policy** (team, 12:41) [read]: still scaffolding plus an AGENTS.md for Devin; plans pi0.5
+  / FLUX 3 Action / GR00T. Data: none yet. Goal image: planned. Maturity: starter-level. Ideas from their notes:
+  recompute `meta/stats.json` after trimming LeRobot v3 episodes and fill `q01`/`q99` before pi0.5 training; FLUX
+  3 Action needs `natten >= 0.21.6` (the image ships 0.21.7 with the Flex backend per KNOWN-ISSUES) [read].
+- **AshuMaths1729/RealityCheck** (team, 12:44) [read]: notes + a Devin brief: SmolVLA fine-tuned on the 93 real
+  episodes of `w3joe/reality-check-dataset` on Modal, later "FLUX 3 Action / Cosmos 3". Goal image: not addressed.
+  Maturity: planning, no code. Idea: none new (their notes confirm the image: torch 2.14.1, transformers 5.22.2,
+  lerobot 0.7.0, RTX PRO 6000 96 GB, CUDA 13, Python 3.12.3, /scratch 8 GB tmpfs).
+- **Harrishayy/rc-policy + HF tomandethan-rc/rc-policy** (team "tomandethan") [read]: starter linear example; HF
+  repo holds the starter checkpoint. Maturity: pipeline-check submission (starter) [inference]. Idea: their
+  release script re-downloads the HF snapshot and self-tests it before submitting.
+- **Ice-Citron/Reality-Check-Hackathon** (team "Sharpness V Diamond Sword", 12:42) [read]: unmodified starter.
+  Maturity: starter. Nothing to take.
+- **EddieSemenov**: `aiengine-nov26` is now private or deleted; new public `cre-a-team-policy` holds only the starter
+  ("Baseline: example policy", 11:48) [read]. Earlier code was a SmolVLA server with a budget-aware execution horizon.
+- **AhmedZekry04/Zero-Shot-Reality-Check-Hack**: now 404 (private or deleted) [read].
+
+Leaderboard (`GET /api/leaderboard` on the event dashboard, documented in the pack's `docs/api.md` as
+`[{"rank", "score"}]`, anonymous rows): NOT checked. It sits on the event's own site, which our project rules say
+only Vato opens. [ACTION] for Vato or the lead if wanted: open it in the browser; it shows ranks and scores only, no
+team names [read: docs/api.md].
+
+## GitHub and Hugging Face table (first sweep, 11:50)
 
 | Owner (label) | GitHub | HF | Last activity (UTC) | Model | Data | Notable tricks | Weights size |
 |---|---|---|---|---|---|---|---|
