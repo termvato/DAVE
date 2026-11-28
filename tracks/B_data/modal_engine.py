@@ -26,7 +26,7 @@ import modal
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1] if len(HERE.parents) > 1 else HERE  # in the container this file sits in /root
-LEROBOT = Path.home() / "VatoLabs" / "lerobot"
+LEROBOT = Path(os.environ.get("DAVE_LEROBOT") or Path.home() / "VatoLabs" / "lerobot")  # DAVE_LEROBOT: another checkout
 ENGINE_PKG = ROOT / "reality-check-contestant-pack" / "reality-check-practice" / "engine" / "rc_engine"
 
 image = (
