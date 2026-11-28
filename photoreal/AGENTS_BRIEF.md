@@ -66,6 +66,8 @@ uv run ../remote.py render export_static.mjs ../../tmp/<you>/m --set background=
 ```
 Path tracer about 1-1.6 s per image on A10; about 1 min container start, so batch many frames per call. Each call
 snapshots photoreal/web at launch. Score default is now `--capture all` (captures 1, 2 and the night capture 3).
+Capture 3 (16:41, dark outside, cell rearranged: checkerboard on the table) lives in capture/lidar/cap3/; its
+first registration was wrong and was replaced at about 17:10 (out_metric/): discard capture-3 renders made before.
 
 ## Renderer default changed (user)
 The defaults are now background=1 and renderer=1 (path tracer, about 3-4.5 s per 640x360 image). For quick
