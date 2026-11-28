@@ -201,6 +201,16 @@ class DaveSmolVLA(Policy):
             actions.append({"type": "joint_delta", "values": [float(x) for x in d], "gripper": g})
         out = {"type": "action_chunk", "actions": actions}
         ep.memo[step] = out
+        dbg = os.environ.get("DAVE_DEBUG_DIR")  # local debugging only; unset in submissions
+        if dbg and obs.get("task_id") in PUBLIC and step % 96 == 0:
+            d = Path(dbg) / f"{obs.get('task_id')}_{eid[:8]}"
+            d.mkdir(parents=True, exist_ok=True)
+            for v in CAMS:
+                (d / f"{step:04d}_{v}.jpg").write_bytes(base64.b64decode(obs["images"][v]))
+            with open(d / "trace.txt", "a") as f:
+                f.write(f"{step} ee {np.round(obs['proprio']['ee_pos'], 3).tolist()} grip_meas "
+                        f"{obs['proprio']['gripper']:.2f} q {np.round(obs['proprio']['joint_pos'], 3).tolist()} "
+                        f"a0 {np.round(a[0], 3).tolist()} a15 {np.round(a[min(15, len(a) - 1)], 3).tolist()}\n")
         if obs.get("task_id") in PUBLIC and (step == 0 or step % 200 == 0):  # never log hidden tasks
             _p(f"{obs.get('task_id')} step {step} task {task[:30]!r} act {(time.perf_counter() - t) * 1000:.0f} ms"
                f" grip {actions[0]['gripper']:.2f}")
