@@ -1,3 +1,30 @@
+# NOW (20:00 CET Sat) - read this first after compaction
+Rank #2: botanical mews 89.10, DAVE 81.07 (sub-12), Stephen's children 79.78, Team 77.30. Judged scenes look FIXED across submissions (identical hidden 1-3 on sub-08/sub-10; same bolt+nut rep 3 scene each time), so each fixed failure sticks.
+## Submissions (public repo termvato/dave-policy, HF termvato/DAVE-policy)
+- sub-10 = c27967a code, HF rev sub-10 (24bcf7a, adds segnet_robust). Judged 79.89.
+- sub-11 = 5ba0f25 (C2 01d3872), never public/submitted.
+- sub-12 = 8f1349a (speed/C 2e120cf), HF rev sub-10. PUBLIC. Judged 81.07: tray 102.32, bolt+nut 64.11 (rep3 MISS: leaning M16, 9.19; rep2 nut precision 48.6%), hidden 84.30/95.21/64.13/77.76.
+- sub-13 = 5f53727 (build 10, speed/C edf092e), HF rev sub-10, tagged privately (origin), NOT public. Gate: dev 90.5 hard 77.3 blind 87.0.
+- Build 11 = speed/C 1067001 (+C3 fixes F1-F3, C2 8d4f128): 352/384 normal vs 338, enforce 347 vs 335. Gate running: scratchpad/gate_b11.txt. Snapshot scratchpad/b11. Recommended next submission (package as sub-14 if gate green).
+- Packaging: scratchpad/submit_wt (remotes origin=private DAVE, pub=public dave-policy). rsync build repo excluding .git/LICENSE/README.md, selftest (CUDA_VISIBLE_DEVICES="" RC_SCRATCH=scratchpad/fake_scratch), commit, tag sub-NN, push origin. Push pub ONLY when Vato says submitting (classifier blocks otherwise). Weights unchanged since sub-10, use HF revision sub-10.
+## Root causes found (measured)
+1. bolt+nut rep3: perception assumes leaning tilt 32.2 deg (mid range); true 30.8-35.1. Under-estimate -> lay-down grasp closes on air. One-line fix (perception._engine_lean: theta = tip_over + LEAN_OVER_DEG[1]) 26/36 -> 31/36 leaning seeds. Then FALSE DONE: "bore verified occupied, no bolt on table" while a leaning M16 is visible -> idles to 1200.
+2. Precision is the big lever: in build 11 ~140 successful reps have Q<0.8 (bolts in holes 0.2-0.5 from tilt, washers, M24/M30). Q multiplies the time bonus. C2 found bolt tilt 1.4 deg is the cause; press-down after insert (f896731, RCP_PRESS) raised bolt_and_nut Q 0.735 -> 0.845.
+3. Nuts: ~1 mm error spread over 3 sources, noise floor.
+4. Speed: engine joint clamp 0.05 rad/step binds (wrist 3 turns), not flange cap. Levers in speed/C gave ~8%.
+5. Remaining failing tasks (build 11, 8 seeds): s_all_tray4 6/8 fail ("Put all the parts in the tray"), hd_wbn_three 5 (washer over largest hole, bolt through, nut), s_wash_ypos_tray 4 (washer near base +y), hd_two_bolts 3, others 1-2.
+## Agents running (SendMessage ids)
+- Track C integrator a078f348ef9707a91 (worktree rc-speedC, branch speed/C): building build 12 = 1067001 + lean one-line fix (+ small-loss fixes).
+- C2 a696ad778ed8d40a2 (rc-C2): precision: SEATDBG on hd_b30_stand_d24, s_loc_near, hd_w33_hole_dec, s_yaw180_b30; extend press-down to all bolts; washer cause.
+- C3 ab97445e03c15bd46 (rc-C3): taxonomy of build 11 failures, fix top cause (branch explore/C3b).
+- Rep3 investigator acac3bb501cc03737: lean tilt measurement after empty close + false-done fix (patch in scratchpad/rep3).
+- R2C a82fdc96c26d5fd3c (rc-R2C, explore/R2C from 1067001): PARADIGM BET render-and-compare pose fitting (silhouette, twin renders) for refine + after divergence. Target <0.5 mm, tilt <1 deg.
+- Research notes: research_runtime_compute_20261128.md.
+## Pending for Vato
+- Push agent branches to private repo: ! for d in rc-trackC rc-C2 rc-C3 rc-speedC; do git -C ~/VatoLabs/$d push origin HEAD; done (classifier blocks the lead).
+- Discord bot token into .env (DISCORD_BOT_TOKEN, DISCORD_CHANNEL_ID); reader tools/discord_read.py ready. Reset the token after the hack (it was seen in context).
+- Review Daniel PR #4 (real-arm only tape/glare filter).
+
 # Lead session state (survives context compression; update on every decision)
 
 ## 17:40 CET update
