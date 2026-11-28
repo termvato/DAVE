@@ -346,6 +346,8 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
         p = [per_task[t]["points"] if t in per_task else 0.0 for t in PUBLIC]
         hs = [grp[g] for g in GROUPS if grp[g] is not None]
         proxy = round((sum(p) + 1.5 * sum(hs) * (4 / len(hs) if hs else 0)) / 8, 2) if public else None
+        if errors:  # an errored task would count as 0 points: never report that as a score
+            proxy = f"INVALID ({len(errors)} tasks errored)"
         report["variants"][key] = {"proxy": proxy, "public": dict(zip(PUBLIC, p)), "groups": grp,
                                    "tasks": per_task, "errors": errors}
     jit = f"_cam{cam_jitter.replace(',', '-')}" if cam_jitter else ""
