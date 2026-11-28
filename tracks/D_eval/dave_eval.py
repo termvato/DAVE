@@ -109,7 +109,11 @@ image = (
     .add_local_file(HERE / "noise.json", "/root/noise.json", copy=True)
     .add_local_file(HERE / "noisy_engine.py", "/pk/runner/noisy_engine.py", copy=True)
 )
-dl_image = modal.Image.debian_slim(python_version="3.12").pip_install("huggingface_hub")
+dl_image = (  # this module is imported in every container, so each image carries what it imports at load
+    modal.Image.debian_slim(python_version="3.12").pip_install("huggingface_hub")
+    .add_local_file(HERE / "seeds.py", "/root/seeds.py", copy=True)
+    .add_local_file(HERE / "noise.json", "/root/noise.json", copy=True)
+)
 app = modal.App("rc-track-d")
 
 
