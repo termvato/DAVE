@@ -33,7 +33,7 @@ def check_convention(folder: Path, odo: list[dict]) -> None:
             pa, pb = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(a)), o3d.geometry.PointCloud(o3d.utility.Vector3dVector(b))
             res[name] = float(np.median(np.asarray(pa.compute_point_cloud_distance(pb))))
         print(f"convention check frames {i}/{j}: median NN distance POSE_TO_CV {res['used']:.4f} m, ARKit flip {res['flip']:.4f} m")
-        if not res["used"] < 0.3 * res["flip"]:
+        if not res["used"] < 0.6 * res["flip"]:  # clearly better; a slow camera gives a smaller margin
             raise ValueError("POSE_TO_CV does not make frames agree; check the pose convention")
 
 
