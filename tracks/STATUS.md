@@ -3,7 +3,7 @@
 Updated: Sat 28 Nov 14:25 CET by lead. Executing tracks/PLAN_EXEC.md.
 
 ## Score
-Leaderboard (14:10 CET): #1 31.02, #2 15.34, DAVE #3 14.80 (sub-03: tray 104.6, bolt+nut 4.4, hidden 0 / 1.9 / 0 / 4.4).
+Leaderboard: sub-04 judged 31.06 (tray 103.5, bolt+nut 64.4, hidden 19.6 / 3.7 / 24.8 / 5.6). Previous #1 was 31.02.
 sub-04 (C build 2) ready / being submitted: local public 82.6; 50.2 with the safety stop enforced.
 
 ## Focus (Vato): WIN. Main path = camera-only scripted policy (C) running B's expert in a twin. Hidden tasks = 75 %.
