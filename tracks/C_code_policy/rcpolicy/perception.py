@@ -598,6 +598,8 @@ class Perceiver:
         parts = {}
         self._inst_centroid = {}
         insts = relabel_nuts(relabel_bolts(part_instances(lab), K, cp, cR), K, cp, cR)
+        from . import plausible
+        insts = plausible.filter_instances(insts, K, cp, cR, fixture, log=self.log, lab=lab)
         # grey PLA only: drop coloured blobs (tape, cables, reflections on the real cell)
         hsv_img = hsv(img)
         del hsv_img  # (no colour filter: parts may be tinted in judged scenes)
@@ -627,6 +629,7 @@ class Perceiver:
             obs2 = yield from agent.wait_obs()
             img2, lab2, cp2, cR2 = self.look(obs2)
             insts2 = relabel_nuts(relabel_bolts(part_instances(lab2), K, cp2, cR2), K, cp2, cR2)
+            insts2 = plausible.filter_instances(insts2, K, cp2, cR2, fixture, log=self.log, lab=lab2)
             hsv2 = hsv(img2)
             del hsv2
             added = []
