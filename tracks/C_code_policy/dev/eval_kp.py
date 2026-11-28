@@ -113,12 +113,12 @@ def main():
                     else:
                         pred = best["cls"]
                     _rec(stats["seg"], conf["seg"], kind, pid, pred)
-                    if pred == "MISS" or pid not in TARGETS or kind != 3:
+                    if pred == "MISS" or pid not in TARGETS:
                         continue
                     st = P.estimate_part(dict(best, cls=pid), K, cp, cR, fx)
                     if st is None:
                         continue
-                    _pose_err(stats["seg"], pid, pos, R, st.pos, st.rot[:, 0], None)
+                    _pose_err(stats["seg"], pid, pos, R, st.pos, st.rot[:, 0], None, kind)
             if kp is not None:
                 dets = kp(img)
                 for k, pid, pos, R, uv in gts:
@@ -129,10 +129,10 @@ def main():
                     else:
                         pred = best["cls"]
                     _rec(stats["kp"], conf["kp"], kind, pid, pred)
-                    if pred == "MISS" or pid not in TARGETS or kind != 3:
+                    if pred == "MISS" or pid not in TARGETS:
                         continue
                     st = kp_state(dict(best, cls=pid), K, cp, cR)
-                    _pose_err(stats["kp"], pid, pos, R, st["pos"], None, st)
+                    _pose_err(stats["kp"], pid, pos, R, st["pos"], None, st, kind)
     print("images", nimg)
     summary = {}
     for m in ("seg", "kp"):
@@ -166,10 +166,16 @@ def _rec(s, conf, kind, pid, pred):
         conf[(tag, pid, pred)] += 1
 
 
-def _pose_err(s, pid, pos, R, ppos, pax, kst):
+def _pose_err(s, pid, pos, R, ppos, pax, kst, kind=3):
     k = G.KIT[pid]
-    s[f"hover_xy_mm_{k['shape']}"].append(1000 * np.linalg.norm(ppos[:2] - pos[:2]))
     _c, _h, _t, pose, fn = part_labels(KIT_IDS.index(pid), pos, R)
+    pname = {0: "lying/flat", 1: "standing/edge", 2: "leaning"}[pose]
+    tag = "survey" if kind == 2 else "hover"
+    s[f"{tag}_xy_mm_{k['shape']}"].append(1000 * np.linalg.norm(ppos[:2] - pos[:2]))
+    s[f"{tag}_xy_mm_{k['shape']}_{pname}"].append(1000 * np.linalg.norm(ppos[:2] - pos[:2]))
+    s[f"{tag}_z_mm_{k['shape']}"].append(1000 * abs(ppos[2] - pos[2]))
+    if kind != 3:
+        return
     if k["shape"] == "bolt" and pose == 0:
         gt = R[:2, 0] / (np.linalg.norm(R[:2, 0]) + 1e-9)
         if kst is not None:

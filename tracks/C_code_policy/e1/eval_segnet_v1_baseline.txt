@@ -1,0 +1,26 @@
+total 137376
+drwxrwxr-x 2 termvato termvato     4096 Nov 28 15:16 .
+drwxrwxr-x 5 termvato termvato     4096 Nov 28 15:15 ..
+-rw-rw-r-- 1 termvato termvato 23591707 Nov 28 15:16 kp_700000_00_0.npz
+-rw-rw-r-- 1 termvato termvato 38658537 Nov 28 15:16 kp_700000_01_0.npz
+-rw-rw-r-- 1 termvato termvato 39611708 Nov 28 15:16 kp_700000_02_0.npz
+-rw-rw-r-- 1 termvato termvato 38797040 Nov 28 15:16 kp_700000_03_0.npz
+images 383
+== seg  (n, mean, median, p90)
+  hover_bolt_lying_dir_deg           (81, 13.455, 0.77, 90.0)
+  hover_bolt_lying_flip              (81, 0.025, 0.0, 0.0)
+  hover_clutter_called_target        (113, 0.15, 0.0, 1.0)
+  hover_nut_yaw60_deg                (35, 0.937, 0.59, 1.71)
+  hover_target_correct               (204, 0.696, 1.0, 1.0)
+  hover_target_miss                  (204, 0.005, 0.0, 0.0)
+  hover_target_wrong_size            (204, 0.299, 0.0, 1.0)
+  hover_xy_mm_bolt                   (128, 4.907, 1.76, 10.7)
+  hover_xy_mm_nut                    (45, 2.786, 1.69, 6.95)
+  hover_xy_mm_washer                 (30, 2.8, 0.75, 8.38)
+  survey_clutter_called_target       (147, 0.034, 0.0, 0.0)
+  survey_target_correct              (302, 0.964, 1.0, 1.0)
+  survey_target_miss                 (302, 0.0, 0.0, 0.0)
+  survey_target_wrong_size           (302, 0.036, 0.0, 0.0)
+  confusions (kind, true, pred) top: [(('hover', 'bolt_m16x50', 'bolt_m24x70'), 24), (('hover', 'nut_m20', 'nut_m24'), 9), (('hover', 'bolt_m16x50', 'nut_m24'), 7), (('hover', 'bolt_m24x70', 'bolt_m30x100'), 6), (('hover', 'nut_m24', 'nut_m30'), 4), (('hover', 'nut_m24', 'clutter'), 4), (('survey', 'washer_m20', 'nut_m24'), 4), (('hover', 'washer_m33', 'nut_m36'), 3), (('survey', 'nut_m24', 'clutter'), 3), (('survey', 'bolt_m16x50', 'nut_m24'), 3), (('hover', 'nut_m30', 'nut_m36'), 2), (('hover', 'nut_m16', 'nut_m24'), 2), (('hover', 'bolt_m16x50', 'clutter'), 2), (('hover', 'washer_m20', 'washer_m33'), 2)]
+
+[exited with code 0]

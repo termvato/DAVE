@@ -66,7 +66,9 @@ def eval_one(task: str, seed: int, kp: str = "", segnet: str = "segnet_v1.safete
         shutil.copytree("/bdata/tasks_gen", "/w/tracks/B_data/tasks_gen")
     env = dict(os.environ)
     if kp:
-        env["RC_KP"] = f"/vol/{kp}"
+        env["RC_KP"] = f"/vol/{kp.split('+')[0]}"
+        if kp.endswith("+xy"):
+            env["RC_KP_XY"] = "1"
     r = subprocess.run(["python", "dev/run.py", "--task", task, "--seeds", str(seed), "--segnet", f"/vol/{segnet}",
                         "--quiet", "--twin", "--bdata", "/w/tracks/B_data"], capture_output=True, text=True, env=env)
     out = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
@@ -82,18 +84,19 @@ BANK = ["g_b16n24", "g_b24n36", "g_b30n30", "g_b24_hole_d30", "g_b30_hole_d16", 
 
 
 @app.local_entrypoint()
-def bank(kp: str = "kpnet_v1.safetensors", seeds: str = "0-3", tag: str = ""):
+def bank(kp: str = "kpnet_v1.safetensors", seeds: str = "0-3", tag: str = "", nobase: bool = False):
     import json
     a, b = (int(x) for x in seeds.split("-"))
-    jobs = [(t, s, k) for t in BANK for s in range(a, b + 1) for k in ("", kp)]
+    variants = ([] if nobase else [""]) + kp.split(",")
+    jobs = [(t, s, k) for t in BANK for s in range(a, b + 1) for k in variants]
     res = list(eval_one.starmap(jobs))
     Path(f"data/bank_{tag or 'kp'}.json").write_text(json.dumps(res))
-    for k in ("", kp):
+    for k in variants:
         rs = [r for r in res if r.get("kp", "") == k and "error" not in r]
         errs = sum(1 for r in res if "error" in r and r is not None)
         succ = sum(r["success"] for r in rs)
         sc = [r["score"] for r in rs]
-        print(f"BANK {'kp' if k else 'base'} n={len(rs)} success={succ}/{len(rs)} mean={sum(sc) / max(1, len(sc)):.2f}")
+        print(f"BANK {k or 'base'} n={len(rs)} success={succ}/{len(rs)} mean={sum(sc) / max(1, len(sc)):.2f}")
     print("errors", [r for r in res if "error" in r][:3])
 
 

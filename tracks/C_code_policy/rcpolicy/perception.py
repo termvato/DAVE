@@ -728,6 +728,14 @@ class Perceiver:
         if st is None:
             return part
         st.name = part.name
+        import os
+        if kd is not None and os.environ.get("RC_KP_XY") == "1" and G.KIT.get(new_id, {}).get("shape") in ("bolt", "nut") \
+                and kd["pose"] == 0 and st.extra.get("pose") in (None, "lying") and not st.extra.get("on_edge"):
+            # E1: centre from the keypoint net for lying bolts and flat nuts (held-out: bolt 3.1 vs 4.9 mm mean,
+            # nut 1.4 vs 2.8 mm); orientation stays from the mask geometry
+            c3 = backproject_plane(K, cp, cR, kd["ctr"][None], TABLE_Z + kd["z"])[0]
+            if np.linalg.norm(c3[:2] - st.pos[:2]) < 0.02:
+                st.pos = np.array([c3[0], c3[1], st.pos[2]])
         if new_id != part.part_id:
             st.extra["retyped_from"] = part.part_id
             if self.goal_spec:
