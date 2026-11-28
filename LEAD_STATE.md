@@ -12,6 +12,7 @@ Read with: tracks/STATUS.md (team board), tracks/PLAN_EXEC.md (ranked work), TOO
 | sub-04 | Track C build 2 (14:02 build) | b007f93 | 025a70f (same weights) | 82.6 public; 50.2 safety | 31.06 (tray 103.5, bolt+nut 64.4, hidden 19.6/3.7/24.8/5.6); TCP>150N 2/8 |
 | sub-05 | Track C build 3 (14:26 build): goal views first, parser coverage, ordered, identity lock, grasp checks | e6553ec | 025a70f | public 73.0; safety 53.3; hidden-like 36/48 vs 33 | ready for the slot ~15:25 CET; judged-image check running (tracks/A_model/check_c_build.sh) |
 sub-05 JUDGED 52.40 (tray 104.08, bolt+nut 62.37, hidden 60.44 / 3.67 / 41.88 / 62.52); predicted was 32.6, so the predictor under-predicts big gains. Hidden task 2 stays ~3.7 for every build.
+sub-06 = C build 4 (git ef53eb2 staged on PRIVATE origin submit, tag sub-06; NOT yet on public dave-policy; HF termvato/DAVE-policy@sub-06 = 025a70f): gate PASS, predicted judged 80.5 [64.9-89.4]; risk /act 65-70 s in 5 eps. Build 5 targeted 16:10 CET. Gate a build: bash tracks/D_eval/gate_next_c.sh. Push public only when Vato says submitting: cd scratchpad/submit_wt && git push pub submit:main sub-NN.
 Leaderboard after sub-04: someone 55.47 (likely tng4480, now kestrel-loop: scripted + YOLO-pose + skills), us 31.06.
 Estimate for sub-05: ~32 (27-38). Rule (Vato): submit only builds predicted above our best judged score; worse runs
 cannot lower us (best counts), so a "same" build may still go in for hidden-task feedback, Vato's call.
