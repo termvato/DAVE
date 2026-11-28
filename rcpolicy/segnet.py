@@ -78,3 +78,20 @@ class Segmenter:
         if return_prob:
             return lab, torch.softmax(logits, 1)[0].cpu().numpy()
         return lab
+
+
+class DualSegmenter:
+    """Two segmenters: `plain` (v1, best on the nominal cyan fixture / grey parts) and `robust` (v3, trained on
+    colour-randomised views). The perceiver picks one per episode from the first survey image (colour gate);
+    RCP_SEGMODE=plain|robust forces one."""
+
+    def __init__(self, plain: Segmenter, robust: Segmenter):
+        import os
+        self.plain, self.robust = plain, robust
+        self.device = plain.device
+        self.mode = os.environ.get("RCP_SEGMODE", "auto")
+        self.active = "robust" if self.mode == "robust" else "plain"
+
+    def __call__(self, img, return_prob: bool = False):
+        net = self.robust if self.active == "robust" else self.plain
+        return net(img, return_prob=return_prob)
