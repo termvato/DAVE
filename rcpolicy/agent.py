@@ -137,7 +137,30 @@ class Agent:
 
     act_time = 0.0
 
+    # Per-task feature switches, applied at each episode start; every other task keeps the flags it had at load time.
+    # RCP_TASKFLAGS="3:RCP_SIDECAM=1+RCP_EPMEM=1;4:..." overrides the default.
+    TASK_FLAGS_DEFAULT = "3:RCP_SIDECAM=1+RCP_EPMEM=1"
+
+    def _apply_task_flags(self, task_id) -> None:
+        for k, v in getattr(self, "_flag_undo", {}).items():  # undo the previous task's switches
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        self._flag_undo = {}
+        spec = os.environ.get("RCP_TASKFLAGS", self.TASK_FLAGS_DEFAULT)
+        for entry in filter(None, spec.split(";")):
+            tid, _, flags = entry.partition(":")
+            if tid.strip() != str(task_id):
+                continue
+            for kv in filter(None, flags.split("+")):
+                k, _, v = kv.partition("=")
+                self._flag_undo.setdefault(k, os.environ.get(k))
+                os.environ[k] = v
+            self.log(f"[agent] task {task_id}: switches {flags}")
+
     def _start(self, obs: dict) -> None:
+        self._apply_task_flags(obs.get("task_id", ""))
         self.episode = obs.get("episode_id")
         self.act_time = 0.0
         self._real_target = None
@@ -854,6 +877,29 @@ class Agent:
                 continue
         yield self.motion.hold(2, grip=1.0)
 
+    def _grasp_miss(self, plan, s0: int, i: int, world) -> None:
+        """RCP_EPMEM: the gripper closed on nothing. The part of the last 'close' phase before step i gets a miss;
+        two misses at the same place in this episode make that place a ghost (no third grasp there)."""
+        from .twin import safe_name
+        ph = [(ps, nm) for ps, nm in (plan.get("phases") or []) if ps - s0 <= i and nm.startswith("close ")]
+        if not ph:
+            return
+        sn = ph[-1][1][len("close "):]
+        name = next((n_ for n_ in world.parts if safe_name(n_) == sn), None)
+        if name is None:
+            return
+        p_ = world.parts[name]
+        if p_.extra.get("pose") in ("leaning", "standing"):
+            return  # those have their own re-measure path (lean fit, standing <-> lying)
+        mem = self.perceiver._epmem()
+        mem.misses = getattr(mem, "misses", [])
+        k = sum(1 for xy in mem.misses if np.linalg.norm(xy - p_.pos[:2]) < 0.03)
+        mem.misses.append(np.asarray(p_.pos[:2], float).copy())
+        self.log(f"[mem] grasp on {name} at {np.round(p_.pos[:2], 3).tolist()} closed on nothing (miss {k + 1})")
+        if k + 1 >= 2:
+            mem.ghost(p_.part_id, p_.pos, 0)
+            self.log(f"[mem] {name} place is a ghost for the rest of the episode")
+
     def twin_script(self, obs):
         world = yield from self._init_world(obs)
         self.world = world
@@ -1064,6 +1110,9 @@ class Agent:
                             self._f3_retype(plan, i, g)
                         except Exception as exc:  # noqa: BLE001
                             self.log(f"[agent] grip size check failed: {exc!r}")
+                    if (os.environ.get("RCP_EPMEM", "0") == "1" and i in checks and g < gp - 0.08
+                            and hasattr(self.perceiver, "_epmem")):
+                        self._grasp_miss(plan, int(step0), i, world)
                     # the same plan diverging again and again (e.g. a grasp on a part that is not there) must not
                     # use the episode up: count it like a failed attempt (twice: goes last; three times: skipped)
                     sig = (tuple(plan.get("goals") or ()), i, plan.get("checkpoint"))
