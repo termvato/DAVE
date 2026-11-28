@@ -123,7 +123,7 @@ class DaveSmolVLA(Policy):
                 cfg.text_tokenizer_name = str(w / "paligemma_tok")
                 overrides["tokenizer_processor"] = {"tokenizer_name": str(w / "paligemma_tok")}
             if dev == "cuda":
-                cfg.dtype = "bfloat16"
+                cfg.dtype = torch.bfloat16  # trained fp32; bf16 for inference speed (briefing trap 4)
         elif cfg.type == "act":
             cfg.pretrained_backbone_weights = None
         if hasattr(cfg, "compile_model"):
