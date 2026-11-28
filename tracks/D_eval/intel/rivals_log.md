@@ -143,3 +143,11 @@ Appended by watch_rivals.py. Times UTC.
 - NEW HF model (team) https://huggingface.co/digital-twins-rc/smolvla created 2026-11-28T13:59
 - NEW HF model (team) https://huggingface.co/hz1919810/reality-check-flux created 2026-11-28T13:59
 - NEW HF model revision https://huggingface.co/tng4480/reality-check-submission sha 0a8139cc at 2026-11-28T13:46
+
+## 2026-11-28T14:20:04Z
+- NEW commit https://github.com/krishnanefx/reality-check-hack-2026 : 2026-11-28T14:10:29Z Add Discord team agent chat
+- NEW GitHub repo (team) https://github.com/maxjcleary-ui/com-guys : hackathon | last: 2026-11-28T14:14:29Z Modal: fall back across GPU types
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T14:15:56Z Training: merge_data (real + sim into one LeRobot dataset) and train --mix; STATUS: Devin' (+1 more)
+- NEW GitHub repo (team) https://github.com/tng4480/rc-fastener-policy : Reality Check fastener policy (scripted controller + vision) | last: 2026-11-28T14:15:21Z Fastener policy: scripted controller + vision (submission 2, from reality-check-ghost 9b75
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T14:19:51Z Benchmark model plans and run paired camera-guided robot trials from the Mac console (+3 more)
+- NEW HF model (team) https://huggingface.co/ashuMaths/reality-check-pi05 created 2026-11-28T14:14

@@ -16,6 +16,7 @@ Estimate for sub-05: ~32 (27-38). Rule (Vato): submit only builds predicted abov
 cannot lower us (best counts), so a "same" build may still go in for hidden-task feedback, Vato's call.
 
 ## Decisions by Vato (binding)
+- Real arm is forgiving (nominal fixture, little jitter): no robustness work that costs sim points (Sat 15:40). Evaluator dashboard: https://claude.ai/artifact/PFEiA9YSw4ZMnV2juVxRn8 (private; shows sealed tiles).
 - Reliability first, then trade some of it for speed (Sat 15:15). LLM instruction model dropped (rules parser only). Modal: use faster GPUs freely; spend today ~$57 on workspace termvato.
 - Win. Main path = scripted camera policy (Track C) running Track B's expert in a MuJoCo twin. Exploratory stage now: chase substantial improvements.
 - No pi0.5 / VLA work by the lead's agents; Daniel keeps a VLA + real-video backup track. Small models only for data-recipe tests.
