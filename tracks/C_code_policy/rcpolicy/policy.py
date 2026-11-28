@@ -19,6 +19,7 @@ BUILD_DEFAULTS = {
     "RCP_RETARGET": "1",  # keep the close-look fixture fit, release shifted by the twin residual (R2C)
     "RCP_R2C": "1",       # render-and-compare refine of xy/yaw/tilt ...
     "RCP_R2C_MODE": "refine",  # ... only within the heuristic's own pose mode (R2C B2: Q 0.853 -> 0.898)
+    "RCP_FIXER": "1",     # stall detector + look/gvtrust/reparse rungs (FIX-lite: 357 -> 360/384, enforce 353 -> 358)
 }
 for _k, _v in BUILD_DEFAULTS.items():
     os.environ.setdefault(_k, _v)
