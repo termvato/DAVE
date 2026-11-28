@@ -452,7 +452,7 @@ def score(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,bolt_and
 
 
 # ---------------------------------------------------------------------------------------------------- real -> sim format
-judged_conv = judged_train.add_local_file(HERE.parent / "B_data" / "recorder.py", "/b/recorder.py", copy=True)
+judged_conv = judged_train.add_local_file(HERE.parent / "B_data" / "recorder.py", "/b/tracks/B_data/recorder.py", copy=True)
 REAL_GRIP_OPEN = 0.8  # real arm: "open" reads and is commanded as 0.8; sim: 1.0
 
 
@@ -470,7 +470,7 @@ def convert_real_shard(shard: int, n_shards: int, src: str = "/vol/data/rcreal",
     import numpy as np
     import torch
 
-    sys.path.insert(0, "/b")
+    sys.path.insert(0, "/b/tracks/B_data")
     import recorder
     from lerobot.configs.video import RGBEncoderConfig
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
