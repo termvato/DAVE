@@ -57,6 +57,16 @@ uv run ../remote.py fit <fit_poses.py args>
 Options: --cores N, --dry. About $0.05 per two-capture score. Model export stays local (`node export_static.mjs`).
 Baseline with people masks (every 6): capture 2 median 2.17 %, mean 15.1 %, 64.5 % within 5 %; capture 1 0.70 / 3.12 / 91.5 %.
 
+## Renders on Modal GPU (working; use them instead of the Mac for batches and judge sheets)
+From photoreal/web, outputs land locally, cost printed; real NVIDIA WebGPU (L4/A10/T4), same image as the Mac:
+```
+uv run ../remote.py render render.mjs ../../tmp/<you>/r --states states_real.json --frames 0,6 --cameras left,right,wrist --set background=1
+uv run ../remote.py render capture_compare.mjs ../../tmp/<you>/c ../../capture/lidar/cap2/out_metric/scan_cameras_world.json --frames 0,300,600 --scale 0.4
+uv run ../remote.py render export_static.mjs ../../tmp/<you>/m --set background=1
+```
+Path tracer about 1-1.6 s per image on A10; about 1 min container start, so batch many frames per call. Each call
+snapshots photoreal/web at launch. Score default is now `--capture all` (captures 1, 2 and the night capture 3).
+
 ## Renderer default changed (user)
 The defaults are now background=1 and renderer=1 (path tracer, about 3-4.5 s per 640x360 image). For quick
 iterations pass `--set renderer=0` (raster, about 0.3 s); use renderer=1 for judge rounds and final images.
