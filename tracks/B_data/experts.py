@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 import os
+import sys
 
 import numpy as np
 
@@ -1119,5 +1120,6 @@ if not os.environ.get("RC_NO_SKILLS"):
         import skills as _skills  # noqa: E402  (imports this module back; every name above is defined)
 
         _skills.install()
-    except ImportError:  # a package without skills.py keeps the pre-merge expert
-        pass
+    except ImportError:  # a package without skills.py keeps the pre-merge expert: say so loudly
+        print("[experts] WARNING: skills.py not found next to experts.py; running the pre-merge expert",
+              file=sys.stderr, flush=True)
