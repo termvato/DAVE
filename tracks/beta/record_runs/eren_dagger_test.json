@@ -1,0 +1,1645 @@
+{
+ "name": "eren_dagger_test",
+ "beta": 0.5,
+ "build": "alpha_svla_sim_smoke_200",
+ "parts": [
+  {
+   "cidx": 0,
+   "episodes": 2,
+   "success": 0,
+   "frames": 188,
+   "label_s": 6.6,
+   "policy_s": 4.0,
+   "fail": 0,
+   "wall_s": 16.8,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000000,
+     "task_id": "g_b24_hole",
+     "instruction": "Put the bolt in its matching hole.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": false,
+     "score": 0.0,
+     "frames": 95,
+     "engine_steps": 95,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.624,
+      "step": 95
+     },
+     "policy_frac": 0.326,
+     "restarts": 11,
+     "label_s": 0.5,
+     "policy_s": 1.6,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_bolt_m10x30"
+      ]
+     },
+     "fixture": [
+      0.6210745500650483,
+      -0.003953290801485364,
+      -1.5376478612547828
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000001,
+     "task_id": "g_b24_hole",
+     "instruction": "Put the bolt in its matching hole.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "industrial_bay",
+     "success": false,
+     "score": 0.0,
+     "frames": 93,
+     "engine_steps": 93,
+     "protective_stop": {
+      "limit": "plane:right",
+      "value": -0.601,
+      "step": 93
+     },
+     "policy_frac": 0.484,
+     "restarts": 15,
+     "label_s": 6.1,
+     "policy_s": 2.4,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_nut_m22"
+      ]
+     },
+     "fixture": [
+      0.5978458533430207,
+      0.028163000161598367,
+      -1.7168875734427191
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 1,
+   "episodes": 2,
+   "success": 1,
+   "frames": 2020,
+   "label_s": 33.5,
+   "policy_s": 46.4,
+   "fail": 0,
+   "wall_s": 123.6,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000002,
+     "task_id": "g_b24_hole",
+     "instruction": "Seat the bolt in the hole that fits it.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": true,
+     "score": 78.91071411371233,
+     "frames": 820,
+     "engine_steps": 820,
+     "protective_stop": null,
+     "policy_frac": 0.488,
+     "restarts": 9,
+     "label_s": 1.6,
+     "policy_s": 19.7,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": []
+     },
+     "fixture": [
+      0.6269263004118173,
+      0.04138493994920521,
+      -1.3914596901073253
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000003,
+     "task_id": "g_b24_hole",
+     "instruction": "Seat the bolt in the hole that fits it.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "real_cell",
+     "success": false,
+     "score": 2.435871332622316,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.453,
+     "restarts": 197,
+     "label_s": 31.9,
+     "policy_s": 26.7,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_nut_m48",
+       "ps_nut_m10"
+      ]
+     },
+     "fixture": [
+      0.581457442966281,
+      0.0020824488943348967,
+      -1.770036725338969
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 2,
+   "episodes": 2,
+   "success": 0,
+   "frames": 1236,
+   "label_s": 17.2,
+   "policy_s": 32.9,
+   "fail": 0,
+   "wall_s": 81.3,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000004,
+     "task_id": "g_b24_hole",
+     "instruction": "Seat the bolt in the hole that fits it.",
+     "beta": 0.5,
+     "profile": "wide",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": false,
+     "score": 0.0,
+     "frames": 36,
+     "engine_steps": 36,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.601,
+      "step": 36
+     },
+     "policy_frac": 0.111,
+     "restarts": 1,
+     "label_s": 0.2,
+     "policy_s": 0.4,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "washer_m20",
+       "ps_bolt_m10x30",
+       "washer_m20",
+       "nut_m20",
+       "ps_bolt_m39x120",
+       "nut_m16",
+       "washer_m20",
+       "washer_m16"
+      ]
+     },
+     "fixture": [
+      0.5710155208971422,
+      -0.03327531168645501,
+      -1.7403708846215087
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000005,
+     "task_id": "g_b24_hole",
+     "instruction": "Stand the bolt head-up in its hole.",
+     "beta": 0.5,
+     "profile": "wide",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": false,
+     "score": 1.9490145909544068,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.56,
+     "restarts": 182,
+     "label_s": 17.0,
+     "policy_s": 32.5,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "nut_m20",
+       "washer_m12",
+       "ps_nut_m39",
+       "ps_bolt_m18x55",
+       "ps_bolt_m18x55",
+       "ps_washer_m27",
+       "nut_m16"
+      ]
+     },
+     "fixture": [
+      0.6319607763531365,
+      0.006400232503876729,
+      -1.8040027379161876
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 3,
+   "episodes": 2,
+   "success": 0,
+   "frames": 2400,
+   "label_s": 69.10000000000001,
+   "policy_s": 59.5,
+   "fail": 0,
+   "wall_s": 185.3,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000006,
+     "task_id": "g_b24_hole",
+     "instruction": "Put the bolt in its matching hole.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": false,
+     "score": 2.8268737105134463,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.493,
+     "restarts": 79,
+     "label_s": 65.9,
+     "policy_s": 29.0,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "ps_washer_m52",
+       "ps_washer_m27",
+       "washer_m20",
+       "ps_bolt_m48x140",
+       "nut_m20",
+       "ps_nut_m52",
+       "ps_nut_m14"
+      ]
+     },
+     "fixture": [
+      0.5543657446887562,
+      0.028777059349081507,
+      -1.6253708158823372
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000007,
+     "task_id": "g_b24_hole",
+     "instruction": "Put the bolt in its matching hole.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": false,
+     "score": 0.0,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.507,
+     "restarts": 54,
+     "label_s": 3.2,
+     "policy_s": 30.5,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "washer_m20",
+       "nut_m16",
+       "ps_washer_m18"
+      ]
+     },
+     "fixture": [
+      0.566642965730431,
+      0.001302966449696739,
+      -1.5244060913780455
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 4,
+   "episodes": 2,
+   "success": 0,
+   "frames": 358,
+   "label_s": 3.3000000000000003,
+   "policy_s": 8.7,
+   "fail": 0,
+   "wall_s": 21.8,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000008,
+     "task_id": "g_b24_hole",
+     "instruction": "Insert the bolt into the hole that matches its size.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": false,
+     "score": 0.0,
+     "frames": 44,
+     "engine_steps": 44,
+     "protective_stop": {
+      "limit": "plane:right",
+      "value": -0.602,
+      "step": 44
+     },
+     "policy_frac": 0.455,
+     "restarts": 2,
+     "label_s": 0.2,
+     "policy_s": 1.2,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "nut_m24"
+      ]
+     },
+     "fixture": [
+      0.6069560976364812,
+      0.006872169416381515,
+      -1.4179953228018178
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000009,
+     "task_id": "g_b24_hole",
+     "instruction": "Seat the bolt in the hole that fits it.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": false,
+     "score": 0.0,
+     "frames": 314,
+     "engine_steps": 314,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.62,
+      "step": 314
+     },
+     "policy_frac": 0.465,
+     "restarts": 61,
+     "label_s": 3.1,
+     "policy_s": 7.5,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "washer_m16"
+      ]
+     },
+     "fixture": [
+      0.5634674488347006,
+      0.04553679942305455,
+      -1.7456488665410541
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 5,
+   "episodes": 2,
+   "success": 0,
+   "frames": 2400,
+   "label_s": 39.6,
+   "policy_s": 39.9,
+   "fail": 0,
+   "wall_s": 132.9,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000010,
+     "task_id": "g_b24_hole",
+     "instruction": "Seat the bolt in the hole that fits it.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "industrial_bay",
+     "success": false,
+     "score": 1.2566397736365658,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.56,
+     "restarts": 108,
+     "label_s": 12.3,
+     "policy_s": 21.5,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "ps_nut_m39",
+       "nut_m20",
+       "ps_washer_m45",
+       "ps_bolt_m18x55",
+       "nut_m16",
+       "washer_m20",
+       "ps_nut_m18"
+      ]
+     },
+     "fixture": [
+      0.5929949147143735,
+      0.04690922779577304,
+      -1.6715605014411148
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000011,
+     "task_id": "g_b24_hole",
+     "instruction": "Stand the bolt head-up in its hole.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "industrial_bay",
+     "success": false,
+     "score": 2.0558980820892137,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.493,
+     "restarts": 220,
+     "label_s": 27.3,
+     "policy_s": 18.4,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "nut_m24",
+       "washer_m20"
+      ]
+     },
+     "fixture": [
+      0.6078332174510549,
+      -0.0015933596871425624,
+      -1.663138313836289
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 6,
+   "episodes": 2,
+   "success": 0,
+   "frames": 1990,
+   "label_s": 66.3,
+   "policy_s": 48.3,
+   "fail": 0,
+   "wall_s": 158.1,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000012,
+     "task_id": "g_b24_hole",
+     "instruction": "Stand the bolt head-up in its hole.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": false,
+     "score": 0.38024348613914927,
+     "frames": 790,
+     "engine_steps": 790,
+     "protective_stop": {
+      "limit": "plane:front",
+      "value": 0.952,
+      "step": 790
+     },
+     "policy_frac": 0.514,
+     "restarts": 194,
+     "label_s": 19.3,
+     "policy_s": 19.6,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_bolt_m10x30",
+       "nut_m12"
+      ]
+     },
+     "fixture": [
+      0.557809062767389,
+      0.006942160400952744,
+      -1.4296466777982244
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000013,
+     "task_id": "g_b24_hole",
+     "instruction": "Insert the bolt into the hole that matches its size.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "real_cell",
+     "success": false,
+     "score": 1.1146162243119948,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.493,
+     "restarts": 164,
+     "label_s": 47.0,
+     "policy_s": 28.7,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "washer_m16"
+      ]
+     },
+     "fixture": [
+      0.5562624214930276,
+      -0.008725659836647364,
+      -1.7375388368192641
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 7,
+   "episodes": 2,
+   "success": 0,
+   "frames": 642,
+   "label_s": 5.0,
+   "policy_s": 14.799999999999999,
+   "fail": 0,
+   "wall_s": 37.1,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000014,
+     "task_id": "g_b24_hole",
+     "instruction": "Stand the bolt head-up in its hole.",
+     "beta": 0.5,
+     "profile": "wide",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": false,
+     "score": 0.5829166181944633,
+     "frames": 510,
+     "engine_steps": 510,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.604,
+      "step": 510
+     },
+     "policy_frac": 0.467,
+     "restarts": 80,
+     "label_s": 3.8,
+     "policy_s": 11.7,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_washer_m45",
+       "washer_m12",
+       "washer_m12",
+       "ps_bolt_m27x80"
+      ]
+     },
+     "fixture": [
+      0.5515204304166397,
+      -0.030828543547513736,
+      -1.8944878297821783
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000015,
+     "task_id": "g_b24_hole",
+     "instruction": "Insert the bolt into the hole that matches its size.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": false,
+     "score": 0.0,
+     "frames": 132,
+     "engine_steps": 132,
+     "protective_stop": {
+      "limit": "plane:right",
+      "value": -0.6,
+      "step": 132
+     },
+     "policy_frac": 0.455,
+     "restarts": 38,
+     "label_s": 1.2,
+     "policy_s": 3.1,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "nut_m20",
+       "nut_m20",
+       "nut_m12",
+       "ps_bolt_m22x65",
+       "nut_m30",
+       "ps_washer_m36",
+       "washer_m16",
+       "ps_nut_m18",
+       "nut_m20",
+       "ps_nut_m52"
+      ]
+     },
+     "fixture": [
+      0.5621472318238658,
+      0.00320367474245011,
+      -1.3479036823244037
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 8,
+   "episodes": 2,
+   "success": 0,
+   "frames": 1271,
+   "label_s": 21.5,
+   "policy_s": 31.4,
+   "fail": 0,
+   "wall_s": 84.3,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000016,
+     "task_id": "g_b24_hole",
+     "instruction": "Seat the bolt in the hole that fits it.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": false,
+     "score": 1.8928265140284484,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.48,
+     "restarts": 122,
+     "label_s": 21.3,
+     "policy_s": 30.2,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "washer_m16",
+       "ps_nut_m14"
+      ]
+     },
+     "fixture": [
+      0.6095476353041552,
+      -0.0002977481308115027,
+      -1.741175230354877
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000017,
+     "task_id": "g_b24_hole",
+     "instruction": "Put the bolt in its matching hole.",
+     "beta": 0.5,
+     "profile": "wide",
+     "recovery": "dagger",
+     "room": "industrial_bay",
+     "success": false,
+     "score": 0.0,
+     "frames": 71,
+     "engine_steps": 71,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.6,
+      "step": 71
+     },
+     "policy_frac": 0.324,
+     "restarts": 4,
+     "label_s": 0.2,
+     "policy_s": 1.2,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "nut_m12",
+       "washer_m12",
+       "nut_m24"
+      ]
+     },
+     "fixture": [
+      0.5645079477275324,
+      0.009601833381083986,
+      -1.8276210241337596
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 9,
+   "episodes": 2,
+   "success": 0,
+   "frames": 1306,
+   "label_s": 32.4,
+   "policy_s": 21.5,
+   "fail": 0,
+   "wall_s": 87.9,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000018,
+     "task_id": "g_b24_hole",
+     "instruction": "Stand the bolt head-up in its hole.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": false,
+     "score": 0.0,
+     "frames": 106,
+     "engine_steps": 106,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.606,
+      "step": 106
+     },
+     "policy_frac": 0.396,
+     "restarts": 6,
+     "label_s": 0.4,
+     "policy_s": 1.6,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "nut_m20",
+       "washer_m12",
+       "ps_washer_m22",
+       "washer_m16",
+       "nut_m20",
+       "washer_m12",
+       "nut_m12",
+       "washer_m12",
+       "nut_m20",
+       "ps_nut_m42",
+       "nut_m16",
+       "washer_m12"
+      ]
+     },
+     "fixture": [
+      0.603252830690048,
+      -0.000415504531537823,
+      -1.7393170751374716
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000019,
+     "task_id": "g_b24_hole",
+     "instruction": "Stand the bolt head-up in its hole.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "real_cell",
+     "success": false,
+     "score": 0.07841657209951794,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.52,
+     "restarts": 152,
+     "label_s": 32.0,
+     "policy_s": 19.9,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "ps_nut_m10",
+       "ps_bolt_m12x35",
+       "nut_m12",
+       "washer_m20",
+       "ps_washer_m22"
+      ]
+     },
+     "fixture": [
+      0.5932124884859316,
+      0.042665331420623676,
+      -1.7294410356104921
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 10,
+   "episodes": 2,
+   "success": 0,
+   "frames": 192,
+   "label_s": 0.8999999999999999,
+   "policy_s": 4.9,
+   "fail": 0,
+   "wall_s": 14.9,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000000,
+     "task_id": "g_n30_pocket",
+     "instruction": "Put the nut in its hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": false,
+     "score": 0.0,
+     "frames": 107,
+     "engine_steps": 107,
+     "protective_stop": {
+      "limit": "plane:right",
+      "value": -0.601,
+      "step": 107
+     },
+     "policy_frac": 0.402,
+     "restarts": 1,
+     "label_s": 0.2,
+     "policy_s": 2.7,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_bolt_m10x30"
+      ]
+     },
+     "fixture": [
+      0.6210745500650483,
+      -0.003953290801485364,
+      -1.5376478612547828
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000001,
+     "task_id": "g_n30_pocket",
+     "instruction": "Put the nut in its hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "industrial_bay",
+     "success": false,
+     "score": 0.0,
+     "frames": 85,
+     "engine_steps": 85,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.617,
+      "step": 85
+     },
+     "policy_frac": 0.435,
+     "restarts": 15,
+     "label_s": 0.7,
+     "policy_s": 2.2,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_nut_m22"
+      ]
+     },
+     "fixture": [
+      0.5978458533430207,
+      0.028163000161598367,
+      -1.7168875734427191
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 11,
+   "episodes": 2,
+   "success": 1,
+   "frames": 1344,
+   "label_s": 10.0,
+   "policy_s": 29.3,
+   "fail": 0,
+   "wall_s": 71.3,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000002,
+     "task_id": "g_n30_pocket",
+     "instruction": "Put the nut in its hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": false,
+     "score": 1.505044293293374,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.453,
+     "restarts": 354,
+     "label_s": 8.9,
+     "policy_s": 27.0,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": []
+     },
+     "fixture": [
+      0.6269263004118173,
+      0.04138493994920521,
+      -1.3914596901073253
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000003,
+     "task_id": "g_n30_pocket",
+     "instruction": "Seat the nut in the hex pocket that matches its size.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "real_cell",
+     "success": true,
+     "score": 104.69297373303726,
+     "frames": 144,
+     "engine_steps": 144,
+     "protective_stop": null,
+     "policy_frac": 0.333,
+     "restarts": 29,
+     "label_s": 1.1,
+     "policy_s": 2.3,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_nut_m48",
+       "ps_nut_m10"
+      ]
+     },
+     "fixture": [
+      0.581457442966281,
+      0.0020824488943348967,
+      -1.770036725338969
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 12,
+   "episodes": 2,
+   "success": 1,
+   "frames": 500,
+   "label_s": 2.5,
+   "policy_s": 12.0,
+   "fail": 0,
+   "wall_s": 30.6,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000004,
+     "task_id": "g_n30_pocket",
+     "instruction": "Seat the nut in the hex pocket that matches its size.",
+     "beta": 0.5,
+     "profile": "wide",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": false,
+     "score": 0.0,
+     "frames": 89,
+     "engine_steps": 89,
+     "protective_stop": {
+      "limit": "plane:right",
+      "value": -0.6,
+      "step": 89
+     },
+     "policy_frac": 0.281,
+     "restarts": 22,
+     "label_s": 0.9,
+     "policy_s": 1.6,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "washer_m20",
+       "ps_bolt_m10x30",
+       "washer_m20",
+       "nut_m20",
+       "ps_bolt_m39x120",
+       "nut_m16",
+       "washer_m20",
+       "washer_m16"
+      ]
+     },
+     "fixture": [
+      0.5710155208971422,
+      -0.03327531168645501,
+      -1.7403708846215087
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000005,
+     "task_id": "g_n30_pocket",
+     "instruction": "Seat the nut in the hex pocket that matches its size.",
+     "beta": 0.5,
+     "profile": "wide",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": true,
+     "score": 74.64836371488926,
+     "frames": 411,
+     "engine_steps": 411,
+     "protective_stop": null,
+     "policy_frac": 0.513,
+     "restarts": 72,
+     "label_s": 1.6,
+     "policy_s": 10.4,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "nut_m20",
+       "washer_m12",
+       "ps_nut_m39",
+       "ps_bolt_m18x55",
+       "ps_bolt_m18x55",
+       "ps_washer_m27",
+       "nut_m16"
+      ]
+     },
+     "fixture": [
+      0.6319607763531365,
+      0.006400232503876729,
+      -1.8040027379161876
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 13,
+   "episodes": 2,
+   "success": 1,
+   "frames": 834,
+   "label_s": 6.7,
+   "policy_s": 13.3,
+   "fail": 0,
+   "wall_s": 41.6,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000006,
+     "task_id": "g_n30_pocket",
+     "instruction": "Put the nut in its hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": true,
+     "score": 85.41466617295384,
+     "frames": 583,
+     "engine_steps": 583,
+     "protective_stop": null,
+     "policy_frac": 0.521,
+     "restarts": 164,
+     "label_s": 5.0,
+     "policy_s": 9.5,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "ps_washer_m52",
+       "ps_washer_m27",
+       "washer_m20",
+       "ps_bolt_m48x140",
+       "nut_m20",
+       "ps_nut_m52",
+       "ps_nut_m14"
+      ]
+     },
+     "fixture": [
+      0.5543657446887562,
+      0.028777059349081507,
+      -1.6253708158823372
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000007,
+     "task_id": "g_n30_pocket",
+     "instruction": "Put the nut in its hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": false,
+     "score": 4.192866996405637,
+     "frames": 251,
+     "engine_steps": 251,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.611,
+      "step": 251
+     },
+     "policy_frac": 0.458,
+     "restarts": 54,
+     "label_s": 1.7,
+     "policy_s": 3.8,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "washer_m20",
+       "nut_m16",
+       "ps_washer_m18"
+      ]
+     },
+     "fixture": [
+      0.566642965730431,
+      0.001302966449696739,
+      -1.5244060913780455
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 14,
+   "episodes": 2,
+   "success": 0,
+   "frames": 91,
+   "label_s": 1.6,
+   "policy_s": 3.1,
+   "fail": 0,
+   "wall_s": 9.6,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000008,
+     "task_id": "g_n30_pocket",
+     "instruction": "Put the nut in its hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": false,
+     "score": 0.0,
+     "frames": 49,
+     "engine_steps": 49,
+     "protective_stop": {
+      "limit": "plane:right",
+      "value": -0.601,
+      "step": 49
+     },
+     "policy_frac": 0.51,
+     "restarts": 19,
+     "label_s": 0.7,
+     "policy_s": 1.6,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "nut_m24"
+      ]
+     },
+     "fixture": [
+      0.6069560976364812,
+      0.006872169416381515,
+      -1.4179953228018178
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000009,
+     "task_id": "g_n30_pocket",
+     "instruction": "Seat the nut in the hex pocket that matches its size.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": false,
+     "score": 0.0,
+     "frames": 42,
+     "engine_steps": 42,
+     "protective_stop": {
+      "limit": "plane:right",
+      "value": -0.601,
+      "step": 42
+     },
+     "policy_frac": 0.619,
+     "restarts": 24,
+     "label_s": 0.9,
+     "policy_s": 1.5,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "washer_m16"
+      ]
+     },
+     "fixture": [
+      0.5634674488347006,
+      0.04553679942305455,
+      -1.7456488665410541
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 15,
+   "episodes": 2,
+   "success": 1,
+   "frames": 2138,
+   "label_s": 8.0,
+   "policy_s": 54.1,
+   "fail": 0,
+   "wall_s": 112.0,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000010,
+     "task_id": "g_n30_pocket",
+     "instruction": "Place the nut flat in its matching hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "industrial_bay",
+     "success": true,
+     "score": 70.26085592381729,
+     "frames": 1191,
+     "engine_steps": 1191,
+     "protective_stop": null,
+     "policy_frac": 0.557,
+     "restarts": 89,
+     "label_s": 2.9,
+     "policy_s": 33.0,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "ps_nut_m39",
+       "nut_m20",
+       "ps_washer_m45",
+       "ps_bolt_m18x55",
+       "nut_m16",
+       "washer_m20",
+       "ps_nut_m18"
+      ]
+     },
+     "fixture": [
+      0.5929949147143735,
+      0.04690922779577304,
+      -1.6715605014411148
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000011,
+     "task_id": "g_n30_pocket",
+     "instruction": "Put the nut in its hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "industrial_bay",
+     "success": false,
+     "score": 0.3770237807603114,
+     "frames": 947,
+     "engine_steps": 947,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.717,
+      "step": 947
+     },
+     "policy_frac": 0.451,
+     "restarts": 298,
+     "label_s": 5.1,
+     "policy_s": 21.1,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "nut_m24",
+       "washer_m20"
+      ]
+     },
+     "fixture": [
+      0.6078332174510549,
+      -0.0015933596871425624,
+      -1.663138313836289
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 16,
+   "episodes": 2,
+   "success": 1,
+   "frames": 1352,
+   "label_s": 11.7,
+   "policy_s": 44.9,
+   "fail": 0,
+   "wall_s": 99.0,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000012,
+     "task_id": "g_n30_pocket",
+     "instruction": "Place the nut flat in its matching hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": false,
+     "score": 1.384765626804396,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.473,
+     "restarts": 324,
+     "label_s": 10.1,
+     "policy_s": 40.8,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_bolt_m10x30",
+       "nut_m12"
+      ]
+     },
+     "fixture": [
+      0.557809062767389,
+      0.006942160400952744,
+      -1.4296466777982244
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000013,
+     "task_id": "g_n30_pocket",
+     "instruction": "Seat the nut in the hex pocket that matches its size.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "real_cell",
+     "success": true,
+     "score": 102.81988978259784,
+     "frames": 152,
+     "engine_steps": 152,
+     "protective_stop": null,
+     "policy_frac": 0.368,
+     "restarts": 30,
+     "label_s": 1.6,
+     "policy_s": 4.1,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "washer_m16"
+      ]
+     },
+     "fixture": [
+      0.5562624214930276,
+      -0.008725659836647364,
+      -1.7375388368192641
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 17,
+   "episodes": 2,
+   "success": 1,
+   "frames": 306,
+   "label_s": 2.0,
+   "policy_s": 7.0,
+   "fail": 0,
+   "wall_s": 18.8,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000014,
+     "task_id": "g_n30_pocket",
+     "instruction": "Put the nut in its hex pocket.",
+     "beta": 0.5,
+     "profile": "wide",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": true,
+     "score": 97.65148080997696,
+     "frames": 155,
+     "engine_steps": 155,
+     "protective_stop": null,
+     "policy_frac": 0.465,
+     "restarts": 19,
+     "label_s": 0.8,
+     "policy_s": 3.5,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_washer_m45",
+       "washer_m12",
+       "washer_m12",
+       "ps_bolt_m27x80"
+      ]
+     },
+     "fixture": [
+      0.5515204304166397,
+      -0.030828543547513736,
+      -1.8944878297821783
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000015,
+     "task_id": "g_n30_pocket",
+     "instruction": "Put the nut in its hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "office",
+     "success": false,
+     "score": 0.0,
+     "frames": 151,
+     "engine_steps": 151,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.634,
+      "step": 151
+     },
+     "policy_frac": 0.47,
+     "restarts": 35,
+     "label_s": 1.2,
+     "policy_s": 3.5,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "nut_m20",
+       "nut_m20",
+       "nut_m12",
+       "ps_bolt_m22x65",
+       "nut_m30",
+       "ps_washer_m36",
+       "washer_m16",
+       "ps_nut_m18",
+       "nut_m20",
+       "ps_nut_m52"
+      ]
+     },
+     "fixture": [
+      0.5621472318238658,
+      0.00320367474245011,
+      -1.3479036823244037
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 18,
+   "episodes": 2,
+   "success": 1,
+   "frames": 666,
+   "label_s": 3.0,
+   "policy_s": 16.5,
+   "fail": 0,
+   "wall_s": 35.8,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000016,
+     "task_id": "g_n30_pocket",
+     "instruction": "Place the nut flat in its matching hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": true,
+     "score": 82.94903018670924,
+     "frames": 601,
+     "engine_steps": 601,
+     "protective_stop": null,
+     "policy_frac": 0.507,
+     "restarts": 190,
+     "label_s": 2.9,
+     "policy_s": 15.3,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "washer_m16",
+       "ps_nut_m14"
+      ]
+     },
+     "fixture": [
+      0.6095476353041552,
+      -0.0002977481308115027,
+      -1.741175230354877
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000017,
+     "task_id": "g_n30_pocket",
+     "instruction": "Place the nut flat in its matching hex pocket.",
+     "beta": 0.5,
+     "profile": "wide",
+     "recovery": "dagger",
+     "room": "industrial_bay",
+     "success": false,
+     "score": 0.0,
+     "frames": 65,
+     "engine_steps": 65,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.603,
+      "step": 65
+     },
+     "policy_frac": 0.262,
+     "restarts": 1,
+     "label_s": 0.1,
+     "policy_s": 1.2,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "nut_m12",
+       "washer_m12",
+       "nut_m24"
+      ]
+     },
+     "fixture": [
+      0.5645079477275324,
+      0.009601833381083986,
+      -1.8276210241337596
+     ]
+    }
+   ]
+  },
+  {
+   "cidx": 19,
+   "episodes": 2,
+   "success": 0,
+   "frames": 1476,
+   "label_s": 16.9,
+   "policy_s": 39.300000000000004,
+   "fail": 0,
+   "wall_s": 102.5,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 61000018,
+     "task_id": "g_n30_pocket",
+     "instruction": "Seat the nut in the hex pocket that matches its size.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": false,
+     "score": 1.5731494984751946,
+     "frames": 276,
+     "engine_steps": 276,
+     "protective_stop": {
+      "limit": "speed:tcp",
+      "value": 0.601,
+      "step": 276
+     },
+     "policy_frac": 0.391,
+     "restarts": 54,
+     "label_s": 2.5,
+     "policy_s": 6.1,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "nut_m20",
+       "washer_m12",
+       "ps_washer_m22",
+       "washer_m16",
+       "nut_m20",
+       "washer_m12",
+       "nut_m12",
+       "washer_m12",
+       "nut_m20",
+       "ps_nut_m42",
+       "nut_m16",
+       "washer_m12"
+      ]
+     },
+     "fixture": [
+      0.603252830690048,
+      -0.000415504531537823,
+      -1.7393170751374716
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 61000019,
+     "task_id": "g_n30_pocket",
+     "instruction": "Put the nut in its hex pocket.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "real_cell",
+     "success": false,
+     "score": 0.3384053502392361,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.52,
+     "restarts": 443,
+     "label_s": 14.4,
+     "policy_s": 33.2,
+     "clutter_plan": {
+      "heavy": true,
+      "parts": [
+       "ps_nut_m10",
+       "ps_bolt_m12x35",
+       "nut_m12",
+       "washer_m20",
+       "ps_washer_m22"
+      ]
+     },
+     "fixture": [
+      0.5932124884859316,
+      0.042665331420623676,
+      -1.7294410356104921
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "wall_s": 247
+}
