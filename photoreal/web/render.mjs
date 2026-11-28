@@ -20,10 +20,11 @@ const port = 8700 + Math.floor(Math.random() * 200);
 const server = await serve(port);
 const browser = await chromium.launch({
   headless: true,
-  args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--ignore-gpu-blocklist', '--use-angle=default'],
+  // CHROME_ARGS adds platform flags (Linux NVIDIA: see modal_render.py).
+  args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--ignore-gpu-blocklist', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)],
 });
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
-page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`[page ${m.type()}] ${m.text()}`); });
+page.on('console', (m) => { if (m.type() !== 'debug') console.log(`[page ${m.type()}] ${m.text()}`); });
 page.on('pageerror', (e) => { throw e; });
 await page.goto(`http://127.0.0.1:${port}/?headless=1&states=${opt('states', 'states.json')}`);
 await page.waitForFunction(() => window.simReady === true, null, { timeout: 120000 });

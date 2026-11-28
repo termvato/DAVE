@@ -15,7 +15,7 @@ export function serve(port = 8765) {
     if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
     const body = await readFile(file).catch((e) => { if (e.code === 'ENOENT') return null; throw e; });
     if (body === null) { res.writeHead(404).end(); return; }
-    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' }).end(body);
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Content-Length': body.length, 'Cache-Control': 'no-cache' }).end(body);
   });
   return new Promise((ok) => server.listen(port, '127.0.0.1', () => ok(server)));
 }

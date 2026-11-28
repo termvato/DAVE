@@ -9,6 +9,8 @@ import {
 } from 'three/tsl';
 import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import { buildVenue } from './venue.js';
+import { loadSplat } from './splat.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 
 THREE.RectAreaLightNode.setLTC(RectAreaLightTexturesLib.init());
@@ -47,7 +49,25 @@ export const DEFAULTS = {
   vignette: 0.25,
   tableGloss: 0.55,      // varnish clearcoat strength
   roomGain: 1.0,         // baked room scan brightness
+  background: 0,         // 0 organisers' scans, 1 modelled venue, 2 Gaussian splat
 };
+
+async function fetchWithProgress(url, onFraction) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  const total = Number(r.headers.get('Content-Length'));
+  const reader = r.body.getReader();
+  const out = new Uint8Array(total);
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    out.set(value, got);
+    got += value.length;
+    onFraction(got / total);
+  }
+  return out.buffer;
+}
 
 function mjQuat(q) { return new THREE.Quaternion(q[1], q[2], q[3], q[0]); }
 
@@ -100,7 +120,8 @@ export class CellSim {
     };
   }
 
-  async init(base = './assets/scene/', states = 'states.json') {
+  // onProgress(fraction 0..1, label) reports loading.
+  async init(base = './assets/scene/', states = 'states.json', onProgress = () => {}) {
     const renderer = this.renderer = new THREE.WebGPURenderer({ antialias: false, alpha: false });
     await renderer.init();
     this.backend = renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2';
@@ -113,7 +134,7 @@ export class CellSim {
 
     const [scene, blob] = await Promise.all([
       fetch(base + 'scene.json').then((r) => r.json()),
-      fetch(base + 'meshes.bin').then((r) => r.arrayBuffer()),
+      fetchWithProgress(base + 'meshes.bin', (f) => onProgress(0.05 + 0.6 * f, 'meshes')),
     ]);
     this.meta = scene;
     this.states = await fetch(base + states).then((r) => r.json());
@@ -166,6 +187,9 @@ export class CellSim {
       const parent = (g.name.startsWith('pedestal')) ? this.robotRoot : this.bodies[g.body];
       parent.add(mesh);
     }
+    onProgress(0.75, 'materials');
+    this.venue = await buildVenue(this);
+    this.splat = await loadSplat(this);
     this.tape = await fetch(base + 'table_tape.json').then((r) => r.json());
     this.buildTape(this.tape.layout);
     this.applyStatic();
@@ -189,10 +213,13 @@ export class CellSim {
     this.scene.add(this.cameras.orbit);
     this.active = this.cameras.orbit;
 
+    onProgress(0.85, 'lights and shaders');
     this.buildLights();
     this.buildEnvironment();
-    this.buildPipeline();
+    this.setCamera('orbit');
     this.setParams({});
+    this.render();  // compiles the shaders
+    onProgress(1, 'ready');
     return this;
   }
 
@@ -348,11 +375,11 @@ export class CellSim {
     scenePass.getTexture('diffuseColor').type = THREE.UnsignedByteType;
     scenePass.getTexture('normal').type = THREE.UnsignedByteType;
     const normal = sample((c) => unpackRGBToNormal(normalTex.sample(c)));
-    const gi = this.gi = ssgi(color, depth, normal, this.active);
+    const gi = ssgi(color, depth, normal, this.active);
     gi.sliceCount.value = 2; gi.stepCount.value = 10; gi.radius.value = 4; gi.giIntensity.value = 4;
     gi.thickness.value = 0.5; gi.useLinearThickness.value = true;
     const composed = vec4(color.rgb.mul(gi.a).add(diffuse.rgb.mul(gi.rgb)), color.a);
-    const aa = this.traa = traa(composed, depth, vel, this.active);
+    const aa = traa(composed, depth, vel, this.active);
     // Sensor: white balance, tone map + sRGB, vignette, grain (Gemini 336 at 640 x 360).
     const balanced = vec4(aa.rgb.mul(u.wb), 1);
     const mapped = renderOutput(balanced);
@@ -361,20 +388,20 @@ export class CellSim {
     const n = hash(screenUV.mul(vec2(1931.7, 1213.3)).add(u.frame.mul(17.13)).dot(vec2(12.9898, 78.233))).sub(0.5);
     const lumOut = max(mapped.rgb, vec3(0.002)).sqrt();
     const final = mapped.rgb.mul(vig).add(lumOut.mul(n).mul(u.noise).mul(3.4));
-    this.pipeline = new THREE.RenderPipeline(this.renderer);
-    this.pipeline.outputColorTransform = false;
-    this.pipeline.outputNode = vec4(final, 1);
-    this.scenePass = scenePass;
+    const pipeline = new THREE.RenderPipeline(this.renderer);
+    pipeline.outputColorTransform = false;
+    pipeline.outputNode = vec4(final, 1);
+    return pipeline;
   }
 
+  // One pipeline per camera, built once: rebuilding on every switch leaks GPU textures until the device is lost.
   setCamera(name) {
     const cam = this.cameras[name];
     if (!cam) throw new Error(`no camera ${name}`);
     this.active = cam;
-    this.scenePass.camera = cam;
-    this.gi.camera = cam;
-    this.traa.camera = cam;
-    this.buildPipeline();  // camera-bound uniforms are created per camera
+    this.pipelines ??= {};
+    this.pipelines[name] ??= this.buildPipeline();
+    this.pipeline = this.pipelines[name];
   }
 
   applyStatic() {
@@ -426,6 +453,11 @@ export class CellSim {
       l.visible = p.ceiling > 0;
     }
     this.placeLamps(p);
+    for (const m of this.roomMeshes) m.visible = p.background === 0;
+    this.venue.group.visible = p.background === 1;
+    if (this.splat) this.splat.object.visible = p.background === 2;
+    this.venue.setParams(p);
+    this.splat?.setParams(p);
     this.robotRoot.position.set(p.robotDx, p.robotDy, 0);
     this.robotRoot.rotation.set(0, 0, p.robotYaw * DEG);
     this.placeCameras(p);
@@ -435,26 +467,36 @@ export class CellSim {
     u.noise.value = p.noise;
     u.vignette.value = p.vignette;
     if (this.tableMaterial) this.tableMaterial.clearcoat = p.tableGloss;
-    this.envDirty = true;
+    // Reflections: captured once (re-capturing per variation leaks PMREM targets until the device is lost),
+    // scaled by how bright the room is under this variation.
+    this.scene.environmentIntensity = 0.5 * u.interiorGain.value + 0.5 * u.skyGain.value;
+    this.envDirty ??= true;
   }
 
+  // A fixed pool of shadowed spot lamps, moved and switched per variation (re-creating lights frees shadow
+  // maps the renderer still holds, which loses the WebGPU device).
   placeLamps(p) {
-    for (const l of this.lamps) { this.world.remove(l, l.target); l.dispose(); }
-    this.lamps = [];
-    const r = rng(p.lampSeed);
-    for (let i = 0; i < p.lamps; i++) {
-      const a = r() * 2 * Math.PI, dist = 1.0 + 1.5 * r(), h = 0.3 + 1.6 * r();
-      const k = p.lampKelvin * (0.8 + 0.4 * r());
-      const l = new THREE.SpotLight(kelvin(k), p.lampPower * (2 + 6 * r()), 10, (25 + 40 * r()) * DEG, 0.5 + 0.5 * r(), 2);
-      l.position.set(0.6 + dist * Math.cos(a), dist * Math.sin(a), h);
-      l.target.position.set(0.4 + 0.4 * r(), -0.3 + 0.6 * r(), 0);
+    const MAX = 6;
+    if (p.lamps > MAX) throw new Error(`at most ${MAX} lamps`);
+    while (this.lamps.length < MAX) {
+      const l = new THREE.SpotLight(0xffffff, 0, 10, 0.5, 0.5, 2);
       l.castShadow = true;
       l.shadow.mapSize.set(1024, 1024);
-      l.shadow.radius = 3 + 6 * r();
       l.shadow.bias = -0.0005;
       this.world.add(l, l.target);
       this.lamps.push(l);
     }
+    const r = rng(p.lampSeed);
+    this.lamps.forEach((l, i) => {
+      const a = r() * 2 * Math.PI, dist = 1.0 + 1.5 * r(), h = 0.3 + 1.6 * r();
+      l.color.copy(kelvin(p.lampKelvin * (0.8 + 0.4 * r())));
+      l.intensity = i < p.lamps ? p.lampPower * (2 + 6 * r()) : 0;
+      l.angle = (25 + 40 * r()) * DEG;
+      l.penumbra = 0.5 + 0.5 * r();
+      l.position.set(0.6 + dist * Math.cos(a), dist * Math.sin(a), h);
+      l.target.position.set(0.4 + 0.4 * r(), -0.3 + 0.6 * r(), 0);
+      l.shadow.radius = 3 + 6 * r();
+    });
   }
 
   placeCameras(p) {
@@ -481,7 +523,7 @@ export class CellSim {
   }
 
   render() {
-    if (this.envDirty) { this.refreshEnvironment(); this.envDirty = false; }
+    if (this.envDirty) { this.refreshEnvironment(); this.envDirty = false; }  // first frame only
     this.uniforms.frame.value = (this.uniforms.frame.value + 1) % 1000;
     this.pipeline.render();
   }

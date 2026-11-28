@@ -8,7 +8,10 @@ const q = new URLSearchParams(location.search);
 const headless = q.has('headless');
 const status = document.getElementById('status');
 const size = headless ? { width: 640, height: 360 } : { width: innerWidth, height: innerHeight };
-const sim = await new CellSim(document.getElementById('view'), size).init('./assets/scene/', q.get('states') || 'states.json');
+const bar = document.getElementById('bar');
+const sim = await new CellSim(document.getElementById('view'), size).init('./assets/scene/', q.get('states') || 'states.json',
+  (f, label) => { bar.style.width = `${(100 * f).toFixed(0)}%`; status.textContent = `loading ${label} ${(100 * f).toFixed(0)}%`; });
+document.getElementById('progress').remove();
 window.sim = sim;
 const params = {};
 for (const k of Object.keys(DEFAULTS)) if (q.has(k)) params[k] = Number(q.get(k));
@@ -42,6 +45,7 @@ if (!headless) {
     'Interior lights': { ceiling: [0, 2, 0.01], ceilingKelvin: [2700, 6500, 50], roomGain: [0.2, 2, 0.01] },
     'Added lamps': { lamps: [0, 6, 1], lampSeed: [0, 100, 1], lampPower: [0, 4, 0.01], lampKelvin: [2200, 6500, 50] },
     'Robot and cameras': { robotDx: [-0.1, 0.1, 0.001], robotDy: [-0.1, 0.1, 0.001], robotYaw: [-5, 5, 0.1], camJitter: [0, 0.05, 0.001], camSeed: [0, 100, 1] },
+    'Background': { background: [0, 2, 1] },
     'Sensor and materials': { exposure: [0.2, 3, 0.01], whiteBalance: [-1, 1, 0.01], noise: [0, 0.05, 0.001], vignette: [0, 1, 0.01], tableGloss: [0, 1, 0.01] },
   };
   for (const [title, knobs] of Object.entries(groups)) {
