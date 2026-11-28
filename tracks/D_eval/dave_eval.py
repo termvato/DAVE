@@ -335,20 +335,29 @@ def _summarise(eps: list[dict]) -> dict:
 def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = "", hf: str = "", revision: str = "",
          set: str = "dev", reps: int = 4, safety: bool = False, groups: str = "H1,H2,H3,H4", public: bool = True,
          post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = "",
-         practice_round: int = 0, per_group: int = 4):
+         practice_round: int = 0, per_group: int = 4, phrasing_arm: str = ""):
     build = build or tag or Path(code_dir).resolve().parent.name
     global ROUND, PER_GROUP
     ROUND, PER_GROUP = practice_round, per_group
     if not skip_upload:
         _upload_build(build, code_dir, weights_dir, tag, hf, revision)
     profile = json.loads((HERE / "profiles" / "eval.json").read_text())
+    global ALL_EVAL
     if cam_jitter:  # CAMERA-JITTER column: e.g. "0.03,3" = side cameras +-3 cm / +-3 deg on EVERY repetition
-        global ALL_EVAL
         ALL_EVAL = True
         pos, rot = (float(x) for x in cam_jitter.split(","))
         pub = json.loads((PACK / "engine" / "rc_engine" / "assets" / "variation" / "public.json").read_text())
         pub.pop("notes", None)  # public ranges, only the side cameras widened (isolates camera robustness)
         profile = {**pub, "profile": "eval", "camera_jitter": {"pos_m": pos, "rot_deg": rot}}
+    if phrasing_arm:  # PHRASING column: every repetition on the public ranges; "base" keeps each task's own
+        # wordings, any other arm swaps in that arm's off-pool wordings from phrasing_test/phrasings.json (same seeds,
+        # same scenes: the engine draws the wording from its own random stream)
+        ALL_EVAL = True
+        pub = json.loads((PACK / "engine" / "rc_engine" / "assets" / "variation" / "public.json").read_text())
+        pub.pop("notes", None)
+        profile = {**pub, "profile": "eval"}
+        if phrasing_arm != "base":
+            profile["instructions"] = json.loads((HERE / "phrasing_test" / "phrasings.json").read_text())[phrasing_arm]
     tasks = _load_set(set)
     jobs, meta = [], []
     for safe in ([False, True] if safety else [False]):
@@ -396,12 +405,13 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
                                    "tasks": per_task, "errors": errors}
     jit = f"_cam{cam_jitter.replace(',', '-')}" if cam_jitter else ""
     jit += f"_round{practice_round}" if set == "practice" else ""
+    jit += f"_phr-{phrasing_arm}" if phrasing_arm else ""
     out = HERE / "results" / f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"report": report, "raw": [r if not isinstance(r, Exception) else repr(r)
                                                           for r in res]}, indent=1, default=str))
     for key, v in report["variants"].items():
-        line = (f"D eval {build} [{set}, {reps} reps, {key}{', cam jitter ' + cam_jitter if cam_jitter else ''}]: PROXY {v['proxy']} | public "
+        line = (f"D eval {build} [{set}, {reps} reps, {key}{', cam jitter ' + cam_jitter if cam_jitter else ''}{', wording ' + phrasing_arm if phrasing_arm else ''}]: PROXY {v['proxy']} | public "
                 f"{v['public']['bolt_to_tray']:.1f} / {v['public']['bolt_and_nut_to_fixture']:.1f} | hidden-like "
                 + " ".join(f"{g} {v['groups'][g]}" for g in GROUPS) + f" | errors {len(v['errors'])}")
         print(line)
