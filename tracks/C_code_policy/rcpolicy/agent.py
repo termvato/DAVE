@@ -142,6 +142,9 @@ class Agent:
         goals_all = list(world.goals)
         if ordered:
             options = [goals_all] + ([goals_all[:1]] if len(goals_all) > 1 else [])
+            if len(goals_all) > 1 and tuple(goals_all[:1]) in tried | {tuple(goals_all)}:
+                # the first goal already failed once for real: do the others rather than nothing
+                options += [[g] for g in goals_all[1:]]
         else:
             options = [goals_all] + ([[g] for g in goals_all] if len(goals_all) > 1 else [])
         fallback, best = None, None
