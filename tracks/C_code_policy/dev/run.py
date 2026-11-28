@@ -41,6 +41,12 @@ class OraclePerceiver:
             goals.append((part, "on" if on and not seat else (seat + "+washer" if on else seat)))
         return G.World(t["fixture"], parts, goals)
 
+    def refine(self, agent, part, **_k):
+        """Truth needs no close look (generator, as the camera perceiver's refine)."""
+        if False:
+            yield
+        return part
+
 
 def parse_seeds(s: str) -> list[int]:
     out = []

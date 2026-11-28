@@ -326,6 +326,26 @@ class Agent:
                     best = plan
             elif tuple(goals) not in tried and fallback is None and plan["actions"]:
                 fallback = (tuple(goals), plan)
+        if best is None and _t.time() - t0 < cap and os.environ.get("RCP_HOMEFIRST", "1") == "1":
+            # the expert's moves can depend on where the arm starts (after a close look it hangs over a part,
+            # often by a box edge): the full goal set again, starting with a joint move back to HOME
+            w = copy.copy(world)
+            w.goals = options[0]
+            env, _names = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step,
+                                          ordered=ordered)
+            if env is not None:
+                el = self.twin.el
+
+                def home_first(ctl, _x=expert, _el=el):
+                    import numpy as _np
+                    ctl.joint_move(_np.array(_el.HOME_Q, float), grip=1.0)
+                    _x(ctl)
+                plan = self.twin.plan(env, home_first)
+                plan["goals"] = options[0]
+                self.log(f"[agent] twin plan from HOME {options[0]}: {len(plan['actions'])} steps, "
+                         f"success {plan['success']}, err {plan['err']}")
+                if plan.get("checkpoint") or plan["success"]:
+                    return plan
         if best is not None:
             if (best.get("goals") and best["goals"][0] != goals_all[0] and os.environ.get("RCP_RELOC", "1") == "1"
                     and self._reloc_count(goals_all[0][1]) < 2):
