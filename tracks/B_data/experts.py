@@ -495,6 +495,7 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
     if best is None:
         raise ExpertFailure("no free place to lay the bolt down")
     _s, d, head = best
+    ctl.laydown_plan = (head.copy(), d.copy())
     theta = math.radians(50)
     a_target = -math.cos(theta) * np.array([0, 0, 1.0]) - math.sin(theta) * d  # head direction, head down
     R_part = None
@@ -513,9 +514,32 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
     if not ctl.goto(pg + np.array([0, 0, 0.03]), Rg2, check_parts=False):
         ctl.line(pg + np.array([0, 0, 0.03]), Rg2, vmax=P.v_near)
     ctl.line(pg, Rg2, vmax=P.v_near)
-    ctl.hold(3, grip=1.0)
+    ctl.hold(4, grip=1.0)
     lift(ctl, 0.05, v=P.v_free)
-    ctl.hold(8)
+    ctl.hold(6)
+    _p, Rb = sc.pose(name)
+    if abs(Rb[2, 0]) > 0.3:  # balanced on its head rim: push the raised end over along d
+        push_over(ctl, sc, name, d)
+
+
+def push_over(ctl: Ctl, sc: Scene, name: str, d: np.ndarray) -> None:
+    pos, R = sc.pose(name)
+    part = sc.part(name)
+    a = R[:, 0]
+    ends = [pos + a * part.tip_x, pos + a * part.head_local_x]
+    top = max(ends, key=lambda p: p[2])
+    yaw = yaw_near(math.atan2(d[1], d[0]), cur_yaw(ctl))
+    Rg = topdown_R(yaw)
+    z = max(top[2] - 0.012, 0.012) - 0.006 + tip_depth(0.0)
+    start = top - d * 0.03
+    ctl.phase(f"push over {name}")
+    if not ctl.goto(np.array([start[0], start[1], z + 0.05]), Rg, grip=0.0):
+        ctl.line(np.array([start[0], start[1], z + 0.05]), Rg, vmax=P.v_free, grip=0.0)
+    ctl.line(np.array([start[0], start[1], z]), Rg, vmax=P.v_near, grip=0.0)
+    end = top + d * 0.05
+    ctl.line(np.array([end[0], end[1], z]), Rg, vmax=0.2, grip=0.0)
+    lift(ctl, 0.05, v=P.v_free)
+    ctl.hold(8, grip=1.0)
 
 
 def tilted_grasp_feasible(ctl: Ctl, part, head_xy: np.ndarray, d: np.ndarray) -> bool:
@@ -564,6 +588,22 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
     pg = T - approach * tip_depth(g)
     cands = [(pg, Rg), (pg, Rg @ np.diag([-1.0, -1.0, 1.0]))]
     i = choose_tool(ctl, cands)
+    if i is None:  # widen the search: other tilts and grasp points along the shank
+        for dphi in (math.radians(5), -math.radians(5), math.radians(10), -math.radians(10)):
+            for dc in (0.0, -0.004, 0.004):
+                ph = phi + dphi
+                ap = -math.cos(ph) * zw - math.sin(ph) * h
+                xx = np.cross(y, ap)
+                R2 = np.column_stack([xx, y, ap])
+                T2 = tip + a_b * (corner_s + dc)
+                T2[2] = BOLT_PAD_LOW + 0.0135 * math.sin(ph)
+                p2 = T2 - ap * tip_depth(g)
+                cands = [(p2, R2), (p2, R2 @ np.diag([-1.0, -1.0, 1.0]))]
+                i = choose_tool(ctl, cands)
+                if i is not None:
+                    break
+            if i is not None:
+                break
     if i is None:
         raise ExpertFailure("no feasible tilted bolt grasp")
     pg, Rg = cands[i]
