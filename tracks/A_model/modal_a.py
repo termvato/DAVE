@@ -335,7 +335,7 @@ judged_score = (
 )
 
 
-def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool) -> dict:
+def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool, packs: str = "") -> dict:
     """Engine + our policy server + the organisers' runner (--judged) in one judged-image container."""
     import json
     import os
@@ -353,7 +353,8 @@ def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool) 
     eng_env = {**base, "MUJOCO_GL": "egl", "PYTHONPATH": "/pk/engine"}
     if safety:
         eng_env["RC_SAFETY_STOP"] = "enforce"
-    eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", "8090"], cwd="/pk/engine", env=eng_env,
+    eng_args = ["--task-packs", packs] if packs else []
+    eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", "8090", *eng_args], cwd="/pk/engine", env=eng_env,
                            stdout=open("/tmp/engine.log", "w"), stderr=subprocess.STDOUT)
     pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "PYTHONPATH": "/repo/rc_sdk:/repo"}
     if n_exec:
@@ -395,15 +396,15 @@ def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool) 
     return out
 
 
-@app.function(image=judged_score, volumes={"/vol": VOL}, gpu=["L40S", "A10G", "L4", "A100-40GB"], cpu=8,
-              memory=32768, timeout=3600)
-def score_one(package: str, task: str, seeds: str, n_exec: int = 0, safety: bool = False) -> dict:
-    return _score_impl(package, task, seeds, n_exec, safety)
+@app.function(image=judged_score, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu=["L40S", "A10G", "L4", "A100-40GB"],
+              cpu=8, memory=32768, timeout=3600)
+def score_one(package: str, task: str, seeds: str, n_exec: int = 0, safety: bool = False, packs: str = "") -> dict:
+    return _score_impl(package, task, seeds, n_exec, safety, packs)
 
 
 @app.local_entrypoint()
 def score(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,bolt_and_nut_to_fixture", n_exec: int = 0,
-          safety: bool = False, per_container: int = 2, label: str = ""):
+          safety: bool = False, per_container: int = 2, label: str = "", packs: str = ""):
     """Score a package on a seed bank (tracks/B_data/seed_bank.json name or spec), fanned out over containers."""
     import json
     import math
@@ -415,7 +416,7 @@ def score(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,bolt_and
     for part in spec.split(","):
         a, _, b = part.partition("-")
         seeds += list(range(int(a), int(b or a) + 1))
-    jobs = [(package, t, ",".join(str(s) for s in seeds[i:i + per_container]), n_exec, safety)
+    jobs = [(package, t, ",".join(str(s) for s in seeds[i:i + per_container]), n_exec, safety, packs)
             for t in tasks.split(",") for i in range(0, len(seeds), per_container)]
     res = list(score_one.starmap(jobs, return_exceptions=True))
     eps, errors = [], []
@@ -435,8 +436,13 @@ def score(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,bolt_and
         z = 1.96
         c = (k + z * z / 2) / (n + z * z)
         h = z * math.sqrt(k * (n - k) / n + z * z / 4) / (n + z * z)
+        n_place = 2 if t == "bolt_and_nut_to_fixture" else 1  # placements per task (public ids; packs: assume 1)
         summary[t] = {"n": n, "success": k, "wilson95": [round(c - h, 3), round(c + h, 3)],
                       "mean_points": round(statistics.mean(pts), 2),
+                      "placed_any": sum(1 for x in e if x["success"] or x["score"] >= 15 / n_place - 1e-6),
+                      "progress": sum(1 for x in e if x["score"] > 0),
+                      "mean_steps_success": round(statistics.mean([x["steps"] for x in e if x["success"]]), 1)
+                      if k else None,
                       "act_p50_ms": round(statistics.median(x["act"]["p50_ms"] for x in e), 1),
                       "end_reasons": {r: sum(1 for x in e if x.get("end_reason") == r)
                                       for r in {x.get("end_reason") for x in e}}}
@@ -535,3 +541,28 @@ def convert_real(n_shards: int = 6):
     res = list(convert_real_shard.starmap([(s, n_shards) for s in range(n_shards)], return_exceptions=True))
     for r in res:
         print(r if not isinstance(r, Exception) else f"FAILED {r!r}"[:800])
+
+
+@app.local_entrypoint()
+def compare(a: str, b: str):
+    """Paired comparison of two score files (outputs/score_<label>.json) on the same tasks and seeds: success
+    tables, McNemar exact two-sided p on discordant pairs, mean point difference."""
+    import json
+    from math import comb
+
+    def load(x):
+        d = json.loads((HERE / "outputs" / f"score_{x}.json").read_text())
+        return {(e["task"], e["seed"]): e for e in d["episodes"]}
+
+    A, B = load(a), load(b)
+    keys = sorted(set(A) & set(B))
+    for t in sorted({k[0] for k in keys}):
+        ks = [k for k in keys if k[0] == t]
+        ab = sum(1 for k in ks if A[k]["success"] and not B[k]["success"])
+        ba = sum(1 for k in ks if B[k]["success"] and not A[k]["success"])
+        n = ab + ba
+        p = min(1.0, 2 * sum(comb(n, i) for i in range(0, min(ab, ba) + 1)) / 2 ** n) if n else 1.0
+        dpts = sum(A[k]["score"] - B[k]["score"] for k in ks) / len(ks)
+        print(json.dumps({"task": t, "pairs": len(ks), "A_succ": sum(A[k]["success"] for k in ks),
+                          "B_succ": sum(B[k]["success"] for k in ks), "A_only": ab, "B_only": ba,
+                          "mcnemar_p": round(p, 4), "mean_points_A_minus_B": round(dpts, 2)}))
