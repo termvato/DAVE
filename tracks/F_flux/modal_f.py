@@ -61,6 +61,9 @@ VOL_D = modal.Volume.from_name("rc-track-d", create_if_missing=True)  # Track D 
 app = modal.App("rc-f-flux")
 
 
+SUPERSEDED = {"f7-full-sim-warm8", "f6b-full-sim-bfl-abs", "f8-full-sim-warm4"}  # trained on the measured-state labels
+
+
 def _run(cmd: list[str], log: Path | None = None, env: dict | None = None) -> tuple[int, list[str]]:
     """Run, echo, and keep the tail; append to a log file on the volume when given."""
     import os
@@ -168,6 +171,13 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
     same GPU count as the original run). init_path: start a NEW run from another policy folder instead of the DROID
     checkpoint (weights only; fresh optimizer and schedule)."""
     import torch
+
+    # Queued calls of a deployed function cannot be cancelled (FunctionCall.cancel() left them pending, 28 Nov).
+    # Superseded runs are listed here so that, when a container finally picks one up, it returns at once and the
+    # container goes on to the next queued job.
+    if run in SUPERSEDED:
+        print(f"RESULT {json.dumps({'run': run, 'skipped': 'superseded'})}", flush=True)
+        return {"run": run, "skipped": "superseded"}
 
     root = data if data.startswith("/") else f"/vol/data/{data}"  # /simvol/<name>: Track B sim sets
     data = Path(root).name
