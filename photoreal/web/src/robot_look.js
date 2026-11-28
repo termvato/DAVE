@@ -81,7 +81,6 @@ export function robotMaterial(g, body, rgb, std, meta) {
 // Real (left camera, dataset frame k=3, 2x crops; right camera k=9): a black plate about 4 mm thick seen edge
 // on, the same 27 mm wide seen face on, reaching about 15 mm further toward the tip and starting about 4 mm
 // further out. The grip face (+y) stays where the organisers' pad face is, so contacts still agree.
-const CABLE_ANGLES = [0, Math.PI / 2, Math.PI, -Math.PI / 2];  // around the tube, geom frame
 const PLATE = { t: 0.004, w: 0.027, z0: 0.004, z1: 0.080, face: 0.00375 };
 
 function geomEnds(mesh) {  // tube mesh in its geom frame: axis z; radius at both ends
@@ -96,6 +95,143 @@ function geomEnds(mesh) {  // tube mesh in its geom frame: axis z; radius at bot
     if (p.getZ(i) > zmax - tol) rhi = Math.max(rhi, r);
   }
   return { zmin, zmax, rlo, rhi };
+}
+
+// Robot cables (user, 28 Nov: no rigid rods ending in the air). Two black strands run from the tool connector
+// on wrist 3, across the wrist, along the forearm with clips, over the elbow, along the upper arm, past the
+// shoulder, down the base and the pedestal to the floor (venue video t = 16 to 22 s; capture 1 frames 600 and
+// 640; real left camera frame 0: two strands in front of the shoulder down to the base). Clip points are fixed
+// in link frames (MuJoCo body frames: joint axis = local z, links along local -x); the points that carry a
+// span across a joint are recomputed from the current poses, and the whole route is rebuilt every time the
+// poses change, as short rigid segments (an instanced cylinder), which both the rasteriser and the path tracer
+// draw from their instance matrices.
+const CABLE_R = 0.0055;     // m, radius (real left camera frame 0: about 2 px at 1.1 m)
+const CABLE_N = 300;        // segments per strand, fixed (the path tracer sizes its instance list once): about 9 mm
+// Link geometry from the organisers' meshes (tmp/robot/tube.py): tube axis along body -x, at body z = 0.176
+// (upper arm) and 0.039 (forearm); radius at the shoulder end 0.075, elbow 0.058 (upper arm), elbow 0.058,
+// wrist 0.044 (forearm). The cables run on the +y side of the tubes (in the joints' bending plane; the -y side
+// pierced more housings over the dataset's states, tmp/robot/cable_pierce2.py).
+const UA = { z: 0.176, x0: -0.093, x1: -0.538, r0: 0.075, r1: 0.058 };
+const FA = { z: 0.039, x0: -0.076, x1: -0.508, r0: 0.058, r1: 0.044 };
+const tubeClip = (t, f, strand) => {  // f: 0 near end .. 1 far end of the tube
+  const r = t.r0 + (t.r1 - t.r0) * f + CABLE_R + 0.006;
+  return [t.x0 + (t.x1 - t.x0) * f, r, t.z + (strand ? 0.013 : -0.013)];
+};
+
+function addCables(sim, bodyOf) {
+  const root = sim.robotRoot;
+  const B = (n) => bodyOf(n);
+  const mat = IDS ? idMaterial('cable') : new THREE.MeshPhysicalNodeMaterial({ color: srgb(18, 18, 19), roughness: 0.45 });
+  const geo = new THREE.CylinderGeometry(CABLE_R, CABLE_R, 1, 8, 1, true);
+  const v = (a) => new THREE.Vector3(...a);
+  const at = (body, p) => v(p).applyMatrix4(body.matrix);  // body frame -> robot root frame (bodies are root children)
+  const strands = [0, 1].map((strand) => {
+    const mesh = new THREE.InstancedMesh(geo, mat, CABLE_N);
+    mesh.frustumCulled = false;
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.name = `cable_${strand}`;
+    root.add(mesh);
+    return { strand, mesh };
+  });
+  // A point outside a joint housing: from the joint axis (body frame of the child link, local z), out along
+  // the bisector away from the two links it joins, at radius `out`, half way between the z of the two ends.
+  const around = (child, a, b, out) => {
+    const m = child.matrix, c = v([0, 0, (a.z + b.z) / 2]).applyMatrix4(m);
+    const ax = new THREE.Vector3().setFromMatrixColumn(m, 2).normalize();
+    const flat = (p) => { const d = p.clone().sub(c); return d.sub(ax.clone().multiplyScalar(d.dot(ax))).normalize(); };
+    const da = flat(a.p), db = flat(b.p);
+    let o = da.clone().add(db).negate();
+    if (o.length() < 0.3) o = new THREE.Vector3().crossVectors(ax, da).multiplyScalar(Math.sign(new THREE.Vector3().crossVectors(ax, da).z) || 1);
+    return c.add(o.normalize().multiplyScalar(out)).add(new THREE.Vector3(0, 0, -0.02));  // and a little sag
+  };
+  // Housings the cable must stay outside of, as cylinders along a local axis of a body frame:
+  // [body, axis, centre in the radial plane, from, to, radius at from, radius at to]. Extents from the
+  // organisers' visual meshes in body frames (tmp/robot, mesh extents per body).
+  const HOUSINGS = [
+    ['shoulder_link', 'z', [0, 0], -0.085, 0.097, 0.088, 0.088],
+    ['upper_arm_link', 'z', [0, 0], 0.092, 0.272, 0.08, 0.08],
+    ['upper_arm_link', 'z', [-0.6127, 0], 0.092, 0.272, 0.066, 0.066],
+    ['upper_arm_link', 'x', [0, 0.176], -0.538, -0.093, 0.058, 0.075],
+    ['forearm_link', 'z', [0, 0], -0.022, 0.109, 0.064, 0.064],
+    ['forearm_link', 'z', [-0.5716, 0], -0.022, 0.109, 0.062, 0.062],
+    ['forearm_link', 'x', [0, 0.039], -0.508, -0.076, 0.044, 0.058],
+    // Wrist housings: their mesh extents fit both a cylinder about the joint (z) and one along y; keep out of both.
+    ['wrist_1_link', 'z', [0, 0], -0.071, 0.05, 0.064, 0.064],
+    ['wrist_1_link', 'y', [0, -0.01], -0.07, 0.061, 0.06, 0.06],
+    ['wrist_2_link', 'z', [0, 0], -0.056, 0.049, 0.064, 0.064],
+    ['wrist_2_link', 'y', [0, -0.004], -0.06, 0.071, 0.056, 0.056],
+    ['wrist_3_link', 'z', [0, 0], -0.052, 0.003, 0.054, 0.054],
+  ];
+  const inv = new THREE.Matrix4(), lp = new THREE.Vector3();
+  const pushOut = (p) => {
+    for (const [name, axis, c, a0, a1, r0, r1] of HOUSINGS) {
+      const body = B(name);
+      lp.copy(p).applyMatrix4(inv.copy(body.matrix).invert());
+      const [u, w, h] = { z: ['x', 'y', 'z'], x: ['y', 'z', 'x'], y: ['x', 'z', 'y'] }[axis];  // radial plane (u, w), axis h
+      if (lp[h] < a0 - CABLE_R || lp[h] > a1 + CABLE_R) continue;
+      const du = lp[u] - c[0], dw = lp[w] - c[1], d = Math.hypot(du, dw);
+      const r = r0 + (r1 - r0) * Math.min(Math.max((lp[h] - a0) / (a1 - a0), 0), 1) + CABLE_R + 0.002;
+      if (d >= r || d < 1e-6) continue;
+      lp[u] = c[0] + du * r / d; lp[w] = c[1] + dw * r / d;
+      p.copy(lp.applyMatrix4(body.matrix));
+    }
+    // Base housing (robot root frame, about the z axis) and the pedestal column (box, 76 mm half width).
+    const d = Math.hypot(p.x, p.y);
+    if (p.z > 0.18 && p.z < 0.30 && d < 0.095 + CABLE_R) p.multiply(new THREE.Vector3((0.095 + CABLE_R) / d, (0.095 + CABLE_R) / d, 1));
+    if (p.z < 0.19 && p.z > -0.80 && Math.abs(p.x) < 0.076 + CABLE_R && Math.abs(p.y) < 0.076 + CABLE_R) {
+      if (Math.abs(p.x) > Math.abs(p.y)) p.x = Math.sign(p.x) * (0.076 + CABLE_R); else p.y = Math.sign(p.y) * (0.076 + CABLE_R);
+    }
+  };
+  const update = () => {
+    for (const { strand, mesh } of strands) {
+      const dz = strand ? 0.012 : -0.012;
+      const ua = (f) => at(B('upper_arm_link'), tubeClip(UA, f, strand));
+      const fa = (f) => at(B('forearm_link'), tubeClip(FA, f, strand));
+      const tool = at(B('tool0'), [-0.03, -0.09, 0.03 + dz]);             // the wrist camera's cable at its bracket
+      const w2 = at(B('wrist_2_link'), [-0.075, 0.0, dz]);              // beside the wrist 2 housing (fewest hits of 4 sides)
+      const faW = { p: fa(1), z: FA.z }, uaE = { p: ua(1), z: UA.z }, faE = { p: fa(0), z: FA.z };
+      // Past the wrist 1 housing on the clips' side (the bisector side made the cable cross the tube end).
+      const w1 = B('wrist_1_link').matrix, w1c = v([0, 0, 0]).applyMatrix4(w1), w1ax = new THREE.Vector3().setFromMatrixColumn(w1, 2).normalize();
+      const toClip = faW.p.clone().sub(w1c); toClip.sub(w1ax.clone().multiplyScalar(toClip.dot(w1ax))).normalize();
+      const wristOut = w1c.clone().add(toClip.multiplyScalar(0.12)).add(w1ax.clone().multiplyScalar(-0.03));
+      const elbowOut = around(B('forearm_link'), faE, { p: uaE.p, z: UA.z }, 0.105);
+      const uaS = ua(0);
+      const shoulderOut = at(B('upper_arm_link'), [0.02, UA.r0 + 0.05, UA.z + dz]);
+      const pts = [
+        tool, w2, wristOut,
+        fa(0.97), fa(0.75), fa(0.5), fa(0.25), fa(0.03),
+        elbowOut,
+        ua(0.97), ua(0.75), ua(0.5), ua(0.25), uaS,
+        shoulderOut,
+        // Base and pedestal (robot root frame: base at z 0.187 above the table top, pedestal column 152 mm
+        // square, floor at z -0.738).
+        // Beside the base housing (radius about 0.09 m), then down the column side 15 mm off its face.
+        v([0.02 + dz, 0.125, 0.30]), v([0.02 + dz, 0.11, 0.2]), v([0.02 + dz, 0.094, 0.0]), v([0.02 + dz, 0.094, -0.3]),
+        // Over the white base plate (top z -0.652, rim 0.374 m about (0.050, -0.020)) and off its edge to the floor.
+        v([0.02 + dz, 0.094, -0.6]), v([0.02 + dz, 0.15, -0.644]), v([0.02 + dz, 0.3, -0.645]), v([0.01 + dz, 0.37, -0.66]),
+        v([0.0 + dz, 0.395, -0.71]), v([-0.04 + dz, 0.5, -0.732]), v([-0.3 + dz, 0.9, -0.732]),
+      ];
+      mesh.userData.anchors = pts;  // route control points (checks: tmp/robot/cable_pierce2.py)
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      const n = CABLE_N;
+      const sp = curve.getSpacedPoints(n);
+      for (let pass = 0; pass < 3; pass++) for (const p of sp) pushOut(p);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+      for (let i = 0; i < n; i++) {
+        const a = sp[i], b = sp[i + 1], d = b.clone().sub(a), len = d.length();
+        q.setFromUnitVectors(up, d.normalize());
+        m.compose(a.clone().add(b).multiplyScalar(0.5), q, new THREE.Vector3(1, len * 1.25, 1));
+        mesh.setMatrixAt(i, m);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
+  // Rebuild whenever the poses change (sim.js has no per-frame hook for extras yet: wrap its pose setters).
+  for (const k of ['setFrame', 'setPoses', 'applyStatic']) {
+    const f = sim[k].bind(sim);
+    sim[k] = (...args) => { const r = f(...args); update(); return r; };
+  }
+  update();
 }
 
 // Extra geometry carried by the robot's bodies. sim.bodies[id] are THREE.Groups posed from MuJoCo each frame;
@@ -116,16 +252,16 @@ export async function addRobotExtras(sim) {
   }
 
   // Whistle wraps: a textured sleeve over each tube (texture unwrapped from the venue video, whistle_wrap.json).
-  // Logo at the narrow end (elbow on the upper arm, wrist on the forearm), text reading toward the wide end
-  // (venue video t = 21 s).
-  let wrapMat = idMaterial('wrap');
-  if (!IDS) {
-    const tex = await new THREE.TextureLoader().loadAsync(ASSETS + 'whistle_wrap.png');
+  // The forearm has its own texture: its two prints face opposite ways (whistle_wrap.json, `forearm`).
+  const wrapMats = {};
+  for (const [link, file] of [['upper_arm_link', 'whistle_wrap.png'], ['forearm_link', 'whistle_wrap_forearm.png']]) {
+    wrapMats[link] = idMaterial('wrap');
+    if (IDS) continue;
+    const tex = await new THREE.TextureLoader().loadAsync(ASSETS + file);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
-    wrapMat = new THREE.MeshPhysicalNodeMaterial({ map: tex, roughness: 0.55, sheen: 0.3, clearcoat: 0.1 });
+    wrapMats[link] = new THREE.MeshPhysicalNodeMaterial({ map: tex, roughness: 0.55, sheen: 0.3, clearcoat: 0.1 });
   }
-  const cableMat = IDS ? idMaterial('cable') : new THREE.MeshPhysicalNodeMaterial({ color: srgb(18, 18, 19), roughness: 0.5 });
   for (const link of ['upper_arm_link', 'forearm_link']) {
     const tube = bodyOf(link).children.find((c) => c.isMesh && c.material.userData.wrap);
     if (!tube) throw new Error(`no wrap tube on ${link}`);
@@ -138,30 +274,29 @@ export async function addRobotExtras(sim) {
     const rAt = (z) => e.rlo + (e.rhi - e.rlo) * (z - e.zmin) / (e.zmax - e.zmin);
     const geo = new THREE.CylinderGeometry(e.rhi * 1.01 + 0.0005, rAt(e.zmin + bare) * 1.01 + 0.0005, len, 96, 1, true);
     geo.rotateX(Math.PI / 2);
-    const sleeve = shadow(new THREE.Mesh(geo, wrapMat));
+    const sleeve = shadow(new THREE.Mesh(geo, wrapMats[link]));
     sleeve.position.z = e.zmax - len / 2;
     sleeve.name = `wrap_${link}`;
     tube.add(sleeve);
-    // Black cables along the tube with slack between ties (venue video: two strands along the tubes; real left
-    // camera frame 0: two strands hanging past the shoulder).
-    for (const a of CABLE_ANGLES) {
-      const pts = [];
-      for (let i = 0; i <= 12; i++) {
-        const t = i / 12, z = e.zmin - 0.03 + (e.zmax - e.zmin + 0.06) * t;
-        const r = rAt(Math.min(Math.max(z, e.zmin), e.zmax)) * 1.01 + 0.007 + 0.004 * Math.sin(Math.PI * ((t * 3) % 1));
-        pts.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), z));
-      }
-      if (link === 'upper_arm_link' && (a === 0 || a === Math.PI)) {  // past the wide end: hanging to the base
-        for (const [dz, dr] of [[0.1, 0.03], [0.2, 0.06], [0.32, 0.08], [0.45, 0.07]]) {
-          const r = e.rlo * 1.01 + 0.007 + dr;
-          pts.unshift(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), e.zmin - 0.03 - dz));
-        }
-      }
-      const cable = shadow(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.0065, 8), cableMat));
-      cable.name = `cable_${link}`;
-      tube.add(cable);
-    }
   }
+
+  addCables(sim, bodyOf);
+
+  // Pedestal base plate (capture 2 fused mesh, tmp/robot/disc_fit.py): a white disc on the floor, top at z -0.652
+  // (median of its bright top), rim radius 0.374 (0.355 to 0.374 over the arc seen behind the robot; the
+  // organisers' 0.405 / 1.0842 = 0.374), centred on the organisers' disc scaled about the base, top colour
+  // (206, 198, 183) under the room lights. The organisers' disc (z -0.80 to -0.67, partly under our floor)
+  // is hidden; MuJoCo keeps it.
+  const orgDisc = sim.robotRoot.children.find((c) => c.name === 'pedestal_disc');
+  if (!orgDisc) throw new Error('no pedestal_disc');
+  orgDisc.visible = false;
+  const plateTop = -0.652, floorZ = -0.738;
+  const plate = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.374, 0.374, plateTop - floorZ, 128),
+    IDS ? idMaterial('baseHousing') : new THREE.MeshPhysicalNodeMaterial({ color: srgb(196, 192, 184), roughness: 0.45, clearcoat: 0.2 })));
+  plate.rotation.x = Math.PI / 2;
+  plate.position.set(0.054 / 1.0842, -0.0214 / 1.0842, (plateTop + floorZ) / 2);
+  plate.name = 'pedestal_plate';
+  sim.robotRoot.add(plate);
 
   // ROBOTIQ lettering on both broad faces of the gripper body (real left camera frames 3 and 4: light grey
   // capitals just above the finger links, (185, 186, 190) in light). Drawn text, sized from frame 4 (about 45 x 7 mm, inference).

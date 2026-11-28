@@ -104,8 +104,8 @@ function windowUnit(a, b, F) {
   chain.name = 'windowUnit';
   g.add(chain);
   // Glass: thin, reflective (the real panes mirror the ceiling LEDs); opacity < 0.5 keeps it out of the LiDAR score.
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(h, w - 2 * t),
-    new THREE.MeshPhysicalNodeMaterial({ color: 0xdfe8ea, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.12 }));
+  const glassMat = new THREE.MeshPhysicalNodeMaterial({ color: 0xdfe8ea, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.12 });
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(h, w - 2 * t), glassMat);
   glass.rotation.y = Math.PI / 2;
   glass.position.set(ROOM.glassX, yc, zc);
   g.add(glass);
