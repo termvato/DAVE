@@ -18,7 +18,7 @@ Order: fixture seating for every part x seat -> hidden-task goal reading -> cont
 |---|---|---|---|
 | B expert + data | agent-B (Vato owns data) | skills for every part x seat, lower contact forces; data arms second | C pulls expert; A gets datasets + task packs |
 | B-skills | agent "skills" (branch track/B-skills, tracks/B_skills/) + Aymeric if free | PLAN_EXEC item 5: M30 bolt->hole, washer, standing/leaning parts, gentle descents | B integrates |
-| C camera policy | agent-C (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy) | size classification, seated-part skip, goal reading, build 3 | lead packages build/ as sub-NN |
+| C camera policy | agent-C (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy) | build 3 ready in build/ (commit 27f1a20, awaiting D gating): hidden-like bank 36/48 local; next: bolt-in-hole reliability, joint size assignment, real-frame blob filtering | lead packages build/ as sub-NN |
 | D evaluator | agent-A | tracks/D_eval/dave_eval.py: judged image, public + 16 hidden-like tasks, proxy total, safety-enforced score; sealed set only D runs | everyone: ask D to score a build |
 | A learned models | agent-A (background) | SmolVLA recipe check; pi0.5 ready for overnight | - |
 | real-video variations | Daniel | clean real recordings, variations | A |
