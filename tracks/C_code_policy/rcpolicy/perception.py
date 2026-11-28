@@ -944,6 +944,8 @@ class Perceiver:
             prev = [r for pxy, r in sv.probes if np.linalg.norm(pxy - xy) < 0.04]
             if prev:
                 continue  # looked there already this episode
+            if len(sv.probes) >= 3:
+                break  # at most three side-triggered close looks per episode (false blobs on the real cell)
             self.log(f"[side] part seen by {d['seen_by']} at {np.round(xy, 3).tolist()} ({d['cls']}), not in the "
                      f"wrist map: close look")
             probe = G.PartState("probe", "probe", np.array([xy[0], xy[1], TABLE_Z + 0.01]), np.eye(3),
