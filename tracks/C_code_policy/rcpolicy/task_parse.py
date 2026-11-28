@@ -1,0 +1,145 @@
+"""Instruction -> goal list over detected parts.
+
+Phrasings name parts by kind, size or position ("the smaller bolt", "the bolt nearer the tray"); seats by kind
+("the tray", "the hole that matches its size", "its hex pocket", "on the bolt"). Every hole/pocket goal uses the
+seat that matches the part's size (one seat per bolt / nut size).
+"""
+from __future__ import annotations
+
+import re
+
+import numpy as np
+
+from . import geometry as G
+
+PART_WORDS = {"bolt": "bolt", "bolts": "bolt", "nut": "nut", "nuts": "nut", "washer": "washer", "washers": "washer"}
+SMALL = ("smaller", "smallest", "shorter", "shortest", "thinner", "little", "small")
+LARGE = ("larger", "largest", "longer", "longest", "bigger", "biggest", "thicker", "large", "big", "long")
+SIZE_WORDS = {"m16": 16, "m24": 24, "m30": 30, "m36": 36, "m33": 33}
+
+
+def _size(pid: str) -> float:
+    k = G.KIT[pid]
+    return {"bolt": k.get("L", 0) + k.get("hh", 0), "nut": k.get("af", 0), "washer": k.get("od", 0)}[k["shape"]]
+
+
+def parse(instruction: str) -> list[dict]:
+    """Ordered list of {kind, mod, dest, raw} mentions."""
+    text = instruction.lower().replace(",", " ,")
+    toks = re.findall(r"[a-z0-9]+|,", text)
+    mentions = []
+    for i, t in enumerate(toks):
+        if t in PART_WORDS:
+            # skip 'its' references like 'the bolt's hole'? keep simple
+            prev = toks[max(0, i - 4):i]
+            if prev and prev[-1] in ("standing",) and PART_WORDS[t] == "bolt" and mentions:
+                # "on the standing bolt" is a destination, handled below
+                pass
+            mod = None
+            for w in reversed(prev):
+                if w in SMALL:
+                    mod = "small"
+                    break
+                if w in LARGE:
+                    mod = "large"
+                    break
+                if w in SIZE_WORDS:
+                    mod = SIZE_WORDS[w]
+                    break
+                if w in PART_WORDS or w in (",", "then", "and"):
+                    break
+            nxt = toks[i + 1:i + 5]
+            if "nearer" in nxt or "nearest" in nxt or "closer" in nxt or "closest" in nxt:
+                mod = "near_tray" if "tray" in toks[i + 1:i + 7] else mod
+            if any(w in ("farther", "further", "farthest") for w in nxt):
+                mod = "far_tray"
+            mentions.append(dict(kind=PART_WORDS[t], mod=mod, idx=i))
+    # destinations: first seat word after each mention, before the next mention
+    goals = []
+    for j, m in enumerate(mentions):
+        end = mentions[j + 1]["idx"] if j + 1 < len(mentions) else len(toks)
+        seg = list(toks[m["idx"] + 1:end])
+        # drop modifier phrases that mention seats: "nearer the tray", "on its head"
+        for k, w in enumerate(seg):
+            if w in ("nearer", "nearest", "closer", "closest", "farther", "further", "farthest") and "tray" in seg[k:k + 4]:
+                t = seg.index("tray", k)
+                seg[k:t + 1] = ["_"] * (t + 1 - k)
+            if w == "on" and k + 2 < len(seg) and seg[k + 1] in ("its", "his", "the") and seg[k + 2] in ("head", "side", "end"):
+                seg[k:k + 3] = ["_"] * 3
+        dest = None
+        for k, w in enumerate(seg):
+            if w == "through":
+                dest = "through"
+                break
+            if w == "tray":
+                dest = "tray"
+                break
+            if w in ("hole", "holes", "bore"):
+                dest = "hole"
+                break
+            if w in ("pocket", "pockets", "hex") and "pocket" in seg[k:k + 2] or w == "pocket":
+                dest = "pocket"
+                break
+            if w == "on" and k + 2 < len(seg) + 2:
+                dest = "on"
+                break
+        m["dest"] = dest
+        m["standing"] = ("stand" in toks or "standing" in toks or "upright" in toks) and dest == "tray"
+        goals.append(m)
+    # a mention with no destination of its own may be the destination of the previous one ("on the bolt")
+    out = []
+    skip = set()
+    for j, m in enumerate(goals):
+        if j in skip:
+            continue
+        if m["dest"] == "on" and j + 1 < len(goals):
+            out.append(dict(m, on_kind=goals[j + 1]["kind"], on_mod=goals[j + 1]["mod"]))
+            skip.add(j + 1)
+            continue
+        if m["dest"] == "through":
+            out.append(dict(m, dest="through"))
+            continue
+        if m["dest"] is None:
+            # e.g. "Insert the bolt ... through the washer": a mention without destination is a base
+            continue
+        out.append(m)
+    return out
+
+
+def resolve(mentions: list[dict], parts: dict, fixture) -> list[tuple[str, str]]:
+    """Map mentions to (part_name, seat_id) using the detected parts {name: PartState}."""
+    seats = G.seats(fixture)
+    goals = []
+    used = set()
+    for m in mentions:
+        cands = [n for n, p in parts.items() if p.part_id in G.TARGET_PARTS and G.KIT[p.part_id]["shape"] == m["kind"]
+                 and n not in used]
+        if not cands:
+            continue
+        if m["mod"] == "small":
+            name = min(cands, key=lambda n: _size(parts[n].part_id))
+        elif m["mod"] == "large":
+            name = max(cands, key=lambda n: _size(parts[n].part_id))
+        elif m["mod"] in ("near_tray", "far_tray"):
+            t = seats["tray"].xy
+            f = min if m["mod"] == "near_tray" else max
+            name = f(cands, key=lambda n: float(np.linalg.norm(parts[n].pos[:2] - t)))
+        elif isinstance(m["mod"], int):
+            name = min(cands, key=lambda n: abs(int(re.findall(r"m(\d+)", parts[n].part_id)[0]) - m["mod"]))
+        else:
+            name = max(cands, key=lambda n: parts[n].conf)
+        used.add(name)
+        pid = parts[name].part_id
+        if m["dest"] == "tray":
+            goals.append((name, "tray"))
+        elif m["dest"] == "hole" and m["kind"] == "bolt":
+            goals.append((name, G.PART_SEAT[pid]))
+        elif m["dest"] == "hole" and m["kind"] == "washer":
+            goals.append((name, "bore_m30"))
+        elif m["dest"] == "pocket" and m["kind"] == "nut":
+            goals.append((name, G.PART_SEAT[pid]))
+        elif m["dest"] == "on":
+            goals.append((name, "on"))
+        elif m["dest"] == "through" and m["kind"] == "bolt":
+            goals.append((name, G.PART_SEAT[pid] + "+washer"))
+    return goals

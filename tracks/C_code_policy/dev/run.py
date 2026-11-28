@@ -91,12 +91,19 @@ def main():
     ap.add_argument("--oracle", action="store_true")
     ap.add_argument("--video", default="")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--twin", action="store_true")
+    ap.add_argument("--segnet", default="data/segnet_v1.safetensors")
     args = ap.parse_args()
     env = sim.make(args.task)
     robot = Robot(str(sim.ASSETS))
     log = (lambda *a, **k: None) if args.quiet else print
     from rcpolicy.perception import Perceiver
-    agent = Agent(robot, Perceiver(robot) if not args.oracle else None, log=log)
+    from rcpolicy.segnet import Segmenter
+    perc = None if args.oracle else Perceiver(robot, Segmenter(args.segnet), log=log)
+    agent = Agent(robot, perc, log=log)
+    if args.twin:
+        from rcpolicy.twin import Twin
+        agent.twin = Twin(str(sim.ENGINE), "/home/termvato/VatoLabs/reality-check-hack/tracks/B_data", log=log)
     results = []
     for seed in parse_seeds(args.seeds):
         frames = [] if args.video else None

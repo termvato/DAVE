@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 os.environ.setdefault("MUJOCO_GL", "egl")
-ENGINE = Path("/home/termvato/VatoLabs/reality-check-hack/reality-check-contestant-pack/reality-check-practice/engine")
+ENGINE = Path(os.environ.get("RC_ENGINE_DIR", "/home/termvato/VatoLabs/reality-check-hack/reality-check-contestant-pack/reality-check-practice/engine"))
 ASSETS = ENGINE / "rc_engine" / "assets"
 sys.path.insert(0, str(ENGINE))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -22,11 +22,21 @@ from rc_engine.cell import BASE_Z  # noqa: E402
 _CAT = None
 
 
+PACKS = Path(__file__).resolve().parent.parent / "packs"
+
+
 def catalog():
     global _CAT
     if _CAT is None:
         _CAT = builtin_catalog()
+        from rc_engine.packs import load_packs
+        load_packs(str(PACKS), _CAT)
     return _CAT
+
+
+def all_tasks() -> list[str]:
+    cat = catalog()
+    return ["bolt_to_tray", "bolt_and_nut_to_fixture"] + sorted(t for t in cat.factories if t.startswith("syn_"))
 
 
 def make(task: str):

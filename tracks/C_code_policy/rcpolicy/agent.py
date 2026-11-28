@@ -113,8 +113,67 @@ class Agent:
         # keep the angle continuous with the current one
         return cur + wrap(best - cur)
 
+    def _init_world(self, obs):
+        w = self.perceiver.initial(self, obs)
+        if hasattr(w, "__next__"):
+            w = yield from w
+        return w
+
+    # ------------------------------------------------------------------ twin mode
+    twin = None  # set to a twin.Twin to plan with Track B's expert inside a perceived-scene twin
+
+    def twin_script(self, obs):
+        from .twin import generic_expert
+        world = yield from self._init_world(obs)
+        self.world = world
+        for pname, _seat in world.goals:
+            if pname in world.parts and hasattr(self.perceiver, "refine"):
+                world.parts[pname] = yield from self.perceiver.refine(self, world.parts[pname])
+        for attempt in range(4):
+            obs = yield OBS
+            pr = obs["proprio"]
+            env, names = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, obs.get("step", 0))
+            if env is None:
+                self.log("[agent] twin: no supported goals")
+                return
+            plan = self.twin.plan(env, generic_expert(self.twin.ex, self.twin.el))
+            self.log(f"[agent] twin plan {len(plan['actions'])} steps, twin success {plan['success']}, err {plan['err']}")
+            acts, pred = plan["actions"], plan["pred"]
+            i = 0
+            diverged = False
+            while i < len(acts):
+                n = min(16, len(acts) - i)
+                chunk = acts[i:i + n]
+                for d, g in chunk:
+                    self.motion._act(self.motion.target + np.asarray(d), g)
+                self.motion.target = pred[i + n - 1][2].copy()
+                yield chunk
+                i += n
+                obs = yield OBS
+                q = np.array(obs["proprio"]["joint_pos"])
+                g = obs["proprio"]["gripper"]
+                qp, gp, _t = pred[i - 1]
+                if abs(g - gp) > 0.1 or np.max(np.abs(q - qp)) > 0.08:
+                    self.log(f"[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}")
+                    diverged = True
+                    break
+            if not diverged:
+                self.log("[agent] plan finished but episode continues: re-survey")
+            # recover: open, lift, re-perceive
+            p, R = self.motion.pose()
+            yield self.motion.hold(4, grip=1.0)
+            try:
+                yield self.motion.line(p + np.array([0, 0, 0.10]), R, vmax=0.6, grip=1.0)
+            except IKError:
+                pass
+            world = yield from self._init_world((yield OBS))
+            self.world = world
+
     # ------------------------------------------------------------------ script
     def script(self, obs):
+        if self.twin is not None:
+            yield from self.twin_script(obs)
+            return
         world = self.perceiver.initial(self, obs)
         if hasattr(world, "__next__"):
             world = yield from world
@@ -122,6 +181,12 @@ class Agent:
         self.log(f"[agent] goals {world.goals}")
         for pname, seat_id in world.goals:
             part = world.parts[pname]
+            if hasattr(self.perceiver, "refine"):
+                part = yield from self.perceiver.refine(self, part)
+                world.parts[pname] = part
+            if seat_id not in G.seats(world.fixture):
+                self.log(f"[agent] goal seat {seat_id} not supported yet")
+                continue
             seat = G.seats(world.fixture)[seat_id]
             ok = yield from self.pick(part)
             if not ok:

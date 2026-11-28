@@ -1,0 +1,46 @@
+train (1440, 360, 640, 3) val (480, 360, 640, 3)
+class weights [0.03 0.08 0.07 2.29 0.74 0.48 1.87 1.59 1.31 1.33 1.2 ]
+it 200 t 21s loss 0.2578
+it 400 t 42s loss 0.4835
+it 600 t 63s loss 0.2947
+it 800 t 84s loss 0.2106
+it 1000 t 107s loss 0.1263
+it 1200 t 128s loss 0.3393
+it 1400 t 156s loss 0.2299
+it 1600 t 183s loss 0.1245
+it 1800 t 204s loss 0.0765
+it 2000 t 225s loss 0.2942
+it 2200 t 250s loss 0.0798
+it 2400 t 276s loss 0.1475
+it 2600 t 297s loss 0.3811
+it 2800 t 319s loss 0.4040
+it 3000 t 340s loss 0.0932
+it 3200 t 361s loss 0.2596
+it 3400 t 383s loss 0.0878
+it 3600 t 404s loss 0.0349
+it 3800 t 425s loss 0.0476
+it 4000 t 447s loss 0.0334
+it 4200 t 468s loss 0.0942
+it 4400 t 490s loss 0.0232
+it 4600 t 511s loss 0.0290
+it 4800 t 533s loss 0.0232
+it 5000 t 554s loss 0.0230
+it 5200 t 575s loss 0.0753
+it 5400 t 597s loss 0.0169
+it 5600 t 618s loss 0.0391
+it 5800 t 640s loss 0.0232
+it 6000 t 663s loss 0.0441
+it 6200 t 685s loss 0.0203
+it 6400 t 708s loss 0.0237
+IoU bg             0.998  (px 91970108)
+IoU fixture        0.997  (px 6934697)
+IoU robot          0.993  (px 11091979)
+IoU bolt_m16x50    0.494  (px 20198)
+IoU bolt_m24x70    0.563  (px 176510)
+IoU bolt_m30x100   0.741  (px 309469)
+IoU nut_m24        0.569  (px 43526)
+IoU nut_m30        0.500  (px 63087)
+IoU nut_m36        0.620  (px 81152)
+IoU washer_m33     0.817  (px 84568)
+IoU clutter        0.681  (px 99470)
+saved data/segnet_v1.safetensors iters 6513
