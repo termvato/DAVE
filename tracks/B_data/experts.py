@@ -281,7 +281,7 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
         if best is None or cost < best[0]:
             best = (cost, yaw, Rg, R_part)
     _c, yaw, Rg, R_part = best
-    drop = 0.010
+    drop = 0.025 if part.shape == "washer" else 0.012
     if part.shape == "bolt" and a_vert:
         # carried hanging (standing or leaning start): tilt the tool so the bolt hangs plumb, head down,
         # and set it down on its head (stable) instead of letting it topple over a tray wall.
@@ -292,7 +292,7 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
         Rfix = np.eye(3) if s < 1e-6 else axis_angle_R(axis / s, math.atan2(s, float(a_w @ target)))
         Rg = Rfix @ R_now
         R_part = Rg @ R_l
-        drop = 0.003
+        drop = 0.008
     # part centre over the tray centre, lowest point ~8 mm above the floor
     centre_l = p_l
     if part.shape == "bolt":
