@@ -114,3 +114,4 @@ Build 6, hard set 18 tasks x 4 seeds, true poses vs camera: oracle 51/72 mean 69
 sub-10 = dave-policy 8d98a4e, HF termvato/DAVE-policy@sub-10 (24bcf7a): build 7 c27967a. Build 8 = + C2 476d2a1, c5ee07f + real-frame false-positive filter.
 Real frames: v1 segnet finds median 36 parts per real frame (tape, reflections, robot base). Fix assigned to C2.
 - 17:43 CET: Vato submitted sub-10.
+- sub-10 judged 79.89: tray 102.76, bolt+nut 64.31 (rep 3 miss: leaning M16, grasp closes on nothing 7x, grip 0.14 vs 0.22; reps 2,4 nut_m30 precision 92.6/79.6), hidden 81.34 / 94.00 / 61.24 / 78.10. #1.
