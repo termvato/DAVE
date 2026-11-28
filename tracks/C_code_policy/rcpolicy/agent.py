@@ -515,7 +515,9 @@ class Agent:
                 continue
             for gi, (pname, seat) in enumerate(list(world.goals)):
                 if pname in world.parts and hasattr(self.perceiver, "refine"):
-                    st = yield from self.perceiver.refine(self, world.parts[pname])
+                    lay_div = getattr(self, "_lay_div", {}).get((getattr(self, "_placed_ep", None), seat), 0)
+                    st = yield from self.perceiver.refine(self, world.parts[pname],
+                                                          force="lying" if lay_div >= 2 else None)
                     world.parts[pname] = st
                     if st.extra.get("retyped_from") and seat in G.SEAT_PART:
                         world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
@@ -590,6 +592,10 @@ class Agent:
                     # use the episode up: count it like a failed attempt (twice: goes last; three times: skipped)
                     for _n, sg in (plan.get("goals") or [])[:1]:
                         fails[sg] = fails.get(sg, 0) + 1
+                        if plan.get("checkpoint") == "bolt laid down" and g < 0.12:
+                            # closed on nothing grasping a 'standing' bolt: after twice, re-measure it as lying
+                            ld = self.__dict__.setdefault("_lay_div", {})
+                            ld[(self._placed_ep, sg)] = ld.get((self._placed_ep, sg), 0) + 1
                     break
             if not diverged and plan.get("success") and plan.get("goals"):
                 self._placed.update(sg for _n, sg in plan["goals"])

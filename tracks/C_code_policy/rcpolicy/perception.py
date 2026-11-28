@@ -258,7 +258,9 @@ def estimate_part(inst: dict, K, cam_pos, cam_R, fixture=None, force: str | None
     near_fixture = fixture is not None and min_fixture_dist(fixture, pts) < 0.015
     compact = length < 0.6 * tot and ev[0] / max(ev[1], 1e-12) > 0.35
     # bolts that are not lying either lean on the block face (always against the fixture) or stand on their head
-    if force == "standing" or ((compact or length < 0.85 * tot) and not near_fixture):
+    if force == "lying":
+        near_fixture = False  # a grasp for a standing/leaning bolt closed on nothing: it lies (agent retry)
+    elif force == "standing" or ((compact or length < 0.85 * tot) and not near_fixture):
         # compact: standing on its head (tip up)
         pts2 = mask_points(inst["mask"], K, cam_pos, cam_R, TABLE_Z + 0.5 * tot)
         c = pts2.mean(0)
