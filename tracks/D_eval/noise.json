@@ -1,0 +1,117 @@
+{
+ "track_rad": {
+  "sd": 0.0001,
+  "max": 0.001,
+  "where": "wire",
+  "scaled": true,
+  "label": "Commanded joint target jitter (rad)",
+  "basis": "estimate: a UR e-Series arm repeats a pose within about 0.05 mm, about 0.1 mrad at the joints; the real episodes cannot show it (their action column is the next reading)"
+ },
+ "joint_rad": {
+  "sd": 3e-05,
+  "max": 0.0005,
+  "where": "wire",
+  "scaled": true,
+  "label": "Joint reading noise (rad)",
+  "basis": "measured: joint readings of the real episodes jitter by 0.02 to 0.03 mrad while the arm is still"
+ },
+ "gripper": {
+  "sd": 0.0015,
+  "max": 0.02,
+  "where": "wire",
+  "scaled": true,
+  "label": "Gripper reading noise (0..1)",
+  "basis": "measured: the gripper reading of the real episodes moves by 0.0014 from step to step while nearly still"
+ },
+ "pixel": {
+  "sd": 2.0,
+  "max": 10.0,
+  "where": "wire",
+  "scaled": true,
+  "label": "Pixel noise (grey levels)",
+  "basis": "estimate: an indoor colour camera at normal gain has about 1 to 3 grey levels of noise"
+ },
+ "gain": {
+  "sd": 0.05,
+  "max": 0.3,
+  "where": "wire",
+  "scaled": true,
+  "label": "Brightness change per camera",
+  "basis": "estimate: automatic exposure drifts by a few per cent"
+ },
+ "jpeg": {
+  "sd": 80,
+  "max": 95,
+  "min": 50,
+  "off": 90,
+  "where": "wire",
+  "scaled": false,
+  "label": "JPEG quality (engine sends 90)",
+  "basis": "estimate: camera pipelines commonly compress at 75 to 90"
+ },
+ "delay": {
+  "sd": 1,
+  "max": 3,
+  "where": "wire",
+  "scaled": false,
+  "label": "Reading delay (steps of 50 ms)",
+  "basis": "estimate: camera capture plus transport takes 30 to 80 ms on a real cell"
+ },
+ "spawn_m": {
+  "sd": 0.06,
+  "max": 0.06,
+  "step": 0.005,
+  "where": "engine",
+  "scaled": false,
+  "label": "Part start position spread, each side per axis (m)",
+  "basis": "the engine's own limit, which the public tray task already uses (6 cm each side, 8.5 cm in the diagonal); each task is widened only as far as its layout allows (parts stay clear of each other and of the fixture)"
+ },
+ "home_deg": {
+  "sd": 0.05,
+  "max": 1.0,
+  "where": "engine",
+  "scaled": true,
+  "label": "Arm start pose offset (deg)",
+  "basis": "measured: the real episodes start within 0.003 deg of home (median), with rare episodes that start elsewhere; 0.05 is generous"
+ },
+ "mass": {
+  "sd": 0.15,
+  "max": 0.5,
+  "where": "engine",
+  "scaled": true,
+  "label": "Part mass (log-normal sd)",
+  "basis": "estimate: the rules say the real prints' mass can differ from the simulated one; infill and wall settings move it by 10 to 20 %"
+ },
+ "friction": {
+  "sd": 0.2,
+  "max": 0.6,
+  "where": "engine",
+  "scaled": true,
+  "label": "Part friction (log-normal sd)",
+  "basis": "estimate: printed PLA on a table or in a fixture, friction coefficient known to about 20 %"
+ },
+ "pad_friction": {
+  "sd": 0.2,
+  "max": 0.6,
+  "where": "engine",
+  "scaled": true,
+  "label": "Gripper pad friction (log-normal sd)",
+  "basis": "estimate: rubber pads on printed PLA, known to about 20 %"
+ },
+ "wrist_cam_m": {
+  "sd": 0.003,
+  "max": 0.015,
+  "where": "engine",
+  "scaled": true,
+  "label": "Wrist camera position (m)",
+  "basis": "estimate: a camera on a bracket is placed within a few millimetres; the real wrist camera was found to differ from the simulator's model"
+ },
+ "wrist_cam_deg": {
+  "sd": 1.0,
+  "max": 4.0,
+  "where": "engine",
+  "scaled": true,
+  "label": "Wrist camera rotation (deg)",
+  "basis": "estimate: bracket mounting within about 1 deg"
+ }
+}

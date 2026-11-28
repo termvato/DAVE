@@ -1,0 +1,133 @@
+{
+ "method": "Real textures for the view outside the windows (venue/exterior.js), from LiDAR capture 2's posed colour frames.",
+ "layers": {
+  "floor_tile": {
+   "z": -0.738,
+   "x": [
+    -4.05,
+    -3.415
+   ],
+   "y": [
+    -2.25,
+    -1.01
+   ],
+   "frame": 620,
+   "rows": "x ascending"
+  },
+  "board": {
+   "polyline_yx": [
+    [
+     -14.0,
+     -5.0
+    ],
+    [
+     -3.8,
+     -5.0
+    ],
+    [
+     -3.0,
+     -5.3
+    ],
+    [
+     2.3,
+     -5.3
+    ],
+    [
+     2.8,
+     -5.0
+    ],
+    [
+     16.0,
+     -5.0
+    ]
+   ],
+   "z": [
+    -0.738,
+    0.52
+   ],
+   "y": [
+    -6.5,
+    7.6
+   ],
+   "rows": "cap first"
+  },
+  "parapet": {
+   "x": -6.4,
+   "cap_z": 0.52
+  },
+  "city": {
+   "radius": 200.0,
+   "z0": 0.8,
+   "azimuth_deg": [
+    250.0,
+    110.0
+   ],
+   "elevation_deg": [
+    14.0,
+    -8.0
+   ]
+  },
+  "sky": {
+   "azimuth_deg": [
+    250.0,
+    110.0
+   ],
+   "elevation_deg": [
+    40.0,
+    -8.0
+   ],
+   "seen_from": [
+    0,
+    0,
+    0.8
+   ]
+  }
+ },
+ "sources": {
+  "floor": {
+   "capture": "capture/lidar/cap2/257f4ff57c (rgb.mp4, scan_cameras_world.json)",
+   "frames_share": {
+    "446": 0.322,
+    "677": 0.235,
+    "620": 0.172,
+    "644": 0.136,
+    "656": 0.074,
+    "449": 0.016,
+    "416": 0.01,
+    "428": 0.009
+   },
+   "covered": 0.546
+  },
+  "board": {
+   "capture": "capture/lidar/cap2/257f4ff57c (rgb.mp4, scan_cameras_world.json)",
+   "frames_share": {
+    "446": 0.339,
+    "620": 0.231,
+    "644": 0.154,
+    "656": 0.152,
+    "677": 0.105,
+    "449": 0.019
+   },
+   "covered": 1.0
+  },
+  "city": {
+   "capture": "capture/lidar/cap2/257f4ff57c (rgb.mp4, scan_cameras_world.json)",
+   "frames_share": {
+    "446": 0.318,
+    "656": 0.189,
+    "644": 0.151,
+    "677": 0.12,
+    "620": 0.097,
+    "416": 0.041,
+    "449": 0.017,
+    "572": 0.011,
+    "578": 0.01,
+    "575": 0.01,
+    "452": 0.008,
+    "560": 0.007,
+    "671": 0.005
+   },
+   "covered": 0.432
+  }
+ }
+}

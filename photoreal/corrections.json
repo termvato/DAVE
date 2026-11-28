@@ -1,0 +1,329 @@
+{
+ "description": "Proposed corrections to the organisers' cell (rc_engine/assets/cell/cell.json, embodiment.py), from the sim-vs-real audit of 28 Nov 2026 (research_sim_vs_real_20261128.md). Frame: robot base (UR base_link), metres, as cell.json. Each entry has its evidence and confidence.",
+ "side_cameras": {
+  "left": {
+   "pos_base_frame": [
+    0.9866,
+    0.2975,
+    0.0034
+   ],
+   "xyaxes": [
+    -0.57521,
+    0.81772,
+    -0.02152,
+    -0.08255,
+    -0.03186,
+    0.99608
+   ],
+   "fovy": 54.9,
+   "cell_json_pos": [
+    1.0258,
+    0.3027,
+    0.0043
+   ],
+   "correction": {
+    "rotation_deg": 1.62,
+    "translation_mm": 39.6,
+    "world_shift_mm": [
+     -39.2,
+     -5.2,
+     -0.9
+    ]
+   },
+   "score": {
+    "robot_silhouette_soft_iou_test": [
+     0.184,
+     0.294
+    ]
+   },
+   "repeatability": "lag 0 fit: 2.25 deg, 39 mm; fovy free: within 2.3 deg of 54.9, no score gain",
+   "evidence": "photoreal/audit/calib_side.py: Nelder-Mead on the robot silhouette (moving foreground vs MuJoCo segmentation) over 87 train / 87 test frames of policy-rollout episodes 59-89, joint states lagged 1 frame"
+  },
+  "right": {
+   "pos_base_frame": [
+    1.0616,
+    -0.1881,
+    0.3792
+   ],
+   "xyaxes": [
+    0.42357,
+    0.90466,
+    -0.0468,
+    -0.59954,
+    0.31868,
+    0.73416
+   ],
+   "fovy": 54.9,
+   "cell_json_pos": [
+    1.1212,
+    -0.1976,
+    0.3731
+   ],
+   "correction": {
+    "rotation_deg": 0.86,
+    "translation_mm": 60.7,
+    "world_shift_mm": [
+     -59.6,
+     9.5,
+     6.1
+    ]
+   },
+   "score": {
+    "robot_silhouette_soft_iou_test": [
+     0.169,
+     0.399
+    ]
+   },
+   "repeatability": "lag 0 fit: 0.81 deg, 65 mm; fovy free: within 2.3 deg of 54.9, no score gain",
+   "evidence": "photoreal/audit/calib_side.py: Nelder-Mead on the robot silhouette (moving foreground vs MuJoCo segmentation) over 87 train / 87 test frames of policy-rollout episodes 59-89, joint states lagged 1 frame"
+  }
+ },
+ "fixture": {
+  "cell_json_nominal": {
+   "xy": [
+    0.594,
+    0.009
+   ],
+   "yaw_deg": -90.0
+  },
+  "proposed_for_training": {
+   "xy": [
+    0.57,
+    0.006
+   ],
+   "yaw_deg": -89.5,
+   "randomise_x_m": [
+    0.54,
+    0.6
+   ]
+  },
+  "image_estimate": {
+   "xy": [
+    0.548,
+    0.005
+   ],
+   "yaw_deg": -89.4,
+   "evidence": "wrist fit at the home pose with the organisers' wrist mount: x 0.5455 +- 0.0019, y 0.0033 +- 0.0023, yaw -88.6 +- 0.9 (30 episodes, IoU 0.61 -> 0.92); robot-calibrated side cameras prefer x 0.548 to 0.594 (right camera joint fit robot IoU 0.355 vs 0.325); organisers' own scan has the fixture footprint 9 % over the CAD"
+  },
+  "fk_estimate": {
+   "evidence": "joint states while the nut is seated: pad midpoint x 0.651-0.659, between the hex_m30 pocket at cell.json (0.6715) and at the shifted pose (0.6255)"
+  },
+  "confidence": "conflicting: measure base-centre to fixture-centre with a tape at the venue",
+  "between_episodes": "stable: std 1.9 mm (x), 2.3 mm (y), 0.9 deg (yaw) over 30 clean wrist fits"
+ },
+ "scene_scale": {
+  "organisers_scan_over_metric": {
+   "fixture_footprint": [
+    1.09,
+    1.087
+   ],
+   "charuco_squares": 1.044,
+   "table_height_vs_our_lidar": 1.084,
+   "table_size_vs_our_lidar": [
+    1.092,
+    1.06
+   ]
+  },
+  "table_if_descaled_by_1.0842": {
+   "height": 0.74,
+   "size": [
+    2.349,
+    0.981
+   ],
+   "centre_xy": [
+    0.573,
+    0.033
+   ],
+   "table_z_in_base": -0.1725
+  },
+  "table_z_in_base_bound": "fingertips never go below 7.3 mm above the sim table in 90 episodes, so the real table is at most 7 mm higher in the base frame than cell.json (-0.187); -0.1725 is not excluded only if the fingertips never touched"
+ },
+ "wrist_camera": {
+  "organisers": {
+   "fovy": 61.1,
+   "table_edge_row_home": 274,
+   "real_table_edge_row_home": 281.2
+  },
+  "fit_fixture_nominal": {
+   "rotation_deg": 2.289601287052355,
+   "translation_mm": 48.93978398246548,
+   "fovy": 61.69451186428164,
+   "train_iou": [
+    0.5500158491062574,
+    0.7584775537208381
+   ],
+   "test_iou": [
+    0.5181724702718972,
+    0.7224589695114626
+   ],
+   "cam_pos_in_body": [
+    -0.09414036740979356,
+    -0.12168858483043908,
+    0.08046523753888
+   ],
+   "xyaxes_in_body": [
+    0.924862695717911,
+    -0.37822585869249187,
+    -0.039676112280894446,
+    -0.3354438452598632,
+    -0.8604766457851831,
+    0.3834805975998755
+   ]
+  },
+  "fit_fixture_shifted": {
+   "rotation_deg": 4.378480963722372,
+   "translation_mm": 42.513193805373284,
+   "fovy": 61.57174386474004,
+   "train_iou": [
+    0.7082174441379852,
+    0.7408824700916959
+   ],
+   "test_iou": [
+    0.6710036781205027,
+    0.7116136905171275
+   ],
+   "cam_pos_in_body": [
+    -0.07803095457334723,
+    -0.12151176235304005,
+    0.09059631130175513
+   ],
+   "xyaxes_in_body": [
+    0.9272123954120418,
+    -0.3738702654214278,
+    -0.022320359046717878,
+    -0.3249610153119656,
+    -0.8326838156554961,
+    0.44837261476680335
+   ]
+  },
+  "recommendation": "keep the organisers' mount; both fits trade a 40-49 mm translation for rotation and move the table edge to rows 288 / 265 (real 281): not identified. Lens distortion: none measurable (straight table edge bows 0.1 px), pinhole is right."
+ },
+ "timing": {
+  "image_lag_s": 0.05,
+  "evidence": "robot-silhouette IoU peaks at +1 frame (images 50 ms older than joint states) in both side cameras on fast frames (0.74 rad/s)"
+ },
+ "gripper": {
+  "real_open_value": 0.802,
+  "sim_open_value": 1.0,
+  "evidence": "observation.state gripper max 0.802 except a few first frames at 1.0; action max 0.800"
+ },
+ "colours_srgb_median": {
+  "left/table": {
+   "real_rgb": [
+    70.0,
+    68.0,
+    50.0
+   ],
+   "sim_rgb": [
+    59.0,
+    56.0,
+    47.0
+   ],
+   "n": 11
+  },
+  "left/fixture": {
+   "real_rgb": [
+    123.0,
+    197.0,
+    218.0
+   ],
+   "sim_rgb": [
+    67.0,
+    184.0,
+    221.0
+   ],
+   "n": 11
+  },
+  "left/robot": {
+   "real_rgb": [
+    125.0,
+    117.0,
+    107.0
+   ],
+   "sim_rgb": [
+    75.0,
+    73.0,
+    72.0
+   ],
+   "n": 11
+  },
+  "right/table": {
+   "real_rgb": [
+    95.0,
+    92.0,
+    88.0
+   ],
+   "sim_rgb": [
+    69.0,
+    65.0,
+    55.0
+   ],
+   "n": 11
+  },
+  "right/fixture": {
+   "real_rgb": [
+    178.0,
+    249.0,
+    246.0
+   ],
+   "sim_rgb": [
+    83.0,
+    222.0,
+    255.0
+   ],
+   "n": 11
+  },
+  "right/robot": {
+   "real_rgb": [
+    122.0,
+    132.0,
+    140.0
+   ],
+   "sim_rgb": [
+    73.5,
+    74.0,
+    72.0
+   ],
+   "n": 11
+  },
+  "wrist/table": {
+   "real_rgb": [
+    105.0,
+    105.0,
+    115.0
+   ],
+   "sim_rgb": [
+    73.0,
+    69.0,
+    58.0
+   ],
+   "n": 11
+  },
+  "wrist/fixture": {
+   "real_rgb": [
+    165.0,
+    232.0,
+    237.0
+   ],
+   "sim_rgb": [
+    92.0,
+    242.0,
+    255.0
+   ],
+   "n": 11
+  },
+  "wrist/robot": {
+   "real_rgb": [
+    122.0,
+    124.0,
+    130.0
+   ],
+   "sim_rgb": [
+    32.0,
+    31.0,
+    31.0
+   ],
+   "n": 11
+  }
+ }
+}

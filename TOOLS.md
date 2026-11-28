@@ -10,6 +10,10 @@
 | Generate sim demos at scale (LeRobot v3, 3 cams + 3 goal views) | Track B on Modal | `modal run tracks/B_data/modal_engine.py ...` (see file header); datasets on Modal volume `rc-sim-data`: rc_sim_tray_v1, rc_sim_fix_v1, rc_sim_d1_v1 (coverage), rc_sim_d2_v1 (coverage + wide variation) |
 | Run any build inside the judged image on Modal (load time, latency, memory) | Track A/D | `modal run tracks/A_model/modal_a.py ...`; `tracks/B_data/modal_engine.py::referee_policy_main` |
 | Drive the sim by hand in a browser | Daniel | live: https://danielbryars--rc-sim-viewer-viewer.us-east.modal.run/ ; code `tools/sim_viewer.py` (local), `tools/modal_sim_viewer.py` (Modal) |
+| Watch an evaluation run: mosaic of every task, replay of any episode, failures filter; per-task noise sliders replay one episode on Modal | Track D viewer | `python tracks/D_eval/viewer.py`, open http://127.0.0.1:8791 ; pictures only for runs made with `dave_eval.py --frames` |
+| Robustness column: noise on commands, readings, pictures, delay, start pose, mass, friction, wrist camera | Track D evaluator | `dave_eval.py ... --noise 1` (level) or `--noise '{"pixel": 5}'`; table in `tracks/D_eval/noise.json`; never the headline |
+| Compare two builds on the same seeds; success by scene factor; points lost to failures, precision, speed; regression bank of failed seeds | Track D reports | `python tracks/D_eval/report.py pair A.json B.json` / `factors` / `split` / `bank`; replay the bank with `dave_eval.py --set SET --bank` |
+| Generalisation of a trained model to unseen part and seat combinations | Track D + F | `dave_eval.py --set holdout` (tasks of `tracks/F_train/holdout.json`, kept out of `tracks/F_train/modal_gen.py` data) |
 | Test perception on REAL frames | Track D | `python tracks/D_eval/realframe_test.py` (organisers' real episodes) |
 | Real cell measurements (fixture pose, colours, frames) | cell scan | `tracks/D_eval/cell_scan/REPORT.md`, `frames/` |
 | Organisers' practice runner + engine | pack | `reality-check-contestant-pack/reality-check-practice/contestants/PRACTICE.md` |

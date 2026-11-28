@@ -1,0 +1,1093 @@
+{
+ "tag": "sub-09",
+ "arms": {
+  "mild": {
+   "wordings": 74,
+   "parsed_like_reference": 72,
+   "mismatches": [
+    {
+     "task": "g_b16_hole_d24",
+     "text": "Slot the littler bolt into its matching hole.",
+     "got": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       "small",
+       "hole",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_n24_pocket_d36",
+     "text": "Slot the littler nut into its matching hex pocket.",
+     "got": [
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ],
+     "want": [
+      [
+       "nut",
+       "small",
+       "pocket",
+       null,
+       null,
+       null
+      ]
+     ]
+    }
+   ]
+  },
+  "hard": {
+   "wordings": 74,
+   "parsed_like_reference": 29,
+   "mismatches": [
+    {
+     "task": "bolt_to_tray#0",
+     "text": "The tray is where the bolt belongs; put it there.",
+     "got": [],
+     "want": [
+      [
+       "bolt",
+       null,
+       "tray",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "bolt_to_tray#0",
+     "text": "Into the tray goes the bolt.",
+     "got": [],
+     "want": [
+      [
+       "bolt",
+       null,
+       "tray",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "bolt_to_tray#1",
+     "text": "The tray is where the washer belongs; put it there.",
+     "got": [],
+     "want": [
+      [
+       "washer",
+       null,
+       "tray",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "bolt_to_tray#1",
+     "text": "Into the tray goes the washer.",
+     "got": [],
+     "want": [
+      [
+       "washer",
+       null,
+       "tray",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "text": "Both the nut and the smaller bolt need seating: the nut in its hex pocket, the bolt in its hole.",
+     "got": [
+      [
+       "bolt",
+       "small",
+       "hole",
+       null,
+       null,
+       null
+      ],
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       "small",
+       "hole",
+       null,
+       null,
+       null
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "text": "The hole of its size takes the smaller bolt; the hex pocket of its size takes the nut.",
+     "got": [
+      [
+       "bolt",
+       "small",
+       "hole",
+       null,
+       null,
+       null
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       "small",
+       "hole",
+       null,
+       null,
+       null
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_b16_tray",
+     "text": "The tray is where the bolt belongs; put it there.",
+     "got": [],
+     "want": [
+      [
+       "bolt",
+       null,
+       "tray",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_b16_tray",
+     "text": "Into the tray goes the bolt.",
+     "got": [],
+     "want": [
+      [
+       "bolt",
+       null,
+       "tray",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_n30_tray",
+     "text": "The tray is where the nut belongs; put it there.",
+     "got": [],
+     "want": [
+      [
+       "nut",
+       null,
+       "tray",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_n30_tray",
+     "text": "Into the tray goes the nut.",
+     "got": [],
+     "want": [
+      [
+       "nut",
+       null,
+       "tray",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_b24_hole",
+     "text": "The hole of its size is where the bolt goes.",
+     "got": [],
+     "want": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_b24_hole",
+     "text": "Find the hole that fits the bolt and insert it.",
+     "got": [],
+     "want": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_b24_hole",
+     "text": "Its matching hole should end up holding the bolt.",
+     "got": [],
+     "want": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_b16_hole_d24",
+     "text": "Of the two bolts, the smaller one goes in the hole of its size.",
+     "got": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       9
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       "small",
+       "hole",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_b16_hole_d24",
+     "text": "The hole that matches the smaller bolt is where it goes.",
+     "got": [],
+     "want": [
+      [
+       "bolt",
+       "small",
+       "hole",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_b16_hole_d24",
+     "text": "There are two bolts; take the smaller and insert it in its hole.",
+     "got": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       9
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       "small",
+       "hole",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_b30_hole_d16",
+     "text": "Of the two bolts, the larger one goes in the hole of its size.",
+     "got": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       9
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       "large",
+       "hole",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_b30_hole_d16",
+     "text": "The hole that matches the larger bolt is where it goes.",
+     "got": [],
+     "want": [
+      [
+       "bolt",
+       "large",
+       "hole",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_b30_hole_d16",
+     "text": "There are two bolts; take the larger and insert it in its hole.",
+     "got": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       9
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       "large",
+       "hole",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "syn_two_bolts",
+     "text": "Of the two bolts, the larger one goes in the hole of its size.",
+     "got": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       9
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       "large",
+       "hole",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "syn_two_bolts",
+     "text": "The hole that matches the larger bolt is where it goes.",
+     "got": [],
+     "want": [
+      [
+       "bolt",
+       "large",
+       "hole",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "syn_two_bolts",
+     "text": "There are two bolts; take the larger and insert it in its hole.",
+     "got": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       9
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       "large",
+       "hole",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_n30_pocket",
+     "text": "The hex pocket of its size is where the nut goes.",
+     "got": [],
+     "want": [
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_n30_pocket",
+     "text": "Find the hex pocket that fits the nut and insert it.",
+     "got": [],
+     "want": [
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_n30_pocket",
+     "text": "Its matching hex pocket should end up holding the nut.",
+     "got": [],
+     "want": [
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "syn_nut24_pocket",
+     "text": "The hex pocket of its size is where the nut goes.",
+     "got": [],
+     "want": [
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "syn_nut24_pocket",
+     "text": "Find the hex pocket that fits the nut and insert it.",
+     "got": [],
+     "want": [
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "syn_nut24_pocket",
+     "text": "Its matching hex pocket should end up holding the nut.",
+     "got": [],
+     "want": [
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_n24_pocket_d36",
+     "text": "Of the two nuts, the smaller one goes in the hex pocket of its size.",
+     "got": [
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       9
+      ]
+     ],
+     "want": [
+      [
+       "nut",
+       "small",
+       "pocket",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_n24_pocket_d36",
+     "text": "The hex pocket that matches the smaller nut is where it goes.",
+     "got": [],
+     "want": [
+      [
+       "nut",
+       "small",
+       "pocket",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_n24_pocket_d36",
+     "text": "There are two nuts; take the smaller and insert it in its hex pocket.",
+     "got": [
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       9
+      ]
+     ],
+     "want": [
+      [
+       "nut",
+       "small",
+       "pocket",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_n36_pocket_d24",
+     "text": "Of the two nuts, the larger one goes in the hex pocket of its size.",
+     "got": [
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       9
+      ]
+     ],
+     "want": [
+      [
+       "nut",
+       "large",
+       "pocket",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_n36_pocket_d24",
+     "text": "The hex pocket that matches the larger nut is where it goes.",
+     "got": [],
+     "want": [
+      [
+       "nut",
+       "large",
+       "pocket",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_n36_pocket_d24",
+     "text": "There are two nuts; take the larger and insert it in its hex pocket.",
+     "got": [
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       9
+      ]
+     ],
+     "want": [
+      [
+       "nut",
+       "large",
+       "pocket",
+       null,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "task": "g_b16n24",
+     "text": "Both the nut and the bolt need seating: the nut in its hex pocket, the bolt in its hole.",
+     "got": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_b16n24",
+     "text": "The hole of its size takes the bolt; the hex pocket of its size takes the nut.",
+     "got": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "syn_bolt_nut_big",
+     "text": "Both the nut and the bolt need seating: the nut in its hex pocket, the bolt in its hole.",
+     "got": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "syn_bolt_nut_big",
+     "text": "The hole of its size takes the bolt; the hex pocket of its size takes the nut.",
+     "got": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ]
+     ],
+     "want": [
+      [
+       "bolt",
+       null,
+       "hole",
+       null,
+       null,
+       null,
+       1
+      ],
+      [
+       "nut",
+       null,
+       "pocket",
+       null,
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_w33_on_b30",
+     "text": "The bolt needs the washer on it; put it there.",
+     "got": [
+      [
+       "washer",
+       null,
+       "on",
+       null,
+       null,
+       null,
+       1
+      ]
+     ],
+     "want": [
+      [
+       "washer",
+       null,
+       "on",
+       null,
+       "bolt",
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_w33_on_b30",
+     "text": "The standing bolt should end up wearing the washer.",
+     "got": [],
+     "want": [
+      [
+       "washer",
+       null,
+       "on",
+       null,
+       "bolt",
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "g_w33_on_b30",
+     "text": "Onto the bolt goes the washer.",
+     "got": [],
+     "want": [
+      [
+       "washer",
+       null,
+       "on",
+       null,
+       "bolt",
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "syn_washer_hole",
+     "text": "The largest hole should have the washer lying flat over it.",
+     "got": [
+      [
+       "washer",
+       null,
+       "on",
+       null,
+       null,
+       null,
+       1
+      ]
+     ],
+     "want": [
+      [
+       "washer",
+       null,
+       "hole",
+       "large",
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "syn_washer_hole",
+     "text": "Find the largest hole and rest the washer flat on it.",
+     "got": [
+      [
+       "washer",
+       null,
+       "on",
+       null,
+       null,
+       null,
+       1
+      ]
+     ],
+     "want": [
+      [
+       "washer",
+       null,
+       "hole",
+       "large",
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "syn_washer_hole",
+     "text": "Cover the largest hole with the washer, lying flat.",
+     "got": [],
+     "want": [
+      [
+       "washer",
+       null,
+       "hole",
+       "large",
+       null,
+       null,
+       1
+      ]
+     ]
+    },
+    {
+     "task": "syn_washer_hole",
+     "text": "Over the largest hole is where the washer goes, flat.",
+     "got": [],
+     "want": [
+      [
+       "washer",
+       null,
+       "hole",
+       "large",
+       null,
+       null,
+       1
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

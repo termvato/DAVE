@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DAVE episode viewer</title>
+<style>
+  :root { --bg: #f4f5f7; --panel: #ffffff; --line: #dde1e6; --text: #1b1f24; --dim: #5b6470; --ok: #1a7f4b;
+          --bad: #c0392b; --sel: #e6effc; --accent: #2563c9; --tile: 250px; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121417; --panel: #1b1f25; --line: #2d333b; --text: #e6e9ed; --dim: #98a2ae; --ok: #4cc38a;
+            --bad: #f0796b; --sel: #22324a; --accent: #6ea3f5; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+  select, button, input { font: inherit; color: inherit; }
+  select, button { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px; }
+  button { cursor: pointer; } button:disabled { opacity: .55; cursor: default; }
+  button.on, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .seg { display: inline-flex; } .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .dim { color: var(--dim); }
+  .num { font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .bar label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+  #runs { max-width: 380px; }
+  #summary { margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+  .stat { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 9px; }
+  .stat b { font-variant-numeric: tabular-nums; }
+  .stat.big b { font-size: 17px; }
+
+  main { flex: 1; display: flex; min-height: 0; }
+  #grid { flex: 1; overflow-y: auto; padding: 12px; display: grid; gap: 10px; align-content: start; grid-auto-rows: max-content;
+          grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr)); }
+  .tile { background: var(--panel); border: 2px solid transparent; border-radius: 8px; cursor: pointer;
+          overflow: hidden; outline: 1px solid var(--line); outline-offset: -1px; }
+  .tile:hover { border-color: var(--dim); }
+  .tile.sel { border-color: var(--accent); }
+  .pic { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+  .pic img { position: absolute; top: 0; left: 0; height: 100%; width: 300%; max-width: none; display: block; }
+  .chip { position: absolute; background: rgba(0, 0, 0, .68); color: #fff; border-radius: 5px; padding: 0 7px;
+          font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .chip.tl { top: 6px; left: 6px; } .chip.tr { top: 6px; right: 6px; } .chip.bl { bottom: 8px; left: 6px; }
+  .chip.s { background: rgba(20, 110, 62, .9); } .chip.f { background: rgba(176, 42, 30, .92); }
+  .prog { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); width: 0; }
+  .meta { padding: 5px 9px 7px; }
+  .meta .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .dot.s { background: var(--ok); } .dot.f { background: var(--bad); } .dot.wide { border-radius: 3px; }
+  .dot.cur { border-color: var(--text); }
+
+  #side { width: min(48vw, 780px); min-width: 460px; background: var(--panel); border-left: 1px solid var(--line);
+          overflow-y: auto; padding: 12px 16px 40px; }
+  #side h2 { margin: 0; font-size: 17px; }
+  .head { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+  #instruction { margin: 4px 0; font-size: 15px; }
+  #facts { color: var(--dim); font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+  #banner { background: var(--sel); border-radius: 6px; padding: 5px 9px; margin-bottom: 8px; }
+  .strip img { width: 100%; display: block; border-radius: 6px; background: #000; aspect-ratio: 48 / 9; }
+  .caps { display: grid; grid-template-columns: repeat(3, 1fr); color: var(--dim); font-size: 12px; margin: 6px 0 2px; }
+  .controls { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+  .controls input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
+  #step { min-width: 170px; font-variant-numeric: tabular-nums; font-size: 13px; }
+  details { border-top: 1px solid var(--line); padding: 8px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; margin: 6px 0; }
+  .sliders h4 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
+  .sl label { display: flex; justify-content: space-between; font-size: 12.5px; }
+  .sl input { width: 100%; accent-color: var(--accent); margin: 0; }
+  .sl.set label b { color: var(--accent); }
+  .replay { display: grid; grid-template-columns: 46px 110px 1fr auto; gap: 8px; align-items: center; padding: 4px 0;
+            border-top: 1px dashed var(--line); font-size: 13px; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 9px; margin: 6px 0 0;
+        white-space: pre-wrap; word-break: break-word; font: 12px/1.45 ui-monospace, Menlo, monospace; max-height: 420px; overflow-y: auto; }
+  kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font: 11px ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <select id="runs" aria-label="Evaluation run"></select>
+    <span class="seg" id="mode"><button data-v="tasks" class="on">One tile per task</button><button data-v="episodes">Every episode</button></span>
+    <span class="seg" id="cam"><button data-v="0">Wrist</button><button data-v="1" class="on">Left</button><button data-v="2">Right</button></span>
+    <button id="playAll" class="on">Pause tiles</button>
+    <label>Speed <select id="speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option><option value="8">8x</option></select></label>
+    <label>Tile size <input type="range" id="size" min="160" max="460" value="250"></label>
+    <label><input type="checkbox" id="fails"> Failures only</label>
+    <span class="dim" style="margin-left:auto">Click a tile. <kbd>Space</kbd> play, <kbd>&larr;</kbd><kbd>&rarr;</kbd> step, <kbd>J</kbd><kbd>K</kbd> next or previous tile, <kbd>Esc</kbd> close</span>
+  </div>
+  <div id="summary"></div>
+</header>
+<main>
+  <div id="grid"></div>
+  <aside id="side" hidden>
+    <div class="head"><div><h2 id="title"></h2><p id="instruction"></p></div><button id="close" aria-label="Close panel">Close</button></div>
+    <div id="facts"></div>
+    <div id="banner" hidden></div>
+    <div class="dots" id="sideDots"></div>
+    <div id="pictures">
+      <div class="strip">
+        <div class="caps"><span>Goal: wrist</span><span>Goal: left</span><span>Goal: right</span></div>
+        <img id="goal" alt="Goal views">
+        <div class="caps"><span>Wrist</span><span>Left</span><span>Right</span></div>
+        <img id="frame" alt="Camera views at the current step">
+      </div>
+      <div class="controls">
+        <button id="play" class="primary">Play</button>
+        <input type="range" id="slider" min="1" max="1" value="1" aria-label="Step">
+        <span id="step"></span>
+      </div>
+    </div>
+    <div id="nopics" class="dim" hidden>This run was made without <code>--frames</code>: scores and log only.</div>
+    <details open id="noiseBox">
+      <summary>Replay this episode with added noise</summary>
+      <p class="dim" id="noiseHelp" style="margin:6px 0 0"></p>
+      <div class="bar" style="margin-top:6px"><span class="dim">Presets</span>
+        <span class="seg" id="presets"><button data-l="0">Off</button><button data-l="0.5">0.5x</button><button data-l="1">1x</button><button data-l="2">2x</button></span>
+        <button id="go" class="primary">Run on Modal</button><span class="dim" id="goNote">one episode, about 3 minutes</span></div>
+      <div class="sliders" id="sliders"></div>
+      <div id="replays"></div>
+    </details>
+    <details open><summary>Policy log</summary><pre id="log"></pre></details>
+  </aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url + " -> " + r.status); return r; };
+let run = null, spec = null, tiles = [], sel = -1, mode = "tasks", cam = 1, playingTiles = true;
+let noise = {}, replayTimer = null;
+// player of the side panel
+let P = {frames: null, ep: null, meta: null, buf: null, urls: [], timer: null, token: 0};
+
+// ---------------------------------------------------------------- frames of an episode, loaded on demand
+const store = new Map();  // "run/stem" -> {meta, buf, urls, ready}; at most 48 episodes kept
+let loading = 0; const queue = [];
+function pump() {
+  while (loading < 3 && queue.length) {
+    const job = queue.shift(); loading++;
+    job().finally(() => { loading--; pump(); });
+  }
+}
+function episodeFrames(frames, stem) {
+  const key = frames + "/" + stem;
+  if (!store.has(key)) {
+    const entry = {meta: null, buf: null, urls: [], ready: null};
+    entry.ready = new Promise((resolve, reject) => queue.push(async () => {
+      try {
+        const base = `/frames/${frames}/${stem}`;
+        entry.meta = await (await get(base + ".json")).json();
+        entry.buf = await (await get(base + ".bin")).arrayBuffer();
+        resolve(entry);
+      } catch (err) { store.delete(key); reject(err); }
+    }));
+    store.set(key, entry); pump();
+    if (store.size > 48) {
+      const [old, e] = store.entries().next().value;
+      e.urls.forEach(u => u && URL.revokeObjectURL(u)); store.delete(old);
+    }
+  }
+  return store.get(key);
+}
+function frameUrl(entry, k) {
+  if (!entry.urls[k]) {
+    const f = entry.meta.frames[k];
+    entry.urls[k] = URL.createObjectURL(new Blob([entry.buf.slice(f.offset, f.offset + f.size)], {type: "image/jpeg"}));
+  }
+  return entry.urls[k];
+}
+
+// ---------------------------------------------------------------- runs
+async function loadRuns() {
+  const runs = (await (await get("/api/runs")).json()).filter(r => !r.file.includes("_rerun_"));
+  $("runs").innerHTML = runs.map(r => `<option value="${esc(r.file)}">${esc(r.build)} · ${esc(r.set)} · ${r.reps} reps · ` +
+    `${r.proxy ?? "partial"}${r.noise ? " · noise" : ""}${r.seeds === "hashed" ? " · old seeds" : ""}${r.frames ? "" : " · no pictures"} · ${r.time}</option>`).join("");
+  $("runs").value = (runs.find(r => r.frames) || runs[0]).file;
+  await loadRun();
+}
+
+async function loadRun() {
+  closeSide();
+  $("summary").innerHTML = '<span class="dim">Loading. The first opening of a run downloads its pictures (up to a minute).</span>';
+  $("grid").innerHTML = "";
+  run = await (await get("/api/run?file=" + encodeURIComponent($("runs").value))).json();
+  const v = run.summary.normal, n = run.episodes.filter(e => !e.safety), k = n.filter(e => e.success).length;
+  $("summary").innerHTML =
+    `<span class="stat big">Proxy <b>${v.proxy ?? "none"}</b>${v.interval ? ` <span class="dim">95% ${v.interval[0]} to ${v.interval[1]}</span>` : ""}</span>` +
+    (v.worst != null ? `<span class="stat">Worst-task proxy <b>${v.worst}</b></span>` : "") +
+    `<span class="stat">Finished <b>${k}/${n.length}</b></span>` +
+    Object.entries(v.public).map(([t, x]) => `<span class="stat">${esc(t)} <b>${x.toFixed(1)}</b></span>`).join("") +
+    Object.entries(v.groups).map(([g, x]) => `<span class="stat">${g} <b>${x ?? "-"}</b></span>`).join("") +
+    (run.noise ? `<span class="stat">Noise: ${esc(noiseText(run.noise))}</span>` : "");
+  buildTiles();
+}
+
+// ---------------------------------------------------------------- mosaic
+function buildTiles() {
+  const fails = $("fails").checked;
+  tiles = []; visible.clear(); observer.disconnect();
+  if (mode === "tasks") {
+    const groups = new Map();
+    run.episodes.forEach((e, i) => { const key = e.task + (e.safety ? " (safety stop)" : ""); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(i); });
+    for (const [key, eps] of groups) {
+      if (fails && eps.every(i => run.episodes[i].success)) continue;
+      const firstFail = eps.find(i => !run.episodes[i].success);
+      tiles.push({key, eps, ep: firstFail ?? eps[0], k: 1});
+    }
+  } else {
+    run.episodes.forEach((e, i) => { if (!fails || !e.success) tiles.push({key: e.task, eps: [i], ep: i, k: 1}); });
+  }
+  $("grid").innerHTML = tiles.map((t, j) => `<div class="tile" data-j="${j}"><div class="pic"><img alt=""><span class="chip tl"></span><span class="chip tr"></span><span class="chip bl"></span><span class="prog"></span></div>
+    <div class="meta"><div class="name"></div><div class="dots"></div></div></div>`).join("") || '<p class="dim">No task matches.</p>';
+  tiles.forEach((t, j) => { t.el = $("grid").children[j]; paintTile(t); observer.observe(t.el); });
+}
+
+function paintTile(t) {
+  const e = run.episodes[t.ep], eps = t.eps.map(i => run.episodes[i]);
+  const el = t.el, img = el.querySelector("img");
+  t.k = 1; t.entry = null;
+  img.style.left = (-cam * 100) + "%";
+  if (run.frames) img.src = `/frame/${run.frames}/${e.stem}/-1`;
+  el.querySelector(".prog").style.width = "0";
+  el.querySelector(".tl").textContent = e.group;
+  const tr = el.querySelector(".tr");
+  if (mode === "tasks") {
+    tr.textContent = `${eps.filter(x => x.success).length}/${eps.length} · ${(eps.reduce((a, x) => a + x.score, 0) / eps.length).toFixed(1)}`;
+    tr.className = "chip tr";
+  } else {
+    tr.textContent = `${e.success ? "✓" : "✗"} ${e.score.toFixed(1)}`;
+    tr.className = "chip tr " + (e.success ? "s" : "f");
+  }
+  const bl = el.querySelector(".bl");
+  bl.textContent = `${e.success ? "✓" : "✗"} seed ${e.seed}`; bl.className = "chip bl " + (e.success ? "s" : "f");
+  bl.hidden = mode !== "tasks";
+  el.querySelector(".name").textContent = t.key + (mode === "episodes" ? ` · ${e.profile === "eval" ? "wide" : "public"} ${e.seed}` : "");
+  el.querySelector(".dots").innerHTML = mode === "tasks" ? dotsHtml(t.eps, t.ep) : "";
+  el.classList.toggle("sel", tiles.indexOf(t) === sel);
+}
+
+function dotsHtml(eps, cur) {
+  return eps.map(i => { const x = run.episodes[i];
+    return `<button class="dot ${x.success ? "s" : "f"}${x.profile === "eval" ? " wide" : ""}${i === cur ? " cur" : ""}" data-ep="${i}"
+      title="seed ${x.seed}, ${x.profile === "eval" ? "wide" : "public"} variation, ${x.score.toFixed(1)} points, ${x.steps} steps"></button>`; }).join("");
+}
+
+const visible = new Set();
+const observer = new IntersectionObserver(entries => {
+  for (const en of entries) { const t = tiles[+en.target.dataset.j]; if (!t || t.el !== en.target) continue; en.isIntersecting ? visible.add(t) : visible.delete(t); }
+}, {root: $("grid")});
+
+let hovered = null, tick = null;
+function animate() {
+  clearInterval(tick);
+  tick = setInterval(() => {
+    if (!run || !run.frames) return;
+    for (const t of visible) {
+      const active = mode === "tasks" ? playingTiles : t === hovered;  // every-episode view: only the tile under the pointer
+      if (!active) continue;
+      if (!t.entry) { t.entry = episodeFrames(run.frames, run.episodes[t.ep].stem); continue; }
+      if (!t.entry.buf) continue;
+      const n = t.entry.meta.frames.length;
+      t.hold = t.k >= n - 1 ? (t.hold || 0) + 1 : 0;      // rest on the last picture for a moment, then loop
+      if (t.hold > 12) { t.k = 1; t.hold = 0; } else if (t.k < n - 1) t.k++;
+      t.el.querySelector("img").src = frameUrl(t.entry, t.k);
+      t.el.querySelector(".prog").style.width = (100 * t.k / (n - 1)) + "%";
+    }
+  }, 150 / +$("speed").value);
+}
+
+$("grid").addEventListener("mouseover", ev => { const el = ev.target.closest(".tile"); hovered = el ? tiles[+el.dataset.j] : null; });
+$("grid").addEventListener("mouseleave", () => { hovered = null; });
+$("grid").addEventListener("click", ev => {
+  const el = ev.target.closest(".tile"); if (!el) return;
+  const t = tiles[+el.dataset.j];
+  if (ev.target.dataset.ep) { t.ep = +ev.target.dataset.ep; paintTile(t); }
+  select(+el.dataset.j);
+});
+
+// ---------------------------------------------------------------- side panel
+function select(j) {
+  sel = j;
+  tiles.forEach((t, i) => t.el.classList.toggle("sel", i === j));
+  $("side").hidden = false;
+  tiles[j].el.scrollIntoView({block: "nearest"});
+  openEpisode(run.frames, run.episodes[tiles[j].ep], null);
+}
+function closeSide() { stopPlay(); clearInterval(replayTimer); sel = -1; $("side").hidden = true; tiles.forEach(t => t.el && t.el.classList.remove("sel")); }
+
+function stopPlay() { clearInterval(P.timer); P.timer = null; $("play").textContent = "Play"; }
+function show(k) {
+  const f = P.meta.frames[k];
+  $("frame").src = frameUrl(P, k);
+  $("slider").value = k;
+  $("step").textContent = `step ${f.step} · ${(f.step / 20).toFixed(1)} s` + (f.score == null ? "" : ` · ${(+f.score).toFixed(1)} pts`);
+}
+function togglePlay() {
+  if (!P.meta) return;
+  if (P.timer) return stopPlay();
+  if (+$("slider").value >= P.meta.frames.length - 1) show(1);
+  $("play").textContent = "Pause";
+  P.timer = setInterval(() => { const k = +$("slider").value + 1; if (k >= P.meta.frames.length) return stopPlay(); show(k); },
+    1000 * P.meta.every / 20 / +$("speed").value);
+}
+
+// frames: run name holding the pictures; e: episode record; replay: null, or {noise, time} when showing a noise replay
+async function openEpisode(frames, e, replay) {
+  stopPlay();
+  const token = ++P.token, t = tiles[sel];
+  P.urls.forEach(u => u && URL.revokeObjectURL(u));
+  P = {...P, frames, ep: e, meta: null, buf: null, urls: [], token};
+  $("title").textContent = e.task;
+  $("instruction").textContent = "";
+  $("facts").innerHTML = `${e.group} · seed ${e.seed} · ${e.profile === "eval" ? "wide" : "public"} variation · ` +
+    `<b class="${e.success ? "ok" : "bad"}">${e.success ? "finished" : "not finished"}</b> · ${e.score.toFixed(1)} points · ${e.steps} steps` +
+    (e.quality == null ? "" : ` · precision ${e.quality.toFixed(2)}` + (e.quality_limit ? ` (limited by ${esc(e.quality_limit)})` : "")) +
+    (e.end_reason ? ` · ended by ${esc(e.end_reason)}` : "") + ` · policy time ${e.act_s.toFixed(1)} s` +
+    (e.scene ? `<br>This seed's scene: ${esc(e.scene["goal part and pose"].join(", "))} · ${e.scene.decoys[0]} decoy(s) · ` +
+      `goal parts on the ${esc(e.scene["table side"].join(" and "))} side` : "");
+  $("banner").hidden = !replay;
+  if (replay) $("banner").innerHTML = `Noise replay of ${replay.time} (${esc(noiseText(replay.noise))}). <button id="back">Back to the original episode</button>`;
+  $("sideDots").innerHTML = replay ? "" : dotsHtml(t.eps, t.ep);
+  $("log").textContent = e.log.join("\n") || "No log lines kept for this episode.";
+  $("pictures").hidden = !frames; $("nopics").hidden = !!frames;
+  // the sliders are settings for the NEXT replay; they start from the noise the shown episode was run with
+  const used = replay ? replay.noise : (run.noise || {});
+  noise = Object.fromEntries(Object.keys(spec).map(k => [k, used[k] ?? offValue(k)]));
+  $("noiseHelp").textContent = (Object.keys(used).length ? `This episode ran with: ${noiseText(used)}. ` : "This episode ran with no noise. ") +
+    "The seed sets the scene (part positions, start poses, lighting, room, fixture and camera placement), not these sliders: " +
+    "they set how much noise to add in a new replay of the same seed. 1x is a realistic amount for the real cell (hover a label for its source).";
+  renderSliders();
+  if (!replay) refreshReplays();
+  if (!frames) return;
+  const entry = await episodeFrames(frames, e.stem).ready;
+  if (P.token !== token) return;
+  P.meta = entry.meta; P.buf = entry.buf;
+  $("instruction").textContent = P.meta.instruction;
+  $("goal").src = frameUrl(P, 0);
+  $("slider").max = P.meta.frames.length - 1;
+  show(1);
+}
+
+// ---------------------------------------------------------------- noise replay
+const offValue = k => spec[k].off ?? 0;
+const fmt = (k, v) => v === offValue(k) ? "off" : String(+(+v).toPrecision(3));
+function noiseText(cfg) {
+  const keys = Object.keys(cfg);
+  if (!keys.length) return "no noise";
+  const levels = new Set(keys.filter(k => spec[k].scaled).map(k => +(cfg[k] / spec[k].sd).toFixed(2)));
+  if (keys.length === Object.keys(spec).length && levels.size === 1) return `every parameter at ${[...levels][0]}x`;
+  return keys.map(k => `${k} ${fmt(k, cfg[k])}`).join(", ");
+}
+function renderSliders() {
+  const rows = where => Object.entries(spec).filter(([, s]) => s.where === where).map(([k, s]) => {
+    const v = noise[k] ?? offValue(k);
+    return `<div class="sl${v === offValue(k) ? "" : " set"}"><label for="n-${k}" title="1x = ${s.sd}. ${esc(s.basis)}"><span>${esc(s.label)}</span><b data-v="${k}">${fmt(k, v)}</b></label>
+      <input type="range" id="n-${k}" data-k="${k}" min="${s.min ?? 0}" max="${s.max}" step="${s.step ?? (s.scaled ? s.max / 100 : 1)}" value="${v}"></div>`; }).join("");
+  $("sliders").innerHTML = `<h4>On the wire (what the policy reads and sends)</h4>${rows("wire")}<h4>In the simulator</h4>${rows("engine")}`;
+}
+$("sliders").addEventListener("input", ev => {
+  const k = ev.target.dataset.k, v = +ev.target.value;
+  noise[k] = v;
+  ev.target.parentElement.classList.toggle("set", v !== offValue(k));
+  $("sliders").querySelector(`[data-v="${k}"]`).textContent = fmt(k, v);
+});
+$("presets").addEventListener("click", ev => {
+  if (ev.target.dataset.l == null) return;
+  const level = +ev.target.dataset.l;
+  for (const [k, s] of Object.entries(spec)) noise[k] = level === 0 ? offValue(k) : s.scaled ? Math.min(s.max, s.sd * level) : s.sd;
+  renderSliders();
+});
+$("go").onclick = async () => {
+  const e = run.episodes[tiles[sel].ep];
+  const cfg = Object.fromEntries(Object.entries(noise).filter(([k, v]) => v !== offValue(k)));
+  $("go").disabled = true;
+  await fetch("/api/rerun", {method: "POST", body: JSON.stringify({file: run.file, task: e.task, seed: e.seed, profile: e.profile, noise: cfg})});
+  $("go").disabled = false;
+  refreshReplays();
+};
+async function refreshReplays() {
+  clearInterval(replayTimer);
+  if (sel < 0) return;
+  const e = run.episodes[tiles[sel].ep];
+  const list = await (await get(`/api/replays?build=${encodeURIComponent(run.build)}&task=${encodeURIComponent(e.task)}&seed=${e.seed}`)).json();
+  if (sel < 0 || run.episodes[tiles[sel].ep] !== e) return;
+  $("replays").innerHTML = (list.length ? '<p class="dim" style="margin:8px 0 2px">Replays of this episode. The original: ' +
+      `<span class="${e.success ? "ok" : "bad"}">${e.success ? "✓" : "✗"} ${e.score.toFixed(1)} points, ${e.steps} steps</span></p>` : "") +
+    list.map((r, i) => r.state === "running"
+      ? `<div class="replay"><span class="dim">now</span><span>Running on Modal</span><span class="dim">${esc(noiseText(r.noise))}</span><span></span></div>`
+      : `<div class="replay"><span class="dim">${r.time}</span><span class="${r.success ? "ok" : "bad"} num">${r.success ? "✓" : "✗"} ${r.score.toFixed(1)} pts, ${r.steps}</span>
+         <span class="dim">${esc(noiseText(r.noise))}</span><button data-i="${i}">Watch</button></div>`).join("");
+  $("replays").onclick = async ev => {
+    const r = list[+ev.target.dataset.i]; if (!r) return;
+    ev.target.textContent = "Loading"; ev.target.disabled = true;
+    const rr = await (await get("/api/run?file=" + encodeURIComponent(r.file))).json();
+    openEpisode(rr.frames, rr.episodes.find(x => x.task === e.task && x.seed === e.seed), r);
+  };
+  if (list.some(r => r.state === "running")) replayTimer = setInterval(refreshReplays, 6000);
+}
+
+// ---------------------------------------------------------------- controls
+$("side").addEventListener("click", ev => {
+  if (ev.target.id === "back") return select(sel);
+  if (ev.target.dataset.ep && ev.target.closest("#sideDots")) { const t = tiles[sel]; t.ep = +ev.target.dataset.ep; paintTile(t); select(sel); }
+});
+$("close").onclick = closeSide;
+$("play").onclick = togglePlay;
+$("slider").oninput = () => { stopPlay(); show(+$("slider").value); };
+$("runs").onchange = loadRun;
+$("fails").onchange = () => { closeSide(); buildTiles(); };
+$("size").oninput = () => document.documentElement.style.setProperty("--tile", $("size").value + "px");
+$("speed").onchange = () => { animate(); if (P.timer) { stopPlay(); togglePlay(); } };
+$("playAll").onclick = () => { playingTiles = !playingTiles; $("playAll").textContent = playingTiles ? "Pause tiles" : "Play tiles"; $("playAll").classList.toggle("on", playingTiles); };
+$("mode").onclick = ev => { if (!ev.target.dataset.v) return; mode = ev.target.dataset.v;
+  [...$("mode").children].forEach(b => b.classList.toggle("on", b === ev.target)); closeSide(); buildTiles(); };
+$("cam").onclick = ev => { if (ev.target.dataset.v == null) return; cam = +ev.target.dataset.v;
+  [...$("cam").children].forEach(b => b.classList.toggle("on", b === ev.target));
+  tiles.forEach(t => t.el.querySelector("img").style.left = (-cam * 100) + "%"); };
+document.onkeydown = ev => {
+  if (["SELECT", "INPUT", "BUTTON"].includes(ev.target.tagName) && ev.key !== "Escape") return;
+  if (ev.key === "Escape") return closeSide();
+  if ((ev.key === "j" || ev.key === "k") && tiles.length) return select(Math.max(0, Math.min(tiles.length - 1, sel + (ev.key === "j" ? 1 : -1))));
+  if (sel < 0 || !P.meta) return;
+  const k = +$("slider").value;
+  if (ev.key === " ") { ev.preventDefault(); togglePlay(); }
+  if (ev.key === "ArrowRight") { stopPlay(); show(Math.min(P.meta.frames.length - 1, k + 1)); }
+  if (ev.key === "ArrowLeft") { stopPlay(); show(Math.max(1, k - 1)); }
+};
+(async () => { spec = await (await get("/api/noise")).json(); animate(); await loadRuns(); })();
+</script>
+</body>
+</html>

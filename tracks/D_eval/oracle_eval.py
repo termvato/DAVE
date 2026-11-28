@@ -77,6 +77,8 @@ def main(set: str = "hard", modes: str = "oracle,cam", experts: str = "skills", 
          public: bool = True, tasks: str = ""):
     sys.path.insert(0, str(HERE))
     import dave_eval as de
+    specs = {t: json.loads((de.PUBLIC_TASKS / f"{t}.json").read_text()) for t in de.PUBLIC}
+    specs.update({t: spec for lst in de._load_set(set).values() for t, spec in lst})
     ts = []
     if public:
         ts += list(de.PUBLIC)
@@ -87,7 +89,7 @@ def main(set: str = "hard", modes: str = "oracle,cam", experts: str = "skills", 
             ts += [t for t, _ in lst]
     jobs = []
     for t in ts:
-        s, ev = de._seeds(set, t, reps)
+        s, ev = de._seeds(set, t, reps, specs[t])
         for seed in s + ev:  # same seeds as dave_eval (the 'eval' profile one runs on the default profile here)
             for m in modes.split(","):
                 for x in experts.split(","):

@@ -1,0 +1,11 @@
+--- a/rcpolicy/perception.py
++++ b/rcpolicy/perception.py
+@@ -901,6 +901,8 @@
+     def refine(self, agent, part: G.PartState, height: float = 0.36, force: str | None = None):
+         """Speed (RCP_RCACHE=1): a part refined earlier this episode whose survey position has not moved (< 8 mm,
+         same type) keeps that close-up estimate instead of a new close look (~25-35 steps each)."""
++        if force is None:
++            return part  # EXP norefine: no per-part close look
+         use_cache = os.environ.get("RCP_RCACHE", "1") == "1" and force is None
+         cache = getattr(self, "_rcache", None)
+         if cache is None or cache[0] != self.goal_episode:

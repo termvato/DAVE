@@ -670,3 +670,187 @@ def wristdata(out: str = "/tmp/wristcal"):
     (Path(out) / "rows.json").write_text(json.dumps(rows))
     (Path(out) / "masks.bits").write_bytes(bits)
     print(len(rows), "samples,", len(bits) // 2**20, "MiB of masks")
+
+
+# ------------------------------------------------- real-frame parts benchmark for the camera policy (item 8)
+_here = Path(__file__).resolve()
+# a checkout of the `submit` branch next to this repo (only looked up on the laptop; inside Modal the code is at /policy)
+import os as _os  # noqa: E402
+POLICY_DIR = ((_here.parents[3] / _os.environ.get("RC_POLICY_CHECKOUT", "DAVE-sub09"))
+              if modal.is_local() and len(_here.parents) > 3 else Path("/nonexistent"))
+policy_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("ffmpeg", "libgl1", "libglib2.0-0", "libegl1")
+    .pip_install("numpy<3", "pandas", "pyarrow", "av", "opencv-python-headless", "pillow", "huggingface_hub",
+                 "torch", "torchvision", "safetensors", "mujoco==4.0.1", "scipy")
+    .add_local_python_source("rv_lib")
+)
+if POLICY_DIR.is_dir():
+    policy_image = policy_image.add_local_dir(str(POLICY_DIR / "rcpolicy"), "/policy/rcpolicy")
+
+
+@app.function(image=policy_image, volumes={"/vol": VOL}, cpu=16, memory=32768, timeout=3600, max_containers=5)
+def real_parts(fi: int, weights_rev: str = "sub-10", camera: str = "real") -> dict:
+    """Run the policy's own first-survey perception on real wrist frames of one video file, with the real camera,
+    for each of its segmenters (plain and colour-robust). Per episode: the home frame (step 0) and two frames on
+    the way to the pick. Ground truth for where the real part is comes from the arm: the palm position when the
+    gripper first closes (kept when the gripper is near vertical). Each detection carries `keep`, the verdict of
+    the policy's real-arm filter (perception.real_arm_keep) when the checked-out code has one."""
+    import json
+    import sys
+
+    import cv2
+    import numpy as np
+    import pandas as pd
+    from huggingface_hub import snapshot_download
+
+    import rv_lib as rv
+
+    sys.path.insert(0, "/policy")
+    w = snapshot_download("termvato/DAVE-policy", revision=weights_rev, allow_patterns=["segnet*.safetensors", "assets/**"])
+    from rcpolicy import geometry as G
+    from rcpolicy import perception as P
+    from rcpolicy.robot import Robot, project
+    from rcpolicy.segnet import Segmenter
+
+    robot = Robot(w + "/assets")
+    # camera: "real" = the correction shipped in the policy (dataset_check/WRIST_CAMERA.md); "model" = the simulator's
+    # camera; "aymeric" = the independent fit in photoreal/measured/cameras.json (pose in tool0, 28 Nov 18:08).
+    robot.set_real_camera(camera == "real")
+    if camera == "aymeric":
+        ap = np.array([-0.06888, -0.11256, 0.06864])
+        qw, qx, qy, qz = -0.18411, -0.96407, 0.18776, 0.03781
+        aR = np.array([[1 - 2 * (qy * qy + qz * qz), 2 * (qx * qy - qz * qw), 2 * (qx * qz + qy * qw)],
+                       [2 * (qx * qy + qz * qw), 1 - 2 * (qx * qx + qz * qz), 2 * (qy * qz - qx * qw)],
+                       [2 * (qx * qz - qy * qw), 2 * (qy * qz + qx * qw), 1 - 2 * (qx * qx + qy * qy)]])
+        t0 = robot.model.body("tool0").id
+
+        def _aymeric_cam(q):
+            robot.fk(q)
+            Rt = robot.data.xmat[t0].reshape(3, 3)
+            return robot.data.xpos[t0] + Rt @ ap, Rt @ aR
+
+        robot.wrist_cam = _aymeric_cam
+    segs = {"robust": Segmenter(w + "/segnet_robust.safetensors")} if camera != "real" else {"plain": Segmenter(w + "/segnet.safetensors")}
+    if camera == "real" and Path(w + "/segnet_robust.safetensors").is_file():
+        segs["robust"] = Segmenter(w + "/segnet_robust.safetensors")
+    K = robot.K_wrist
+    fit = getattr(P, "fit_fixture_any", None)
+    VOL.reload()
+    data = pd.concat([pd.read_parquet(f) for f in sorted((SRC / "data").rglob("*.parquet"))]).sort_values("index")
+    by_ep = {int(e): g for e, g in data.groupby("episode_index")}
+    ranges = _ranges(rv, "wrist", fi)
+    want, truth = {}, {}
+    for ep, (a, b) in ranges.items():
+        g = by_ep[ep]
+        S = np.stack(g["observation.state"].values).astype(float)
+        A = np.stack(g["action"].values).astype(float)
+        closed = A[:, 6] < 0.4
+        i0 = int(np.argmax(closed)) if closed.any() else len(S) - 1
+        p, R = robot.tcp(S[i0, :6])
+        truth[ep] = {"pick_xy": [float(p[0]), float(p[1])], "vertical": bool(R[2, 2] < -0.97)}
+        for tag, k in (("f0", 0), ("mid", int(0.5 * i0)), ("near", int(0.8 * i0))):
+            want[a + k] = (ep, tag, S[k, :6])
+    rows, shots = [], {}
+    for i, f in enumerate(rv.decode(rv.video_path(SRC, "wrist", fi))):
+        if i not in want:
+            continue
+        ep, tag, q = want[i]
+        cp, cR = robot.wrist_cam(q)
+        hsv = cv2.cvtColor(f, cv2.COLOR_RGB2HSV)
+        t = truth[ep]
+        uv = project(K, cp, cR, np.array([[t["pick_xy"][0], t["pick_xy"][1], -0.187 + 0.02]]))[0]
+        for sname, seg in segs.items():
+            lab = seg(f)
+            fixture, iou = fit(f, lab, K, cp, cR) if fit else P.fit_fixture(f, K, cp, cR, valid=(lab != 2).astype(np.uint8))
+            fx = fixture or G.NOMINAL
+            fit_pose = [float(v) for v in fx]
+            if camera == "real" and hasattr(robot, "_real_p"):
+                fx = G.NOMINAL  # the v2 policy takes the fixture at its nominal pose on the real arm
+            gate = None
+            if sname == "robust" and hasattr(P, "GATE_CYAN"):
+                fxm, pt = lab == 1, lab >= P.CLASS_OFFSET
+                cyan = float(P.cyan_mask(f, hsv)[fxm].mean()) if fxm.sum() > 200 else 0.0
+                grey = float(P.part_mask(f, hsv)[pt].mean()) if pt.sum() > 100 else 1.0
+                gate = {"cyan": cyan, "grey": grey, "plain_chosen": bool(cyan > P.GATE_CYAN and grey > P.GATE_GREY)}
+            insts = P.relabel_nuts(P.relabel_bolts(P.part_instances(lab), K, cp, cR), K, cp, cR)
+            plaus_ok = None  # Track C's own geometric blob filter (rcpolicy/plausible.py, in sub-11 and later)
+            try:
+                from rcpolicy import plausible
+                kept = plausible.filter_instances(list(insts), K, cp, cR, fixture, log=lambda *a, **k: None, lab=lab)
+                plaus_ok = {id(d["mask"]) for d in kept}
+            except ImportError:
+                pass
+            parts = []
+            for inst in sorted(insts, key=lambda d: -d["px"]):
+                try:
+                    st = P.estimate_part(inst, K, cp, cR, fx)
+                except Exception:  # noqa: BLE001
+                    st = None
+                if st is None or not (0.30 <= st.pos[0] <= 1.02 and -0.62 <= st.pos[1] <= 0.32):
+                    continue
+                m = inst["mask"]
+                keep = bool(P.real_arm_keep(inst, hsv, K, cp, st.pos)) if hasattr(P, "real_arm_keep") else None
+                parts.append({"cls": inst["cls"], "px": int(inst["px"]), "purity": float(inst["purity"]), "keep": keep,
+                              "plausible": None if plaus_ok is None else bool(id(m) in plaus_ok),
+                              "xy": [float(st.pos[0]), float(st.pos[1])], "sat": float(hsv[..., 1][m].mean()),
+                              "val": float(hsv[..., 2][m].mean()), "uv": [float(inst["centroid"][0]), float(inst["centroid"][1])],
+                              "area_m2": float(inst["px"] * (np.linalg.norm(cp - st.pos) / K[0, 0]) ** 2),
+                              "on_fixture": bool(P.min_fixture_dist(fx, np.array([[st.pos[0], st.pos[1]]])) <= 0.0)})
+            rows.append({"ep": ep, "tag": tag, "seg": sname, "camera": camera, "gate": gate, "fixture_iou": float(iou),
+                         "fixture_off_mm": [1000 * (fit_pose[0] - G.NOMINAL[0]), 1000 * (fit_pose[1] - G.NOMINAL[1])],
+                         "fixture_yaw_deg": float(np.degrees(fit_pose[2] - G.NOMINAL[2])), "fixture_found": fixture is not None,
+                         "cam_height": float(cp[2] + 0.187), "pick_xy": t["pick_xy"], "vertical": t["vertical"],
+                         "pick_in_view": bool(20 <= uv[0] <= 620 and 20 <= uv[1] <= 240), "parts": parts})
+            if ep % 5 == 0 and sname == "plain":
+                over = f.copy()
+                pm = lab >= P.CLASS_OFFSET
+                over[pm] = (0.4 * over[pm] + 0.6 * np.array([0, 255, 0])).astype(np.uint8)
+                for p_ in parts:
+                    col = (255, 0, 0) if not p_["keep"] else (255, 255, 255)
+                    cv2.circle(over, (int(p_["uv"][0]), int(p_["uv"][1])), 9 if p_["keep"] else 5, col, 2)
+                cv2.drawMarker(over, (int(uv[0]), int(uv[1])), (255, 255, 0), cv2.MARKER_CROSS, 24, 2)
+                shots[f"ep{ep:03d}_{tag}"] = cv2.imencode(".jpg", cv2.cvtColor(np.hstack([f, over]), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()
+    return {"file": fi, "rows": json.loads(json.dumps(rows, default=float)), "shots": shots}  # plain Python types only
+
+
+@app.local_entrypoint()
+def realparts(out: str = "/tmp/realparts"):
+    import json
+
+    Path(out).mkdir(parents=True, exist_ok=True)
+    rows = []
+    for r in real_parts.map(range(5)):
+        rows += r["rows"]
+        for n, d in r["shots"].items():
+            (Path(out) / f"{n}.jpg").write_bytes(d)
+        print("file", r["file"], len(r["rows"]), "frames", flush=True)
+    (Path(out) / "rows.json").write_text(json.dumps(rows))
+
+
+@app.local_entrypoint()
+def cameras(out: str = "/tmp/realparts_cams"):
+    """The same real frames through three wrist-camera models (robust segmenter): where is the fixture, where are the parts."""
+    import json
+
+    Path(out).mkdir(parents=True, exist_ok=True)
+    rows = []
+    for r in real_parts.starmap([(fi, "sub-10", cam) for cam in ("model", "aymeric") for fi in range(5)]):
+        rows += r["rows"]
+    (Path(out) / "rows.json").write_text(json.dumps(rows))
+    print(len(rows), "rows")
+
+
+@app.local_entrypoint()
+def v2(out: str = "/tmp/realparts_v2"):
+    """The policy checkout named by RC_POLICY_CHECKOUT, its own real camera, both segmenters."""
+    import json
+
+    Path(out).mkdir(parents=True, exist_ok=True)
+    rows = []
+    for r in real_parts.starmap([(fi, "sub-10", "real") for fi in range(5)]):
+        rows += r["rows"]
+        for n, d in r["shots"].items():
+            (Path(out) / f"{n}.jpg").write_bytes(d)
+    (Path(out) / "rows.json").write_text(json.dumps(rows))
+    print(len(rows), "rows")

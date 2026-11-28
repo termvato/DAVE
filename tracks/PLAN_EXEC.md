@@ -19,6 +19,29 @@ Evidence: review_20261128_1430.md, research_opensource_20261128.md, research_syn
 | 10 | Data recipes with SmolVLA (D0-D4), only on idle containers | A | arm table with paired tests | info |
 Stopped: pi0.5, ACT, FLUX 3 Action, public robot datasets, tuning tray speed, self-scored submissions.
 
+## Additions from the harsh review of sub-12 (Daniel's session, Sat 28 Nov 19:30 London)
+Evidence, code lines and the experiments: `review_20261128_1900_harsh.md`; scripts, patches and three reviewer reports in
+`tracks/D_eval/harsh_review/`. Measured on sub-12 with the stratified dev + hard seeds: 261 of 288 finished. A scene
+with every part lying is solved 142 of 143 times; 26 of the 27 failures start with a leaning or standing bolt or a
+nut on edge, and each ran the full 1,200 steps repeating one thing. Ten of the 27 are in the two three-placement
+tasks, which the rules exclude (RULES.md:114); "of 17" below counts the rest. Owners are suggestions: take one, say
+so in Discord.
+| # | item | owner | done when | size [measured unless marked] |
+|---|---|---|---|---|
+| H1 | Leaning or standing bolt: after one missed grasp push it over and pick it lying; attempt k never equals attempt k-1 | C + B | public bolt + nut 16/16 and leaning M16 at least 22/24 on the stratified seeds | 3 of 17 in-scope failures, all on the public task, and the judged miss (+2.4 judged per rep) |
+| H2 | Choose the right part: the goal picture is the start scene with only the goal parts moved, so start-against-goal difference says WHICH parts move; never re-type across shapes or two sizes; re-resolve instead of re-target (`agent.py:634-636`); goal count = filled seats; close-look nut-like blobs when a bolt is missing (a standing bolt reads as a nut) | C | decoy tasks, 8 reps each: no decoy seated, no `re-targeted` line | 7 of 17; two of them seat a decoy (score 0); every hidden task that tells parts apart by size [inference] |
+| H3 | Gripper as caliper: a width mismatch sets the type and rules the part out; tray goals carry on when something is held | C | no plan repeated after a wider-than-expected grasp | 3 of the same 7, plus 1 tray grasp |
+| H4 | Always act: escalation ladder when the twin has no plan; nudge or re-seat when "done" but the episode runs on | C + B | no failed episode with more than 150 idle steps | 2 of 17 directly; every failure today idles to step 1,200 |
+| H5 | Bookkeeping: when a plan stops on purpose, record the goals the twin says are already met; identity by place, twin end pose after each plan (`tracks/D_eval/harsh_review/variants/posid.diff` is a harmless first cut: +1 episode) | C | no `@last` search for a part the plan has already seated; washer + bolt tasks 8/8 | 2 of 17 in scope, 13 of 27 with the three-placement tasks |
+| H6 | Carried-bolt transit that knows the safety box (`bexpert/skills.py` `plan_transit`) | B | no `plane:right` in twin plans, no relocation detour on public bolt + nut odd seeds | 32 of 288 episodes take 564 steps instead of 349 |
+| H7 | Mechanical finish: guided release and M30 set-down as code defaults, washer released at 2 mm, bolts before nuts | B | M30 position Q at least 0.9 through cameras on 16 seeds, peak force under 135 N | precision is +2.9 to +3.7 proxy in all; the M30 bolt is 38 % of it |
+| H8 | Expert speed: heavy-bolt turn 0.02 -> 0.049 rad per step (`skills.py:314`), `v_free` just under the flange cap, waits that run to their cap, tray release above the wall, gripper pre-shape and small release | B | true-state survey: equal finishes, Q within 0.02, steps down | 35 to 80 steps per M24 / M30 insertion, 20 to 28 per washer or insertion, 17 per tray place [reviewer estimates] |
+| H9 | Parser: fixes 1 to 3 of `tracks/D_eval/harsh_review/parser_probe/REPORT.md` on top of PR #5 ("fixture tray" goes to a hole, "near the tray" goes to the tray, invented goals); pass the sentence order to the expert | C | probe set has no silent wrong seat; logged wordings unchanged | 2 of 17; one misread hidden wording costs up to 15 total [inference] |
+| H10 | Perception steps: first look from the start pose (`variants/homelook.diff`), direct re-look after a planned stop | C | single-part tasks 15 steps shorter, finishes unchanged | +1.2 to +1.9 points per single-part episode |
+| H11 | Use the thinking budget (7.8 s of 90 s used, 1 of 8 CPUs): parallel twins, shortest robust plan, pose-class noise in the robustness check | C | planning may use 60 s and 8 processes; fewer steps at equal finishes | feeds H1 and H8 |
+| H12 | Gate and slots: pin one GPU type in `dave_eval.py` (same build, same seeds: 9 of 66 episodes differ between two runs); submit every hour at "not worse" (judged runs repeat exactly, best score counts); drop or down-weight the three-placement tasks; add a touching-clutter task and a +y task to the hard set | D + lead | two runs of one build agree on 95 % of episodes | process |
+Measured and not worth doing: dropping the fixture close look (-1.0 proxy) or the per-part close looks (-5.4).
+
 ## Cadence
 - Every hour: the best rc-gate PASS since the last slot is packaged and submitted; if none passed, skip the slot.
 - After each judged run: per-task scores + public log lines go to STATUS.md and to track C within 10 minutes.

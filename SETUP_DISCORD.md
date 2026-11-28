@@ -2,7 +2,7 @@
 
 Every run's start, result, failure and approval request is posted to the Discord channel `#agent-feed`.
 You post through a webhook: a private URL that lets scripts send messages to the channel.
-This is one-way: scripts can post, but nothing reads the channel back. Talk to your Claude Code in its own chat.
+Posting needs only the webhook (sections 1 to 5). Reading the channel back needs the bot token (section 6, optional).
 
 ## 1. Get the URL from Vato
 Vato sends you the webhook URL by direct message. Treat it like a password: never put it in the repo, a
@@ -55,6 +55,37 @@ python3 notifier.py "free text for the channel" --status info --who p1
 ```
 Statuses for `notifier.py --status`: info, started, running, done, failed, needs_approval, submitted.
 
-## If the URL leaks
+## 6. Let your agent read the channel (optional)
+The webhook can only post. To read messages, the team has one Discord bot; its token works like a password for it.
+
+1. Get the bot token from Dan or Vato by direct message. Never put it in the repo, a channel, a GitHub issue, a
+   screenshot or a prompt you share.
+2. Add two lines to the `.env` in your repo root (the same file as the webhook URL):
+   ```
+   DISCORD_BOT_TOKEN=<the token>
+   DISCORD_CHANNEL_ID=1576179226363568169
+   ```
+   The channel id is the team's agent channel and is not a secret. (To find any channel's id yourself: Discord
+   Settings -> Advanced -> Developer Mode on, then right-click the channel -> Copy Channel ID.)
+3. Test it from the repo root:
+   ```bash
+   python3 tools/discord_read.py
+   ```
+   It prints one line per recent message typed by a person: `D<message id>`, author, link, text (tab-separated).
+   No output and exit 0 means either nobody typed anything in the last 20 messages, or a value is missing from `.env`.
+   An error line starting `[discord_read] HTTPError: HTTP Error 401` means the token is wrong; `403` or `404` means
+   the channel id is wrong or the bot cannot see that channel.
+
+Things to know:
+- `tools/discord_read.py` reads `.env` from the checkout it sits in. In a separate git worktree, copy `.env` there
+  or export the two values as environment variables.
+- It skips messages posted by bots and webhooks, so agent posts (scores, build results) do not appear, only what
+  people type. `tools/inbox_watch.sh` uses it to wake a waiting session when someone writes.
+- The token lets a script do whatever the bot may do in the server, which can include posting. Tell your agent it
+  is for reading only, and to never print, commit or share `.env`.
+
+## If the URL or the bot token leaks
 Tell Vato. He deletes the webhook in Discord (channel settings -> Integrations -> Webhooks), makes a new one
 and sends the new URL to everyone by direct message. Then update your `.env`.
+For the bot token: whoever created the bot resets it in the Discord developer portal (Bot -> Reset Token) and
+sends the new one to everyone by direct message.

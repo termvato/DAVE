@@ -1,0 +1,1925 @@
+[
+ {
+  "text": "Place the washer over the hole that matches the larger bolt, then insert the bolt through it.",
+  "scene": "thru",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "hole"
+   },
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "through"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": true,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "bore_m30"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Lay the washer flat over the larger bolt's hole, then insert the larger bolt through the washer into its hole.",
+  "scene": "thru",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "on",
+    "on_kind": "bolt"
+   },
+   {
+    "kind": "bolt",
+    "mod": "large",
+    "dest": "through"
+   },
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "hole"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m16"
+   ],
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "v0": "EXTRA GOAL",
+  "ordered": true,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m16"
+   ],
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "v1": "EXTRA GOAL",
+  "filled": [
+   "bore_m30"
+  ],
+  "retyped": {
+   "washer_m33": "bolt_m16x50"
+  },
+  "log": [
+   "[perc] seat clash on bore_m30: [('washer_m33', 29.0), ('bolt_m24x70', 43.0)] -> ['bore_m16', 'bore_m24']"
+  ]
+ },
+ {
+  "text": "Put the washer over the hole that matches the M24 bolt, then put the M24 bolt in that hole.",
+  "scene": "thru",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m24"
+   ],
+   [
+    "bolt_m24x70",
+    "bore_m24+washer"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "hole"
+   },
+   {
+    "kind": "bolt",
+    "mod": 24,
+    "dest": "hole"
+   },
+   {
+    "kind": "bolt",
+    "mod": 24,
+    "dest": "hole"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m16"
+   ],
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30"
+   ]
+  ],
+  "v0": "EXTRA GOAL",
+  "ordered": true,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m16"
+   ],
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30"
+   ]
+  ],
+  "v1": "EXTRA GOAL",
+  "filled": [
+   "bore_m24"
+  ],
+  "retyped": {
+   "washer_m33": "bolt_m16x50"
+  },
+  "log": [
+   "[perc] seat clash on bore_m30: [('washer_m33', 29.0), ('bolt_m30x100', 53.5)] -> ['bore_m16', 'bore_m30']"
+  ]
+ },
+ {
+  "text": "Place the washer on the hole for the larger bolt and insert the larger bolt through it.",
+  "scene": "thru",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "hole"
+   },
+   {
+    "kind": "bolt",
+    "mod": "large",
+    "dest": "through"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "bore_m30"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Set the washer over the largest hole, then stand the largest bolt in it.",
+  "scene": "thru",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "hole",
+    "hole_mod": "large"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ]
+  ],
+  "v0": "MISSING GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ]
+  ],
+  "v1": "MISSING GOAL",
+  "filled": [
+   "bore_m30"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Put the washer over the hole that matches the bolt, then insert the bolt into the hole.",
+  "scene": "bw30",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "hole"
+   },
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "hole"
+   },
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "hole"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m16"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30"
+   ]
+  ],
+  "v0": "WRONG SEAT",
+  "ordered": true,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m16"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30"
+   ]
+  ],
+  "v1": "WRONG SEAT",
+  "filled": [
+   "bore_m30"
+  ],
+  "retyped": {
+   "washer_m33": "bolt_m16x50"
+  },
+  "log": [
+   "[perc] seat clash on bore_m30: [('washer_m33', 29.0), ('bolt_m30x100', 53.5)] -> ['bore_m16', 'bore_m30']"
+  ]
+ },
+ {
+  "text": "Lay the washer over the bolt's hole, then insert the bolt through it.",
+  "scene": "bw30",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "on",
+    "on_kind": "bolt"
+   },
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "through"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": true,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "bore_m30"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Insert the bolt into its hole with the washer between its head and the fixture.",
+  "scene": "bw30",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30+washer"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "hole"
+   },
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "hole"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m16"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30"
+   ]
+  ],
+  "v0": "WRONG SEAT",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m16"
+   ],
+   [
+    "bolt_m30x100",
+    "bore_m30"
+   ]
+  ],
+  "v1": "WRONG SEAT",
+  "filled": [
+   "bore_m30"
+  ],
+  "retyped": {
+   "washer_m33": "bolt_m16x50"
+  },
+  "log": [
+   "[perc] seat clash on bore_m30: [('washer_m33', 29.0), ('bolt_m30x100', 53.5)] -> ['bore_m16', 'bore_m30']"
+  ]
+ },
+ {
+  "text": "Slide the washer over the bolt standing on its head.",
+  "scene": "wb",
+  "exp": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "on",
+    "on_kind": "bolt"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Drop the washer over the shank of the standing bolt.",
+  "scene": "wb",
+  "exp": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "on",
+    "on_kind": "bolt"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Place the washer around the shank of the bolt that stands on its head.",
+  "scene": "wb",
+  "exp": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "on",
+    "on_kind": "bolt"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Put the washer on the head of the standing bolt.",
+  "scene": "wb",
+  "exp": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [],
+  "text_only": [],
+  "v0": "NO GOAL",
+  "ordered": false,
+  "with_goal": [],
+  "v1": "NO GOAL",
+  "filled": [],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Rest the washer on the upturned bolt.",
+  "scene": "wb",
+  "exp": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "on",
+    "on_kind": "bolt"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Lower the washer over the bolt until it rests on the bolt's head.",
+  "scene": "wb",
+  "exp": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "on",
+    "on_kind": "bolt"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Thread the washer onto the bolt that is standing upright.",
+  "scene": "wb",
+  "exp": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "on",
+    "on_kind": "bolt"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "The washer goes on the bolt.",
+  "scene": "wb",
+  "exp": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "on",
+    "on_kind": "bolt"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Ring the standing bolt with the washer.",
+  "scene": "wb",
+  "exp": [
+   [
+    "washer_m33",
+    "on"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [],
+  "text_only": [],
+  "v0": "NO GOAL",
+  "ordered": false,
+  "with_goal": [],
+  "v1": "NO GOAL",
+  "filled": [],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Stand the bolt on its head in the tray.",
+  "scene": "b30",
+  "exp": [
+   [
+    "bolt_m30x100",
+    "tray:standing"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "tray"
+   }
+  ],
+  "text_only": [
+   [
+    "bolt_m30x100",
+    "tray:standing"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "bolt_m30x100",
+    "tray:standing"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "tray"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Place the bolt in the tray, standing on its head.",
+  "scene": "b30",
+  "exp": [
+   [
+    "bolt_m30x100",
+    "tray:standing"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "tray"
+   }
+  ],
+  "text_only": [
+   [
+    "bolt_m30x100",
+    "tray:standing"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "bolt_m30x100",
+    "tray:standing"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "tray"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Leave the bolt standing on its head in the tray.",
+  "scene": "b30",
+  "exp": [
+   [
+    "bolt_m30x100",
+    "tray:standing"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [],
+  "text_only": [],
+  "v0": "NO GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "bolt_m30x100",
+    "tray"
+   ]
+  ],
+  "v1": "WRONG SEAT",
+  "filled": [
+   "tray"
+  ],
+  "retyped": {},
+  "log": [
+   "[perc] goal view adds bolt_m30x100 -> tray"
+  ]
+ },
+ {
+  "text": "Put the bolt in the tray so that it stands head down.",
+  "scene": "b30",
+  "exp": [
+   [
+    "bolt_m30x100",
+    "tray:standing"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "tray"
+   }
+  ],
+  "text_only": [
+   [
+    "bolt_m30x100",
+    "tray"
+   ]
+  ],
+  "v0": "WRONG SEAT",
+  "ordered": false,
+  "with_goal": [
+   [
+    "bolt_m30x100",
+    "tray"
+   ]
+  ],
+  "v1": "WRONG SEAT",
+  "filled": [
+   "tray"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Set the larger nut flat in the hex pocket that matches its size.",
+  "scene": "nn",
+  "exp": [
+   [
+    "nut_m36",
+    "hex_m36"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "nut",
+    "mod": "large",
+    "dest": "pocket"
+   }
+  ],
+  "text_only": [
+   [
+    "nut_m36",
+    "hex_m36"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "nut_m36",
+    "hex_m36"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "hex_m36"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Seat the nut nearer the robot base in the hex pocket that matches its size.",
+  "scene": "nn",
+  "exp": [
+   [
+    "nut_m24",
+    "hex_m24"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "nut",
+    "mod": "near_robot",
+    "dest": "pocket"
+   }
+  ],
+  "text_only": [
+   [
+    "nut_m24",
+    "hex_m24"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "nut_m24",
+    "hex_m24"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "hex_m24"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Lay the washer flat over the hole that matches the smaller bolt.",
+  "scene": "thru",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m24"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "hole"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ]
+  ],
+  "v0": "WRONG SEAT",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m24"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "bore_m24:washer"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Lay the washer flat over the hole of the smaller bolt.",
+  "scene": "thru",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m24"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "hole"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ]
+  ],
+  "v0": "WRONG SEAT",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m24"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "bore_m24:washer"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Lay the washer flat over the smaller bolt's hole.",
+  "scene": "thru",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m24"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "on",
+    "hole_mod": "small",
+    "on_kind": "bolt"
+   },
+   {
+    "kind": "bolt",
+    "mod": "small",
+    "dest": "hole"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "on"
+   ],
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ]
+  ],
+  "v0": "EXTRA GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "on"
+   ],
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ]
+  ],
+  "v1": "EXTRA GOAL",
+  "filled": [
+   "bore_m24:washer"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Lay the washer flat over the hole that the smaller bolt fits.",
+  "scene": "thru",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m24"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "hole"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m30"
+   ]
+  ],
+  "v0": "WRONG SEAT",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m24"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "bore_m24:washer"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Place the washer over the middle-sized hole.",
+  "scene": "w",
+  "exp": [
+   [
+    "washer_m33",
+    "bore_m24"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "hole",
+    "hole_mod": "mid"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "bore_m24"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "bore_m24"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "bore_m24:washer"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Put the washer in the tray, then the bolt.",
+  "scene": "bw",
+  "exp": [
+   [
+    "washer_m33",
+    "tray"
+   ],
+   [
+    "bolt_m16x50",
+    "tray"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "tray"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "v0": "MISSING GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "v1": "MISSING GOAL",
+  "filled": [
+   "tray"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Put the bolt in the tray, then the washer.",
+  "scene": "bw",
+  "exp": [
+   [
+    "bolt_m16x50",
+    "tray"
+   ],
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "tray"
+   }
+  ],
+  "text_only": [
+   [
+    "bolt_m16x50",
+    "tray"
+   ]
+  ],
+  "v0": "MISSING GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "bolt_m16x50",
+    "tray"
+   ]
+  ],
+  "v1": "MISSING GOAL",
+  "filled": [
+   "tray"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Put the bolt and then the washer in the tray.",
+  "scene": "bw",
+  "exp": [
+   [
+    "bolt_m16x50",
+    "tray"
+   ],
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "tray"
+   },
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "tray"
+   }
+  ],
+  "text_only": [
+   [
+    "bolt_m16x50",
+    "tray"
+   ],
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": true,
+  "with_goal": [
+   [
+    "bolt_m16x50",
+    "tray"
+   ],
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "tray"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Place the bolt, followed by the washer, in the tray.",
+  "scene": "bw",
+  "exp": [
+   [
+    "bolt_m16x50",
+    "tray"
+   ],
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "tray"
+   },
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "tray"
+   }
+  ],
+  "text_only": [
+   [
+    "bolt_m16x50",
+    "tray"
+   ],
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": true,
+  "with_goal": [
+   [
+    "bolt_m16x50",
+    "tray"
+   ],
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "tray"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Move the washer and the bolt to the tray, bolt first.",
+  "scene": "bw",
+  "exp": [
+   [
+    "bolt_m16x50",
+    "tray"
+   ],
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "tray"
+   },
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "tray"
+   }
+  ],
+  "text_only": [
+   [
+    "washer_m33",
+    "tray"
+   ],
+   [
+    "bolt_m16x50",
+    "tray"
+   ]
+  ],
+  "v0": "WRONG ORDER",
+  "ordered": true,
+  "with_goal": [
+   [
+    "washer_m33",
+    "tray"
+   ],
+   [
+    "bolt_m16x50",
+    "tray"
+   ]
+  ],
+  "v1": "WRONG ORDER",
+  "filled": [
+   "tray"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Insert the bolt into the hole that matches its size and place the washer in the tray.",
+  "scene": "bw",
+  "exp": [
+   [
+    "bolt_m16x50",
+    "bore_m16"
+   ],
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "hole"
+   },
+   {
+    "kind": "washer",
+    "mod": null,
+    "dest": "tray"
+   }
+  ],
+  "text_only": [
+   [
+    "bolt_m16x50",
+    "bore_m16"
+   ],
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "bolt_m16x50",
+    "bore_m16"
+   ],
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "bore_m16",
+   "tray"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Seat the nut in the hex pocket that matches its size, then insert the bolt.",
+  "scene": "bn",
+  "exp": [
+   [
+    "nut_m36",
+    "hex_m36"
+   ],
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "nut",
+    "mod": null,
+    "dest": "pocket"
+   }
+  ],
+  "text_only": [
+   [
+    "nut_m36",
+    "hex_m36"
+   ]
+  ],
+  "v0": "MISSING GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "nut_m36",
+    "hex_m36"
+   ],
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ]
+  ],
+  "v1": "ORDER FLAG MISSED",
+  "filled": [
+   "bore_m24",
+   "hex_m36"
+  ],
+  "retyped": {},
+  "log": [
+   "[perc] goal view adds bolt_m24x70 -> bore_m24"
+  ]
+ },
+ {
+  "text": "Insert the bolt, then seat the nut.",
+  "scene": "bn",
+  "exp": [
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ],
+   [
+    "nut_m36",
+    "hex_m36"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "hole"
+   }
+  ],
+  "text_only": [
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ]
+  ],
+  "v0": "MISSING GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ],
+   [
+    "nut_m36",
+    "hex_m36"
+   ]
+  ],
+  "v1": "ORDER FLAG MISSED",
+  "filled": [
+   "bore_m24",
+   "hex_m36"
+  ],
+  "retyped": {},
+  "log": [
+   "[perc] goal view adds nut_m36 -> hex_m36"
+  ]
+ },
+ {
+  "text": "Seat the nut, then insert the bolt.",
+  "scene": "bn",
+  "exp": [
+   [
+    "nut_m36",
+    "hex_m36"
+   ],
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ]
+  ],
+  "gold_ordered": true,
+  "mentions": [],
+  "text_only": [],
+  "v0": "NO GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ],
+   [
+    "nut_m36",
+    "hex_m36"
+   ]
+  ],
+  "v1": "WRONG ORDER",
+  "filled": [
+   "bore_m24",
+   "hex_m36"
+  ],
+  "retyped": {},
+  "log": [
+   "[perc] goal view adds bolt_m24x70 -> bore_m24",
+   "[perc] goal view adds nut_m36 -> hex_m36"
+  ]
+ },
+ {
+  "text": "Put the M30 bolt in its hole and the M30 nut in its pocket.",
+  "scene": "bn30",
+  "exp": [
+   [
+    "bolt_m30x100",
+    "bore_m30"
+   ],
+   [
+    "nut_m30",
+    "hex_m30"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "bolt",
+    "mod": 30,
+    "dest": "hole"
+   },
+   {
+    "kind": "nut",
+    "mod": 30,
+    "dest": "pocket"
+   }
+  ],
+  "text_only": [
+   [
+    "bolt_m30x100",
+    "bore_m30"
+   ],
+   [
+    "nut_m30",
+    "hex_m30"
+   ]
+  ],
+  "v0": "ok",
+  "ordered": false,
+  "with_goal": [
+   [
+    "bolt_m30x100",
+    "bore_m30"
+   ],
+   [
+    "nut_m30",
+    "hex_m30"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "bore_m30",
+   "hex_m30"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Put the M30 parts in their seats.",
+  "scene": "bn30",
+  "exp": [
+   [
+    "bolt_m30x100",
+    "bore_m30"
+   ],
+   [
+    "nut_m30",
+    "hex_m30"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [],
+  "text_only": [],
+  "v0": "NO GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "bolt_m30x100",
+    "bore_m30"
+   ],
+   [
+    "nut_m30",
+    "hex_m30"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "bore_m30",
+   "hex_m30"
+  ],
+  "retyped": {},
+  "log": [
+   "[perc] goal view adds bolt_m30x100 -> bore_m30",
+   "[perc] goal view adds nut_m30 -> hex_m30"
+  ]
+ },
+ {
+  "text": "Seat the nut in the pocket that matches its size and leave the bolt in the tray.",
+  "scene": "bn",
+  "exp": [
+   [
+    "nut_m36",
+    "hex_m36"
+   ],
+   [
+    "bolt_m24x70",
+    "tray"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "nut",
+    "mod": null,
+    "dest": "pocket",
+    "exclude": [
+     [
+      "bolt",
+      null
+     ]
+    ]
+   }
+  ],
+  "text_only": [
+   [
+    "nut_m36",
+    "hex_m36"
+   ]
+  ],
+  "v0": "MISSING GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "nut_m36",
+    "hex_m36"
+   ]
+  ],
+  "v1": "MISSING GOAL",
+  "filled": [
+   "hex_m36",
+   "tray"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Leave the nut in the tray and the bolt in its hole.",
+  "scene": "bn",
+  "exp": [
+   [
+    "nut_m36",
+    "tray"
+   ],
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [
+   {
+    "kind": "bolt",
+    "mod": null,
+    "dest": "hole",
+    "exclude": [
+     [
+      "nut",
+      null
+     ]
+    ]
+   }
+  ],
+  "text_only": [
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ]
+  ],
+  "v0": "MISSING GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "bolt_m24x70",
+    "bore_m24"
+   ]
+  ],
+  "v1": "MISSING GOAL",
+  "filled": [
+   "bore_m24",
+   "tray"
+  ],
+  "retyped": {},
+  "log": []
+ },
+ {
+  "text": "Leave the washer in the tray.",
+  "scene": "w",
+  "exp": [
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [],
+  "text_only": [],
+  "v0": "NO GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "washer_m33",
+    "tray"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "tray"
+  ],
+  "retyped": {},
+  "log": [
+   "[perc] goal view adds washer_m33 -> tray"
+  ]
+ },
+ {
+  "text": "Leave the nut in its hex pocket.",
+  "scene": "n30",
+  "exp": [
+   [
+    "nut_m30",
+    "hex_m30"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [],
+  "text_only": [],
+  "v0": "NO GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "nut_m30",
+    "hex_m30"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "hex_m30"
+  ],
+  "retyped": {},
+  "log": [
+   "[perc] goal view adds nut_m30 -> hex_m30"
+  ]
+ },
+ {
+  "text": "Leave the nut in its hex pocket.",
+  "scene": "p2",
+  "exp": [
+   [
+    "nut_m30",
+    "hex_m30"
+   ]
+  ],
+  "gold_ordered": false,
+  "mentions": [],
+  "text_only": [],
+  "v0": "NO GOAL",
+  "ordered": false,
+  "with_goal": [
+   [
+    "nut_m30",
+    "hex_m30"
+   ]
+  ],
+  "v1": "ok",
+  "filled": [
+   "hex_m30"
+  ],
+  "retyped": {},
+  "log": [
+   "[perc] goal view adds nut_m30 -> hex_m30"
+  ]
+ }
+]
