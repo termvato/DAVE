@@ -164,12 +164,48 @@ def record_jobs(jobs: list[dict], procs: int, name: str, cidx: int) -> dict:
     return _record_jobs(jobs, procs, name, cidx)
 
 
+def _part_done(name: str, cidx: int) -> bool:
+    """A part is complete once its shard sidecars are on the volume (they are copied after the dataset)."""
+    meta = Path("/vol") / f"{name}_parts" / f"c{cidx}" / "meta"
+    return meta.is_dir() and any(meta.glob("rc_episodes_s*.jsonl"))
+
+
+@app.function(cpu=1.0, memory=2048, volumes={"/vol": vol}, timeout=24 * 3600)
+def record_orchestrate(calls: list[tuple], name: str) -> dict:
+    """Runs on Modal (not the laptop): fans the container calls out, skips parts already on the volume (so a
+    stopped run resumes with the same seeds), writes the report to beta-data/record_runs/<name>.json."""
+    import json
+    todo = [c for c in calls if not _part_done(name, c[3])]
+    print(f"[beta] {name}: {len(calls) - len(todo)} parts already done, {len(todo)} to record", flush=True)
+    t0 = time.time()
+    out = [o for o in record_jobs.starmap(todo, return_exceptions=True) if isinstance(o, dict)]
+    saved, tried = sum(o["saved"] for o in out), sum(o["tried"] for o in out)
+    print(f"[beta] saved {saved} of {tried} tried in {time.time() - t0:.0f} s ({len(out)} of {len(todo)} calls ok)",
+          flush=True)
+    per_task: dict = {}
+    for o in out:
+        for s_ in o["per_shard"]:
+            a = per_task.setdefault(s_["task"], [0, 0])
+            a[0] += s_["saved"]
+            a[1] += s_["tried"]
+    rep = {"name": name, "saved": saved, "tried": tried, "calls": len(calls), "skipped": len(calls) - len(todo),
+           "ok": len(out), "wall_s": round(time.time() - t0, 1), "per_task": per_task, "containers": out}
+    (Path("/vol") / "record_runs").mkdir(exist_ok=True)
+    (Path("/vol") / "record_runs" / f"{name}.json").write_text(json.dumps(rep, indent=1))
+    vol.commit()
+    return {k: v for k, v in rep.items() if k != "containers"}
+
+
 @app.local_entrypoint()
 def record_main(total: int = 100, name: str = "eren_beta_smoke", per_shard: int = 5, procs: int = 6,
                 shards_per_container: int = 6, wide_frac: float = 0.7, rec_frac: float = 0.15, clutter: bool = True,
-                only: str = ""):
+                only: str = "", wait: bool = False):
     """Record `total` successful demos split by mix.py's weights (or only the comma list `only`), `per_shard` per
-    process, seeds from 50,000,000 (seed = 50,000,000 + shard x 1,000,000 + i)."""
+    process, seeds from 50,000,000 (seed = 50,000,000 + shard x 1,000,000 + i).
+
+    The fan-out runs in `record_orchestrate` on Modal. Launch with `modal run --detach ...` and the run survives
+    the laptop closing; rerunning the same command resumes (finished parts are skipped). `--wait` blocks and
+    prints the summary. Report: beta-data/record_runs/<name>.json."""
     import json
     import sys
     sys.path.insert(0, str(HERE))
@@ -187,21 +223,17 @@ def record_main(total: int = 100, name: str = "eren_beta_smoke", per_shard: int 
                          "rec_frac": rec_frac, "seed_base": 50_000_000, "task_file": tf, "clutter": clutter})
             shard, n = shard + 1, n - k
     groups = [jobs[i:i + shards_per_container] for i in range(0, len(jobs), shards_per_container)]
+    calls = [(g, min(procs, len(g)), name, i) for i, g in enumerate(groups)]
     print(f"[beta] {name}: {sum(j['n_target'] for j in jobs)} demos, {len(jobs)} shards, {len(groups)} containers",
           flush=True)
-    t0 = time.time()
-    out = list(record_jobs.starmap([(g, min(procs, len(g)), name, i) for i, g in enumerate(groups)]))
-    saved, tried = sum(o["saved"] for o in out), sum(o["tried"] for o in out)
-    print(f"[beta] saved {saved} of {tried} tried, {sum(o['frames'] for o in out)} frames, "
-          f"{time.time() - t0:.0f} s; parts on beta-data/{name}_parts/")
-    per_task: dict = {}
-    for o in out:
-        for s in o["per_shard"]:
-            a = per_task.setdefault(s["task"], [0, 0])
-            a[0] += s["saved"]
-            a[1] += s["tried"]
+    if not wait:
+        fc = record_orchestrate.spawn(calls, name)
+        print(f"[beta] running on Modal as {fc.object_id}; report lands in beta-data/record_runs/{name}.json",
+              flush=True)
+        return
+    rep = record_orchestrate.remote(calls, name)
     (HERE / "record_runs").mkdir(exist_ok=True)
-    (HERE / "record_runs" / f"{name}.json").write_text(json.dumps({"name": name, "saved": saved, "tried": tried,
-                                                                    "per_task": per_task, "containers": out}, indent=1))
-    for t, (s_, tr) in sorted(per_task.items()):
+    (HERE / "record_runs" / f"{name}.json").write_text(json.dumps(rep, indent=1))
+    print(json.dumps({k: v for k, v in rep.items() if k != "per_task"}))
+    for t, (s_, tr) in sorted(rep["per_task"].items()):
         print(f"  {t:28s} {s_:5d} / {tr}")

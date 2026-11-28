@@ -22,7 +22,9 @@
  "metrics": {},
  "leaderboard": null,
  "summary": null,
- "notes": [],
+ "notes": [
+  "2026-11-28T20:13:14+00:00 first launch died at 19:11 when the laptop logged off (1820 demos in 38 parts kept); resumed 20:12 detached on Modal (record_orchestrate)"
+ ],
  "git": {
   "commit": "eedb7b6",
   "dirty": false
