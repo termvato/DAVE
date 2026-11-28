@@ -73,45 +73,92 @@ def _wait_ready(url: str, key: str) -> bool:
         return False
 
 
+_PREP_LOCK = None
+
+
+def _prep_build(build: str) -> None:
+    """Copy the build once per container: code at /sub, weights read-only at /weights (shared by all slots)."""
+    import shutil
+    import threading
+
+    global _PREP_LOCK
+    if _PREP_LOCK is None:
+        _PREP_LOCK = threading.Lock()
+    with _PREP_LOCK:
+        marker = Path("/tmp/prepared_" + build)
+        if marker.exists():
+            return
+        VOL.reload()
+        sub, w = Path("/sub"), Path("/weights")
+        for d in (sub, w):
+            if d.exists():
+                subprocess.run(["chmod", "-R", "u+w", str(d)])
+                shutil.rmtree(d, ignore_errors=True)
+        shutil.copytree(f"/vol/builds/{build}/repo", sub)
+        shutil.copytree(f"/vol/builds/{build}/weights", w)
+        subprocess.run(["chmod", "-R", "a-w", str(w)])
+        marker.touch()
+
+
 @app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A10G", "L4", "A100-40GB"], cpu=8, memory=32768,
               timeout=5400)
 def run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval_seeds: list[int],
              safety: bool, profile_json: dict) -> dict:
-    """One task, several seeds, in one container: engine (+ this task's pack) + the build + the organisers' runner."""
+    return _run_task(build, task, task_id, seeds, eval_seeds, safety, profile_json, 0)
+
+
+@app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A100-40GB", "A10G"], cpu=24, memory=98304,
+              timeout=7200)
+def run_batch(jobs: list) -> list:
+    """Several task jobs at once in ONE GPU container (own ports, packs and logs per slot): the workspace's GPU
+    container count, not GPU power, is the bottleneck for small policies."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(len(jobs)) as ex:
+        futs = [ex.submit(_run_task, *j, i) for i, j in enumerate(jobs)]
+        out = []
+        for f in futs:
+            try:
+                out.append(f.result())
+            except Exception as e:  # noqa: BLE001
+                out.append({"error": repr(e)[:500]})
+        return out
+
+
+def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval_seeds: list[int],
+              safety: bool, profile_json: dict, slot: int) -> dict:
+    """One task, several seeds: engine (+ this task's pack) + the build + the organisers' runner, on slot ports."""
     import shutil
 
     t0 = time.time()
-    VOL.reload()
-    packs = Path("/tmp/packs")
+    _prep_build(build)
+    ep, pp = 8090 + 2 * slot + 100, 8080 + 2 * slot + 200
+    elog, plog = f"/tmp/engine{slot}.log", f"/tmp/policy{slot}.log"
+    packs = Path(f"/tmp/packs{slot}")
     shutil.rmtree(packs, ignore_errors=True)
     (packs / "profiles").mkdir(parents=True)
     (packs / "profiles" / "eval.json").write_text(json.dumps(profile_json))
     if task is not None:
         (packs / f"{task_id}.json").write_text(json.dumps(task))
-    sub, w = Path("/sub"), Path("/weights")
-    for d in (sub, w):
-        shutil.rmtree(d, ignore_errors=True)
-    shutil.copytree(f"/vol/builds/{build}/repo", sub)
-    shutil.copytree(f"/vol/builds/{build}/weights", w)
-    subprocess.run(["chmod", "-R", "a-w", str(w)])
+    sub = Path("/sub")
     os.makedirs("/scratch/tmp", exist_ok=True)
     base = {**os.environ, "PYTHONPATH": "", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
     eng_env = {**base, "MUJOCO_GL": "egl", "PYTHONPATH": "/pk/engine"}
     if safety:
         eng_env["RC_SAFETY_STOP"] = "enforce"
-    eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", "8090", "--task-packs", str(packs)],
-                           cwd="/pk/engine", env=eng_env, stdout=open("/tmp/engine.log", "w"), stderr=subprocess.STDOUT)
+    eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", str(ep), "--task-packs", str(packs)],
+                           cwd="/pk/engine", env=eng_env, stdout=open(elog, "w"), stderr=subprocess.STDOUT)
     pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "TMPDIR": "/scratch/tmp"}
-    pol = subprocess.Popen([sys.executable, "-m", "rc_runtime", "--submission", str(sub), "--port", "8080",
-                            "--host", "0.0.0.0"], cwd=str(sub), env=pol_env, stdout=open("/tmp/policy.log", "w"),
+    pol = subprocess.Popen([sys.executable, "-m", "rc_runtime", "--submission", str(sub), "--port", str(pp),
+                            "--host", "0.0.0.0"], cwd=str(sub), env=pol_env, stdout=open(plog, "w"),
                            stderr=subprocess.STDOUT)
     out = {"build": build, "task": task_id, "seeds": seeds, "eval_seeds": eval_seeds, "safety": safety}
-    while not (_wait_ready("http://127.0.0.1:8080/readyz", '"ready": true')
-               and _wait_ready("http://127.0.0.1:8090/tasks", "tasks")):
+    while not (_wait_ready(f"http://127.0.0.1:{pp}/readyz", '"ready": true')
+               and _wait_ready(f"http://127.0.0.1:{ep}/tasks", "tasks")):
         if pol.poll() is not None or eng.poll() is not None or time.time() - t0 > 1800:
             out["error"] = "startup failed"
-            out["policy_log"] = Path("/tmp/policy.log").read_text()[-3000:]
-            out["engine_log"] = Path("/tmp/engine.log").read_text()[-3000:]
+            out["policy_log"] = Path(plog).read_text()[-3000:]
+            out["engine_log"] = Path(elog).read_text()[-3000:]
             pol.kill(); eng.kill()
             return out
         time.sleep(2)
@@ -123,8 +170,8 @@ def run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval
         env = {**base, "PYTHONPATH": "/pk/runner:/pk/checks"}
         if opts:
             env["DAVE_EPISODE_OPTIONS"] = json.dumps(opts)
-        r = subprocess.run([sys.executable, "/pk/runner/d_runner.py", "--engine", "http://127.0.0.1:8090",
-                            "--policy", "http://127.0.0.1:8080", "--tasks", task_id,
+        r = subprocess.run([sys.executable, "/pk/runner/d_runner.py", "--engine", f"http://127.0.0.1:{ep}",
+                            "--policy", f"http://127.0.0.1:{pp}", "--tasks", task_id,
                             "--seeds", ",".join(map(str, group)), "--judged"],
                            cwd="/pk/runner", env=env, capture_output=True, text=True)
         js = [ln for ln in r.stdout.splitlines() if ln.startswith("{")]
@@ -137,7 +184,7 @@ def run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval
     pol.terminate(); eng.terminate()
     out["episodes"] = eps
     out["wall_s"] = round(time.time() - t0, 1)
-    out["policy_log_tail"] = [ln for ln in Path("/tmp/policy.log").read_text().splitlines()
+    out["policy_log_tail"] = [ln for ln in Path(plog).read_text().splitlines()
                               if "/act" not in ln and "readyz" not in ln and "healthz" not in ln][-8:]
     return out
 
@@ -231,7 +278,7 @@ def _summarise(eps: list[dict]) -> dict:
 @app.local_entrypoint()
 def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = "", hf: str = "", revision: str = "",
          set: str = "dev", reps: int = 4, safety: bool = False, groups: str = "H1,H2,H3,H4", public: bool = True,
-         post: bool = True, skip_upload: bool = False):
+         post: bool = True, skip_upload: bool = False, per_container: int = 6):
     build = build or tag or Path(code_dir).resolve().parent.name
     if not skip_upload:
         _upload_build(build, code_dir, weights_dir, tag, hf, revision)
@@ -253,7 +300,10 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
                 jobs.append((build, spec, t, s, ev, safe, profile))
                 meta.append((g, t, safe))
     t0 = time.time()
-    res = list(run_task.starmap(jobs, return_exceptions=True))
+    batches = [jobs[i:i + per_container] for i in range(0, len(jobs), per_container)]
+    res = []
+    for bj, b in zip(batches, run_batch.map(batches, return_exceptions=True)):
+        res += b if isinstance(b, list) else [b] * len(bj)
     report = {"build": build, "set": set, "reps": reps, "wall_s": round(time.time() - t0), "variants": {}}
     for safe in ([False, True] if safety else [False]):
         key = "safety_enforce" if safe else "normal"
