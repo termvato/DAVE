@@ -516,7 +516,7 @@ def train_full_1(data: str, run: str, steps: int, batch: int, accum: int, worker
                        resume_step=resume_step, init_path=init_path, action_key=action_key)
 
 
-@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H200:8", "H100:8"], cpu=64,
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H200:8", "H100:8", "A100-80GB:8"], cpu=64,
               memory=393216, timeout=24 * 3600)
 def train_full_8(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
                  extra: str, rel_k: str, resume_step: str = "", init_path: str = "",
@@ -545,7 +545,7 @@ def train_full_b200(data: str, run: str, steps: int, batch: int, accum: int, wor
                        resume_step=resume_step, init_path=init_path, action_key=action_key)
 
 
-@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H200:4", "H100:4"], cpu=40,
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H200:4", "H100:4", "A100-80GB:4"], cpu=40,
               memory=262144, timeout=24 * 3600)
 def train_full_4(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
                  extra: str, rel_k: str, resume_step: str = "", init_path: str = "",
