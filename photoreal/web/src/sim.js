@@ -15,6 +15,9 @@ import { loadSplat } from './splat.js';
 import { cameraModel } from './camera_model.js';
 import { PathTracer } from './pathtracer/pathtracer.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
+import { StaticMerge, HIDDEN } from './fast/merge.js';
+import { FastBake } from './fast/bake.js';
+import { FastLighting } from './fast/light.js';
 
 THREE.RectAreaLightNode.setLTC(RectAreaLightTexturesLib.init());
 
@@ -106,7 +109,11 @@ export const DEFAULTS = {
   whiteBalance: -0.75,
   noise: 0.012,
   vignette: 0.25,
-  renderer: 1,           // 1 path tracer (default, src/pathtracer/), 0 rasteriser (fast preview)
+  renderer: 1,           // 1 path tracer (default, src/pathtracer/), 0 rasteriser (fast preview), 2 fast (baked):
+                         // lighting baked by the path tracer per lighting variation, forward draw (src/fast/)
+  fastSamples: 1024,     // fast renderer: paths per irradiance probe of a bake
+  fastEnvSamples: 64,    // fast renderer: paths per pixel of the baked environment map (1024 x 512)
+  fastShadowSoft: 0.35,  // fast renderer: penumbra width of the dynamic shadow per metre of occluder height
   ptSamples: 64,         // path tracer: samples per pixel for capture()
   ptBounces: 3,          // path tracer: bounces after the first hit
   ptAdaptive: 0.5,       // path tracer: extra adaptive samples, as a fraction of ptSamples, for noisy pixels only
@@ -311,6 +318,7 @@ export class CellSim {
     await addRobotExtras(this);  // cables, handle, wraps attached to robot bodies (src/robot_look.js)
     this.placeCameras(this.params);  // the venue's tripods stand at the camera poses
     this.venue = await buildVenue(this, progress);
+    this.merge = new StaticMerge(this);  // draw-call merge of the static meshes for the rasterisers (src/fast/merge.js)
     this.splat = null;  // loaded on demand by useSplat(): only background 2 draws it
     progress.step('shaders');
     this.setParams({});
@@ -466,6 +474,11 @@ export class CellSim {
       pipeline.outputNode = vec4(cameraModel(texture(this.pt.hdr).rgb, name, this).rgb, 1);
       return pipeline;
     }
+    if (this.params.renderer === 2) {  // fast: one forward draw with 4x multisampling, then the camera model
+      const fastPass = pass(this.scene, this.active, { samples: 4 });
+      pipeline.outputNode = vec4(cameraModel(fastPass.getTextureNode('output'), name, this).rgb, 1);
+      return pipeline;
+    }
     const scenePass = pass(this.scene, this.active);
     scenePass.setMRT(mrt({ output, diffuseColor, normal: packNormalToRGB(normalView), velocity }));
     const color = scenePass.getTextureNode('output');
@@ -567,8 +580,17 @@ export class CellSim {
     this.robotRoot.position.set(p.robotDx, p.robotDy, 0);
     this.robotRoot.rotation.set(0, 0, p.robotYaw * DEG);
     this.placeCameras(p);
-    if (![0, 1].includes(p.renderer)) throw new Error(`renderer ${p.renderer}: 0 rasteriser, 1 path tracer`);
-    if (p.renderer === 1 && p.background === 2) throw new Error('the path tracer does not draw the Gaussian splat (background 2)');
+    if (![0, 1, 2].includes(p.renderer)) throw new Error(`renderer ${p.renderer}: 0 rasteriser, 1 path tracer, 2 fast (baked)`);
+    if (p.renderer !== 0 && p.background === 2) throw new Error('the path tracer and the fast renderer do not draw the Gaussian splat (background 2)');
+    // Rasterisers draw the static meshes merged per material; the path tracer keeps the original meshes.
+    this.merge.set(p.renderer !== 1);
+    // Fast renderer: the baked light replaces every real light (hidden from the cameras by layer; the path
+    // tracer, which bakes from them, reads lights by visibility) and the raster environment capture.
+    const fast = p.renderer === 2;
+    if (fast) this.fast ??= { bake: new FastBake(this), lighting: new FastLighting(this) };
+    this.scene.traverse((o) => { if (o.isLight) o.layers.set(!!o.isBakedLight === fast ? 0 : HIDDEN); });
+    this.scene.environment = fast ? null : this.cubeTarget.texture;
+    this.fastDirty = fast;
     if (this.tableMaterial) {
       this.tableMaterial.clearcoat = p.tableGloss;
       this.tableMaterial.clearcoatRoughness = p.tableCoatRoughness;
@@ -577,6 +599,7 @@ export class CellSim {
     // scaled by how bright the room is under this variation.
     this.scene.environmentIntensity = 0.5 * u.interiorGain.value + 0.5 * u.skyGain.value;
     this.envDirty ??= true;
+    if (this.fast) this.fast.lighting.u.shadowSoft.value = p.fastShadowSoft;
     this.pt?.invalidate();  // materials, lights and visibility may have changed
     this.probeDirty = p.renderer === 0 && p.background !== 2;
     if (p.background === 2) { this.probe.intensity = 0; this.hemi.visible = true; }
@@ -697,7 +720,7 @@ export class CellSim {
     const out = [], labels = [];
     const m = new THREE.Matrix4(), mi = new THREE.Matrix4(), v = new THREE.Vector3();
     this.world.traverse((o) => {
-      if (!o.isMesh || !visible(o) || dynamic(o)) return;
+      if (!o.isMesh || !visible(o) || dynamic(o) || o.parent.userData.rasterOnly) return;  // not the merged copies
       if (o.material.transparent && o.material.opacity < 0.5) return;  // glass: the real LiDAR sees through it
       const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
       const pos = geo.attributes.position;
@@ -743,6 +766,10 @@ export class CellSim {
       this.pt.trace(this.active, 1, this.pt.samples >= 32 ? this.params.ptAdaptiveError : 0);
       this.pt.resolve(this.params.ptDenoise);
       this.ptBusy = false;
+    } else if (this.params.renderer === 2) {
+      if (this.fastBusy) return;  // a bake is running (the animation loop does not wait)
+      if (this.fastDirty) { this.fastBusy = true; await this.prepareFast(); this.fastBusy = false; }
+      this.fastStep();
     } else {
       if (this.envDirty) { this.refreshEnvironment(); this.envDirty = false; }  // first frame only
       if (this.probeDirty && this.params.background !== 2 && !this.probeBusy) {
@@ -751,7 +778,38 @@ export class CellSim {
         this.probeDirty = this.probeBusy = false;
       }
     }
+    if (this.params.renderer === 2) { this.scene.matrixWorldAutoUpdate = false; this.pipeline.render(); this.scene.matrixWorldAutoUpdate = true; }
+    else this.pipeline.render();
+  }
+
+  // Fast renderer, once per lighting variation: bake (or take from the cache) the static lighting of the current
+  // params and load it; world matrices of the whole scene are brought up to date (fastStep only updates what moves).
+  async prepareFast() {
+    this.fast.lighting.apply(await this.fast.bake.get());
+    this.scene.updateMatrixWorld(true);
+    this.fastDirty = false;
+  }
+
+  // Fast renderer, once per sim step (before the cameras are drawn): world matrices of what moves, then the
+  // dynamic shadow map. The static scene's matrices are frozen: pipelines draw with matrixWorldAutoUpdate off.
+  fastStep() {
+    this.robotRoot.updateMatrixWorld(true);
+    for (const id of this.states.bodies) this.bodies[id].updateMatrixWorld(true);
+    for (const cam of Object.values(this.cameras)) cam.updateMatrixWorld(true);
+    this.scene.matrixWorldAutoUpdate = false;
+    this.fast.lighting.renderShadow();
+    this.scene.matrixWorldAutoUpdate = true;
+  }
+
+  // Fast renderer: draw one camera of the current step (after fastStep) to the canvas, or to a render target of
+  // the canvas's size (the batch recorder reads those back).
+  fastDraw(name, target = null) {
+    if (this.activeName !== name) this.setCamera(name);
+    this.scene.matrixWorldAutoUpdate = false;
+    this.renderer.setRenderTarget(target);
     this.pipeline.render();
+    this.renderer.setRenderTarget(null);
+    this.scene.matrixWorldAutoUpdate = true;
   }
 
   // A still image as a PNG data URL: rasteriser, `samples` frames (temporal filters converge); path tracer,
@@ -775,6 +833,7 @@ export class CellSim {
       console.log(`path tracer ${this.activeName}: ${JSON.stringify(this.lastCapture)}`);
       return this.renderer.domElement.toDataURL('image/png');
     }
+    if (this.params.renderer === 2) samples = 1;  // no temporal filter: one draw is the image
     for (let i = 0; i < samples; i++) {
       await this.render();
       if (i < samples - 1) await new Promise((res) => requestAnimationFrame(res));

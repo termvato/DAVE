@@ -8,8 +8,10 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.bin': 'application/octet-stream', '.glb': 'model/gltf-binary' };
 
-export function serve(port = 8765) {
+// handler(req, res, url): optional; returns true when it answered the request (record.mjs adds its routes).
+export function serve(port = 8765, handler = null) {
   const server = createServer(async (req, res) => {
+    if (handler && await handler(req, res, new URL(req.url, 'http://x'))) return;
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
     const file = join(ROOT, path.endsWith('/') ? path + 'index.html' : path);
     if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }

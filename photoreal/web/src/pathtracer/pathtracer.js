@@ -32,6 +32,7 @@ export class PathTracer {
     this.samples = 0;
     this.seed = 0;
     this.dirty = true;     // static geometry, materials and textures need extracting
+    this.staticOnly = false;  // true: rays see the static geometry only (bakes for the fast renderer, src/fast/)
     this.stats = {};
     this.hdr = new THREE.StorageTexture(width, height);
     this.hdr.type = THREE.HalfFloatType;
@@ -84,7 +85,7 @@ export class PathTracer {
     const out = [];
     const skip = this.sim.splat?.object;
     const walk = (o) => {
-      if (!o.visible || o === skip) return;
+      if (!o.visible || o === skip || o.userData.rasterOnly) return;  // rasterOnly: the rasterisers' merged copy of the static meshes
       if (o.isMesh && o.geometry?.attributes?.position) out.push(o);
       for (const c of o.children) walk(c);
     };
@@ -464,7 +465,7 @@ export class PathTracer {
 
   // World matrices of the dynamic instances (static geometry is in world space already), for change detection.
   instanceMatrices() {
-    const all = this.instances;
+    const all = this.staticOnly ? this.instances.slice(0, 1) : this.instances;
     const out = new Float32Array(16 * all.length);
     const m = new THREE.Matrix4(), mi = new THREE.Matrix4();
     all.forEach((b, i) => {
@@ -477,7 +478,7 @@ export class PathTracer {
   }
 
   updateInstances() {
-    const all = this.instances;
+    const all = this.staticOnly ? this.instances.slice(0, 1) : this.instances;  // instance 0 is the static set
     const data = new Float32Array(4 * INST_VEC4 * all.length);
     const du = new Uint32Array(data.buffer);
     const lo = new Float32Array(3 * all.length), hi = new Float32Array(3 * all.length);
@@ -555,7 +556,15 @@ export class PathTracer {
     const changed = this.lastKey === null || instChanged || !same(this.lastKey?.view, view) || !same(this.lastKey?.lights, lightsNow);
     if (changed || !same(this.lastKey?.lights, lightsNow)) this.device.queue.writeBuffer(this.lightBuf, 0, ld);
     this.lastKey = { view, lights: lightsNow.slice() };
-    if (changed) { this.samples = 0; this.seed = (this.seed + 104729) >>> 0; }
+    // The random seed is a hash of what defines the image (poses, view, lights), not a counter: the same state
+    // gives the same image whatever was rendered before (a counter made frame k differ by its Monte Carlo noise,
+    // mean abs 7 levels at 8 samples, depending on the frames rendered earlier in the session).
+    if (changed) {
+      this.samples = 0;
+      let h = 2166136261;
+      for (const arr of [mats, view, lightsNow]) { const u = new Uint32Array(arr.buffer, arr.byteOffset, arr.length); for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 16777619); }
+      this.seed = h >>> 0;
+    }
     if (!this.bind) this.makeBindGroups();
     return changed;
   }

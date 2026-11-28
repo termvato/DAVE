@@ -19,6 +19,8 @@ container instead of the Mac. Same scripts, same arguments, same outputs written
     uv run ../remote.py render profile.mjs ../../tmp/<you>/p --frames 20
     options anywhere: --dry (print what would be sent, no Modal call), --cores N (default 16; bake 32),
     --profile (use the active ~/.modal.toml profile instead of .env)
+    cd photoreal/web   # batch recorder (fast renderer) on H100s, videos into the volume rc-photoreal-record:
+    uv run ../remote.py record ../../tmp/<you>/rec --states <header.json> --episodes 0-19 --gpus 2 --instances 1
 
 The static inputs (both captures' depth, confidence, poses, rgb.mp4, people masks; web/assets/scene) live on the
 Modal Volume `rc-photoreal-lidar`; files whose size or mtime changed are re-uploaded before each run. Each run
@@ -194,7 +196,7 @@ ICD = '{"file_format_version":"1.0.0","ICD":{"library_path":"libEGL_nvidia.so.0"
 CHROME_ARGS = "--use-vulkan=native --use-angle=vulkan --disable-vulkan-surface --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan"
 WEB = HERE / "web"
 GPU_RATE = {"T4": 0.000164, "L4": 0.000222, "A10": 0.000306, "H100": 0.001097}  # $/s, https://modal.com/pricing (28 Nov 2026)
-render_image = (
+render_base = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("curl", "ca-certificates", "libvulkan1", "vulkan-tools", "mesa-vulkan-drivers", "ffmpeg")
     .run_commands("curl -fsSL https://deb.nodesource.com/setup_22.x | bash -", "apt-get install -y nodejs")
@@ -205,9 +207,45 @@ render_image = (
     .add_local_file(WEB / "package.json", "/web/package.json", copy=True)
     .add_local_file(WEB / "package-lock.json", "/web/package-lock.json", copy=True)
     .run_commands("cd /web && npm ci && npx playwright install --with-deps chromium")
-    .add_local_dir(WEB, "/web", ignore=["node_modules", "out", "**/*.ply"])
 )
+render_image = render_base.add_local_dir(WEB, "/web", ignore=["node_modules", "out", "**/*.ply"])
 render_app = modal.App("rc-photoreal-render", image=render_image)
+
+# Batch recorder (web/record.mjs, fast renderer): the same browser set-up plus the Python of the delivery pass
+# (camera/deliver_stream.py: pillow's libjpeg-turbo JPEG stage, then ffmpeg libx264), videos into a volume.
+record_image = (render_base.pip_install("numpy==2.4.6", "pillow==13.0.0")  # as photoreal/pyproject.toml
+                .add_local_dir(WEB, "/web", ignore=["node_modules", "out", "**/*.ply"])
+                .add_local_dir(HERE / "camera", "/camera", ignore=["__pycache__"]))
+rec_vol = modal.Volume.from_name("rc-photoreal-record", create_if_missing=True)
+
+
+@render_app.function(gpu="H100", cpu=16, memory=32 * 1024, timeout=3 * 3600, image=record_image,
+                     volumes={"/vol": vol.read_only(), "/rec": rec_vol})
+def gpu_record(run: str, shard: int, argv: list[str], states: dict[str, bytes], fetch: int) -> dict:
+    """node record.mjs /rec/<run>/shard<k> <argv> in /web. `states`: the states header and its float32 file when they
+    are not on the static volume ("@STATES" in argv is the header's path). Returns the manifest, the first `fetch`
+    episodes' videos, and what the container was."""
+    import subprocess
+    import tempfile
+
+    t0 = time.time()
+    d = Path(tempfile.mkdtemp(prefix="states_"))
+    for name, data in states.items():
+        (d / name).write_bytes(data)
+    out = Path(f"/rec/{run}/shard{shard:02d}")
+    out.mkdir(parents=True, exist_ok=True)
+    header = str(d / next(n for n in states if n.endswith(".json"))) if states else ""
+    subprocess.run(["node", "record.mjs", str(out), *(a.replace("@STATES", header).replace("@REPO", "/vol/repo") for a in argv)],
+                   cwd="/web", check=True, env={**os.environ, "RECORD_PYTHON": sys.executable})
+    manifest = json.loads((out / "manifest.json").read_text())
+    files = {}
+    for e in manifest["episodes"][:fetch]:
+        for f in e["files"].values():
+            files[f] = (out / f).read_bytes()
+    rec_vol.commit()
+    gpu = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], capture_output=True, text=True, check=True).stdout.strip()
+    return {"seconds": time.time() - t0, "manifest": manifest, "files": files, "gpu": gpu, "cpus": os.cpu_count(),
+            "bytes": sum(p.stat().st_size for p in out.glob("*.mp4"))}
 
 
 # Any of these (Modal picks one with capacity; L4 queued for 10+ minutes on 28 Nov). The GPU used is recorded.
@@ -332,7 +370,7 @@ def render_main(rest: list[str], cwd: Path, dry: bool) -> None:
             steps = [[script, "--json", "@OUT/profile.json", *argv]]
         elif script == "export_static.mjs":
             steps = [[script, "@OUT/model", *argv]]
-        elif script in ("render.mjs", "pt_bench.mjs", "raster_bench.mjs"):
+        elif script in ("render.mjs", "pt_bench.mjs", "raster_bench.mjs", "fast_gate.mjs"):
             steps = [[script, "@OUT", *argv]]
         else:
             raise SystemExit("render: script must be render.mjs, pt_bench.mjs, capture_compare.mjs, export_static.mjs or profile.mjs")
@@ -354,6 +392,75 @@ def render_main(rest: list[str], cwd: Path, dry: bool) -> None:
     print(f"{len(r['files'])} files -> {out}; {r['seconds']:.0f} s on {r['gpu']} + {cpu} cores = ${r['seconds'] * rate:.4f} "
           f"(in-container time; container start and transfers add up to ~1 min: wall {time.time() - t_wall:.0f} s, "
           f"at most ${(time.time() - t_wall) * rate:.4f})")
+
+
+def record_main(rest: list[str], cwd: Path, dry: bool) -> None:
+    """record <local out dir> --states <header.json> [--episodes 0-19] [--gpus 10] [--instances 1] [--cpu 16]
+    [--gpu H100] [--fetch 1] [--run NAME] [other record.mjs options: --set, --lag, --format, --variations, --seed,
+    --limit-steps]: the batch recorder on up to --gpus GPU containers, the selected episodes split evenly between
+    them. Videos stay on the Modal volume rc-photoreal-record under <run>/shard<k>/ (`modal volume get
+    rc-photoreal-record <run> <dir>` brings them back); the manifests and the first --fetch episodes of each shard
+    come back into the local out dir. Prints steps per second per GPU and the cost. A states header under
+    photoreal/web/assets/scene/ is read from the static volume; any other is sent with the call (300 MB at most)."""
+    out = (cwd / rest[0]).resolve()
+    rest = rest[1:]
+
+    def take(flag: str, default: str) -> str:
+        nonlocal rest
+        if flag not in rest:
+            return default
+        i = rest.index(flag); v = rest[i + 1]; rest = rest[:i] + rest[i + 2:]
+        return v
+    gpus, cpu, gpu = int(take("--gpus", "10")), int(take("--cpu", "16")), take("--gpu", "H100")
+    fetch, run = int(take("--fetch", "1")), take("--run", time.strftime("rec_%m%d_%H%M%S"))
+    states_path = (cwd / take("--states", "")).resolve()
+    header = json.loads(states_path.read_text())
+    n_total = len(header["episodes"]) if "episodes" in header else 1
+    sel = take("--episodes", f"0-{n_total - 1}")
+    idx = [i for part in sel.split(",") for i in (range(int(part.split("-")[0]), int(part.split("-")[-1]) + 1))]
+    shards = [idx[k::gpus] for k in range(min(gpus, len(idx)))]
+    on_volume = (REPO / "photoreal/web/assets/scene") in states_path.parents
+    states = {}
+    if on_volume:
+        states_arg = "@REPO/" + str(states_path.relative_to(REPO))
+    else:
+        states_arg = "@STATES"
+        states[states_path.name] = states_path.read_bytes()
+        if "frames_f32" in header:
+            states[header["frames_f32"]] = (states_path.parent / header["frames_f32"]).read_bytes()
+        if sum(map(len, states.values())) > 300e6:
+            raise SystemExit("record: states over 300 MB: put the header and its float32 file in photoreal/web/assets/scene/")
+    steps = sum((header["episodes"][i]["count"] if "episodes" in header else len(header["frames"])) for i in idx)
+    print(f"record run {run}: {len(idx)} episodes, {steps} steps, {len(shards)} x {gpu} with {cpu} cores -> volume rc-photoreal-record/{run}")
+    if dry:
+        return
+    rate = GPU_RATE[gpu] + cpu * CORE_S + 2 * cpu * GIB_S
+    t_wall = time.time()
+    with modal.enable_output(), render_app.run():
+        if on_volume:
+            sync(vol, False)
+        fn = gpu_record.with_options(gpu=gpu, cpu=cpu, memory=2 * cpu * 1024)
+        calls = [fn.spawn(run, k, ["--states", states_arg, "--episodes", ",".join(map(str, sh)), *rest], states, fetch) for k, sh in enumerate(shards)]
+        results = [c.get() for c in calls]
+    out.mkdir(parents=True, exist_ok=True)
+    total_s, rows = 0.0, []
+    for k, r in enumerate(results):
+        (out / f"manifest_shard{k:02d}.json").write_text(json.dumps(r["manifest"], indent=1))
+        for name, data in r["files"].items():
+            (out / name).write_bytes(data)
+        sm = r["manifest"]["summary"]
+        total_s += r["seconds"]
+        rows.append({"shard": k, "gpu": r["gpu"], "cpus": r["cpus"], "container_s": round(r["seconds"], 1), "mp4_MB": round(r["bytes"] / 1e6, 1), **sm})
+        print(f"  shard {k}: {r['gpu']}, {sm['steps']} steps in {sm['wall_s']} s = {sm['steps_per_s']} steps/s "
+              f"(render {sm['render_ms_per_step_median']} ms per step, {sm['bakes']} bakes of {sm['bake_ms_median']} ms), "
+              f"container {r['seconds']:.0f} s, {r['bytes'] / 1e6:.0f} MB of mp4")
+    sps = sum(r["steps"] for r in rows) / max(r["wall_s"] for r in rows)
+    summary = {"run": run, "gpu": gpu, "cpu": cpu, "shards": rows, "steps": steps, "steps_per_s_all_gpus": round(sps, 1),
+               "container_seconds": round(total_s, 1), "cost_usd_in_container": round(total_s * rate, 3),
+               "wall_s": round(time.time() - t_wall, 1), "cost_usd_upper_bound": round(len(shards) * (time.time() - t_wall) * rate, 3)}
+    (out / "record_run.json").write_text(json.dumps(summary, indent=1))
+    print(f"{steps} steps on {len(shards)} GPU(s): {sps:.1f} steps/s together; {total_s:.0f} container-seconds = ${total_s * rate:.3f} "
+          f"(upper bound with container starts: ${summary['cost_usd_upper_bound']}); manifests and samples -> {out}")
 
 
 def main() -> None:
@@ -393,6 +500,8 @@ def main() -> None:
         jobs.append((f"photoreal/{ALIASES[cmd]}", rest))
     elif cmd == "masks":
         return masks_main(rest, cwd)
+    elif cmd == "record":
+        return record_main(rest, cwd, dry)
     elif cmd in ("render", "steps"):
         return render_main([cmd] + rest if cmd == "steps" else rest, cwd, dry)
     elif cmd != "upload":

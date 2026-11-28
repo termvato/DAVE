@@ -63,7 +63,7 @@ if (!headless) {
     'Interior lights': { ceiling: [0, 2, 0.01], ceilingKelvin: [2700, 6500, 50], roomGain: [0.2, 2, 0.01] },
     'Added lamps': { lamps: [0, 6, 1], lampSeed: [0, 100, 1], lampPower: [0, 4, 0.01], lampKelvin: [2200, 6500, 50] },
     'Robot and cameras': { robotDx: [-0.1, 0.1, 0.001], robotDy: [-0.1, 0.1, 0.001], robotYaw: [-5, 5, 0.1], camJitter: [0, 0.05, 0.001], camSeed: [0, 100, 1] },
-    'Background and renderer': { background: [0, 2, 1], renderer: [0, 1, 1] },
+    'Background and renderer': { background: [0, 2, 1], renderer: [0, 2, 1] },  // renderer: 0 raster, 1 path tracer, 2 fast (baked)
     'Sensor and materials': { exposure: [0.2, 3, 0.01], whiteBalance: [-1, 1, 0.01], noise: [0, 0.05, 0.001], vignette: [0, 1, 0.01], tableGloss: [0, 1, 0.01] },
   };
   for (const [title, knobs] of Object.entries(groups)) {

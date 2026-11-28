@@ -387,7 +387,10 @@ def train(name: str, overrides: dict) -> dict:
     with torch.no_grad():
         app.weight.copy_(torch.cat([torch.eye(3).flatten(), torch.zeros(3)]).repeat(len(tr), 1))
     app_opt = torch.optim.SparseAdam(app.parameters(), lr=5e-4)
-    strategy = MCMCStrategy(cap_max=cfg["cap_max"], noise_lr=cfg["noise_lr"], refine_start_iter=500,
+    # gsplat's noise_lr (5e5) assumes its normalised world (camera extent about 1): the injected noise scales with
+    # covariance (length^2) times the means lr (length), so in metres it must be divided by scene_scale^2, or the
+    # noise is about 13x too strong here (the first runs collapsed to a few blurry blobs without the depth loss).
+    strategy = MCMCStrategy(cap_max=cfg["cap_max"], noise_lr=cfg["noise_lr"] / scene_scale ** 2, refine_start_iter=500,
                             refine_stop_iter=int(0.8 * cfg["steps"]), refine_every=100, min_opacity=0.005)
     strategy.check_sanity(params, opt)
     state = strategy.initialize_state()
