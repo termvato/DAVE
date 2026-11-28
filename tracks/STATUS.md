@@ -30,7 +30,7 @@ dev +5.9, -1.3. Only 2 judged points: the map is weak; every new judged result g
 | act total per rep max | | 6.7 s |
 Gate (rc-gate): dev PROXY up normal and safety; no 4/4 task below 3/4; act OK; self-test ALL PASS (lead). Regressions:
 hd_b30_thru_w33 3/4 -> 0/4 (twin finds no plan for bolt through washer), g_b16n24 3/4 -> 2/4 (safety 1/4).
-Blind (16 unseen wordings) PROXY sub-05 76.1 vs sub-04 63.6 (H4 53.9 vs 21.9). Camera jitter 0.03 m / 3 deg on every rep: 80.6 vs 77.2 (no loss vs no jitter). rc-gate: PASS (dev and blind both higher). 0.05/5 running. Failure tables: tracks/D_eval/results/failures_sub-05_hard.md, failures_sub-04_hard.md.
+Blind (16 unseen wordings) PROXY sub-05 76.1 vs sub-04 63.6 (H4 53.9 vs 21.9). Camera jitter 0.03 m / 3 deg on every rep: 80.6 vs 77.2 (no loss vs no jitter). rc-gate: PASS (dev and blind both higher). Jitter 0.05 m / 5 deg: 81.7 vs 77.3. Note: C's policy perceives from the wrist camera only, so side-camera jitter barely moves it (sub-04 0.03 and 0.05 runs gave identical task scores); the column only matters for builds that use the side cameras. Failure tables: tracks/D_eval/results/failures_sub-05_hard.md, failures_sub-04_hard.md.
 
 ## Who owns what
 | track | owner | now | hands to |
