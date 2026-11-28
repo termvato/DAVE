@@ -41,6 +41,13 @@ Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py,
 - Bolts are large 3D-printed parts: precision is less tight than our 3 mm stand-in (exact clearance unknown).
 - Modal credit: 2,000 dollars per team. Sim: Isaac Sim; the project sim ships with its assets (so D2 is likely
   yes; to confirm once we have the repo).
+- Event assets (Kaedim / Project Sim, public, CC-BY-4.0): https://huggingface.co/datasets/projectsim/simready-hardware
+  (592 MB): 204 sim-ready USD fasteners = ISO 4017 hex bolts, ISO 4032 nuts (17 sizes each, M10-M52), ISO 7089 /
+  DIN 125-A washers, each in nylon, stainless, brass, aluminium; PhysX and MuJoCo physics variants; sidecar JSON
+  with dimensions, mass, friction; 3 Isaac scenes (workshop, office, industrial bay). Threads are cosmetic.
+  [inference] These are the sim's parts and rooms: build our local scene from them now.
+- Local eval hardware on site: Dell GB10 units. Organisers' repo: https://github.com/whistlerobotics/ai-engine-hackathon-2026
+  (real-arm code only; its wrist bracket holds an Orbbec Gemini 336, so the real "top" camera is likely on the wrist).
 - Still open: Isaac version + render GPU, does the sim pause, Modal credit,
   episode length, precision definition, demo data.
 
