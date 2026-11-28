@@ -1,0 +1,1579 @@
+{
+ "expert": "b",
+ "snapshot": "b",
+ "mode": "normal",
+ "seeds": [
+  4000,
+  4029
+ ],
+ "env": {},
+ "summary": [
+  {
+   "task": "g_n24_pocket",
+   "n": 30,
+   "ok": 21,
+   "rate": 0.7,
+   "points": 79.08222672039642,
+   "points_ci": 18.362583610930958,
+   "steps": 90.61904761904762,
+   "q": 0.996073455702071,
+   "force_med": 2.727858097852489,
+   "force_max": 434.87258952814693,
+   "over": 6,
+   "stops": 0
+  },
+  {
+   "task": "g_n24_in_m36",
+   "n": 30,
+   "ok": 1,
+   "rate": 0.03333333333333333,
+   "points": 3.9263710299580263,
+   "points_ci": 6.8961190142469,
+   "steps": 141,
+   "q": 1.0,
+   "force_med": 2.9388576695187933,
+   "force_max": 434.87258952814693,
+   "over": 6,
+   "stops": 0
+  }
+ ],
+ "rows": {
+  "g_n24_pocket": [
+   {
+    "seed": 4000,
+    "success": true,
+    "score": 112.05256734438868,
+    "steps": 92,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.7386063604292157,
+    "power": 53.135435958932476,
+    "momentum": 7.555498280220837,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.5
+   },
+   {
+    "seed": 4001,
+    "success": false,
+    "score": 2.5576826412550386,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 126.04207729307709,
+    "power": 48.4892765242781,
+    "momentum": 6.24802078810267,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: empty grasp on nut (gripper 0.077)"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "descend nut"
+    ],
+    "sec": 5.4
+   },
+   {
+    "seed": 4002,
+    "success": true,
+    "score": 112.85875194647153,
+    "steps": 87,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.732144047964489,
+    "power": 54.75218999567306,
+    "momentum": 7.745542223363664,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.5
+   },
+   {
+    "seed": 4003,
+    "success": true,
+    "score": 112.21024050297186,
+    "steps": 91,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.7524817478578982,
+    "power": 53.58216167839843,
+    "momentum": 7.4440444192378195,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.6
+   },
+   {
+    "seed": 4004,
+    "success": true,
+    "score": 112.21024050297186,
+    "steps": 91,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.610723590768373,
+    "power": 56.822624086915596,
+    "momentum": 8.001854369557444,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4005,
+    "success": true,
+    "score": 112.05256734438868,
+    "steps": 92,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.6060326705454346,
+    "power": 53.42879253493125,
+    "momentum": 7.825186118792345,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4006,
+    "success": false,
+    "score": 2.19751138838406,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 182.95561600964305,
+    "power": 46.48641984638107,
+    "momentum": 6.8635765348746745,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: nut dropped on lift",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: nut dropped on lift"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "descend nut",
+     "close nut"
+    ],
+    "sec": 7.9
+   },
+   {
+    "seed": 4007,
+    "success": true,
+    "score": 112.53085259529483,
+    "steps": 89,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.723327036458616,
+    "power": 52.7483385650012,
+    "momentum": 7.563326178810132,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.7
+   },
+   {
+    "seed": 4008,
+    "success": true,
+    "score": 112.36965594166207,
+    "steps": 90,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.662637083433706,
+    "power": 52.65157548714126,
+    "momentum": 7.506380360899884,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4009,
+    "success": true,
+    "score": 111.99125108500661,
+    "steps": 90,
+    "q": 0.991068965554583,
+    "limit": "nut_m24 position",
+    "force": 2.7443549444962563,
+    "power": 54.42756910936174,
+    "momentum": 7.622671312524457,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4010,
+    "success": true,
+    "score": 112.69387071858583,
+    "steps": 88,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.7064560100778623,
+    "power": 53.36791753986413,
+    "momentum": 7.511390622955046,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4011,
+    "success": false,
+    "score": 0.7964711862961429,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 434.87258952814693,
+    "power": 49.52971452039047,
+    "momentum": 6.335759792998819,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: nut dropped on lift",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "approach nut",
+     "close nut"
+    ],
+    "sec": 7.8
+   },
+   {
+    "seed": 4012,
+    "success": true,
+    "score": 112.21024050297186,
+    "steps": 91,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.6609639839020898,
+    "power": 52.30580786951352,
+    "momentum": 7.706688491976744,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4013,
+    "success": false,
+    "score": 2.2420403480302893,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 18.87146126982451,
+    "power": 45.55371846404707,
+    "momentum": 6.8453965054726735,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: nut dropped on lift",
+     "retry nut after: nut dropped on lift",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 8.4
+   },
+   {
+    "seed": 4014,
+    "success": true,
+    "score": 112.36965594166207,
+    "steps": 90,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.743860172596951,
+    "power": 52.048309543660686,
+    "momentum": 7.466647854842877,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4015,
+    "success": true,
+    "score": 112.53085259529483,
+    "steps": 89,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.6713942367571155,
+    "power": 53.42534623255015,
+    "momentum": 7.774245773497223,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4016,
+    "success": false,
+    "score": 2.1271245192702595,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 73.61773441936741,
+    "power": 48.0449180241915,
+    "momentum": 6.5238999110996785,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.078)",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "topple nut"
+    ],
+    "sec": 7.5
+   },
+   {
+    "seed": 4017,
+    "success": true,
+    "score": 112.53085259529483,
+    "steps": 89,
+    "q": 1.0,
+    "limit": null,
+    "force": 1.6291693497337019,
+    "power": 54.22241467293454,
+    "momentum": 7.592149424477374,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4018,
+    "success": false,
+    "score": 2.29798756060651,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 323.0493835962235,
+    "power": 47.6997449941375,
+    "momentum": 6.69235162939008,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: nut dropped on lift",
+     "retry nut after: nut dropped on lift"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "descend nut",
+     "close nut"
+    ],
+    "sec": 7.2
+   },
+   {
+    "seed": 4019,
+    "success": true,
+    "score": 112.05256734438868,
+    "steps": 92,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.6848215833517335,
+    "power": 57.143036758630764,
+    "momentum": 8.05602450918623,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4020,
+    "success": true,
+    "score": 112.36965594166207,
+    "steps": 90,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.694860838628789,
+    "power": 53.522157414264086,
+    "momentum": 7.616772084257795,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4021,
+    "success": true,
+    "score": 112.21024050297186,
+    "steps": 91,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.6951629430209243,
+    "power": 56.63129017679985,
+    "momentum": 7.916798747390263,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4022,
+    "success": true,
+    "score": 112.05256734438868,
+    "steps": 92,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.5639865262470933,
+    "power": 53.39032047609553,
+    "momentum": 7.816004394766675,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4023,
+    "success": false,
+    "score": 2.4695944257405196,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 369.7732701241298,
+    "power": 48.930336308295225,
+    "momentum": 6.338992912490308,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: nut dropped on lift"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "approach nut",
+     "descend nut"
+    ],
+    "sec": 8.3
+   },
+   {
+    "seed": 4024,
+    "success": true,
+    "score": 112.03378621349205,
+    "steps": 92,
+    "q": 0.9995533891963639,
+    "limit": "nut_m24 position",
+    "force": 2.7235721477404895,
+    "power": 56.226972265547865,
+    "momentum": 7.825282729326858,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4025,
+    "success": false,
+    "score": 1.1284079839633254,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 290.5602561357045,
+    "power": 54.965207261344574,
+    "momentum": 7.32686725853363,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: nut dropped on lift",
+     "retry nut after: nut dropped on lift",
+     "retry nut after: nut dropped on lift"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "approach nut",
+     "close nut"
+    ],
+    "sec": 8.4
+   },
+   {
+    "seed": 4026,
+    "success": true,
+    "score": 109.01823280501881,
+    "steps": 92,
+    "q": 0.9278442499236671,
+    "limit": "nut_m24 position",
+    "force": 2.741458585665314,
+    "power": 55.31380032185319,
+    "momentum": 7.537244610159999,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4027,
+    "success": true,
+    "score": 112.01370930321897,
+    "steps": 92,
+    "q": 0.9990759650688749,
+    "limit": "nut_m24 position",
+    "force": 2.7165639967546453,
+    "power": 55.04862658507339,
+    "momentum": 7.714696672922419,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4028,
+    "success": false,
+    "score": 2.3910236923614225,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 152.6459639681268,
+    "power": 47.73797846943563,
+    "momentum": 6.675964247936264,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "close nut",
+     "close nut"
+    ],
+    "sec": 7.2
+   },
+   {
+    "seed": 4029,
+    "success": true,
+    "score": 111.8965987938785,
+    "steps": 93,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.396967301598443,
+    "power": 57.74319469895156,
+    "momentum": 8.040552770730649,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.6
+   }
+  ],
+  "g_n24_in_m36": [
+   {
+    "seed": 4000,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.7386063604292157,
+    "power": 53.135435958932476,
+    "momentum": 7.555498280220837,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 7.4
+   },
+   {
+    "seed": 4001,
+    "success": false,
+    "score": 2.175098307944601,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 126.04207729307709,
+    "power": 48.4892765242781,
+    "momentum": 6.24802078810267,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: empty grasp on nut (gripper 0.077)"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "descend nut"
+    ],
+    "sec": 7.5
+   },
+   {
+    "seed": 4002,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.9543971347099784,
+    "power": 54.75218999567306,
+    "momentum": 7.745542223363664,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 6.8
+   },
+   {
+    "seed": 4003,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.7524817478578982,
+    "power": 53.58216167839843,
+    "momentum": 7.4440444192378195,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 6.6
+   },
+   {
+    "seed": 4004,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.610723590768373,
+    "power": 56.822624086915596,
+    "momentum": 8.001854369557444,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 4.4
+   },
+   {
+    "seed": 4005,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.8806857317947174,
+    "power": 69.33254474529977,
+    "momentum": 7.825186118792345,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 3.3
+   },
+   {
+    "seed": 4006,
+    "success": false,
+    "score": 1.551340988721167,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 182.95561600964305,
+    "power": 46.48641984638107,
+    "momentum": 6.8635765348746745,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: nut dropped on lift",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: nut dropped on lift"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "descend nut",
+     "close nut"
+    ],
+    "sec": 3.4
+   },
+   {
+    "seed": 4007,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.723327036458616,
+    "power": 52.7483385650012,
+    "momentum": 7.563326178810132,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 3.3
+   },
+   {
+    "seed": 4008,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.662637083433706,
+    "power": 52.65157548714126,
+    "momentum": 7.506380360899884,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 3.5
+   },
+   {
+    "seed": 4009,
+    "success": true,
+    "score": 105.89267338097088,
+    "steps": 141,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.7443549444962563,
+    "power": 54.42756910936174,
+    "momentum": 7.622671312524457,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 0.5
+   },
+   {
+    "seed": 4010,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.7064560100778623,
+    "power": 53.36791753986413,
+    "momentum": 7.511390622955046,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 3.4
+   },
+   {
+    "seed": 4011,
+    "success": false,
+    "score": 0.30402010096728826,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 434.87258952814693,
+    "power": 49.52971452039047,
+    "momentum": 6.335759792998819,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: nut dropped on lift",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "approach nut",
+     "close nut"
+    ],
+    "sec": 3.5
+   },
+   {
+    "seed": 4012,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.9432790703879093,
+    "power": 69.4352261777025,
+    "momentum": 7.706688491976744,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 7.1
+   },
+   {
+    "seed": 4013,
+    "success": false,
+    "score": 1.0670438787260776,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 18.87146126982451,
+    "power": 45.55371846404707,
+    "momentum": 6.8453965054726735,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: nut dropped on lift",
+     "retry nut after: nut dropped on lift",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 5.1
+   },
+   {
+    "seed": 4014,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.743860172596951,
+    "power": 52.048309543660686,
+    "momentum": 7.466647854842877,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 3.2
+   },
+   {
+    "seed": 4015,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.9394014704849267,
+    "power": 68.0718676392228,
+    "momentum": 7.774245773497223,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 4.6
+   },
+   {
+    "seed": 4016,
+    "success": false,
+    "score": 0.43991143164991103,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 73.61773441936741,
+    "power": 48.0449180241915,
+    "momentum": 6.5238999110996785,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.078)",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "topple nut"
+    ],
+    "sec": 7.1
+   },
+   {
+    "seed": 4017,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.5188651205556347,
+    "power": 54.22241467293454,
+    "momentum": 7.592149424477374,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 6.7
+   },
+   {
+    "seed": 4018,
+    "success": false,
+    "score": 1.1699461295992886,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 323.0493835962235,
+    "power": 47.6997449941375,
+    "momentum": 6.69235162939008,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: nut dropped on lift",
+     "retry nut after: nut dropped on lift"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "descend nut",
+     "close nut"
+    ],
+    "sec": 6.5
+   },
+   {
+    "seed": 4019,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.916811444466161,
+    "power": 57.143036758630764,
+    "momentum": 8.05602450918623,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 6.4
+   },
+   {
+    "seed": 4020,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.694860838628789,
+    "power": 53.522157414264086,
+    "momentum": 7.616772084257795,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 7.4
+   },
+   {
+    "seed": 4021,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.93831386855266,
+    "power": 56.63129017679985,
+    "momentum": 7.916798747390263,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 7.0
+   },
+   {
+    "seed": 4022,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.5639865262470933,
+    "power": 69.24619771652277,
+    "momentum": 7.816004394766675,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 6.7
+   },
+   {
+    "seed": 4023,
+    "success": false,
+    "score": 2.19443609140298,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 369.7732701241298,
+    "power": 48.930336308295225,
+    "momentum": 6.338992912490308,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: nut dropped on lift"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "approach nut",
+     "descend nut"
+    ],
+    "sec": 6.6
+   },
+   {
+    "seed": 4024,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.9513038219014573,
+    "power": 56.226972265547865,
+    "momentum": 7.825282729326858,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 5.4
+   },
+   {
+    "seed": 4025,
+    "success": false,
+    "score": 1.40025802566631,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 290.5602561357045,
+    "power": 54.965207261344574,
+    "momentum": 7.32686725853363,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: nut dropped on lift",
+     "retry nut after: nut dropped on lift",
+     "retry nut after: nut dropped on lift"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "approach nut",
+     "close nut"
+    ],
+    "sec": 3.4
+   },
+   {
+    "seed": 4026,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 3.079949260285146,
+    "power": 55.31380032185319,
+    "momentum": 7.537244610159999,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 3.3
+   },
+   {
+    "seed": 4027,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.9561202583840327,
+    "power": 55.04862658507339,
+    "momentum": 7.714696672922419,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 3.2
+   },
+   {
+    "seed": 4028,
+    "success": false,
+    "score": 1.5964025630922904,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 152.6459639681268,
+    "power": 47.73797846943563,
+    "momentum": 6.675964247936264,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": -0.0
+    },
+    "force_phase": [
+     "close nut",
+     "close nut"
+    ],
+    "sec": 3.7
+   },
+   {
+    "seed": 4029,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.525138946421921,
+    "power": 57.74319469895156,
+    "momentum": 8.040552770730649,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement",
+     "retry nut after: no feasible nut placement"
+    ],
+    "start": {
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 3.3
+   }
+  ]
+ },
+ "wall_s": 41
+}

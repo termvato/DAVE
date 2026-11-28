@@ -44,6 +44,7 @@ def work(args):
     os.environ.update(env_over or {})
     sys.path.insert(0, str(BDATA))
     sys.path.insert(0, str(HERE))
+    sys.path.insert(0, str(HERE / "logs" / "snap"))
     from expert_lib import Ctl
     if expert == "b":
         import experts as mod
@@ -129,6 +130,13 @@ def main() -> None:
             m = sorted(glob.glob(str(BDATA / "tasks_gen" / f"{t}.json"))) or [_task_path(t)]
             tasks.extend(m)
     env_over = dict(kv.split("=", 1) for kv in a.env.split(",") if kv)
+    if a.expert != "b":  # freeze the skill module for this run (edits during a run must not leak into it)
+        snapd = HERE / "logs" / "snap"
+        snapd.mkdir(parents=True, exist_ok=True)
+        snap = f"snap_{a.expert}_{time.strftime('%H%M%S')}_{os.getpid()}"
+        (snapd / f"{snap}.py").write_text((HERE / f"{a.expert}.py").read_text())
+        a.expert_label = a.expert
+        a.expert = snap
     jobs = [(t, seeds[i:i + a.chunk], a.expert, a.mode, env_over) for t in tasks for i in range(0, len(seeds), a.chunk)]
     t0 = time.time()
     with get_context("spawn").Pool(a.procs) as pool:
@@ -136,7 +144,7 @@ def main() -> None:
     by: dict[str, list] = {}
     for name, rows in res:
         by.setdefault(name, []).extend(rows)
-    out = {"expert": a.expert, "mode": a.mode, "seeds": [seeds[0], seeds[-1]], "env": env_over,
+    out = {"expert": getattr(a, "expert_label", a.expert), "snapshot": a.expert, "mode": a.mode, "seeds": [seeds[0], seeds[-1]], "env": env_over,
            "summary": [summarize(k, v) for k, v in by.items()], "rows": by, "wall_s": round(time.time() - t0)}
     for s in out["summary"]:
         print(f"{s['task']:<22} {s['ok']:>3}/{s['n']}  pts {s['points']:6.1f} +-{s['points_ci']:4.1f}  "
@@ -145,7 +153,7 @@ def main() -> None:
     print(f"wall {out['wall_s']} s")
     logd = HERE / "logs"
     logd.mkdir(exist_ok=True)
-    fn = logd / f"bench_{a.expert}_{a.mode}{('_' + a.tag) if a.tag else ''}_{time.strftime('%H%M%S')}.json"
+    fn = logd / f"bench_{getattr(a, 'expert_label', a.expert)}_{a.mode}{('_' + a.tag) if a.tag else ''}_{time.strftime('%H%M%S')}.json"
     fn.write_text(json.dumps(out, indent=1, default=str))
     print(fn)
 

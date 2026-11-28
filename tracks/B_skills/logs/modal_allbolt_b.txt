@@ -1,0 +1,57 @@
+✓ Initialized. View run at 
+https://modal.com/apps/termvato/main/ap-alBS8UHOmcFZhZwDuYv8Ki
+✓ Created objects.
+├── ✓ Uploaded /home/termvato/VatoLabs/rc-skills/tracks/B_skills/modal_bench.py
+├── ✓ Uploaded /home/termvato/VatoLabs/rc-skills/tracks/B_data/experts.py
+├── ✓ Uploaded /home/termvato/VatoLabs/rc-skills/tracks/B_data/expert_lib.py
+├── ✓ Uploaded /home/termvato/VatoLabs/rc-skills/tracks/B_skills
+├── ✓ Uploaded /home/termvato/VatoLabs/rc-skills/tracks/B_data/tasks_gen
+├── ✓ Uploaded 
+│   /home/termvato/VatoLabs/rc-skills/reality-check-contestant-pack/reality-chec
+│   k-practice/engine/rc_engine
+└── ✓ Created Function run_task.
+g_b16_hole                  26/30  pts   82.8 +-11.9  steps 244  Q 0.88  F med    45 max   512  over 4  stops 0
+g_b16_hole_d24              27/30  pts   85.0 +-10.6  steps 235  Q 0.83  F med    32 max   341  over 2  stops 0
+g_b16_hole_d30              28/30  pts   85.8 +- 8.8  steps 235  Q 0.73  F med    25 max   695  over 3  stops 0
+g_b16_tray                  30/30  pts  110.8 +- 0.3  steps 101  Q 1.0  F med    24 max    73  over 0  stops 0
+g_b16n24                    22/30  pts   67.8 +-13.8  steps 358  Q 0.9  F med    59 max   527  over 8  stops 0
+g_b16n24_bf                 22/30  pts   67.4 +-14.0  steps 358  Q 0.9  F med    59 max   527  over 8  stops 0
+g_b16n24_nf                 20/30  pts   59.6 +-14.5  steps 347  Q 0.73  F med    58 max   805  over 9  stops 0
+g_b16n30                    24/30  pts   72.8 +-12.6  steps 360  Q 0.87  F med    54 max   875  over 7  stops 0
+g_b16n30_bf                 23/30  pts   70.2 +-13.6  steps 348  Q 0.89  F med    54 max   892  over 7  stops 0
+g_b16n30_nf                 26/30  pts   77.8 +-10.5  steps 327  Q 0.76  F med    42 max   617  over 3  stops 0
+g_b16n36                    24/30  pts   72.5 +-12.4  steps 378  Q 0.87  F med    67 max   875  over 7  stops 0
+g_b16n36_bf                 23/30  pts   69.9 +-13.5  steps 368  Q 0.89  F med    67 max   512  over 7  stops 0
+g_b16n36_nf                 21/30  pts   61.8 +-12.9  steps 366  Q 0.64  F med    58 max   823  over 7  stops 0
+g_b24_hole                  29/30  pts   85.8 +- 6.3  steps 247  Q 0.64  F med    13 max  1281  over 3  stops 0
+g_b24_hole_d16              29/30  pts   86.3 +- 6.5  steps 238  Q 0.65  F med    15 max   324  over 3  stops 0
+g_b24_hole_d30              29/30  pts   86.8 +- 6.6  steps 233  Q 0.66  F med    15 max   324  over 2  stops 0
+g_b24_in_bore30             21/30  pts   57.6 +-13.7  steps 265  Q 0.41  F med    40 max   962  over 9  stops 0
+g_b24_tray                  30/30  pts  110.9 +- 0.3  steps 100  Q 1.0  F med    21 max   180  over 1  stops 0
+g_b24n24                    25/30  pts   73.1 +-10.7  steps 358  Q 0.69  F med    43 max   493  over 5  stops 0
+g_b24n24_bf                 25/30  pts   72.4 +-11.0  steps 367  Q 0.68  F med    43 max  1281  over 6  stops 0
+g_b24n24_nf                 19/30  pts   55.9 +-14.4  steps 330  Q 0.66  F med    26 max  1581  over 9  stops 0
+g_b24n30                    28/30  pts   80.3 +- 7.4  steps 358  Q 0.67  F med    35 max  1281  over 4  stops 0
+g_b24n30_bf                 28/30  pts   80.3 +- 7.9  steps 350  Q 0.68  F med    35 max   324  over 3  stops 0
+g_b24n30_nf                 26/30  pts   74.6 +- 9.5  steps 348  Q 0.63  F med    18 max   380  over 2  stops 0
+g_b24n36                    28/30  pts   80.1 +- 7.6  steps 361  Q 0.67  F med    43 max  1281  over 4  stops 0
+g_b24n36_bf                 28/30  pts   79.9 +- 7.8  steps 361  Q 0.67  F med    43 max  1281  over 4  stops 0
+g_b24n36_nf                 25/30  pts   72.9 +-11.1  steps 319  Q 0.67  F med    18 max   584  over 4  stops 0
+g_b30_hole                  20/30  pts   56.1 +-14.3  steps 253  Q 0.48  F med    59 max  1451  over 7  stops 0
+g_b30_hole_d16              26/30  pts   73.1 +-10.6  steps 285  Q 0.51  F med    54 max   837  over 8  stops 0
+g_b30_hole_d24              25/30  pts   70.2 +-11.5  steps 273  Q 0.48  F med    47 max  1350  over 8  stops 0
+g_b30_thru_w33              27/30  pts   74.6 +- 8.3  steps 337  Q 0.51  F med    56 max   725  over 8  stops 0
+g_b30n24                    20/30  pts   57.5 +-13.2  steps 401  Q 0.58  F med    79 max  2411  over 11  stops 0
+g_b30n24_bf                 20/30  pts   56.8 +-13.5  steps 401  Q 0.58  F med    79 max  2411  over 11  stops 0
+g_b30n24_nf                 18/30  pts   50.1 +-13.5  steps 370  Q 0.44  F med    64 max  2283  over 10  stops 0
+g_b30n30                    24/30  pts   68.9 +-11.5  steps 385  Q 0.65  F med    67 max  2412  over 8  stops 0
+g_b30n30_bf                 23/30  pts   65.5 +-12.6  steps 376  Q 0.66  F med    71 max  2411  over 9  stops 0
+g_b30n30_nf                 27/30  pts   74.7 +- 8.5  steps 369  Q 0.54  F med    46 max  1241  over 5  stops 0
+g_b30n36                    24/30  pts   69.1 +-11.5  steps 377  Q 0.65  F med    67 max  2412  over 7  stops 0
+g_b30n36_bf                 23/30  pts   65.4 +-12.6  steps 369  Q 0.64  F med    67 max  2411  over 8  stops 0
+g_b30n36_nf                 17/30  pts   49.4 +-13.8  steps 399  Q 0.51  F med    47 max   982  over 9  stops 0
+bolt_and_nut_to_fixture     24/30  pts   73.8 +-12.5  steps 327  Q 0.86  F med    57 max   721  over 6  stops 0
+/home/termvato/VatoLabs/rc-skills/tracks/B_skills/logs/modal_b_normal_allbolt_144620.json wall 230 s
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/termvato/main/ap-alBS8UHOmcFZhZwDuYv8Ki

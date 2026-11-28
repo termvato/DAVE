@@ -1,0 +1,969 @@
+{
+ "expert": "skills",
+ "snapshot": "snap_skills_144508_2967087",
+ "mode": "normal",
+ "seeds": [
+  4000,
+  4019
+ ],
+ "env": {
+  "SK_SEATNOISE": "6"
+ },
+ "summary": [
+  {
+   "task": "g_b30_hole",
+   "n": 20,
+   "ok": 0,
+   "rate": 0.0,
+   "points": 3.223587961562135,
+   "points_ci": 0.12217528126651651,
+   "steps": null,
+   "q": null,
+   "force_med": 29.237666211465324,
+   "force_max": 66.73246013949627,
+   "over": 0,
+   "stops": 0
+  },
+  {
+   "task": "g_b16_hole",
+   "n": 20,
+   "ok": 0,
+   "rate": 0.0,
+   "points": 2.8969558523750263,
+   "points_ci": 0.20171542411490426,
+   "steps": null,
+   "q": null,
+   "force_med": 2.753776458898907,
+   "force_max": 29.46778546587683,
+   "over": 0,
+   "stops": 0
+  }
+ ],
+ "rows": {
+  "g_b30_hole": [
+   {
+    "seed": 4000,
+    "success": false,
+    "score": 3.3422488675775077,
+    "steps": 196,
+    "q": 0.0,
+    "limit": null,
+    "force": 20.391694091279316,
+    "power": 56.04439672115872,
+    "momentum": 7.757045912369364,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 1.4
+   },
+   {
+    "seed": 4001,
+    "success": false,
+    "score": 3.375003808626349,
+    "steps": 280,
+    "q": 0.0,
+    "limit": null,
+    "force": 38.552397253967854,
+    "power": 49.102320462824224,
+    "momentum": 7.78398316275748,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4002,
+    "success": false,
+    "score": 3.1578735759082477,
+    "steps": 185,
+    "q": 0.0,
+    "limit": null,
+    "force": 45.45004080647162,
+    "power": 59.622699595544645,
+    "momentum": 8.099257769630123,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "straighten bolt"
+    ],
+    "sec": 1.3
+   },
+   {
+    "seed": 4003,
+    "success": false,
+    "score": 2.9868620157207713,
+    "steps": 366,
+    "q": 0.0,
+    "limit": null,
+    "force": 66.73246013949627,
+    "power": 39.38907160418337,
+    "momentum": 5.029751832507107,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -0.84
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 2.1
+   },
+   {
+    "seed": 4004,
+    "success": false,
+    "score": 3.340765131380754,
+    "steps": 168,
+    "q": 0.0,
+    "limit": null,
+    "force": 33.2546140035965,
+    "power": 57.16743641357952,
+    "momentum": 7.962162325502756,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "transit bolt"
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4005,
+    "success": false,
+    "score": 3.479387184387701,
+    "steps": 194,
+    "q": 0.0,
+    "limit": null,
+    "force": 31.277018692825436,
+    "power": 54.2819573801613,
+    "momentum": 7.869932813335614,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "transit bolt"
+    ],
+    "sec": 2.2
+   },
+   {
+    "seed": 4006,
+    "success": false,
+    "score": 3.3045398770906047,
+    "steps": 260,
+    "q": 0.0,
+    "limit": null,
+    "force": 20.6080263917592,
+    "power": 53.01675762980649,
+    "momentum": 6.089923144202893,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 2.9
+   },
+   {
+    "seed": 4007,
+    "success": false,
+    "score": 3.3485330087446346,
+    "steps": 172,
+    "q": 0.0,
+    "limit": null,
+    "force": 48.944086523750535,
+    "power": 54.043691926630785,
+    "momentum": 7.31720584884034,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "transit bolt"
+    ],
+    "sec": 1.7
+   },
+   {
+    "seed": 4008,
+    "success": false,
+    "score": 2.622353881639258,
+    "steps": 312,
+    "q": 0.0,
+    "limit": null,
+    "force": 28.92833337582045,
+    "power": 46.809160554895,
+    "momentum": 5.125602434207993,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -0.84
+    },
+    "force_phase": [
+     null,
+     "approach bolt"
+    ],
+    "sec": 2.5
+   },
+   {
+    "seed": 4009,
+    "success": false,
+    "score": 3.37624759979786,
+    "steps": 211,
+    "q": 0.0,
+    "limit": null,
+    "force": 52.64975726759045,
+    "power": 59.381789987431205,
+    "momentum": 7.993055314543914,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "straighten bolt"
+    ],
+    "sec": 1.6
+   },
+   {
+    "seed": 4010,
+    "success": false,
+    "score": 3.3690640433097183,
+    "steps": 186,
+    "q": 0.0,
+    "limit": null,
+    "force": 52.25427461819864,
+    "power": 56.29012195961966,
+    "momentum": 7.438945107740328,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "transit bolt"
+    ],
+    "sec": 1.3
+   },
+   {
+    "seed": 4011,
+    "success": false,
+    "score": 3.2776133057626673,
+    "steps": 258,
+    "q": 0.0,
+    "limit": null,
+    "force": 20.70013173393733,
+    "power": 45.96946808631408,
+    "momentum": 5.313312684812036,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 1.6
+   },
+   {
+    "seed": 4012,
+    "success": false,
+    "score": 3.418698733091235,
+    "steps": 180,
+    "q": 0.0,
+    "limit": null,
+    "force": 19.23792057672287,
+    "power": 56.10762094537459,
+    "momentum": 7.792582380072593,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4013,
+    "success": false,
+    "score": 2.5690709867580677,
+    "steps": 253,
+    "q": 0.0,
+    "limit": null,
+    "force": 19.996910276426206,
+    "power": 38.10422051562412,
+    "momentum": 4.2920318822634815,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -0.83
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 1.7
+   },
+   {
+    "seed": 4014,
+    "success": false,
+    "score": 3.3000684423250397,
+    "steps": 188,
+    "q": 0.0,
+    "limit": null,
+    "force": 29.546999047110194,
+    "power": 45.23073794490275,
+    "momentum": 6.586053131407989,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "straighten bolt"
+    ],
+    "sec": 1.3
+   },
+   {
+    "seed": 4015,
+    "success": false,
+    "score": 2.697640231861278,
+    "steps": 311,
+    "q": 0.0,
+    "limit": null,
+    "force": 31.35708293544162,
+    "power": 48.69777024998807,
+    "momentum": 5.406652483538686,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -0.87
+    },
+    "force_phase": [
+     null,
+     "transit bolt"
+    ],
+    "sec": 1.8
+   },
+   {
+    "seed": 4016,
+    "success": false,
+    "score": 3.244899988271814,
+    "steps": 260,
+    "q": 0.0,
+    "limit": null,
+    "force": 28.741275930667832,
+    "power": 52.69664491082618,
+    "momentum": 5.992046491525796,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "transit bolt"
+    ],
+    "sec": 2.9
+   },
+   {
+    "seed": 4017,
+    "success": false,
+    "score": 3.4591224996146406,
+    "steps": 213,
+    "q": 0.0,
+    "limit": null,
+    "force": 19.311509216045334,
+    "power": 61.752538004518954,
+    "momentum": 8.00371939736668,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 2.3
+   },
+   {
+    "seed": 4018,
+    "success": false,
+    "score": 3.376135652993454,
+    "steps": 261,
+    "q": 0.0,
+    "limit": null,
+    "force": 19.906217186712986,
+    "power": 51.89615743768012,
+    "momentum": 5.99868992274721,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 2.8
+   },
+   {
+    "seed": 4019,
+    "success": false,
+    "score": 3.4256303963810932,
+    "steps": 184,
+    "q": 0.0,
+    "limit": null,
+    "force": 28.323415035310365,
+    "power": 60.329463388455466,
+    "momentum": 7.994646506966271,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "straighten bolt"
+    ],
+    "sec": 1.0
+   }
+  ],
+  "g_b16_hole": [
+   {
+    "seed": 4000,
+    "success": false,
+    "score": 3.130022867249048,
+    "steps": 143,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.42650324353085,
+    "power": 56.53603786962918,
+    "momentum": 7.484061050429557,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.1
+   },
+   {
+    "seed": 4001,
+    "success": false,
+    "score": 3.128181476855644,
+    "steps": 245,
+    "q": 0.0,
+    "limit": null,
+    "force": 29.46778546587683,
+    "power": 53.67903480815627,
+    "momentum": 5.501679768405034,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 1.6
+   },
+   {
+    "seed": 4002,
+    "success": false,
+    "score": 2.8961811217704523,
+    "steps": 125,
+    "q": 0.0,
+    "limit": null,
+    "force": 3.074797491504272,
+    "power": 60.245630842957766,
+    "momentum": 7.827579221840404,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4003,
+    "success": false,
+    "score": 2.210712007227604,
+    "steps": 289,
+    "q": 0.0,
+    "limit": null,
+    "force": 9.017167098410406,
+    "power": 41.945600157155454,
+    "momentum": 5.110002099965946,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -0.83
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 1.8
+   },
+   {
+    "seed": 4004,
+    "success": false,
+    "score": 3.0078638852109454,
+    "steps": 118,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.3524257079129227,
+    "power": 58.84096695507928,
+    "momentum": 7.7993459233723685,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.6
+   },
+   {
+    "seed": 4005,
+    "success": false,
+    "score": 3.2534647676203448,
+    "steps": 135,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.2568438137350064,
+    "power": 55.64887505029761,
+    "momentum": 7.716850093674556,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.7
+   },
+   {
+    "seed": 4006,
+    "success": false,
+    "score": 3.089706710109167,
+    "steps": 262,
+    "q": 0.0,
+    "limit": null,
+    "force": 8.377481312925962,
+    "power": 54.29198653109721,
+    "momentum": 5.9781650333904865,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 2.7
+   },
+   {
+    "seed": 4007,
+    "success": false,
+    "score": 3.193496631913193,
+    "steps": 131,
+    "q": 0.0,
+    "limit": null,
+    "force": 1.909097202728479,
+    "power": 49.77777665793732,
+    "momentum": 6.761789425124443,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.5
+   },
+   {
+    "seed": 4008,
+    "success": false,
+    "score": 1.9477013046597045,
+    "steps": 305,
+    "q": 0.0,
+    "limit": null,
+    "force": 27.023344987039422,
+    "power": 44.171736437754284,
+    "momentum": 5.339791114484109,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -0.83
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4009,
+    "success": false,
+    "score": 3.1953206575243094,
+    "steps": 142,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.432755426293542,
+    "power": 59.986923773297846,
+    "momentum": 7.707018123668464,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.0
+   },
+   {
+    "seed": 4010,
+    "success": false,
+    "score": 3.227919502171423,
+    "steps": 135,
+    "q": 0.0,
+    "limit": null,
+    "force": 1.894397258567269,
+    "power": 59.321447916734016,
+    "momentum": 7.312202618526788,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4011,
+    "success": false,
+    "score": 2.9881377301364607,
+    "steps": 258,
+    "q": 0.0,
+    "limit": null,
+    "force": 7.340678189846621,
+    "power": 48.5089802506233,
+    "momentum": 5.47265276162582,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 1.6
+   },
+   {
+    "seed": 4012,
+    "success": false,
+    "score": 3.116485494592384,
+    "steps": 131,
+    "q": 0.0,
+    "limit": null,
+    "force": 1.7419298986421936,
+    "power": 58.87447374233699,
+    "momentum": 7.712359934354818,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.1
+   },
+   {
+    "seed": 4013,
+    "success": false,
+    "score": 2.0465581373952286,
+    "steps": 328,
+    "q": 0.0,
+    "limit": null,
+    "force": 27.96038089783828,
+    "power": 45.248409718943215,
+    "momentum": 5.871112417537754,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -0.82
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 3.7
+   },
+   {
+    "seed": 4014,
+    "success": false,
+    "score": 2.982308507485904,
+    "steps": 121,
+    "q": 0.0,
+    "limit": null,
+    "force": 1.9274618950977864,
+    "power": 49.128527579982176,
+    "momentum": 6.100638796686913,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.5
+   },
+   {
+    "seed": 4015,
+    "success": false,
+    "score": 1.8953759906264618,
+    "steps": 270,
+    "q": 0.0,
+    "limit": null,
+    "force": 25.2547166013393,
+    "power": 60.01828076146253,
+    "momentum": 5.818063677841924,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -0.86
+    },
+    "force_phase": [
+     null,
+     "transit bolt"
+    ],
+    "sec": 2.5
+   },
+   {
+    "seed": 4016,
+    "success": false,
+    "score": 3.0819795011219626,
+    "steps": 261,
+    "q": 0.0,
+    "limit": null,
+    "force": 7.434364543730449,
+    "power": 55.720769914212134,
+    "momentum": 5.887651182770003,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 1.6
+   },
+   {
+    "seed": 4017,
+    "success": false,
+    "score": 3.2663870639150683,
+    "steps": 142,
+    "q": 0.0,
+    "limit": null,
+    "force": 1.7144772317197075,
+    "power": 63.87783997452281,
+    "momentum": 7.806026800835193,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.0
+   },
+   {
+    "seed": 4018,
+    "success": false,
+    "score": 3.175133502461168,
+    "steps": 260,
+    "q": 0.0,
+    "limit": null,
+    "force": 6.814911565993581,
+    "power": 54.580328294557205,
+    "momentum": 5.892119882208317,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 2.1
+   },
+   {
+    "seed": 4019,
+    "success": false,
+    "score": 3.1061801874540484,
+    "steps": 121,
+    "q": 0.0,
+    "limit": null,
+    "force": 1.7859720011841453,
+    "power": 48.994203931498156,
+    "momentum": 6.999048549651931,
+    "over": false,
+    "stop": null,
+    "error": "AttributeError: module 'experts' has no attribute 'DT'",
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.3
+   }
+  ]
+ },
+ "wall_s": 11
+}
