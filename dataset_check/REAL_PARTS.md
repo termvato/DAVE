@@ -51,3 +51,27 @@ A detection is kept on the real arm only if all of these hold:
   rules say the real parts are grey prints.
 - Size classes are still mixed up on real frames (an M30 bolt is often labelled M16): not addressed.
 - Not tested: a full simulator run of the patched build, and the real arm.
+
+## Update 18:10 UK: Track C already has a filter; what this one adds on top [measured, sub-12 code, sub-10 weights]
+Track C's planning agent added its own geometric blob filter (`rcpolicy/plausible.py`, in sub-11 and sub-12; it
+also runs in the simulator). Same 270 real frames, same ground truth (`real_parts/score_vs_track_c.py`):
+| colour-robust segmenter (used in 86 of 90 real frames) | false per frame | real part found | frames with 1-3 |
+|---|---|---|---|
+| no filter | 6.9 | 116 / 123 (94 %) | 25 / 270 |
+| Track C's filter | 0.9 | 110 / 123 (89 %) | 236 / 270 |
+| this filter alone | 0.3 | 111 / 123 (90 %) | 238 / 270 |
+| both (what the branch gives on sub-12) | 0.3 | 109 / 123 (89 %) | 229 / 270 |
+
+| plain segmenter | false per frame | real part found | frames with 1-3 |
+|---|---|---|---|
+| no filter | 17.3 | 115 / 123 (93 %) | 2 / 270 |
+| Track C's filter | 3.1 | 100 / 123 (81 %) | 142 / 270 |
+| this filter alone | 2.0 | 111 / 123 (90 %) | 166 / 270 |
+| both | 1.3 | 99 / 123 (80 %) | 226 / 270 |
+
+Reading: on the path the real arm will most likely take (robust segmenter), Track C's filter already does most of
+the work; adding this one cuts the remaining false detections from 0.9 to 0.3 per frame and loses one more real
+part in 123. With the plain segmenter Track C's filter drops 15 real parts in 123 (81 % found); worth a look by
+Track C if the colour gate can pick the plain net on the real arm (it did in 4 of 90 real home frames).
+The branch `dan/real-part-filter` is rebased on sub-12 and keeps Track C's filter; this one runs after it, on the
+real arm only.
