@@ -32,7 +32,21 @@ Apply in a copy of the submit tree with `patch -p1 < FILE`, then score it with
 | `fastA.diff` | heavy bolts turn at 0.049 rad per step; `v_free` 0.50 (two lines) | dev: 9 % fewer steps, same finishes and precision, no protective stop |
 | `fastB.diff` | `fastA` + joint moves retimed to the flange cap | no further gain |
 | `combo.diff` | `posid2` + `fastA` | dev 89.92 / hard 81.40 against 87.84 / 77.49; +9 finishes of 288, none lost; enforced 89.41 / 80.87 |
-| `sub14_met_goals_and_speed.diff` | the met-goals fix and the two speed lines, ported to the submit branch at sub-14 (234b8f2): 4 files, about 20 lines | against unchanged sub-14 on the same scenes: dev 89.33 / hard 81.10 against 89.01 / 78.28; 7 % fewer steps, precision unchanged, enforced 89.65 / 81.15; finishes 269 against 264 of 288 (level on tasks with one or two placements) |
+| `sub14_met_goals_and_speed.diff` | MERGED into `submit` (PR #16, 3b6d6c6). The met-goals fix and the two speed lines, ported to the submit branch at sub-14 (234b8f2): 4 files, about 20 lines | against unchanged sub-14 on the same scenes: dev 89.33 / hard 81.10 against 89.01 / 78.28; 7 % fewer steps, precision unchanged, enforced 89.65 / 81.15; finishes 269 against 264 of 288 (level on tasks with one or two placements) |
+
+## True-state test of the expert (`expert_ab.py`, Modal CPU, no GPU)
+Plays the same scenes with two copies of `tracks/B_data` and optional speed settings, the way the policy runs the
+expert: `expert_generic` with true poses under `rcpolicy/twin.py: install_safety`. The raw expert without that
+layer trips the engine's protective stop within the first second on most scenes, so `referee.py expert` and
+`survey_tasks.py` say nothing on the current engine.
+
+    EXPERT_AB_BASE=<old copy of tracks/B_data> EXPERT_AB_POLICY=<checkout of submit> env -u PYTHONPATH \
+      modal run tracks/D_eval/harsh_review/expert_ab.py --results "RESULT_dev.json,RESULT_hard.json" \
+      --arms "A=A;B=B;C=A,0.5;D=A,,0.049;E=A,0.5,0.035" --out tracks/D_eval/harsh_review/expert_ab_speed.json
+    python tracks/D_eval/harsh_review/expert_ab.py show tracks/D_eval/harsh_review/expert_ab_speed.json
+
+`expert_ab_speed.json` is the run behind section 9 of the review: 420 scenes per arm, the same 338 finish in every
+arm, steps 241 -> 221 with both speed lines, precision 0.946 -> 0.945.
 
 ## Reviewer reports (three read-only agents, key claims re-checked by the main session)
 - `EXPERT_REVIEW.md`: Track B's expert as shipped: step budget per skill, why the M30 bolt ends off axis, the
