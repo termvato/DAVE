@@ -41,6 +41,28 @@ def worker(args):
         task = tasks[(wid + i) % len(tasks)]
         env = envs.get(task) or envs.setdefault(task, sim.make(task))
         s = int(seed0 + wid * 10000 + i)
+        n0 = len(imgs)
+        try:
+            _one(env, s, robot, qs, rng, imgs, labs, kinds)
+        except Exception as exc:  # noqa: BLE001 - flaky EGL segmentation on some drivers: skip the sample
+            print("skip", s, repr(exc)[:120], flush=True)
+            del imgs[n0:], labs[n0:], kinds[n0:]
+    if not imgs:
+        return 0
+    np.savez_compressed(Path(out) / f"seg_{seed0}_{wid:02d}.npz", img=np.stack(imgs), lab=np.stack(labs),
+                        kind=np.array(kinds))
+    return len(imgs)
+
+
+def _one(env, s, robot, qs, rng, imgs, labs, kinds):
+    import sim
+    import seg
+    import mujoco
+    import numpy as np
+    from rcpolicy.robot import HOME_Q, TABLE_Z
+    from rcpolicy import views
+    from rcpolicy.motion import topdown_R
+    if True:
         raw = env.reset(s)
         lab_geom, names = seg.geom_labels(env)
         # map part index labels to class ids
@@ -85,9 +107,6 @@ def worker(args):
             mujoco.mj_forward(env.model, d)
             imgs.append(env._grab(d, "wrist", (640, 360))); labs.append(remap(seg.render_seg(env, "wrist"))); kinds.append(3)
         del yaw
-    np.savez_compressed(Path(out) / f"seg_{seed0}_{wid:02d}.npz", img=np.stack(imgs), lab=np.stack(labs),
-                        kind=np.array(kinds))
-    return len(imgs)
 
 
 def main():

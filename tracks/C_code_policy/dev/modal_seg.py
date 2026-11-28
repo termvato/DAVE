@@ -26,6 +26,8 @@ image = (
     .add_local_dir(HERE / "rcpolicy", "/c/rcpolicy", ignore=["**/__pycache__"])
     .add_local_dir(HERE / "dev", "/c/dev", ignore=["**/__pycache__"])
     .add_local_dir(HERE / "packs", "/c/packs")
+    .add_local_dir("/home/termvato/VatoLabs/reality-check-hack/tracks/B_data", "/bdata",
+                   ignore=["logs", "referee_runs", "**/__pycache__", "*.log"])
 )
 app = modal.App("rc-track-c", image=image)
 vol = modal.Volume.from_name("rc-trackc", create_if_missing=True)
@@ -71,3 +73,37 @@ def train_remote(name: str, minutes: float, bs: int, init: str = "") -> str:
 @app.local_entrypoint()
 def train(name: str = "segv2", minutes: float = 25, bs: int = 16):
     print(train_remote.remote(name, minutes, bs))
+
+
+@app.function(gpu="L4", cpu=4, memory=16384, timeout=3600, volumes={"/vol": vol})
+def eval_one(task: str, seeds: str, segnet: str, twin: bool = True) -> list:
+    import json
+    import subprocess
+    os.chdir("/c")
+    vol.reload()
+    args = ["python", "dev/run.py", "--task", task, "--seeds", seeds, "--segnet", f"/vol/{segnet}", "--quiet",
+            "--bdata", "/bdata"]
+    if twin:
+        args.append("--twin")
+    r = subprocess.run(args, capture_output=True, text=True)
+    out = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
+    if not out:
+        print(r.stdout[-2000:], r.stderr[-3000:])
+    return out
+
+
+@app.local_entrypoint()
+def evaluate(task: str = "bolt_and_nut_to_fixture", seeds: str = "1000-1047", segnet: str = "segv1.safetensors",
+             per: int = 4, twin: bool = True, tag: str = ""):
+    import json
+    import numpy as np
+    a, b = (int(x) for x in seeds.split("-"))
+    chunks = [f"{i}-{min(b, i + per - 1)}" for i in range(a, b + 1, per)]
+    t = time.time()
+    res = [r for rs in eval_one.map([task] * len(chunks), chunks, [segnet] * len(chunks), [twin] * len(chunks))
+           for r in rs]
+    sc = [r["score"] for r in res]
+    succ = sum(r["success"] for r in res)
+    print(json.dumps(res))
+    print(f"EVAL {tag} {task} n={len(sc)} success={succ}/{len(sc)} mean={np.mean(sc):.2f} "
+          f"sem={np.std(sc) / max(1, len(sc)) ** 0.5:.2f} minutes={(time.time() - t) / 60:.1f}")

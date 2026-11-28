@@ -32,7 +32,12 @@ class OraclePerceiver:
     def initial(self, agent, obs):
         t = sim.truth(self.env)
         parts = {n: G.PartState(n, v["part_id"], v["pos"], v["rot"]) for n, v in t["parts"].items()}
-        goals = [(g[0], g[1]) for g in t["goals"]]
+        for p in parts.values():
+            if p.part_id.startswith("bolt") and p.rot[2, 0] < -0.95:
+                p.extra["pose"] = "standing"
+        goals = []
+        for part, seat, on, _pose in t["goals"]:
+            goals.append((part, "on" if on and not seat else (seat + "+washer" if on else seat)))
         return G.World(t["fixture"], parts, goals)
 
 
@@ -92,6 +97,7 @@ def main():
     ap.add_argument("--video", default="")
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--twin", action="store_true")
+    ap.add_argument("--bdata", default="/home/termvato/VatoLabs/reality-check-hack/tracks/B_data")
     ap.add_argument("--segnet", default="data/segnet_v1.safetensors")
     args = ap.parse_args()
     env = sim.make(args.task)
@@ -103,7 +109,7 @@ def main():
     agent = Agent(robot, perc, log=log)
     if args.twin:
         from rcpolicy.twin import Twin
-        agent.twin = Twin(str(sim.ENGINE), "/home/termvato/VatoLabs/reality-check-hack/tracks/B_data", log=log)
+        agent.twin = Twin(str(sim.ENGINE), args.bdata, log=log)
     results = []
     for seed in parse_seeds(args.seeds):
         frames = [] if args.video else None

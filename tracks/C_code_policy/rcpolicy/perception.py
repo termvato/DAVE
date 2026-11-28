@@ -124,7 +124,15 @@ def fit_fixture(img: np.ndarray, K, cam_pos, cam_R, valid: np.ndarray | None = N
         r = render_fixture(p, K, cam_pos, cam_R, 1.0).astype(bool)
         return (r & mbf & vf).sum() / max(((r | mbf) & vf).sum(), 1)
 
-    return _descend(iou_full, p, [0.002, 0.002, math.radians(0.5)], 0.0002, iters=30)
+    p, sc = _descend(iou_full, p, [0.002, 0.002, math.radians(0.5)], 0.0002, iters=30)
+    # systematic offset of the box silhouette model vs the printed mesh, measured in the fixture frame on 30
+    # seeds (survey and close views agree): local x -1.5 mm, y +0.6 mm
+    c, s_ = math.cos(p[2]), math.sin(p[2])
+    bx, by = FIT_BIAS_LOCAL
+    return (p[0] - (c * bx - s_ * by), p[1] - (s_ * bx + c * by), p[2]), sc
+
+
+FIT_BIAS_LOCAL = (-0.0015, 0.0006)
 
 
 
@@ -166,27 +174,24 @@ def _yaw_rot(yaw: float) -> np.ndarray:
 
 
 def hex_yaw(pts: np.ndarray, af: float) -> float:
-    """Yaw (mod 60 deg) of a hexagon's flat normal that best covers the points (xy, metres)."""
-    c = pts.mean(0)
-    p = pts - c
-    best, by = -1.0, 0.0
-    r_in = af / 2
-    for yaw in np.radians(np.arange(0, 60, 2.0)):
-        # inside-hexagon test: max over 3 flat normals of |p.n| <= apothem
+    """Yaw (mod 60 deg) of a hexagon's flat normal: the three flat-normal directions give the smallest widths."""
+    p = pts - pts.mean(0)
+    if len(p) > 4000:
+        p = p[:: len(p) // 4000]
+    best, by = 1e9, 0.0
+    for yaw in np.radians(np.arange(0.0, 60.0, 1.0)):
         ns = np.array([[math.cos(yaw + k * math.pi / 3), math.sin(yaw + k * math.pi / 3)] for k in range(3)])
-        d = np.abs(p @ ns.T).max(1)
-        score = -np.mean(np.clip(d - r_in, 0, None))  # points outside the hexagon cost
-        score -= 0.2 * np.mean(np.clip(r_in - d, 0, None) < 0.002)  # reward hugging the edge
-        if score > best or best == -1.0:
-            best, by = score, yaw
-    # refine
-    for step in (math.radians(1.0), math.radians(0.5)):
+        proj = p @ ns.T
+        w = float(np.sum(proj.max(0) - proj.min(0)))
+        if w < best:
+            best, by = w, yaw
+    for step in (math.radians(0.5), math.radians(0.25)):
         for yaw in (by - step, by + step):
             ns = np.array([[math.cos(yaw + k * math.pi / 3), math.sin(yaw + k * math.pi / 3)] for k in range(3)])
-            d = np.abs(p @ ns.T).max(1)
-            score = -np.mean(np.clip(d - r_in, 0, None)) - 0.2 * np.mean(np.clip(r_in - d, 0, None) < 0.002)
-            if score > best:
-                best, by = score, yaw
+            proj = p @ ns.T
+            w = float(np.sum(proj.max(0) - proj.min(0)))
+            if w < best:
+                best, by = w, yaw
     return float(by % (math.pi / 3))
 
 
@@ -246,8 +251,17 @@ def estimate_part(inst: dict, K, cam_pos, cam_R, fixture=None) -> G.PartState | 
     w_lo = np.ptp(perp[lo_end]) if lo_end.sum() > 3 else 0
     w_hi = np.ptp(perp[hi_end]) if hi_end.sum() > 3 else 0
     head_dir = ax if w_hi >= w_lo else -ax
-    if length < 0.85 * tot:
+    near_fixture = fixture is not None and min_fixture_dist(fixture, pts) < 0.015
+    if length < 0.85 * tot or near_fixture:
         # leaning: head on the table, shank up toward the fixture; use the lean geometry
+        if fixture is not None:
+            e_hi, e_lo = c + ax * s.max(), c + ax * s.min()
+            d_hi, d_lo = min_fixture_dist(fixture, e_hi[None]), min_fixture_dist(fixture, e_lo[None])
+            w_hi, w_lo = (1.0, 0.0) if d_hi > d_lo else (0.0, 1.0)  # head = end away from the block face
+            head_dir = ax if w_hi >= w_lo else -ax
+        eng = _engine_lean(cls, fixture, c) if fixture is not None else None
+        if eng is not None:
+            return G.PartState(cls, cls, eng[0], eng[1], extra={"pose": "leaning"})
         lean_tilt = math.radians(30.0)
         a3 = np.array([head_dir[0] * math.sin(lean_tilt), head_dir[1] * math.sin(lean_tilt), -math.cos(lean_tilt)])
         a3 /= np.linalg.norm(a3)
@@ -260,10 +274,101 @@ def estimate_part(inst: dict, K, cam_pos, cam_R, fixture=None) -> G.PartState | 
         z = np.cross(x, y)
         return G.PartState(cls, cls, centre, np.stack([x, y, z], 1), extra={"pose": "leaning"})
     centre_xy = c + ax * 0.5 * (s.max() + s.min())
-    x = np.array([head_dir[0], head_dir[1], 0.0])
-    y = np.array([-x[1], x[0], 0.0])
-    R = np.stack([x, y, np.array([0, 0, 1.0])], 1)
-    return G.PartState(cls, cls, np.array([centre_xy[0], centre_xy[1], TABLE_Z + af / 2]), R, extra={"pose": "lying"})
+    # a lying bolt rests on a head flat and the shank tip: the axis rises toward the head
+    pitch = math.atan2(0.5 * (af - k["d"]), 0.5 * k["L"] + 0.5 * tot)
+    x = np.array([head_dir[0] * math.cos(pitch), head_dir[1] * math.cos(pitch), math.sin(pitch)])
+    y = np.array([-head_dir[1], head_dir[0], 0.0])
+    y /= np.linalg.norm(y)
+    z = np.cross(x, y)
+    R = np.stack([x, y, z], 1)
+    zc = TABLE_Z + 0.5 * (af / 2 + k["d"] / 2) + 0.25 * (af - k["d"]) * 0  # mean of head and tip heights
+    return G.PartState(cls, cls, np.array([centre_xy[0], centre_xy[1], zc]), R, extra={"pose": "lying"})
+
+
+def _engine_lean(cls: str, fixture, c_xy):
+    """Leaning bolt pose from the engine's own lean geometry (head edge on the table, tip on the block face),
+    at the perceived place along the face and the middle of the engine's lean range. None without rc_engine."""
+    try:
+        from rc_engine.tasks import tabletop as T
+        from rc_engine.tasks.fixture import FIXTURE_SPEC, FixturePose, LEAN_FACE
+    except Exception:  # noqa: BLE001
+        return None
+    part = T.KIT[cls]
+    fp = FixturePose(float(fixture[0]), float(fixture[1]), float(fixture[2]))
+    loc = fp.to_local(c_xy)
+    u = float(loc[1] if LEAN_FACE % 2 == 0 else loc[0])
+    theta = T.tip_over_angle(part) + math.radians(0.5 * sum(T.LEAN_OVER_DEG))
+    pos, quat = T.lean_pose(part, fp, FIXTURE_SPEC, u, theta)
+    R = np.zeros(9)
+    import mujoco
+    mujoco.mju_quat2Mat(R, quat)
+    return np.asarray(pos, float) - np.array([0, 0, 0.187]), R.reshape(3, 3)
+
+
+def min_fixture_dist(fixture, pts: np.ndarray) -> float:
+    """Smallest distance (m) from xy points to the fixture footprint rectangle (0 inside)."""
+    loc = np.array([G.to_local(fixture, p) for p in pts[:: max(1, len(pts) // 200)]])
+    hx, hy = 0.5 * SPEC["footprint"][0] * MM, 0.5 * SPEC["footprint"][1] * MM
+    dx = np.clip(np.abs(loc[:, 0]) - hx, 0, None)
+    dy = np.clip(np.abs(loc[:, 1]) - hy, 0, None)
+    return float(np.min(np.hypot(dx, dy)))
+
+
+def seat_occupied(lab, K, cp, cR, seat, frac: float = 0.5) -> bool:
+    """Part pixels cover the seat's mouth (hole or pocket) in this calibrated view."""
+    r = (seat.diameter / 2 if seat.kind == "hole_vertical" else seat.across_flats / 2) * 0.6
+    c3 = np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.005])
+    ring = np.array([c3 + np.array([r * math.cos(a), r * math.sin(a), 0]) for a in np.linspace(0, 2 * math.pi, 16)])
+    uv = project(K, cp, cR, np.vstack([c3[None], ring]))
+    m = np.zeros(lab.shape, np.uint8)
+    cv2.fillConvexPoly(m, cv2.convexHull(uv[1:].astype(np.float32)).astype(np.int32), 1)
+    inside = m.astype(bool)
+    if inside.sum() < 4:
+        return False
+    return float((lab[inside] >= CLASS_OFFSET).mean()) > frac
+
+
+_BOLT_LEN = {"bolt_m16x50": 0.060, "bolt_m24x70": 0.085, "bolt_m30x100": 0.1187}
+
+
+def relabel_bolts(insts: list, K, cp, cR) -> list:
+    """Bolt types from metric length when the bolt clearly lies on its side (survey view)."""
+    for inst in insts:
+        if not inst["cls"].startswith("bolt"):
+            continue
+        pts = mask_points(inst["mask"], K, cp, cR, TABLE_Z + 0.015)
+        if len(pts) < 8:
+            continue
+        (w, h) = cv2.minAreaRect(pts.astype(np.float32) * 1000)[1]
+        lo, hi = sorted((w, h))
+        inst["dims_mm"] = (round(hi, 1), round(lo, 1))
+        # survey-view short side separates the bolt sizes in every pose (measured on 150 views):
+        # M16 26-33 mm, M24 42-47 mm, M30 49-59 mm
+        inst["cls"] = "bolt_m16x50" if lo < 37.5 else ("bolt_m24x70" if lo < 48.0 else "bolt_m30x100")
+    return insts
+
+
+def relabel_nuts(insts: list, K, cp, cR) -> list:
+    """Nut sizes from survey-view metric size (measured: flat short side M24 39-44, M30 47-51 mm; on edge long
+    side M30 57-59 mm; clutter nuts/washers <= 37 mm). Washers keep the net's class."""
+    for inst in insts:
+        if inst["cls"] not in ("nut_m24", "nut_m30", "nut_m36", "clutter"):
+            continue
+        pts = mask_points(inst["mask"], K, cp, cR, TABLE_Z + 0.01)
+        if len(pts) < 8:
+            continue
+        (w, h) = cv2.minAreaRect(pts.astype(np.float32) * 1000)[1]
+        lo, hi = sorted((w, h))
+        inst["dims_mm"] = (round(hi, 1), round(lo, 1))
+        if hi / max(lo, 1e-6) > 1.45:  # on edge: keep the net's class (its side view is distinctive)
+            continue
+        if lo < 37.5:
+            inst["cls"] = "clutter"
+        elif lo < 39.5 and inst["cls"] == "clutter":
+            pass
+        else:
+            inst["cls"] = "nut_m24" if lo < 46 else ("nut_m30" if lo < 54.5 else "nut_m36")
+    return insts
 
 
 # ---------------------------------------------------------------- observation helpers
@@ -292,6 +397,10 @@ class Perceiver:
         self.seg = segmenter
         self.log = log
         self.debug = {}
+        self.goal_spec = None
+        self.goal_last = {}
+        self.goal_episode = None
+        self._inst_centroid = {}
 
     def look(self, obs):
         q = np.array(obs["proprio"]["joint_pos"])
@@ -309,11 +418,14 @@ class Perceiver:
         img, lab, cp, cR = self.look(obs)
         K = self.robot.K_wrist
         fixture, iou = fit_fixture(img, K, cp, cR, valid=(lab != 2).astype(np.uint8))
+        self.fixture = fixture
         self.log(f"[perc] fixture {np.round(fixture, 4) if fixture else None} iou {iou:.3f}")
         if fixture is None:
             fixture = G.NOMINAL
         parts = {}
-        for inst in sorted(part_instances(lab), key=lambda d: -d["px"]):
+        self._inst_centroid = {}
+        insts = relabel_nuts(relabel_bolts(part_instances(lab), K, cp, cR), K, cp, cR)
+        for inst in sorted(insts, key=lambda d: -d["px"]):
             st = estimate_part(inst, K, cp, cR, fixture)
             if st is None:
                 continue
@@ -324,12 +436,75 @@ class Perceiver:
                 name = f"{inst['cls']}#{i}"
             st.name = name
             st.conf = inst["px"] * inst["purity"]
+            if not (0.30 <= st.pos[0] <= 1.02 and -0.62 <= st.pos[1] <= 0.32):
+                continue  # outside the reachable table area: phantom
             parts[name] = st
+            self._inst_centroid[name] = inst["centroid"]
         self.log(f"[perc] parts {[(n, np.round(p.pos, 3).tolist(), p.extra.get('pose')) for n, p in parts.items()]}")
-        goals = task_parse.resolve(mentions, parts, fixture)
+        # parts on the fixture (seated, or in the tray) are not table parts to pick: their estimated xy lies
+        # inside the footprint, or their blob sits high in the image over the block top
+        for n, p in parts.items():
+            if min_fixture_dist(fixture, p.pos[None, :2]) <= 0.0:
+                p.extra["on_fixture"] = True
+        step = int(obs.get("step", 0))
+        if self.goal_spec is None or self.goal_episode != obs.get("episode_id"):
+            table = {n: p for n, p in parts.items() if not p.extra.get("on_fixture")}
+            goals = task_parse.resolve(mentions, table, fixture)
+            self.goal_spec = [(seat, table[n].part_id) for n, seat in goals]
+            self.goal_last = {seat: table[n].pos.copy() for n, seat in goals}
+            self.goal_episode = obs.get("episode_id")
+        else:
+            goals = []
+            seats = G.seats(fixture)
+            used = set()
+            for seat, pid in self.goal_spec:
+                if seat in seats and seat != "tray" and seat_occupied(lab, K, cp, cR, seats[seat]):
+                    self.log(f"[perc] {seat} looks occupied: goal done")
+                    continue
+                table = [n for n, p in parts.items() if not p.extra.get("on_fixture") and n not in used
+                         and p.part_id in G.KIT and G.KIT[p.part_id]["shape"] == G.KIT[pid]["shape"]]
+                if not table:
+                    continue
+                exact = [n for n in table if parts[n].part_id == pid]
+                last = self.goal_last.get(seat)
+                if last is not None:
+                    near = [n for n in table if np.linalg.norm(parts[n].pos[:2] - last[:2]) < 0.03]
+                    if near and not exact:
+                        exact = near  # same place as before: same part (class flicker)
+                if not exact and G.KIT[pid]["shape"] == "bolt":
+                    continue  # never risk a wrong bolt in a hole (decoy rule zeroes the task)
+                n = exact[0] if exact else min(table, key=lambda m: abs(task_parse._size(parts[m].part_id)
+                                                                         - task_parse._size(pid)))
+                parts[n].part_id = pid
+                self.goal_last[seat] = parts[n].pos.copy()
+                used.add(n)
+                goals.append((n, seat))
+        del step
         self.log(f"[perc] goals {goals}")
+        if any(seat != "tray" for _n, seat in goals) and not getattr(self, "_fixture_refined", None) == obs.get("episode_id"):
+            fixture = yield from self.refine_fixture(agent, fixture)
+            self._fixture_refined = obs.get("episode_id")
         self.debug.update(survey=(img, lab), fixture=fixture, parts=parts)
         return G.World(fixture, parts, goals)
+
+    def refine_fixture(self, agent, fixture, height: float = 0.50):
+        """Camera straight down over the fixture: a closer silhouette fit (median 0.4 / 0.5 mm, 0.2 deg)."""
+        from . import views
+        p, R = views.tcp_for_cam(self.robot, np.array([fixture[0], fixture[1], TABLE_Z + height]))
+        q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
+        if not ok:
+            return fixture
+        yield agent.motion.joint_move(q, vfrac=0.9)
+        obs = yield from agent.settle()
+        img, lab, cp, cR = self.look(obs)
+        f2, iou = fit_fixture(img, self.robot.K_wrist, cp, cR, valid=(lab != 2).astype(np.uint8), init=fixture,
+                              yaw_range=math.radians(4))
+        if f2 is None or iou < 0.9 or np.hypot(f2[0] - fixture[0], f2[1] - fixture[1]) > 0.01:
+            self.log(f"[perc] fixture refine rejected (iou {iou:.3f})")
+            return fixture
+        self.log(f"[perc] fixture refined {np.round(fixture, 4)} -> {np.round(f2, 4)} iou {iou:.3f}")
+        self.fixture = f2
+        return f2
 
     def refine(self, agent, part: G.PartState, height: float = 0.28):
         """Move the camera straight above the part, re-detect it; returns the updated PartState (or the old)."""
@@ -358,7 +533,7 @@ class Perceiver:
             return part
         # keep the survey's (or goal-implied) part type: estimate the pose with that type's dimensions
         best = dict(best, cls=part.part_id)
-        st = estimate_part(best, K, cp, cR)
+        st = estimate_part(best, K, cp, cR, getattr(self, 'fixture', None))
         if st is None:
             return part
         st.name = part.name

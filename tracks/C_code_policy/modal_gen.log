@@ -455,3 +455,317 @@ container 1 s 41
 images 638
  
 container 3 s 46
+ multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+           ^^^^^^^^^^^^^^^^
+  File "/c/dev/gen_seg.py", line 60, in worker
+    imgs.append(raw.images["wrist"]); labs.append(remap(seg.render_seg(env, "wrist"))); kinds.append(0)
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/c/dev/seg.py", line 47, in render_seg
+    seg = r.render()
+          ^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/mujoco/rendering/classic/renderer.py", line 270, in render
+    buffer[:] = segid2output[segimage]
+                ~~~~~~~~~~~~^^^^^^^^^^
+IndexError: index 6333584 is out of bounds for axis 0 with size 57
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/c/dev/gen_seg.py", line 108, in <module>
+    main()
+  File "/c/dev/gen_seg.py", line 103, in main
+    counts = pool.map(worker, [(w, a.per_worker, a.out, a.seed0) for w in range(a.workers)])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+IndexError: index 6333584 is out of bounds for axis 0 with size 57
+
+container 6 s 42
+images 639
+ 
+container 8 s 38
+images 640
+ 
+container 12 s 41
+images 638
+ 
+container 13 s 40
+images 638
+ 
+container 14 s 42
+ multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+           ^^^^^^^^^^^^^^^^
+  File "/c/dev/gen_seg.py", line 60, in worker
+    imgs.append(raw.images["wrist"]); labs.append(remap(seg.render_seg(env, "wrist"))); kinds.append(0)
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/c/dev/seg.py", line 47, in render_seg
+    seg = r.render()
+          ^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/mujoco/rendering/classic/renderer.py", line 270, in render
+    buffer[:] = segid2output[segimage]
+                ~~~~~~~~~~~~^^^^^^^^^^
+IndexError: index 14912920 is out of bounds for axis 0 with size 64
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/c/dev/gen_seg.py", line 108, in <module>
+    main()
+  File "/c/dev/gen_seg.py", line 103, in main
+    counts = pool.map(worker, [(w, a.per_worker, a.out, a.seed0) for w in range(a.workers)])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+IndexError: index 14912920 is out of bounds for axis 0 with size 64
+
+container 5 s 464
+ multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+           ^^^^^^^^^^^^^^^^
+  File "/c/dev/gen_seg.py", line 60, in worker
+    imgs.append(raw.images["wrist"]); labs.append(remap(seg.render_seg(env, "wrist"))); kinds.append(0)
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/c/dev/seg.py", line 47, in render_seg
+    seg = r.render()
+          ^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/mujoco/rendering/classic/renderer.py", line 270, in render
+    buffer[:] = segid2output[segimage]
+                ~~~~~~~~~~~~^^^^^^^^^^
+IndexError: index 14912920 is out of bounds for axis 0 with size 69
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/c/dev/gen_seg.py", line 108, in <module>
+    main()
+  File "/c/dev/gen_seg.py", line 103, in main
+    counts = pool.map(worker, [(w, a.per_worker, a.out, a.seed0) for w in range(a.workers)])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+IndexError: index 14912920 is out of bounds for axis 0 with size 69
+
+container 0 s 1371
+ multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+           ^^^^^^^^^^^^^^^^
+  File "/c/dev/gen_seg.py", line 60, in worker
+    imgs.append(raw.images["wrist"]); labs.append(remap(seg.render_seg(env, "wrist"))); kinds.append(0)
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/c/dev/seg.py", line 47, in render_seg
+    seg = r.render()
+          ^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/mujoco/rendering/classic/renderer.py", line 270, in render
+    buffer[:] = segid2output[segimage]
+                ~~~~~~~~~~~~^^^^^^^^^^
+IndexError: index 1467536 is out of bounds for axis 0 with size 68
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/c/dev/gen_seg.py", line 108, in <module>
+    main()
+  File "/c/dev/gen_seg.py", line 103, in main
+    counts = pool.map(worker, [(w, a.per_worker, a.out, a.seed0) for w in range(a.workers)])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+IndexError: index 1467536 is out of bounds for axis 0 with size 68
+
+container 4 s 1384
+images 640
+ 
+container 18 s 42
+images 638
+ 
+container 19 s 37
+ multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+           ^^^^^^^^^^^^^^^^
+  File "/c/dev/gen_seg.py", line 60, in worker
+    imgs.append(raw.images["wrist"]); labs.append(remap(seg.render_seg(env, "wrist"))); kinds.append(0)
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/c/dev/seg.py", line 47, in render_seg
+    seg = r.render()
+          ^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/mujoco/rendering/classic/renderer.py", line 270, in render
+    buffer[:] = segid2output[segimage]
+                ~~~~~~~~~~~~^^^^^^^^^^
+IndexError: index 14912920 is out of bounds for axis 0 with size 57
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/c/dev/gen_seg.py", line 108, in <module>
+    main()
+  File "/c/dev/gen_seg.py", line 103, in main
+    counts = pool.map(worker, [(w, a.per_worker, a.out, a.seed0) for w in range(a.workers)])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+IndexError: index 14912920 is out of bounds for axis 0 with size 57
+
+container 9 s 815
+ multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+           ^^^^^^^^^^^^^^^^
+  File "/c/dev/gen_seg.py", line 60, in worker
+    imgs.append(raw.images["wrist"]); labs.append(remap(seg.render_seg(env, "wrist"))); kinds.append(0)
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/c/dev/seg.py", line 47, in render_seg
+    seg = r.render()
+          ^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/mujoco/rendering/classic/renderer.py", line 270, in render
+    buffer[:] = segid2output[segimage]
+                ~~~~~~~~~~~~^^^^^^^^^^
+IndexError: index 14912920 is out of bounds for axis 0 with size 57
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/c/dev/gen_seg.py", line 108, in <module>
+    main()
+  File "/c/dev/gen_seg.py", line 103, in main
+    counts = pool.map(worker, [(w, a.per_worker, a.out, a.seed0) for w in range(a.workers)])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+IndexError: index 14912920 is out of bounds for axis 0 with size 57
+
+container 2 s 1663
+ multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+           ^^^^^^^^^^^^^^^^
+  File "/c/dev/gen_seg.py", line 60, in worker
+    imgs.append(raw.images["wrist"]); labs.append(remap(seg.render_seg(env, "wrist"))); kinds.append(0)
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/c/dev/seg.py", line 47, in render_seg
+    seg = r.render()
+          ^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/mujoco/rendering/classic/renderer.py", line 270, in render
+    buffer[:] = segid2output[segimage]
+                ~~~~~~~~~~~~^^^^^^^^^^
+IndexError: index 14912920 is out of bounds for axis 0 with size 68
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/c/dev/gen_seg.py", line 108, in <module>
+    main()
+  File "/c/dev/gen_seg.py", line 103, in main
+    counts = pool.map(worker, [(w, a.per_worker, a.out, a.seed0) for w in range(a.workers)])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+IndexError: index 14912920 is out of bounds for axis 0 with size 68
+
+container 7 s 1199
+ multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+           ^^^^^^^^^^^^^^^^
+  File "/c/dev/gen_seg.py", line 60, in worker
+    imgs.append(raw.images["wrist"]); labs.append(remap(seg.render_seg(env, "wrist"))); kinds.append(0)
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/c/dev/seg.py", line 47, in render_seg
+    seg = r.render()
+          ^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/mujoco/rendering/classic/renderer.py", line 270, in render
+    buffer[:] = segid2output[segimage]
+                ~~~~~~~~~~~~^^^^^^^^^^
+IndexError: index 4057431 is out of bounds for axis 0 with size 63
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/c/dev/gen_seg.py", line 108, in <module>
+    main()
+  File "/c/dev/gen_seg.py", line 103, in main
+    counts = pool.map(worker, [(w, a.per_worker, a.out, a.seed0) for w in range(a.workers)])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+IndexError: index 4057431 is out of bounds for axis 0 with size 63
+
+container 16 s 791

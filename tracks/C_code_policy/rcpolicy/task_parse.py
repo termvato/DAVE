@@ -12,10 +12,17 @@ import numpy as np
 
 from . import geometry as G
 
-PART_WORDS = {"bolt": "bolt", "bolts": "bolt", "nut": "nut", "nuts": "nut", "washer": "washer", "washers": "washer"}
-SMALL = ("smaller", "smallest", "shorter", "shortest", "thinner", "little", "small")
-LARGE = ("larger", "largest", "longer", "longest", "bigger", "biggest", "thicker", "large", "big", "long")
-SIZE_WORDS = {"m16": 16, "m24": 24, "m30": 30, "m36": 36, "m33": 33}
+PART_WORDS = {"bolt": "bolt", "bolts": "bolt", "screw": "bolt", "screws": "bolt", "nut": "nut", "nuts": "nut",
+              "washer": "washer", "washers": "washer", "ring": "washer"}
+TRAY_WORDS = ("tray", "bin", "box", "container", "dish")
+HOLE_WORDS = ("hole", "holes", "bore", "bores", "opening", "socket", "sockets", "slot")
+POCKET_WORDS = ("pocket", "pockets", "hex", "hexagonal", "recess", "recesses", "cavity", "seat")
+SMALL = ("smaller", "smallest", "shorter", "shortest", "thinner", "thinnest", "little", "small", "short", "tiny",
+         "narrower", "lighter")
+LARGE = ("larger", "largest", "longer", "longest", "bigger", "biggest", "thicker", "thickest", "large", "big",
+         "long", "heavier", "wider", "huge", "giant")
+SIZE_WORDS = {"m16": 16, "m24": 24, "m30": 30, "m36": 36, "m33": 33, "16": 16, "24": 24, "30": 30, "36": 36,
+              "33": 33}
 
 
 def _size(pid: str) -> float:
@@ -49,10 +56,12 @@ def parse(instruction: str) -> list[dict]:
                 if w in PART_WORDS or w in (",", "then", "and"):
                     break
             nxt = toks[i + 1:i + 5]
-            if "nearer" in nxt or "nearest" in nxt or "closer" in nxt or "closest" in nxt:
-                mod = "near_tray" if "tray" in toks[i + 1:i + 7] else mod
-            if any(w in ("farther", "further", "farthest") for w in nxt):
-                mod = "far_tray"
+            near = any(w in ("nearer", "nearest", "closer", "closest", "next", "beside") for w in nxt)
+            far = any(w in ("farther", "further", "farthest") for w in nxt)
+            ref = next((w for w in toks[i + 1:i + 8] if w in TRAY_WORDS or w in ("fixture", "block", "robot", "arm")), None)
+            if near or far:
+                key = "tray" if ref in TRAY_WORDS else ("robot" if ref in ("robot", "arm") else "fixture")
+                mod = ("near_" if near else "far_") + key
             mentions.append(dict(kind=PART_WORDS[t], mod=mod, idx=i))
     # destinations: first seat word after each mention, before the next mention
     goals = []
@@ -61,9 +70,11 @@ def parse(instruction: str) -> list[dict]:
         seg = list(toks[m["idx"] + 1:end])
         # drop modifier phrases that mention seats: "nearer the tray", "on its head"
         for k, w in enumerate(seg):
-            if w in ("nearer", "nearest", "closer", "closest", "farther", "further", "farthest") and "tray" in seg[k:k + 4]:
-                t = seg.index("tray", k)
-                seg[k:t + 1] = ["_"] * (t + 1 - k)
+            if w in ("nearer", "nearest", "closer", "closest", "farther", "further", "farthest", "next", "beside"):
+                for t in range(k + 1, min(k + 6, len(seg))):
+                    if seg[t] in TRAY_WORDS or seg[t] in ("fixture", "robot", "block", "arm"):
+                        seg[k:t + 1] = ["_"] * (t + 1 - k)
+                        break
             if w == "on" and k + 2 < len(seg) and seg[k + 1] in ("its", "his", "the") and seg[k + 2] in ("head", "side", "end"):
                 seg[k:k + 3] = ["_"] * 3
         dest = None
@@ -71,16 +82,17 @@ def parse(instruction: str) -> list[dict]:
             if w == "through":
                 dest = "through"
                 break
-            if w == "tray":
+            if w in TRAY_WORDS:
                 dest = "tray"
                 break
-            if w in ("hole", "holes", "bore"):
-                dest = "hole"
+            if w in HOLE_WORDS:
+                dest = "hole" if not (m["kind"] == "nut" and w in ("socket", "slot")) else "pocket"
                 break
-            if w in ("pocket", "pockets", "hex") and "pocket" in seg[k:k + 2] or w == "pocket":
-                dest = "pocket"
+            if w in POCKET_WORDS:
+                dest = "pocket" if m["kind"] != "bolt" else "hole"
                 break
-            if w == "on" and k + 2 < len(seg) + 2:
+            if w in ("on", "onto", "over", "around") and not any(x in TRAY_WORDS + HOLE_WORDS + POCKET_WORDS
+                                                                    for x in seg[k:]):
                 dest = "on"
                 break
         m["dest"] = dest
@@ -120,9 +132,10 @@ def resolve(mentions: list[dict], parts: dict, fixture) -> list[tuple[str, str]]
             name = min(cands, key=lambda n: _size(parts[n].part_id))
         elif m["mod"] == "large":
             name = max(cands, key=lambda n: _size(parts[n].part_id))
-        elif m["mod"] in ("near_tray", "far_tray"):
-            t = seats["tray"].xy
-            f = min if m["mod"] == "near_tray" else max
+        elif isinstance(m["mod"], str) and m["mod"].split("_")[0] in ("near", "far"):
+            ref = m["mod"].split("_", 1)[1]
+            t = seats["tray"].xy if ref == "tray" else (np.zeros(2) if ref == "robot" else np.array(fixture[:2]))
+            f = min if m["mod"].startswith("near") else max
             name = f(cands, key=lambda n: float(np.linalg.norm(parts[n].pos[:2] - t)))
         elif isinstance(m["mod"], int):
             name = min(cands, key=lambda n: abs(int(re.findall(r"m(\d+)", parts[n].part_id)[0]) - m["mod"]))
