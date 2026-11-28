@@ -6,6 +6,7 @@ The script yields lists of actions ((delta6, grip) tuples) or OBS to ask for a f
 from __future__ import annotations
 
 import math
+import os
 import traceback
 
 import numpy as np
@@ -161,6 +162,7 @@ class Agent:
                 continue
             t1 = _t.time()
             plan = self.twin.plan(env, expert)
+            plan["goals"] = goals
             self.log(f"[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, "
                      f"err {plan['err']}, {(_t.time() - t1):.1f}s")
             if plan.get("checkpoint"):
@@ -168,17 +170,120 @@ class Agent:
                 return plan
             if plan["success"]:
                 if goals == options[0]:
-                    return plan
+                    return self._robust(plan, w, pr, step, ordered, expert)
                 if best is None or len(plan["actions"]) < len(best["actions"]):
                     best = plan
             elif tuple(goals) not in tried and fallback is None and plan["actions"]:
                 fallback = (tuple(goals), plan)
         if best is not None:
             return best
-        if fallback is not None:
-            tried.add(fallback[0])
-            return fallback[1]
+        # never run a plan the twin predicts to fail: try plans from twins with perception-sized pose noise and
+        # keep one that also succeeds when replayed in the nominal twin
+        from .twin import perturb_world, replay
+        rng = np.random.default_rng(int(step) + 11)
+        for _ in range(4):
+            if _t.time() - t0 > 15.0:
+                break
+            wp = perturb_world(world, rng)
+            wp.goals = options[0]
+            env, _ = self.twin.build(wp, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+            if env is None:
+                continue
+            alt = self.twin.plan(env, expert)
+            if not alt["success"]:
+                continue
+            w = copy.copy(world)
+            w.goals = options[0]
+            envn, _ = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+            if envn is not None and replay(envn, alt["actions"]):
+                alt["goals"] = options[0]
+                self.log("[agent] plan from a perturbed twin also holds in the nominal twin")
+                return alt
+        del fallback
         return None
+
+    def _run_live(self, world, goals, obs):
+        """Execute the chosen goals with the expert running live on a fresh twin (contact phases closed loop)."""
+        import copy
+        from .twin import LiveRun, generic_expert
+        ordered = bool(getattr(self.perceiver, "ordered", False))
+        w = copy.copy(world)
+        w.goals = goals
+        pr = obs["proprio"]
+        env, _ = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, obs.get("step", 0),
+                                 ordered=ordered)
+        if env is None:
+            return None
+        run = LiveRun(self.twin, env, generic_expert(self.twin.ex, self.twin.el, ordered=ordered))
+        buf, n_live = [], 0
+        try:
+            while True:
+                kind, *rest = run.next_item()
+                if kind == "act":
+                    d, g = rest[0]
+                    # the engine's own update: clamp to 0.05 rad and add (the expert stays under the speed limit)
+                    self.motion.target = self.motion.target + np.clip(np.asarray(d, float), -0.05, 0.05)
+                    self.motion.grip = float(g)
+                    buf.append((d, g))
+                    if len(buf) >= 16:
+                        yield buf
+                        buf = []
+                elif kind == "sync":
+                    n_live += 1
+                    if buf:
+                        yield buf
+                        buf = []
+                    obs = yield OBS
+                    run.give_obs(obs)
+                else:
+                    res = rest[0]
+                    if buf:
+                        yield buf
+                    self.log(f"[agent] live run done: twin success {res['success']} checkpoint {res['checkpoint']} "
+                             f"err {res['err']} diverged {res.get('diverged')} (syncs {n_live})")
+                    if res.get("checkpoint"):
+                        res["success"] = True  # a planned stop to look again is not a failure
+                    return res
+        finally:
+            run.stop()
+
+    def _robust(self, plan, world, pr, step, ordered, expert, k: int = 3):
+        """Parallel-twin check: replay the plan in k twins with perception-sized pose noise; if it fails in some,
+        plan in those twins too and keep the plan that succeeds in the most twins (nominal + perturbed)."""
+        import time as _t
+        from .twin import perturb_world, replay
+        t0 = _t.time()
+        rng = np.random.default_rng(int(step) + 7)
+        worlds = [perturb_world(world, rng) for _ in range(k)]
+
+        def score(p):
+            n = 0
+            for w in worlds:
+                env, _ = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+                if env is not None and replay(env, p["actions"]):
+                    n += 1
+            return n
+
+        base = score(plan)
+        best, best_n = plan, base
+        if base < k:
+            for w in worlds:
+                if _t.time() - t0 > 8.0:
+                    break
+                env, _ = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+                if env is None:
+                    continue
+                alt = self.twin.plan(env, expert)
+                if not alt["success"] or alt.get("checkpoint"):
+                    continue
+                n = score(alt)
+                # the alternative must also hold in the nominal twin
+                envn, _ = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+                if envn is not None and replay(envn, alt["actions"]) and n > best_n:
+                    best, best_n = alt, n
+        self.log(f"[agent] robustness: plan holds in {base}/{k} perturbed twins; chosen {best_n}/{k} "
+                 f"({_t.time() - t0:.1f}s)")
+        return best
 
     def press_seats(self, world):
         """Closed fingers straight down onto each seated part (bolt head, nut face), slowly, then back up."""
@@ -214,13 +319,26 @@ class Agent:
         self.world = world
         tried = set()
         pressed = False
-        for attempt in range(8):
+        fails: dict = {}  # seat -> failed attempts (divergence or not placed afterwards)
+        for attempt in range(14):
+            # escalation: a goal that failed twice goes last; three times: skipped this round
+            if world.goals and fails:
+                world.goals = sorted(world.goals, key=lambda g: fails.get(g[1], 0) >= 2)
+                keep = [g for g in world.goals if fails.get(g[1], 0) < 3]
+                if keep:
+                    world.goals = keep
             if not world.goals:
                 if pressed:
-                    self.log("[agent] no goals left")
-                    return
-                self.log("[agent] seats look full but the episode runs on: press the seated parts down")
-                yield from self.press_seats(world)
+                    # never idle: look again every ~8 s while the episode runs (a part may have been missed)
+                    self.log("[agent] no goals left: re-check after a pause")
+                    for k_ in list(fails):
+                        fails[k_] = max(0, fails[k_] - 1)
+                    yield self.motion.hold(16 * 10, grip=1.0)
+                    world = yield from self._init_world((yield OBS))
+                    self.world = world
+                    continue
+                # (pressing seated parts down was removed: an unguarded push is a force risk on the real arm)
+                self.log("[agent] seats look full but the episode runs on: look again")
                 pressed = True
                 world = yield from self._init_world((yield OBS))
                 self.world = world
@@ -248,8 +366,27 @@ class Agent:
             obs = yield OBS
             plan = self._twin_plan(world, obs["proprio"], obs.get("step", 0), tried)
             if plan is None:
-                self.log("[agent] no new twin plan: holding")
-                return
+                self.log("[agent] no twin plan succeeds: escalate (skip that goal for now) and look again")
+                for _n, sg in world.goals[:1]:
+                    fails[sg] = fails.get(sg, 0) + 3
+                tried.clear()
+                world = yield from self._init_world((yield OBS))
+                self.world = world
+                continue
+            if os.environ.get("RCP_LIVE", "0") == "1" and plan.get("goals") is not None:
+                res = yield from self._run_live(world, plan["goals"], obs)
+                if res is None or res.get("diverged") or not res.get("success"):
+                    for _n, sg in plan["goals"][:1]:
+                        fails[sg] = fails.get(sg, 0) + 1
+                p, R = self.motion.pose()
+                yield self.motion.hold(4, grip=1.0)
+                try:
+                    yield self.motion.line(p + np.array([0, 0, 0.10]), R, vmax=0.6, grip=1.0)
+                except IKError:
+                    pass
+                world = yield from self._init_world((yield OBS))
+                self.world = world
+                continue
             acts, pred = plan["actions"], plan["pred"]
             # check points: 8 steps after every gripper close command (grasp check from proprio)
             checks = set()

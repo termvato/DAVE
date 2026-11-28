@@ -339,7 +339,8 @@ def seat_occupied(lab, K, cp, cR, seat, frac: float = 0.5, washer: bool = False)
         m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.003]), 0.019, 0.028, lab.shape)
     else:
         a = seat.across_flats / 2
-        m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.01]), 0.6 * a, 0.85 * a, lab.shape)
+        m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.01]), 0.5 * a, 0.85 * a, lab.shape)
+        frac = min(frac, 0.25)  # a smaller nut in a bigger pocket covers only part of the ring
     if m.sum() < 4:
         return False
     return float((lab[m] >= CLASS_OFFSET).mean()) > frac
@@ -484,6 +485,9 @@ class Perceiver:
         parts = {}
         self._inst_centroid = {}
         insts = relabel_nuts(relabel_bolts(part_instances(lab), K, cp, cR), K, cp, cR)
+        # grey PLA only: drop coloured blobs (tape, cables, reflections on the real cell)
+        hsv_img = hsv(img)
+        insts = [i for i in insts if float(hsv_img[..., 1][i["mask"]].mean()) < 70]
         for inst in sorted(insts, key=lambda d: -d["px"]):
             st = estimate_part(inst, K, cp, cR, fixture)
             if st is None:
@@ -533,6 +537,7 @@ class Perceiver:
             table = {n: p for n, p in parts.items() if not p.extra.get("on_fixture")}
             goals = task_parse.resolve(mentions, table, fixture)
             self.ordered = any(m.get("ordered") for m in mentions)
+            goals = task_parse.apply_seat_words(obs.get("instruction", ""), goals, table)
             goals = self.merge_goal_view(obs, goals, table)
             self.goal_spec = [(seat, table[n].part_id) for n, seat in goals]
             self.goal_last = {seat: table[n].pos.copy() for n, seat in goals}
@@ -542,28 +547,51 @@ class Perceiver:
             seats = G.seats(fixture)
             used = set()
             for seat, pid in self.goal_spec:
-                if seat in seats and seat != "tray" and seat_occupied(lab, K, cp, cR, seats[seat]):
-                    self.log(f"[perc] {seat} looks occupied: goal done")
-                    continue
                 table = [n for n, p in parts.items() if not p.extra.get("on_fixture") and n not in used
                          and p.part_id in G.KIT and G.KIT[p.part_id]["shape"] == G.KIT[pid]["shape"]]
-                if not table:
-                    continue
                 exact = [n for n in table if parts[n].part_id == pid]
                 last = self.goal_last.get(seat)
                 if last is not None:
                     near = [n for n in table if np.linalg.norm(parts[n].pos[:2] - last[:2]) < 0.03]
                     if near and not exact:
                         exact = near  # same place as before: same part (class flicker)
+                occupied = seat in seats and seat != "tray" and seat_occupied(lab, K, cp, cR, seats[seat])
+                if occupied and not exact:
+                    ok = yield from self.verify_seat(agent, seats[seat])
+                    if ok:
+                        self.log(f"[perc] {seat} verified occupied (close look) and no {pid} on the table: goal done")
+                        continue
+                    self.log(f"[perc] {seat} looked occupied but the close look disagrees: not done")
+                if occupied:
+                    self.log(f"[perc] {seat} looks occupied but a {pid} is still on the table: not done")
                 if not exact:
-                    continue  # never risk a wrong-size part in a seat (decoy rule zeroes the task)
-                n = exact[0] if exact else min(table, key=lambda m: abs(task_parse._size(parts[m].part_id)
-                                                                         - task_parse._size(pid)))
+                    # measure unclaimed same-kind parts in the close top-down view (survey sizes of tall or
+                    # moved parts are less reliable); never seat a part whose measured size does not match
+                    for n in sorted(table, key=lambda m: np.linalg.norm(parts[m].pos[:2] - (last[:2] if last is not None else parts[m].pos[:2]))):
+                        if any(n == g[0] for g in goals):
+                            continue
+                        st = yield from self.refine(agent, parts[n])
+                        if st.part_id == pid:
+                            parts[n] = st
+                            exact = [n]
+                            self.log(f"[perc] close look: {n} is {pid}")
+                            break
+                if not exact and last is not None:
+                    # not seen: keep the goal, look where it was last (refine searches around there)
+                    n = f"{pid}@last"
+                    reg = min(self.registry.values(), key=lambda r: np.linalg.norm(r.pos[:2] - last[:2]),
+                              default=None)
+                    rot = reg.rot if reg is not None and reg.part_id == pid else np.eye(3)
+                    parts[n] = G.PartState(n, pid, last.copy(), rot, conf=0.1, extra={"unseen": True})
+                    exact = [n]
+                    self.log(f"[perc] {pid} not seen: searching at its last place {np.round(last, 3).tolist()}")
+                if not exact:
+                    continue
+                n = exact[0]
                 parts[n].part_id = pid
                 self.goal_last[seat] = parts[n].pos.copy()
                 used.add(n)
                 goals.append((n, seat))
-        del step
         self.log(f"[perc] goals {goals}")
         if any(seat != "tray" for _n, seat in goals) and not getattr(self, "_fixture_refined", None) == obs.get("episode_id"):
             fixture = yield from self.refine_fixture(agent, fixture)
@@ -584,7 +612,12 @@ class Perceiver:
         self.log(f"[perc] goal view seats {sorted(filled)}")
         out, used, claimed = [], set(), set()
         kind_of = lambda sid: "hole" if sid.startswith("bore") else "pocket"  # noqa: E731
+        has_thru = any(seat.endswith("+washer") for _n, seat in goals)
         for n, seat in goals:
+            if seat == "on" and has_thru:  # "lay the washer on the bolt's hole": over that hole, not on a bolt
+                ws = [f.split(":")[0] for f in filled if f.endswith(":washer")]
+                thru = [sg.split("+")[0] for _m, sg in goals if sg.endswith("+washer")]
+                seat = ws[0] if ws else thru[0]
             if seat.endswith("?"):  # a washer over an unspecified hole
                 ws = [f.split(":")[0] for f in filled if f.endswith(":washer")]
                 seat = ws[0] if ws else seat[:-1]
@@ -593,8 +626,18 @@ class Perceiver:
                         and f not in {g[1] for g in goals}]
                 if len(alts) == 1:
                     new = alts[0]
-                    self.log(f"[perc] goal view: {n} goes to {new} (text said {seat}); retyped {G.SEAT_PART[new]}")
-                    table[n].part_id = G.SEAT_PART[new]
+                    other = [m for m, p in table.items() if p.part_id == G.SEAT_PART[new] and m != n
+                             and m not in used and m not in {g[0] for g in goals}]
+                    if other and not task_parse.explicit_seat_size(obs.get("instruction", "")):
+                        # the goal view's seat names the part: another detected part has exactly that size
+                        self.log(f"[perc] goal view: {new} is filled; switching {n} -> {other[0]} ({G.SEAT_PART[new]})")
+                        n = other[0]
+                        seat = new
+                    elif task_parse.explicit_seat_size(obs.get("instruction", "")):
+                        self.log(f"[perc] goal view: {n} goes to {new} (text names that seat by size; part kept)")
+                    else:
+                        self.log(f"[perc] goal view: {n} goes to {new} (text said {seat}); retyped {G.SEAT_PART[new]}")
+                        table[n].part_id = G.SEAT_PART[new]
                     seat = new
             out.append((n, seat))
             used.add(n)
@@ -624,6 +667,20 @@ class Perceiver:
         out.sort(key=lambda g: 0 if table.get(g[0]) is not None and table[g[0]].part_id.startswith("washer")
                  and g[1] in G.SEAT_PART else 1)
         return out
+
+    def verify_seat(self, agent, seat, height: float = 0.40):
+        """Close top-down look at a seat: is a part sitting in it (stricter than the survey test)?"""
+        from . import views
+        p, R = views.tcp_for_cam(self.robot, np.array([seat.xy[0], seat.xy[1], TABLE_Z + height]))
+        q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
+        if not ok:
+            return True
+        yield agent.motion.joint_move(q, vfrac=0.9)
+        obs = yield from agent.settle()
+        img, lab, cp, cR = self.look(obs)
+        res = seat_occupied(lab, self.robot.K_wrist, cp, cR, seat, frac=0.4)
+        self.debug.setdefault("verify", []).append((img, lab, seat.seat_id, res))
+        return res
 
     def refine_fixture(self, agent, fixture, height: float = 0.50):
         """Camera straight down over the fixture: a closer silhouette fit (median 0.4 / 0.5 mm, 0.2 deg)."""
@@ -673,20 +730,45 @@ class Perceiver:
         # better (flat: mean width across the three flat-normal directions = across-flats)
         new_id = part.part_id
         if G.KIT.get(part.part_id, {}).get("shape") == "nut":
-            pts = mask_points(best["mask"], K, cp, cR, TABLE_Z + 0.02)
-            if len(pts) > 30:
+            # self-consistent across-flats: measure at each candidate's own top-face height; retype only when the
+            # new size fits well (< 2.5 mm) and the current one clearly does not (> 4 mm)
+            errs = {}
+            for cand in ("nut_m24", "nut_m30", "nut_m36"):
+                kc = G.KIT[cand]
+                pts = mask_points(best["mask"], K, cp, cR, TABLE_Z + kc["th"])
+                if len(pts) < 30:
+                    continue
                 (w, h) = cv2.minAreaRect(pts.astype(np.float32) * 1000)[1]
                 lo, hi = sorted((w, h))
-                if hi / max(lo, 1e-6) < 1.35:
-                    yaw = hex_yaw(pts, 0.04)
-                    ns = np.array([[math.cos(yaw + k * math.pi / 3), math.sin(yaw + k * math.pi / 3)] for k in range(3)])
-                    proj = pts @ ns.T
-                    af = float(np.mean(proj.max(0) - proj.min(0))) * 1000
-                    table = {"nut_m24": 36.0, "nut_m30": 46.0, "nut_m36": 55.0}
-                    cand = min(table, key=lambda k_: abs(table[k_] - af))
-                    self.log(f"[perc] refine nut across-flats {af:.1f} mm -> {cand}")
-                    if abs(table[cand] - af) < 4.5:
-                        new_id = cand
+                if hi / max(lo, 1e-6) >= 1.35:
+                    break  # on edge: not measurable from above
+                yaw = hex_yaw(pts, kc["af"])
+                ns = np.array([[math.cos(yaw + k_ * math.pi / 3), math.sin(yaw + k_ * math.pi / 3)] for k_ in range(3)])
+                proj = pts @ ns.T
+                errs[cand] = float(np.mean(proj.max(0) - proj.min(0))) * 1000 - kc["af"] * 1000
+            if errs:
+                cand = min(errs, key=lambda c_: abs(errs[c_]))
+                cur = errs.get(part.part_id, 99.0)
+                self.log(f"[perc] refine nut size errors {({k_: round(v, 1) for k_, v in errs.items()})}")
+                if cand != part.part_id and abs(errs[cand]) < 2.5 and abs(cur) > 4.0:
+                    new_id = cand
+        if G.KIT.get(part.part_id, {}).get("shape") == "bolt":
+            # top-down: the widest cross-section is the hex head (M16 24-28, M24 36-42, M30 46-53 mm)
+            pts = mask_points(best["mask"], K, cp, cR, TABLE_Z + 0.02)
+            if len(pts) > 30:
+                q_ = pts - pts.mean(0)
+                ev, evec = np.linalg.eigh(q_.T @ q_ / len(q_))
+                perp = q_ @ evec[:, 0]
+                along = q_ @ evec[:, 1]
+                # width profile along the axis: the head is the widest slice
+                bins = np.linspace(along.min(), along.max() + 1e-9, 9)
+                widths = [np.ptp(perp[(along >= bins[i]) & (along < bins[i + 1])]) for i in range(8)
+                          if ((along >= bins[i]) & (along < bins[i + 1])).sum() > 5]
+                w = 1000 * max(widths) if widths else 0.0
+                cand = "bolt_m16x50" if w < 33.5 else ("bolt_m24x70" if w < 45.7 else "bolt_m30x100")  # measured 46 views
+                self.log(f"[perc] refine bolt head width {w:.1f} mm -> {cand}")
+                if w > 15 and cand != part.part_id:
+                    new_id = cand
         best = dict(best, cls=new_id)
         st = estimate_part(best, K, cp, cR, getattr(self, 'fixture', None), force=force)
         if st is None:
@@ -694,6 +776,9 @@ class Perceiver:
         st.name = part.name
         if new_id != part.part_id:
             st.extra["retyped_from"] = part.part_id
+            for rn, rp in self.registry.items():
+                if np.linalg.norm(rp.pos[:2] - part.pos[:2]) < 0.03:
+                    rp.part_id = new_id
             if self.goal_spec:
                 self.goal_spec = [((G.PART_SEAT[new_id] if pid == part.part_id and seat in G.SEAT_PART else seat),
                                    (new_id if pid == part.part_id else pid)) for seat, pid in self.goal_spec]

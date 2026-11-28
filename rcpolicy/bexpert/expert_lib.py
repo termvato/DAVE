@@ -9,6 +9,7 @@ robot against table and fixture.
 """
 from __future__ import annotations
 
+import copy
 import math
 import sys
 from dataclasses import dataclass, field
@@ -26,6 +27,7 @@ from rc_engine.schema import JointDelta  # noqa: E402
 from rc_engine.tasks.tabletop import TabletopEnv  # noqa: E402
 
 DT = 0.05
+FIXTURE_CLEARANCE = 0.012  # m: planned robot poses keep ~1 cm off the fixture (touching it costs >150 N)
 STEP_MAX = 0.05  # rad per control step (API clamp)
 STEP_SAFE = 0.049  # stay just under the clamp
 
@@ -104,7 +106,15 @@ class Kin:
 
     def __init__(self, env: TabletopEnv):
         self.env = env
-        self.m = env.model
+        # private model copy with collision margins on the fixture, so checks keep a clearance (cached per env)
+        if getattr(env, "_kin_model_src", None) is not env.model:
+            mk = copy.copy(env.model)
+            fixture = env.model.body("fixture").id
+            self.fixture_geom = np.array([env.model.geom_bodyid[g] == fixture for g in range(env.model.ngeom)])
+            mk.geom_margin[self.fixture_geom] = FIXTURE_CLEARANCE
+            env._kin_model, env._kin_model_src, env._kin_fixture_geom = mk, env.model, self.fixture_geom
+        self.fixture_geom = env._kin_fixture_geom
+        self.m = env._kin_model
         self.d = mujoco.MjData(self.m)
         self.site = env.tip
         self.lo = env.ctrl_range[:6, 0].copy()
@@ -115,11 +125,18 @@ class Kin:
         part_bodies = set(env.part_body.values())
         self.part_geom = np.array([m.geom_bodyid[g] in part_bodies for g in range(m.ngeom)])
         self.pad_geoms = {g for g in range(m.ngeom) if m.geom(g).name.endswith("pad1")}
+        self.gripper_geom = np.array([(m.body(m.geom_bodyid[g]).name or "").startswith("gripper/")
+                                      for g in range(m.ngeom)])
         self.jacp = np.zeros((3, m.nv))
         self.jacr = np.zeros((3, m.nv))
+        self.held = None  # (part name, p_local, R_local) while carrying a part (see contacts)
+        self.held_ok: set = set()
+        self.held_strict = False  # True on free-space paths: the held part must clear the fixture and table too  # bodies the held part may touch (e.g. the washer a bolt goes through)
 
     def sync(self) -> None:
         self.d.qpos[:] = self.env.data.qpos
+        self.d.mocap_pos[:] = self.env.data.mocap_pos  # the episode's fixture pose
+        self.d.mocap_quat[:] = self.env.data.mocap_quat
         self.d.qvel[:] = 0
 
     def fk(self, q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -158,21 +175,50 @@ class Kin:
         err = float(np.linalg.norm(p - pc) + 0.05 * np.linalg.norm(rot_err(R, Rc)))
         return q, err
 
-    def contacts(self, q: np.ndarray, grip_q: float | None = None, ignore_parts: bool = True) -> list[tuple[str, str, float]]:
-        """Robot-vs-world contacts at arm configuration q (parts at their live poses)."""
+    def contacts(self, q: np.ndarray, grip_q: float | None = None, ignore_parts: bool = True,
+                 clearance: bool = False) -> list[tuple[str, str, float]]:
+        """Robot-vs-world contacts at arm configuration q (parts at their live poses).
+
+        With `self.held` = (part name, p_local, R_local) set, that part moves rigidly with the gripper and counts
+        as robot: it is checked against the fixture, the table and the OTHER parts (e.g. a nut already seated),
+        while the other parts are checked even when ignore_parts is True."""
         self.sync()
         self.d.qpos[:6] = q
+        held_body = None
+        if self.held is not None:
+            name, p_l, R_l = self.held
+            mujoco.mj_kinematics(self.m, self.d)
+            pg = self.d.site_xpos[self.site].copy()
+            Rg = self.d.site_xmat[self.site].reshape(3, 3).copy()
+            adr = int(self.env.part_qpos[name])
+            quat = np.zeros(4)
+            mujoco.mju_mat2Quat(quat, (Rg @ R_l).ravel())
+            self.d.qpos[adr:adr + 3] = pg + Rg @ p_l
+            self.d.qpos[adr + 3:adr + 7] = quat
+            held_body = self.env.part_body[name]
         mujoco.mj_forward(self.m, self.d)
         out = []
         for c in self.d.contact[:self.d.ncon]:
             g1, g2 = int(c.geom1), int(c.geom2)
-            r1, r2 = self.robot_geom[g1], self.robot_geom[g2]
-            if r1 == r2:
+            h1 = held_body is not None and self.m.geom_bodyid[g1] == held_body
+            h2 = held_body is not None and self.m.geom_bodyid[g2] == held_body
+            r1, r2 = self.robot_geom[g1] or h1, self.robot_geom[g2] or h2
+            if r1 and r2:  # self-collision (e.g. forearm vs wrist 3 in folded poses), not inside the gripper
+                if (h1 or h2):
+                    continue  # the held part touches the pads by design
+                if not (self.gripper_geom[g1] and self.gripper_geom[g2]) and c.dist < -0.001:
+                    out.append((self.m.geom(g1).name, self.m.geom(g2).name, float(c.dist)))
+                continue
+            if not (r1 or r2):
                 continue
             other = g2 if r1 else g1
-            if ignore_parts and self.part_geom[other]:
+            if (h1 or h2) and ((not self.part_geom[other] and not self.held_strict)
+                               or self.m.geom_bodyid[other] in self.held_ok):
+                continue  # held part vs fixture/table (or the washer it goes through) is the task itself
+            if ignore_parts and self.part_geom[other] and held_body is None:
                 continue
-            if c.dist < -0.001:
+            limit = FIXTURE_CLEARANCE - 0.002 if (clearance and self.fixture_geom[other] and not (h1 or h2)) else -0.001
+            if c.dist < limit:
                 out.append((self.m.geom(g1).name, self.m.geom(g2).name, float(c.dist)))
         return out
 
@@ -346,15 +392,19 @@ class Ctl:
                 best, best_cost = q, cost
         if best is None:
             return False
-        for t in np.linspace(0, 1, n_check)[1:-1]:
-            if self.collides(q0 + t * (best - q0), check_parts, ignore):
-                return False
+        self.kin.held_strict = True
+        try:
+            for t in np.linspace(0, 1, max(n_check, 16))[1:-1]:  # free-space path: keep a clearance to the fixture
+                if self.collides(q0 + t * (best - q0), check_parts, ignore, clearance=True):
+                    return False
+        finally:
+            self.kin.held_strict = False
         self.last_goto = best.copy()
         self.joint_move(best, grip, step)
         return True
 
-    def collides(self, q: np.ndarray, check_parts: bool, ignore: tuple = ()) -> bool:
-        hits = self.kin.contacts(q, ignore_parts=not check_parts)
+    def collides(self, q: np.ndarray, check_parts: bool, ignore: tuple = (), clearance: bool = False) -> bool:
+        hits = self.kin.contacts(q, ignore_parts=not check_parts, clearance=clearance)
         hits = [h for h in hits if not any(n in h[0] or n in h[1] for n in ignore)]
         return bool(hits)
 
