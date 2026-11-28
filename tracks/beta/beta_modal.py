@@ -237,3 +237,60 @@ def record_main(total: int = 100, name: str = "eren_beta_smoke", per_shard: int 
     print(json.dumps({k: v for k, v in rep.items() if k != "per_task"}))
     for t, (s_, tr) in sorted(rep["per_task"].items()):
         print(f"  {t:28s} {s_:5d} / {tr}")
+
+
+# ----------------------------------------------------------------------------- merge parts into one dataset
+
+@app.function(image=rec_image, cpu=8.0, memory=32768, volumes={"/vol": vol}, timeout=12 * 3600)
+def merge_parts(name: str) -> dict:
+    """beta-data/<name>_parts/c* -> one LeRobot dataset beta-data/<name> (with the merged rc_episodes.jsonl)."""
+    _setup()
+    import recorder
+    parts = sorted((Path("/vol") / f"{name}_parts").glob("c*"), key=lambda p: int(p.name[1:]))
+    out = Path("/vol") / name
+    t0 = time.time()
+    recorder.merge(name, len(parts), roots=parts, out=out)
+    vol.commit()
+    import json
+    info = json.loads((out / "meta" / "info.json").read_text())
+    return {"parts": len(parts), "episodes": info["total_episodes"], "frames": info["total_frames"],
+            "wall_s": round(time.time() - t0, 1)}
+
+
+@app.local_entrypoint()
+def merge_main(name: str = "eren_beta_10k"):
+    """Launch with `modal run --detach beta_modal.py::merge_main --name ...`; result in the app logs."""
+    fc = merge_parts.spawn(name)
+    print(f"[beta] merging {name} on Modal as {fc.object_id}")
+
+
+# ----------------------------------------------------------------------------- failure videos
+
+@app.function(image=rec_image, gpu=["L4", "A10G", "L40S", "T4"], cpu=2.0, memory=8192, volumes={"/vol": vol},
+              timeout=3600)
+def failvid_one(task: str, seed: int, out: str) -> dict:
+    _setup()
+    import failvid
+    tf = None
+    for pack in PACKS:
+        p = Path(f"{RC}/tracks/beta/{pack}/{task}.json")
+        if p.exists():
+            tf = str(p)
+    r = failvid.record(task, seed, tf, f"/vol/{out}")
+    vol.commit()
+    return r
+
+
+@app.local_entrypoint()
+def failvid_main(report: str, tasks: str, per_task: int = 3, out: str = "failvids"):
+    """Failed seeds of `tasks` (comma list) from a referee report (clutter + wide), `per_task` each, rendered to
+    beta-data/<out>/<task>_<seed>.mp4 + .json."""
+    import json
+    rows = json.loads((HERE / "referee_runs" / report).read_text())["episodes"]
+    calls = []
+    for t in tasks.split(","):
+        seeds = [r["seed"] for r in rows if r["task"] == t and not r["success"]][:per_task]
+        calls += [(t, s, out) for s in seeds]
+    print(f"[beta] {len(calls)} failure videos", flush=True)
+    for r in failvid_one.starmap(calls, return_exceptions=True):
+        print(r, flush=True)
