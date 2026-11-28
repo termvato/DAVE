@@ -652,6 +652,8 @@ def relocate_expert(ex, el, name: str, state: dict, rank: int = 0, then=None):
             return
         others = [sc.pose(n)[0][:2] for n in env.part_body
                   if n != name and (not n.startswith("clutter") or n in env.active_clutter)]
+        from . import c2plan
+        others += [np.asarray(o, float) for o in c2plan.OBSTACLES]
         fx = np.array([env.fixture_pose.x, env.fixture_pose.y])
 
         def free(xy):

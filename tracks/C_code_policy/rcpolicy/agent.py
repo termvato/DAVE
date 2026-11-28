@@ -86,7 +86,7 @@ class Agent:
 
     def budget_left(self) -> float:
         """Seconds of the 90 s /act budget we allow ourselves (target <= 50 s of compute, transport aside)."""
-        return 50.0 - self.act_time
+        return float(os.environ.get("RCP_ACT_BUDGET", "50")) - self.act_time
 
     def _act(self, obs: dict) -> list:
         ep = obs.get("episode_id")
@@ -630,6 +630,12 @@ class Agent:
                     lay_div = getattr(self, "_lay_div", {}).get((getattr(self, "_placed_ep", None), seat), 0)
                     st = yield from self.perceiver.refine(self, world.parts[pname],
                                                           force="lying" if lay_div >= 2 else None)
+                    if (getattr(self, "_posealt", {}).get((getattr(self, "_placed_ep", None), seat))
+                            and st.part_id.startswith("bolt")):
+                        # the grasp twice closed narrower than planned: the bolt is probably in the other pose
+                        alt = "lying" if st.extra.get("pose") == "standing" else "standing"
+                        st = yield from self.perceiver.refine(self, st, force=alt)
+                        self.log(f"[agent] {pname} re-measured as {alt}")
                     world.parts[pname] = st
                     if st.extra.get("retyped_from") and seat in G.SEAT_PART:
                         world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
@@ -649,6 +655,9 @@ class Agent:
                     world.parts[b] = st
             obs = yield OBS
             step0 = obs.get("step", 0)
+            from . import c2plan
+            c2plan.OBSTACLES = [np.asarray(p_.pos[:2], float) for n_, p_ in world.parts.items()
+                                if p_.part_id not in G.TARGET_PARTS]  # clutter the twin does not model
             plan = self._twin_plan(world, obs["proprio"], step0, tried)
             if plan is None and os.environ.get("RCP_RELOC", "1") == "1":
                 plan = self._relocate_plan(world, obs["proprio"], obs.get("step", 0))
@@ -730,7 +739,10 @@ class Agent:
                         fails[sg] = fails.get(sg, 0) + 1
                         if ds[(self._placed_ep, sig)] >= 2:
                             fails[sg] += 3  # the same plan diverged at the same step twice: never run it a third time
-                            self.log(f"[agent] same divergence twice ({sg} at step {i}): skip that goal this round")
+                            pa = self.__dict__.setdefault("_posealt", {})
+                            pa[(self._placed_ep, sg)] = not pa.get((self._placed_ep, sg), False)
+                            self.log(f"[agent] same divergence twice ({sg} at step {i}): skip that goal this round "
+                                     f"and measure the bolt with the other pose (standing <-> lying)")
                         if plan.get("checkpoint") == "bolt laid down":
                             # closed on nothing grasping a 'standing' bolt: after twice, re-measure it as lying
                             ld = self.__dict__.setdefault("_lay_div", {})

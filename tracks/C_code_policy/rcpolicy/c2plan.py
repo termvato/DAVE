@@ -14,6 +14,7 @@ import os
 import numpy as np
 
 # free table spots (base frame, m) for a bolt's head when nothing near it is reachable: central, off the box edges
+OBSTACLES: list = []  # perceived non-kit parts (clutter) in base xy, set by the agent before planning
 CENTRAL_SPOTS = [(0.60, -0.20), (0.68, -0.22), (0.76, -0.20), (0.56, -0.28), (0.66, -0.30), (0.78, -0.30),
                  (0.52, -0.18), (0.84, -0.22)]
 
@@ -41,6 +42,7 @@ def install(ex, el) -> None:
         fix = np.array([sc.env.fixture_pose.x, sc.env.fixture_pose.y])
         others = [sc.pose(n)[0][:2] for n in sc.env.part_body
                   if n != name and (not n.startswith("clutter") or n in sc.env.active_clutter)]
+        others += [np.asarray(o, float) for o in OBSTACLES]
         L = part.length + part.head_height
         away = (head_now[:2] - fix) / max(1e-6, np.linalg.norm(head_now[:2] - fix))
         side = np.array([-away[1], away[0]])
