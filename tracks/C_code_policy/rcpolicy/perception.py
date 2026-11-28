@@ -316,18 +316,33 @@ def min_fixture_dist(fixture, pts: np.ndarray) -> float:
     return float(np.min(np.hypot(dx, dy)))
 
 
-def seat_occupied(lab, K, cp, cR, seat, frac: float = 0.5) -> bool:
-    """Part pixels cover the seat's mouth (hole or pocket) in this calibrated view."""
-    r = (seat.diameter / 2 if seat.kind == "hole_vertical" else seat.across_flats / 2) * 0.6
-    c3 = np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.005])
-    ring = np.array([c3 + np.array([r * math.cos(a), r * math.sin(a), 0]) for a in np.linspace(0, 2 * math.pi, 16)])
-    uv = project(K, cp, cR, np.vstack([c3[None], ring]))
-    m = np.zeros(lab.shape, np.uint8)
-    cv2.fillConvexPoly(m, cv2.convexHull(uv[1:].astype(np.float32)).astype(np.int32), 1)
-    inside = m.astype(bool)
-    if inside.sum() < 4:
+def _ring_mask(K, cp, cR, centre3, r_in: float, r_out: float, shape) -> np.ndarray:
+    def disc(r):
+        ring = np.array([centre3 + np.array([r * math.cos(a), r * math.sin(a), 0]) for a in np.linspace(0, 2 * math.pi, 24)])
+        uv = project(K, cp, cR, ring)
+        m = np.zeros(shape, np.uint8)
+        cv2.fillConvexPoly(m, cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
+        return m.astype(bool)
+    out = disc(r_out)
+    if r_in > 0:
+        out &= ~disc(r_in)
+    return out
+
+
+def seat_occupied(lab, K, cp, cR, seat, frac: float = 0.5, washer: bool = False) -> bool:
+    """Part pixels cover the seat in this calibrated view. Holes: a disc over the mouth (a bolt head is solid).
+    Pockets: a ring (a nut has a hole). washer=True: a ring around a hole's mouth (a washer lying over it)."""
+    if seat.kind == "hole_vertical" and not washer:
+        m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.005]), 0, seat.diameter / 2 * 0.6,
+                       lab.shape)
+    elif seat.kind == "hole_vertical":
+        m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.003]), 0.019, 0.028, lab.shape)
+    else:
+        a = seat.across_flats / 2
+        m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.01]), 0.6 * a, 0.85 * a, lab.shape)
+    if m.sum() < 4:
         return False
-    return float((lab[inside] >= CLASS_OFFSET).mean()) > frac
+    return float((lab[m] >= CLASS_OFFSET).mean()) > frac
 
 
 _BOLT_LEN = {"bolt_m16x50": 0.060, "bolt_m24x70": 0.085, "bolt_m30x100": 0.1187}
@@ -371,6 +386,46 @@ def relabel_nuts(insts: list, K, cp, cR) -> list:
         else:
             inst["cls"] = "nut_m24" if lo < 46 else ("nut_m30" if lo < 54.5 else "nut_m36")
     return insts
+
+
+GOAL_ARM_Q = np.array([-0.5729, -1.8367, 1.9775, -1.9350, -1.1251, 1.8863 - 7 * math.pi / 8])  # engine capture pose
+
+
+def goal_view_seats(img, lab, robot) -> tuple[set, tuple | None]:
+    """Seats filled in the goal wrist view (camera at the engine's fixed capture pose; wrist 3 is turned 0.4 rad
+    for stacked goals, so both are tried). Returns ({seat ids, 'bore_x:washer', 'tray'}, fixture pose)."""
+    best = None
+    for dq in (0.0, -0.4):
+        q = GOAL_ARM_Q.copy()
+        q[5] += dq
+        cp, cR = robot.wrist_cam(q)
+        fx, iou = fit_fixture(img, robot.K_wrist, cp, cR, valid=(lab != 2).astype(np.uint8))
+        if fx is not None and (best is None or iou > best[1]):
+            best = (fx, iou, cp, cR)
+    if best is None or best[1] < 0.85:
+        return set(), None
+    fx, _iou, cp, cR = best
+    out = set()
+    S = G.seats(fx)
+    K = robot.K_wrist
+    for sid, st in S.items():
+        if sid == "tray":
+            loc_ok = np.zeros(lab.shape, bool)
+            corners = [G.to_world(fx, (x * MM, y * MM)) for x, y in
+                       ((SPEC["tray"]["inner_x"][0], SPEC["tray"]["inner_y"][0]), (SPEC["tray"]["inner_x"][1], SPEC["tray"]["inner_y"][0]),
+                        (SPEC["tray"]["inner_x"][1], SPEC["tray"]["inner_y"][1]), (SPEC["tray"]["inner_x"][0], SPEC["tray"]["inner_y"][1]))]
+            uv = project(K, cp, cR, np.array([[c[0], c[1], st.floor_z] for c in corners]))
+            m = np.zeros(lab.shape, np.uint8)
+            cv2.fillConvexPoly(m, cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
+            loc_ok = m.astype(bool)
+            if loc_ok.sum() and (lab[loc_ok] >= CLASS_OFFSET).sum() > 40:
+                out.add("tray")
+            continue
+        if seat_occupied(lab, K, cp, cR, st):
+            out.add(sid)
+        elif st.kind == "hole_vertical" and seat_occupied(lab, K, cp, cR, st, frac=0.4, washer=True):
+            out.add(sid + ":washer")
+    return out, fx
 
 
 # ---------------------------------------------------------------- observation helpers
@@ -452,6 +507,7 @@ class Perceiver:
         if self.goal_spec is None or self.goal_episode != obs.get("episode_id"):
             table = {n: p for n, p in parts.items() if not p.extra.get("on_fixture")}
             goals = task_parse.resolve(mentions, table, fixture)
+            goals = self.merge_goal_view(obs, goals, table)
             self.goal_spec = [(seat, table[n].part_id) for n, seat in goals]
             self.goal_last = {seat: table[n].pos.copy() for n, seat in goals}
             self.goal_episode = obs.get("episode_id")
@@ -488,6 +544,48 @@ class Perceiver:
             self._fixture_refined = obs.get("episode_id")
         self.debug.update(survey=(img, lab), fixture=fixture, parts=parts)
         return G.World(fixture, parts, goals)
+
+    def merge_goal_view(self, obs, goals, table):
+        """Cross-check the parsed goals with the seats filled in the goal wrist view: add seated targets the
+        text missed (the seat fixes the part size), drop hole/pocket goals the goal view shows empty."""
+        try:
+            gimg = get_image(obs, "wrist", goal=True)
+            glab = self.seg(gimg)
+            filled, gfx = goal_view_seats(gimg, glab, self.robot)
+        except Exception as exc:  # noqa: BLE001
+            self.log(f"[perc] goal view failed: {exc!r}")
+            return goals
+        self.log(f"[perc] goal view seats {sorted(filled)}")
+        if not filled:
+            return goals
+        out = []
+        used = set()
+        for n, seat in goals:
+            base = seat.split("+")[0]
+            if seat in G.SEAT_PART and seat not in filled:
+                self.log(f"[perc] goal view: {seat} empty in the goal image, dropping {n}")
+                continue
+            out.append((n, seat))
+            used.add(n)
+        have = {seat.split("+")[0] for _n, seat in out}
+        for sid in sorted(filled):
+            if sid in G.SEAT_PART and sid not in have:
+                pid = G.SEAT_PART[sid]
+                cands = [n for n, p in table.items() if p.part_id == pid and n not in used]
+                if cands:
+                    n = max(cands, key=lambda m: table[m].conf)
+                    out.append((n, sid))
+                    used.add(n)
+                    self.log(f"[perc] goal view adds {n} -> {sid}")
+            if sid.endswith(":washer") and not any(p.part_id == "washer_m33" and n in used for n, p in table.items()):
+                cands = [n for n, p in table.items() if p.part_id == "washer_m33" and n not in used]
+                if cands:
+                    out.append((cands[0], sid.split(":")[0]))
+                    used.add(cands[0])
+                    self.log(f"[perc] goal view adds washer {cands[0]} -> {sid}")
+        # washers over holes go first
+        out.sort(key=lambda g: 0 if table.get(g[0]) is not None and table[g[0]].part_id.startswith("washer") else 1)
+        return out or goals
 
     def refine_fixture(self, agent, fixture, height: float = 0.50):
         """Camera straight down over the fixture: a closer silhouette fit (median 0.4 / 0.5 mm, 0.2 deg)."""
