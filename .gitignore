@@ -8,3 +8,7 @@ runs/feed.log
 RUNS.md
 *.json.tmp
 pre_event/event_scene/assets/
+
+# raw venue capture (video + lidar scan), not tracked for now
+capture/
+tmp/

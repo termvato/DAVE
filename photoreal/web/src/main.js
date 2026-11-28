@@ -1,0 +1,73 @@
+// Interactive viewer: orbit or policy cameras, every variation knob, demo motion. URL parameters set
+// any knob (e.g. ?camera=left&hour=17&lamps=3) so the headless renderer and the viewer share one page.
+import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CellSim, DEFAULTS } from './sim.js';
+
+const q = new URLSearchParams(location.search);
+const headless = q.has('headless');
+const status = document.getElementById('status');
+const size = headless ? { width: 640, height: 360 } : { width: innerWidth, height: innerHeight };
+const sim = await new CellSim(document.getElementById('view'), size).init('./assets/scene/', q.get('states') || 'states.json');
+window.sim = sim;
+const params = {};
+for (const k of Object.keys(DEFAULTS)) if (q.has(k)) params[k] = Number(q.get(k));
+sim.setParams(params);
+status.textContent = `${sim.backend} | ${sim.meta.task}`;
+
+const view = { camera: q.get('camera') || 'orbit', play: !headless && q.get('play') !== '0', frame: 0 };
+const controls = new OrbitControls(sim.cameras.orbit, sim.renderer.domElement);
+controls.target.set(0.6, 0.1, 0);  // three.js frame: table centre
+controls.update();
+
+function useCamera(name) {
+  sim.setCamera(name);
+  if (headless) return;
+  // Policy cameras keep their 16:9 frame, letterboxed in the window.
+  const policy = name !== 'orbit';
+  const w = policy ? Math.min(innerWidth, innerHeight * 16 / 9) : innerWidth;
+  const h = policy ? w * 9 / 16 : innerHeight;
+  sim.resize(Math.round(w), Math.round(h));
+  controls.enabled = !policy;
+}
+useCamera(view.camera);
+addEventListener('resize', () => useCamera(view.camera));
+
+if (!headless) {
+  const gui = new GUI({ title: 'Cell variation' });
+  gui.add(view, 'camera', ['orbit', 'left', 'right', 'wrist']).onChange(useCamera);
+  gui.add(view, 'play');
+  const groups = {
+    'Time and weather': { hour: [0, 24, 0.1], sunAzimuth: [0, 360, 1], cloud: [0, 1, 0.01], rain: [0, 1, 0.01] },
+    'Interior lights': { ceiling: [0, 2, 0.01], ceilingKelvin: [2700, 6500, 50], roomGain: [0.2, 2, 0.01] },
+    'Added lamps': { lamps: [0, 6, 1], lampSeed: [0, 100, 1], lampPower: [0, 4, 0.01], lampKelvin: [2200, 6500, 50] },
+    'Robot and cameras': { robotDx: [-0.1, 0.1, 0.001], robotDy: [-0.1, 0.1, 0.001], robotYaw: [-5, 5, 0.1], camJitter: [0, 0.05, 0.001], camSeed: [0, 100, 1] },
+    'Sensor and materials': { exposure: [0.2, 3, 0.01], whiteBalance: [-1, 1, 0.01], noise: [0, 0.05, 0.001], vignette: [0, 1, 0.01], tableGloss: [0, 1, 0.01] },
+  };
+  for (const [title, knobs] of Object.entries(groups)) {
+    const f = gui.addFolder(title);
+    for (const [k, [lo, hi, step]] of Object.entries(knobs)) f.add(sim.params, k, lo, hi, step).onChange((v) => sim.setParams({ [k]: v }));
+  }
+  gui.add({ randomize: () => { sim.setParams(randomVariation()); gui.controllersRecursive().forEach((c) => c.updateDisplay()); } }, 'randomize');
+}
+
+export function randomVariation(r = Math.random) {
+  return {
+    hour: 7 + 12 * r(), sunAzimuth: 360 * r(), cloud: r(), rain: r() < 0.3 ? r() : 0,
+    ceiling: r() < 0.15 ? 0 : 0.5 + r(), ceilingKelvin: 3000 + 3000 * r(), roomGain: 0.7 + 0.6 * r(),
+    lamps: Math.floor(4 * r()), lampSeed: Math.floor(1000 * r()), lampPower: 0.5 + 1.5 * r(), lampKelvin: 2400 + 3500 * r(),
+    robotDx: 0.02 * (r() - 0.5), robotDy: 0.02 * (r() - 0.5), robotYaw: 1 * (r() - 0.5),
+    camJitter: 0.015 * r(), camSeed: Math.floor(1000 * r()),
+    exposure: 0.7 + 0.6 * r(), whiteBalance: r() - 0.5, noise: 0.005 + 0.02 * r(), vignette: 0.1 + 0.3 * r(),
+    tableGloss: 0.3 + 0.5 * r(),
+  };
+}
+window.randomVariation = randomVariation;
+
+if (!headless) {
+  sim.renderer.setAnimationLoop(() => {
+    if (view.play) sim.setFrame(view.frame++);
+    sim.render();
+  });
+}
+window.simReady = true;

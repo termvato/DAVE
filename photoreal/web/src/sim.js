@@ -1,0 +1,498 @@
+// Photoreal renderer of the Reality Check cell. MuJoCo (export_scene.py) gives geometry and body poses;
+// this file only draws them. World frame is MuJoCo's (z up, table top at z = 0), held in a group turned
+// to three.js's y up, so every pose from the exporter is used as is.
+import * as THREE from 'three/webgpu';
+import {
+  pass, mrt, output, normalView, diffuseColor, velocity, packNormalToRGB, unpackRGBToNormal, sample,
+  vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, screenUV, dot, mix, smoothstep, hash,
+  time, max, renderOutput,
+} from 'three/tsl';
+import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
+import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
+
+THREE.RectAreaLightNode.setLTC(RectAreaLightTexturesLib.init());
+
+const DEG = Math.PI / 180;
+
+// Kelvin -> linear RGB (Tanner Helland fit), normalised to max 1.
+export function kelvin(k) {
+  const t = k / 100;
+  const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+  const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+  const c = new THREE.Color().setRGB(...[r, g, b].map((v) => Math.min(Math.max(v, 0), 255) / 255), THREE.SRGBColorSpace);
+  const m = Math.max(c.r, c.g, c.b);
+  return c.multiplyScalar(1 / m);
+}
+
+// Every knob the variation draws. Units: metres, degrees, lux-like intensities in three.js physical units.
+export const DEFAULTS = {
+  hour: 15.5,            // local time, 0..24: sun elevation and colour, sky brightness through the windows
+  sunAzimuth: 200,       // deg, where the sun stands relative to the room (the windows face it at ~200)
+  cloud: 0.7,            // 0 clear .. 1 heavy overcast (London, November)
+  rain: 0.0,             // 0..1 darker, bluer sky
+  ceiling: 1.0,          // ceiling LED level, 0 off
+  ceilingKelvin: 4000,
+  lamps: 0,              // extra lamps placed by lampSeed
+  lampSeed: 1,
+  lampPower: 1.0,
+  lampKelvin: 3000,
+  robotDx: 0.0, robotDy: 0.0, robotYaw: 0.0,  // visual offset of the robot and pedestal (m, m, deg)
+  camJitter: 0.0,        // side-camera pose noise: metres (and x 10 degrees)
+  camSeed: 0,
+  exposure: 2.0,         // matched to the real frames' mean level (compare.py)
+  whiteBalance: -0.75,   // -1 cool .. 1 warm sensor bias (real frames read cool)
+  noise: 0.012,          // sensor noise std at mid grey
+  vignette: 0.25,
+  tableGloss: 0.55,      // varnish clearcoat strength
+  roomGain: 1.0,         // baked room scan brightness
+};
+
+function mjQuat(q) { return new THREE.Quaternion(q[1], q[2], q[3], q[0]); }
+
+function rng(seed) {
+  let s = (seed * 2654435761) >>> 0 || 1;
+  return () => ((s = (s ^ (s << 13)) >>> 0, s = (s ^ (s >>> 17)) >>> 0, s = (s ^ (s << 5)) >>> 0) / 4294967296);
+}
+
+function shapeGeometry(g, meshes, blob) {
+  const [a, b, c] = g.size;
+  switch (g.shape) {
+    case 'box': return new THREE.BoxGeometry(2 * a, 2 * b, 2 * c);
+    case 'sphere': return new THREE.SphereGeometry(a, 32, 16);
+    case 'ellipsoid': return new THREE.SphereGeometry(1, 32, 16).scale(a, b, c);
+    case 'cylinder': return new THREE.CylinderGeometry(a, a, 2 * b, 64).rotateX(Math.PI / 2);
+    case 'capsule': return new THREE.CapsuleGeometry(a, 2 * b, 8, 32).rotateX(Math.PI / 2);
+    case 'plane': return new THREE.PlaneGeometry(2 * (a || 20), 2 * (b || 20));
+    case 'mesh': {
+      const m = meshes[g.mesh];
+      const n = m.count;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(blob, m.offset, n * 3), 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(blob, m.offset + n * 12, n * 3), 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(blob, m.offset + n * 24, n * 2), 2));
+      return geo;
+    }
+  }
+  throw new Error(`unknown shape ${g.shape}`);
+}
+
+// Planar UVs for MuJoCo's texuniform box mapping (texture repeat per metre of the face).
+function uniformBoxUV(geo, repeat) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uvs = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
+    const [u, v] = ax > 0.5 ? [p.getY(i), p.getZ(i)] : ay > 0.5 ? [p.getX(i), p.getZ(i)] : [p.getX(i), p.getY(i)];
+    uvs.setXY(i, u * repeat[0], v * repeat[1]);
+  }
+}
+
+export class CellSim {
+  constructor(canvasParent, { width = 640, height = 360, pixelRatio = 1 } = {}) {
+    this.parent = canvasParent;
+    this.size = { width, height };
+    this.pixelRatio = pixelRatio;
+    this.params = { ...DEFAULTS };
+    this.uniforms = {
+      skyGain: uniform(1.0), interiorGain: uniform(1.0), roomGain: uniform(1.0), ceilZ: uniform(2.0),
+      wb: uniform(new THREE.Vector3(1, 1, 1)), noise: uniform(0.01), vignette: uniform(0.25), frame: uniform(0),
+    };
+  }
+
+  async init(base = './assets/scene/', states = 'states.json') {
+    const renderer = this.renderer = new THREE.WebGPURenderer({ antialias: false, alpha: false });
+    await renderer.init();
+    this.backend = renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2';
+    renderer.setPixelRatio(this.pixelRatio);
+    renderer.setSize(this.size.width, this.size.height);
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.parent.appendChild(renderer.domElement);
+
+    const [scene, blob] = await Promise.all([
+      fetch(base + 'scene.json').then((r) => r.json()),
+      fetch(base + 'meshes.bin').then((r) => r.arrayBuffer()),
+    ]);
+    this.meta = scene;
+    this.states = await fetch(base + states).then((r) => r.json());
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x202020);
+    this.world = new THREE.Group();
+    this.world.rotation.x = -Math.PI / 2;  // MuJoCo z up -> three.js y up
+    this.scene.add(this.world);
+    this.robotRoot = new THREE.Group();  // visual robot offset (robotDx, robotDy, robotYaw)
+    this.world.add(this.robotRoot);
+
+    const loader = new THREE.TextureLoader();
+    const textures = {};
+    const tex = async (name) => {
+      if (!textures[name]) {
+        textures[name] = loader.loadAsync(base + name).then((t) => {
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.anisotropy = 8;
+          t.flipY = false;
+          return t;
+        });
+      }
+      return textures[name];
+    };
+
+    const robot = new Set(scene.robot_bodies);
+    this.bodies = {};
+    for (const [id, name] of Object.entries(scene.bodies)) {
+      const g = new THREE.Group();
+      g.name = name;
+      g.matrixAutoUpdate = false;
+      this.bodies[id] = g;
+      if (id === '0') this.world.add(g);
+      else (robot.has(Number(id)) ? this.robotRoot : this.world).add(g);
+    }
+    this.roomMeshes = [];
+    for (const g of scene.geoms) {
+      const geo = shapeGeometry(g, scene.meshes, blob);
+      if (g.name === 'table') uniformBoxUV(geo, g.texrepeat);
+      const mat = await this.material(g, geo, tex);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = g.name || scene.bodies[g.body];
+      mesh.position.fromArray(g.pos);
+      mesh.quaternion.copy(mjQuat(g.quat));
+      const isRoom = g.name.startsWith('room_');
+      mesh.castShadow = !isRoom || g.name.endsWith('scan') || g.name.endsWith('scan2');
+      mesh.receiveShadow = true;
+      if (isRoom) this.roomMeshes.push(mesh);
+      const parent = (g.name.startsWith('pedestal')) ? this.robotRoot : this.bodies[g.body];
+      parent.add(mesh);
+    }
+    this.tape = await fetch(base + 'table_tape.json').then((r) => r.json());
+    this.buildTape(this.tape.layout);
+    this.applyStatic();
+    this.setFrame(0);
+
+    this.cameras = {};
+    for (const [name, c] of Object.entries(scene.nominal_cameras)) {
+      const cam = new THREE.PerspectiveCamera(c.fovy, 16 / 9, 0.02, 30);
+      cam.userData.nominal = c;
+      this.world.add(cam);
+      this.cameras[name] = cam;
+    }
+    const w = scene.cameras.wrist;
+    const wrist = new THREE.PerspectiveCamera(w.fovy, 16 / 9, 0.01, 30);
+    wrist.position.fromArray(w.pos);
+    wrist.quaternion.copy(mjQuat(w.quat));
+    this.bodies[w.body].add(wrist);
+    this.cameras.wrist = wrist;
+    this.cameras.orbit = new THREE.PerspectiveCamera(45, this.size.width / this.size.height, 0.02, 50);
+    this.cameras.orbit.position.set(2.6, 1.6, 1.4);
+    this.scene.add(this.cameras.orbit);
+    this.active = this.cameras.orbit;
+
+    this.buildLights();
+    this.buildEnvironment();
+    this.buildPipeline();
+    this.setParams({});
+    return this;
+  }
+
+  async material(g, geo, tex) {
+    const body = this.meta.bodies[g.body];
+    const rgb = new THREE.Color().setRGB(g.rgba[0], g.rgba[1], g.rgba[2], THREE.SRGBColorSpace);
+    const std = (o) => new THREE.MeshPhysicalNodeMaterial({ color: rgb, roughness: 0.5, metalness: 0, ...o });
+    if (g.name.startsWith('room_')) return this.roomMaterial(g, g.texture ? await tex(g.texture) : null, rgb);
+    if (g.name === 'table') {
+      const map = await tex(g.texture);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      const m = std({ map, color: 0xffffff, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.18 });
+      this.tableMaterial = m;
+      return m;
+    }
+    if (g.name.startsWith('table_leg')) return std({ color: 0x2a211b, roughness: 0.6 });
+    if (g.name === 'pedestal_column') return std({ color: 0x18181a, roughness: 0.45, metalness: 0.2 });
+    if (g.name === 'pedestal_disc') return std({ color: 0x8e9093, roughness: 0.35, metalness: 0.7 });
+    if (g.name.startsWith('fixture_body')) return std({ color: rgb, roughness: 0.62, sheen: 0.2 });
+    if (g.name.startsWith('fixture_text')) {  // engraved in the body's cyan on the real print (dataset frames), not white
+      const body = this.meta.geoms.find((x) => x.name === 'fixture_body_visual').rgba;
+      return std({ color: new THREE.Color().setRGB(body[0] * 0.85, body[1] * 0.85, body[2] * 0.85, THREE.SRGBColorSpace), roughness: 0.75 });
+    }
+    if (g.name.startsWith('part_')) return std({ color: 0x9c9ea2, roughness: 0.68 });  // grey PLA prints
+    if (g.name.startsWith('wrist_')) return std({ color: rgb, roughness: 0.5, metalness: 0.3 });
+    if (body.startsWith('gripper') || (g.material || '').startsWith('gripper')) {
+      if (g.rgba[0] > 0.4 && g.material) return std({ color: 0x737579, roughness: 0.35, metalness: 0.8 });
+      if (!g.material) return std({ color: 0x2a2a2c, roughness: 0.8 });  // pads
+      return std({ color: 0x1b1b1d, roughness: 0.42, metalness: 0.4 });
+    }
+    // UR12e: rgba picks the part. Purple wraps on the upper arm and forearm tubes (venue video).
+    const r = g.rgba[0];
+    if (r < 0.1) return std({ color: 0x0e0e0f, roughness: 0.55 });                       // black rings
+    if (r < 0.35) return std({ color: 0x8e9297, roughness: 0.38, metalness: 0.4 });      // joint housings
+    if (g.rgba[2] > 0.75 && g.rgba[0] < 0.6) return std({ color: 0xa4a8ad, roughness: 0.3, clearcoat: 0.3 });  // caps
+    if (body === 'upper_arm_link' || body === 'forearm_link')
+      return std({ color: 0x6f55c0, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25 });  // wrap
+    return std({ color: 0x9a9ea3, roughness: 0.35, metalness: 0.5 });                    // bare aluminium
+  }
+
+  // The scans carry their own (baked) lighting: shown as emission, split into window/exterior pixels
+  // (bright, below the ceiling) that follow the sky, and the rest that follows the interior lights. A
+  // low albedo lets added lamps and the sun still brighten them and receive shadows.
+  roomMaterial(g, map, rgb) {
+    const u = this.uniforms;
+    const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
+    const base = map ? texture(map, uv()).rgb : vec3(rgb.r, rgb.g, rgb.b);
+    const lum = dot(base, vec3(0.2126, 0.7152, 0.0722));
+    const z = positionWorld.y;  // three.js y = MuJoCo z (table top 0)
+    const window = smoothstep(0.55, 0.8, lum).mul(float(1).sub(smoothstep(u.ceilZ.sub(0.5), u.ceilZ, z)));
+    const gain = mix(u.interiorGain, u.skyGain, window).mul(u.roomGain);
+    m.colorNode = base.mul(0.25);
+    m.emissiveNode = base.mul(gain).mul(0.85);
+    if (g.name.endsWith('pano')) m.side = THREE.BackSide;
+    return m;
+  }
+
+  // Yellow and black hazard tape (50 mm, stripes at 45 deg), on the strips measured from the real right camera.
+  buildTape(strips) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    const x = c.getContext('2d');
+    x.fillStyle = '#e8c21a'; x.fillRect(0, 0, 256, 64);
+    x.fillStyle = '#141414';
+    for (let i = -64; i < 256 + 64; i += 64) { x.beginPath(); x.moveTo(i, 64); x.lineTo(i + 32, 64); x.lineTo(i + 96, 0); x.lineTo(i + 64, 0); x.fill(); }
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.wrapS = THREE.RepeatWrapping;
+    map.anisotropy = 8;
+    for (const st of strips) {
+      const a = new THREE.Vector2(...st.a), b = new THREE.Vector2(...st.b);
+      const len = a.distanceTo(b);
+      const m = map.clone();
+      m.repeat.set(len / (st.width * 4), 1);  // texture is 4 tape widths long
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(len, st.width),
+        new THREE.MeshPhysicalNodeMaterial({ map: m, roughness: 0.35, clearcoat: 0.3, polygonOffset: true, polygonOffsetFactor: -2 }));
+      mesh.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, 0.0003);
+      mesh.rotation.z = Math.atan2(b.y - a.y, b.x - a.x);
+      mesh.receiveShadow = true;
+      mesh.name = 'tape';
+      this.world.add(mesh);
+    }
+  }
+
+  buildLights() {
+    const w = this.world;
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x8a7560, 0.3);
+    this.hemi.position.set(0, 1, 0);
+    this.scene.add(this.hemi);
+    // Ceiling: long LED strips (venue video) as rect area lights, which give the long soft highlight the
+    // real wrist camera sees on the varnished table, plus one soft key light for the contact shadows.
+    this.ceilingLights = [];
+    this.ceilingStrips = [];
+    for (const [x, y] of [[0.35, -0.9], [0.35, 0.6], [1.35, -0.9], [1.35, 0.6]]) {
+      const l = new THREE.RectAreaLight(0xffffff, 1, 1.6, 0.12);
+      l.position.set(x, y, 2.0);
+      w.add(l);
+      w.updateMatrixWorld(true);
+      l.lookAt(new THREE.Vector3(x + 1e-4, y, 0).applyMatrix4(w.matrixWorld));  // straight down (world target)
+      this.ceilingStrips.push(l);
+    }
+    const key = new THREE.SpotLight(0xffffff, 1, 8, 75 * DEG, 1.0, 1.4);
+    key.position.set(0.7, -0.2, 2.0);
+    key.target.position.set(0.6, 0.0, 0);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.radius = 10;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.01;
+    w.add(key, key.target);
+    this.ceilingLights.push(key);
+    this.sun = new THREE.DirectionalLight(0xffffff, 1);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(4096, 4096);
+    Object.assign(this.sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.1, far: 30 });
+    this.sun.shadow.bias = -0.0003;
+    this.sun.shadow.normalBias = 0.02;
+    w.add(this.sun, this.sun.target);
+    this.sun.target.position.set(0.6, 0, 0);
+    this.lamps = [];
+  }
+
+  // Reflections come from the room itself: a cube capture of the scans (robot hidden) from above the bench.
+  buildEnvironment() {
+    this.cubeTarget = new THREE.CubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter });
+    this.cubeCamera = new THREE.CubeCamera(0.05, 30, this.cubeTarget);
+    this.cubeCamera.position.set(0.6, 0.45, 0.0);  // three.js frame: above the table centre
+    this.scene.add(this.cubeCamera);
+    this.scene.environment = this.cubeTarget.texture;
+    this.scene.environmentIntensity = 1.0;
+  }
+
+  refreshEnvironment() {
+    const hidden = [this.robotRoot, ...Object.values(this.bodies).filter((b) => b.name.startsWith('part_') || b.name === 'fixture')];
+    hidden.forEach((o) => (o.visible = false));
+    const env = this.scene.environment;
+    this.scene.environment = null;
+    this.cubeCamera.update(this.renderer, this.scene);
+    this.scene.environment = env;
+    hidden.forEach((o) => (o.visible = true));
+  }
+
+  buildPipeline() {
+    const u = this.uniforms;
+    const scenePass = pass(this.scene, this.active);
+    scenePass.setMRT(mrt({ output, diffuseColor, normal: packNormalToRGB(normalView), velocity }));
+    const color = scenePass.getTextureNode('output');
+    const diffuse = scenePass.getTextureNode('diffuseColor');
+    const depth = scenePass.getTextureNode('depth');
+    const normalTex = scenePass.getTextureNode('normal');
+    const vel = scenePass.getTextureNode('velocity');
+    scenePass.getTexture('diffuseColor').type = THREE.UnsignedByteType;
+    scenePass.getTexture('normal').type = THREE.UnsignedByteType;
+    const normal = sample((c) => unpackRGBToNormal(normalTex.sample(c)));
+    const gi = this.gi = ssgi(color, depth, normal, this.active);
+    gi.sliceCount.value = 2; gi.stepCount.value = 10; gi.radius.value = 4; gi.giIntensity.value = 4;
+    gi.thickness.value = 0.5; gi.useLinearThickness.value = true;
+    const composed = vec4(color.rgb.mul(gi.a).add(diffuse.rgb.mul(gi.rgb)), color.a);
+    const aa = this.traa = traa(composed, depth, vel, this.active);
+    // Sensor: white balance, tone map + sRGB, vignette, grain (Gemini 336 at 640 x 360).
+    const balanced = vec4(aa.rgb.mul(u.wb), 1);
+    const mapped = renderOutput(balanced);
+    const d = screenUV.sub(0.5).mul(vec2(1.6, 1.0));
+    const vig = float(1).sub(dot(d, d).mul(u.vignette));
+    const n = hash(screenUV.mul(vec2(1931.7, 1213.3)).add(u.frame.mul(17.13)).dot(vec2(12.9898, 78.233))).sub(0.5);
+    const lumOut = max(mapped.rgb, vec3(0.002)).sqrt();
+    const final = mapped.rgb.mul(vig).add(lumOut.mul(n).mul(u.noise).mul(3.4));
+    this.pipeline = new THREE.RenderPipeline(this.renderer);
+    this.pipeline.outputColorTransform = false;
+    this.pipeline.outputNode = vec4(final, 1);
+    this.scenePass = scenePass;
+  }
+
+  setCamera(name) {
+    const cam = this.cameras[name];
+    if (!cam) throw new Error(`no camera ${name}`);
+    this.active = cam;
+    this.scenePass.camera = cam;
+    this.gi.camera = cam;
+    this.traa.camera = cam;
+    this.buildPipeline();  // camera-bound uniforms are created per camera
+  }
+
+  applyStatic() {
+    for (const [id, p] of Object.entries(this.meta.static_pose)) this.setBody(id, p);
+  }
+
+  setBody(id, p) {
+    const b = this.bodies[id];
+    b.matrix.compose(new THREE.Vector3(p[0], p[1], p[2]), mjQuat(p.slice(3, 7)), new THREE.Vector3(1, 1, 1));
+    b.matrixWorldNeedsUpdate = true;
+  }
+
+  setFrame(i) {
+    const f = this.states.frames[i % this.states.frames.length];
+    this.states.bodies.forEach((id, k) => this.setBody(String(id), f.slice(7 * k, 7 * k + 7)));
+  }
+
+  // Body poses straight from MuJoCo: {bodyId: [x, y, z, qw, qx, qy, qz]}
+  setPoses(poses) { for (const [id, p] of Object.entries(poses)) this.setBody(id, p); }
+
+  setParams(changes) {
+    const p = Object.assign(this.params, changes);
+    const u = this.uniforms;
+    // Sun: a simple solar arc for London in late November (sunrise ~7:40, noon elevation ~16 deg, sunset ~16:00).
+    const dayFrac = (p.hour - 7.7) / (16.0 - 7.7);
+    const elev = dayFrac > 0 && dayFrac < 1 ? 16 * Math.sin(Math.PI * dayFrac) : -10 * Math.min(Math.abs(dayFrac), Math.abs(dayFrac - 1)) - 1;
+    const az = (p.sunAzimuth + (dayFrac - 0.5) * 70) * DEG;
+    const el = Math.max(elev, 0.5) * DEG;
+    const dir = new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el));
+    this.sun.position.copy(this.sun.target.position).addScaledVector(dir, 12);
+    const daylight = THREE.MathUtils.smoothstep(elev, -6, 6);  // civil twilight to day
+    const clear = 1 - p.cloud;
+    this.sun.intensity = daylight * clear * clear * (1 - p.rain) * 5.0 * THREE.MathUtils.smoothstep(elev, 0, 12);
+    this.sun.color.copy(kelvin(3000 + 2800 * THREE.MathUtils.smoothstep(elev, 0, 25)));
+    this.sun.shadow.radius = 2 + 10 * p.cloud;
+    u.skyGain.value = (0.03 + daylight * (0.55 + 0.6 * clear) * (1 - 0.45 * p.rain));
+    u.interiorGain.value = 0.25 + 0.55 * p.ceiling + 0.35 * daylight;
+    u.roomGain.value = p.roomGain;
+    this.hemi.intensity = 0.15 + 0.35 * daylight * (1 - 0.5 * p.rain);
+    this.hemi.color.copy(kelvin(6500 + 1500 * p.cloud + 2000 * p.rain));
+    for (const l of this.ceilingStrips) {
+      l.intensity = 14 * p.ceiling;
+      l.color.copy(kelvin(p.ceilingKelvin));
+      l.visible = p.ceiling > 0;
+    }
+    for (const l of this.ceilingLights) {
+      l.intensity = 4 * p.ceiling;
+      l.color.copy(kelvin(p.ceilingKelvin));
+      l.visible = p.ceiling > 0;
+    }
+    this.placeLamps(p);
+    this.robotRoot.position.set(p.robotDx, p.robotDy, 0);
+    this.robotRoot.rotation.set(0, 0, p.robotYaw * DEG);
+    this.placeCameras(p);
+    this.renderer.toneMappingExposure = p.exposure;
+    const wb = kelvin(6500 - 2500 * p.whiteBalance);
+    u.wb.value.set(wb.r, wb.g, wb.b).multiplyScalar(3 / (wb.r + wb.g + wb.b));
+    u.noise.value = p.noise;
+    u.vignette.value = p.vignette;
+    if (this.tableMaterial) this.tableMaterial.clearcoat = p.tableGloss;
+    this.envDirty = true;
+  }
+
+  placeLamps(p) {
+    for (const l of this.lamps) { this.world.remove(l, l.target); l.dispose(); }
+    this.lamps = [];
+    const r = rng(p.lampSeed);
+    for (let i = 0; i < p.lamps; i++) {
+      const a = r() * 2 * Math.PI, dist = 1.0 + 1.5 * r(), h = 0.3 + 1.6 * r();
+      const k = p.lampKelvin * (0.8 + 0.4 * r());
+      const l = new THREE.SpotLight(kelvin(k), p.lampPower * (2 + 6 * r()), 10, (25 + 40 * r()) * DEG, 0.5 + 0.5 * r(), 2);
+      l.position.set(0.6 + dist * Math.cos(a), dist * Math.sin(a), h);
+      l.target.position.set(0.4 + 0.4 * r(), -0.3 + 0.6 * r(), 0);
+      l.castShadow = true;
+      l.shadow.mapSize.set(1024, 1024);
+      l.shadow.radius = 3 + 6 * r();
+      l.shadow.bias = -0.0005;
+      this.world.add(l, l.target);
+      this.lamps.push(l);
+    }
+  }
+
+  placeCameras(p) {
+    const r = rng(1000 + p.camSeed);
+    for (const [name, cam] of Object.entries(this.cameras)) {
+      const c = cam.userData.nominal;
+      if (!c) continue;
+      const x = new THREE.Vector3().fromArray(c.xyaxes, 0), y = new THREE.Vector3().fromArray(c.xyaxes, 3);
+      const z = new THREE.Vector3().crossVectors(x, y);
+      cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+      cam.position.fromArray(c.pos);
+      if (p.camJitter > 0) {
+        cam.position.add(new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(2 * p.camJitter));
+        const e = new THREE.Euler(...[0, 0, 0].map(() => (r() - 0.5) * 2 * p.camJitter * 10 * DEG));
+        cam.quaternion.multiply(new THREE.Quaternion().setFromEuler(e));
+      }
+    }
+  }
+
+  resize(width, height) {
+    this.size = { width, height };
+    this.renderer.setSize(width, height);
+    for (const cam of Object.values(this.cameras)) { cam.aspect = width / height; cam.updateProjectionMatrix(); }
+  }
+
+  render() {
+    if (this.envDirty) { this.refreshEnvironment(); this.envDirty = false; }
+    this.uniforms.frame.value = (this.uniforms.frame.value + 1) % 1000;
+    this.pipeline.render();
+  }
+
+  // Render `samples` frames of a still scene (temporal filters converge) and return a PNG data URL.
+  async capture(camera, samples = 12) {
+    if (camera && this.cameras[camera] !== this.active) this.setCamera(camera);
+    for (let i = 0; i < samples; i++) {
+      this.render();
+      if (i < samples - 1) await new Promise((res) => requestAnimationFrame(res));
+    }
+    return this.renderer.domElement.toDataURL('image/png');
+  }
+}
