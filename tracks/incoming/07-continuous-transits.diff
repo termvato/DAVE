@@ -1,5 +1,5 @@
 diff --git a/rcpolicy/bexpert/expert_lib.py b/rcpolicy/bexpert/expert_lib.py
-index fc3640e..10d85b9 100644
+index fc3640e..a851572 100644
 --- a/rcpolicy/bexpert/expert_lib.py
 +++ b/rcpolicy/bexpert/expert_lib.py
 @@ -11,6 +11,7 @@ from __future__ import annotations
@@ -46,7 +46,7 @@ index fc3640e..10d85b9 100644
      def ik(self, p: np.ndarray, R: np.ndarray, q0: np.ndarray, iters: int = 60, tol: float = 1e-4,
             w_rot: float = 0.3) -> tuple[np.ndarray, float]:
          q = np.array(q0, float)
-@@ -419,3 +435,184 @@ class Ctl:
+@@ -419,3 +435,187 @@ class Ctl:
                  self.step_to(q0 + d * k / n, grip)
          finally:
              self.noise_active = False
@@ -122,7 +122,7 @@ index fc3640e..10d85b9 100644
 +        s = v = 0.0
 +        self.noise_active = True
 +        try:
-+            for _ in range(int(3 * T + 4 * ramp) + 20):
++            for _ in range(int(3 * T / max(float(V.min()), 0.05) + 4 * ramp) + 20):  # budget scales with vcap
 +                if s >= T - 1e-9 or self.done:
 +                    break
 +                v = min(1.0, v + a, math.sqrt(2 * a * max(T - s, 0.0)) + 0.5 * a)  # in cap units per step
@@ -130,6 +130,9 @@ index fc3640e..10d85b9 100644
 +                    ahead = slow & (C >= s - 1.0)
 +                    if ahead.any():
 +                        v = min(v, float(np.min(np.sqrt(V[ahead] ** 2 + 2 * a * np.maximum(C[ahead] - s, 0.0)))))
++                    cross = slow & (C > s) & (C <= s + v)  # the step that enters a slow zone obeys its limit
++                    if cross.any():
++                        v = min(v, float(np.min(V[cross])))
 +                s1 = min(T, s + v)
 +                kn = [c for c in knots if s + 1e-9 < c < s1]
 +                if kn:  # no step cuts a sharp corner of the planned (collision-checked) path
@@ -232,7 +235,7 @@ index fc3640e..10d85b9 100644
 +    out += cur
 +    return out
 diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
-index f519409..d9e374e 100644
+index f519409..beebfbe 100644
 --- a/rcpolicy/bexpert/experts.py
 +++ b/rcpolicy/bexpert/experts.py
 @@ -11,7 +11,7 @@ import sys
