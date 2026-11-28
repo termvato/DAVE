@@ -515,6 +515,9 @@ class Ctl:
                     ahead = slow & (C >= s - 1.0)
                     if ahead.any():
                         v = min(v, float(np.min(np.sqrt(V[ahead] ** 2 + 2 * a * np.maximum(C[ahead] - s, 0.0)))))
+                    cross = slow & (C > s) & (C <= s + v)  # the step that enters a slow zone obeys its limit
+                    if cross.any():
+                        v = min(v, float(np.min(V[cross])))
                 s1 = min(T, s + v)
                 kn = [c for c in knots if s + 1e-9 < c < s1]
                 if kn:  # no step cuts a sharp corner of the planned (collision-checked) path
