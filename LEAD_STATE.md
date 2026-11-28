@@ -14,7 +14,7 @@ Read with: tracks/STATUS.md (team board), tracks/PLAN_EXEC.md (ranked work), TOO
 sub-05 JUDGED 52.40 (tray 104.08, bolt+nut 62.37, hidden 60.44 / 3.67 / 41.88 / 62.52); predicted was 32.6, so the predictor under-predicts big gains. Hidden task 2 stays ~3.7 for every build.
 sub-08 JUDGED 71.39 (tray 102.76, bolt+nut 46.48, hidden 81.34 / 94.00 / 61.24 / 44.68).
 sub-08 = C build 6 + Daniel real-arm camera fix (git d22bdcf staged on private origin submit; HF @sub-08 = 025a70f; new-engine twin vendored in rcpolicy/vendor_engine): new engine 116/176, 1/176 protective stop; random tints only 5/72. READY.
-New Track C agent (build 7, colour robustness): a078f348ef9707a91. Old C agent a280d8f2d24f0cd48 retired (context full).
+Track C split (16:50): perception/colour agent a078f348ef9707a91 (rc-trackC); planning agent C2 a696ad778ed8d40a2 (worktree ~/VatoLabs/rc-C2, branch explore/C2-plan: no-plan escalation, -y reach, blind spots). Rank #1 at 71.39. Old C agent a280d8f2d24f0cd48 retired (context full).
 NEW ENGINE (safety box always on, 16:20 CET): sub-07 re-scored = hard 17.6, dev 36.6, protective stops 54/72 + 40/72. DO NOT SUBMIT sub-06/sub-07. Build 6 = safety fix (flange <= 0.6 m/s, box, J1/J3).
 sub-06 = C build 4 (git ef53eb2 staged on PRIVATE origin submit, tag sub-06; NOT yet on public dave-policy; HF termvato/DAVE-policy@sub-06 = 025a70f): gate PASS, predicted judged 80.5 [64.9-89.4]; risk /act 65-70 s in 5 eps. Build 5 targeted 16:10 CET. Gate a build: bash tracks/D_eval/gate_next_c.sh. Push public only when Vato says submitting: cd scratchpad/submit_wt && git push pub submit:main sub-NN.
 Leaderboard after sub-04: someone 55.47 (likely tng4480, now kestrel-loop: scripted + YOLO-pose + skills), us 31.06.
