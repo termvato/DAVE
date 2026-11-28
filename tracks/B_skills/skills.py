@@ -37,8 +37,8 @@ def bolt_corner(part) -> float:
     if L == 0.1:
         return _f("SK_C30", 0.100)
     if L == 0.07:
-        return _f("SK_C24", 0.033)
-    return _f("SK_C16", 0.033)
+        return _f("SK_C24", 0.065)
+    return _f("SK_C16", 0.040)
 
 
 def bolt_tip_depth(part) -> float:
@@ -581,7 +581,79 @@ def place_nut(ctl: Ctl, sc, name: str, seat_id: str) -> None:
     X.retreat(ctl, 0.05)
 
 
-SWAPS = {"bolt_corner": bolt_corner, "bolt_tip_depth": bolt_tip_depth, "insert_bolt": insert_bolt_centred, "topple_nut": topple_nut}
+def place_washer(ctl: Ctl, sc, name: str, centre: np.ndarray, guide_top: float | None = None) -> None:
+    """B's place_washer with the last approach as a guarded descent (stop on vertical tracking lag, no integral
+    servo): the pads met the fixture top face and the integral servo pushed them in up to ~200 N."""
+    part = sc.part(name)
+    p_l, R_l = X.in_hand(ctl, sc, name)
+    _p, R_now = ctl.cmd_pose()
+    a_w = R_now @ R_l[:, 2]
+    tgt = np.array([0, 0, 1.0]) if a_w[2] >= 0 else np.array([0, 0, -1.0])
+    axis = np.cross(a_w, tgt)
+    sn = np.linalg.norm(axis)
+    Rfix = np.eye(3) if sn < 1e-6 else axis_angle_R(axis / sn, math.atan2(sn, float(a_w @ tgt)))
+    Rg = Rfix @ R_now
+    pg = centre - Rg @ p_l
+    low = 0.5 * part.thickness
+    z_travel = max(X.BLOCK_TOP + X.P.clear + low + 0.01, (guide_top or 0) + low + 0.03) + (pg[2] - centre[2])
+    ctl.phase(f"transit {name}")
+    p, R = ctl.cmd_pose()
+    if p[2] < z_travel:
+        ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=X.P.v_free)
+        ctl.settle(tol=X.P.corner_tol, max_n=6)
+    ctl.line(np.array([pg[0], pg[1], z_travel]), Rg, vmax=X.P.v_free, wmax=X.P.w_bolt)
+    ctl.settle(tol=0.002, max_n=20)
+    p_l, R_l = X.in_hand(ctl, sc, name)
+    pg = centre - Rg @ p_l
+    ctl.phase(f"seat {name}")
+    if guide_top is not None:
+        above = np.array([pg[0], pg[1], guide_top + low + 0.01 + (pg[2] - centre[2])])
+        ctl.line(above, Rg, vmax=X.P.v_near)
+        ctl.settle(tol=0.001, max_n=20)
+        lag0 = tool_lag(ctl)
+        guarded_line(ctl, pg, Rg, X.P.v_contact, lag0)
+    else:
+        p_now, _ = ctl.cmd_pose()
+        d = pg - p_now
+        L = float(np.linalg.norm(d))
+        if L > X.P.slow_zone:
+            ctl.line(pg - d / L * X.P.slow_zone, Rg, vmax=X.P.v_near)
+        ctl.settle(tol=0.001, max_n=10)
+        lag0 = tool_lag(ctl)
+        guarded_line(ctl, pg, Rg, X.P.v_contact, lag0)
+    ctl.settle(tol=0.001, max_n=10)
+    ctl.phase(f"release {name}")
+    X.release(ctl, 0.75)
+    X.retreat(ctl, 0.05)
+
+
+_B_GRASP_POSE = X.bolt_grasp_pose  # B's original (wrapped below)
+
+
+def bolt_grasp_pose(ctl: Ctl, sc, name: str, yaw_ref: float):
+    """B's bolt_grasp_pose; for a standing/leaning bolt, raise the grasp until the gripper at the grasp pose
+    keeps clear of the fixture (a bolt leaning on the block put the pads on its top face: up to ~800 N)."""
+    p, R, w = _B_GRASP_POSE(ctl, sc, name, yaw_ref)
+    _pos, Rb = sc.pose(name)
+    if math.acos(min(1.0, abs(Rb[2, 0]))) > math.radians(55):
+        return p, R, w  # lying: unchanged
+    part = sc.part(name)
+    pts = sc.env.bolt_points(name)
+    top_z = max(pts["tip"][2], pts["under_head"][2])
+    for dz in np.arange(0.0, 0.04, 0.003):
+        q, err = ctl.kin.ik(p + np.array([0, 0, dz]), R, ctl.q, iters=120)
+        if err > 0.003:
+            break
+        hits = [h for h in ctl.kin.contacts(q) if "fixture" in h[0] or "fixture" in h[1]]
+        if not hits:
+            # keep at least 12 mm of shank between the pad tips and the bolt's upper end
+            if p[2] + dz - X.tip_depth(X.g_for_gap(part.diameter)) > top_z - 0.012:
+                break
+            return p + np.array([0, 0, dz]), R, w
+    return p, R, w
+
+
+SWAPS = {"place_washer": place_washer, "bolt_grasp_pose": bolt_grasp_pose, "bolt_corner": bolt_corner, "bolt_tip_depth": bolt_tip_depth, "insert_bolt": insert_bolt_centred, "topple_nut": topple_nut}
 OPTIONAL = {"place_nut": place_nut}  # guarded nut seat: no gain over B in sim (see README numbers)
 
 

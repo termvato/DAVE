@@ -1,0 +1,727 @@
+{
+ "expert": "skills_wip",
+ "snapshot": "snap_skills_wip_145624_3032128",
+ "mode": "normal",
+ "seeds": [
+  4000,
+  4029
+ ],
+ "env": {
+  "SK_C16": "0.040"
+ },
+ "summary": [
+  {
+   "task": "g_b16_hole",
+   "n": 30,
+   "ok": 29,
+   "rate": 0.9666666666666667,
+   "points": 94.73353708186524,
+   "points_ci": 6.818984502103572,
+   "steps": 235.75862068965517,
+   "q": 0.9491521765621321,
+   "force_med": 1.822291437237856,
+   "force_max": 34.10809756092198,
+   "over": 0,
+   "stops": 0
+  }
+ ],
+ "rows": {
+  "g_b16_hole": [
+   {
+    "seed": 4000,
+    "success": true,
+    "score": 103.10966175609983,
+    "steps": 171,
+    "q": 1.0,
+    "limit": null,
+    "force": 1.7970981647253859,
+    "power": 57.836531738565064,
+    "momentum": 7.6242874365786495,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.9
+   },
+   {
+    "seed": 4001,
+    "success": true,
+    "score": 96.41355849245542,
+    "steps": 272,
+    "q": 1.0,
+    "limit": null,
+    "force": 29.46778546587683,
+    "power": 50.05741365648297,
+    "momentum": 5.501679768405034,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 2.3
+   },
+   {
+    "seed": 4002,
+    "success": true,
+    "score": 103.45114398021829,
+    "steps": 167,
+    "q": 1.0,
+    "limit": null,
+    "force": 1.6774484530278677,
+    "power": 61.62174883241494,
+    "momentum": 7.971409765257955,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.6
+   },
+   {
+    "seed": 4003,
+    "success": true,
+    "score": 93.97901812381264,
+    "steps": 322,
+    "q": 1.0,
+    "limit": null,
+    "force": 9.017167098410406,
+    "power": 41.945600157155454,
+    "momentum": 5.484948605032832,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.83
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 3.1
+   },
+   {
+    "seed": 4004,
+    "success": true,
+    "score": 104.6203214980098,
+    "steps": 154,
+    "q": 1.0,
+    "limit": null,
+    "force": 1.8474847097503264,
+    "power": 59.911804245079644,
+    "momentum": 7.921541318596667,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.5
+   },
+   {
+    "seed": 4005,
+    "success": true,
+    "score": 103.10966175609983,
+    "steps": 171,
+    "q": 1.0,
+    "limit": null,
+    "force": 1.7310340923889629,
+    "power": 56.60080080040494,
+    "momentum": 7.830423892235258,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.0
+   },
+   {
+    "seed": 4006,
+    "success": true,
+    "score": 95.1936532486693,
+    "steps": 296,
+    "q": 1.0,
+    "limit": null,
+    "force": 8.377481312925962,
+    "power": 54.29198653109721,
+    "momentum": 6.067818043852055,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4007,
+    "success": true,
+    "score": 103.36501267717121,
+    "steps": 168,
+    "q": 1.0,
+    "limit": null,
+    "force": 0.8655343202437613,
+    "power": 50.48505183400356,
+    "momentum": 6.861612358758414,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4008,
+    "success": true,
+    "score": 93.408157490707,
+    "steps": 327,
+    "q": 0.9853278912628234,
+    "limit": "bolt_m16x50 position",
+    "force": 12.488117007680808,
+    "power": 42.89577913051901,
+    "momentum": 5.321420419728867,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.83
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 1.4
+   },
+   {
+    "seed": 4009,
+    "success": true,
+    "score": 102.21024050297184,
+    "steps": 182,
+    "q": 1.0,
+    "limit": null,
+    "force": 1.7285633574186505,
+    "power": 61.3542285972159,
+    "momentum": 7.8516125539126715,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.0
+   },
+   {
+    "seed": 4010,
+    "success": true,
+    "score": 103.19427754358179,
+    "steps": 170,
+    "q": 1.0,
+    "limit": null,
+    "force": 0.891338124201743,
+    "power": 60.245260559347784,
+    "momentum": 7.424639990533626,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4011,
+    "success": true,
+    "score": 84.0553032051668,
+    "steps": 285,
+    "q": 0.546048952222189,
+    "limit": "bolt_m16x50 position",
+    "force": 7.340678189846621,
+    "power": 48.5089802506233,
+    "momentum": 5.47265276162582,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 2.1
+   },
+   {
+    "seed": 4012,
+    "success": true,
+    "score": 104.15935735211525,
+    "steps": 159,
+    "q": 1.0,
+    "limit": null,
+    "force": 0.8825558307139783,
+    "power": 59.7061908591121,
+    "momentum": 7.815960854202219,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4013,
+    "success": true,
+    "score": 92.69387071858583,
+    "steps": 352,
+    "q": 1.0,
+    "limit": null,
+    "force": 24.54125648280604,
+    "power": 44.8432139160853,
+    "momentum": 5.881049907926111,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.82
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 1.5
+   },
+   {
+    "seed": 4014,
+    "success": true,
+    "score": 104.06890595608519,
+    "steps": 160,
+    "q": 1.0,
+    "limit": null,
+    "force": 0.8413698337344595,
+    "power": 43.329871001138784,
+    "momentum": 6.1868254044229065,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.7
+   },
+   {
+    "seed": 4015,
+    "success": true,
+    "score": 91.58963082164934,
+    "steps": 380,
+    "q": 1.0,
+    "limit": null,
+    "force": 14.275380541685815,
+    "power": 60.01828076146253,
+    "momentum": 5.461229803875932,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.86
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 2.2
+   },
+   {
+    "seed": 4016,
+    "success": true,
+    "score": 92.50160216902538,
+    "steps": 291,
+    "q": 0.8845166379339179,
+    "limit": "bolt_m16x50 position",
+    "force": 7.434364543730449,
+    "power": 55.720769914212134,
+    "momentum": 5.887651182770003,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 1.1
+   },
+   {
+    "seed": 4017,
+    "success": true,
+    "score": 102.85875194647153,
+    "steps": 174,
+    "q": 1.0,
+    "limit": null,
+    "force": 1.2013487551255182,
+    "power": 56.69714766841868,
+    "momentum": 7.445642564423402,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.7
+   },
+   {
+    "seed": 4018,
+    "success": true,
+    "score": 91.0134640532171,
+    "steps": 290,
+    "q": 0.8244099378515477,
+    "limit": "bolt_m16x50 position",
+    "force": 6.814911565993581,
+    "power": 54.580328294557205,
+    "momentum": 5.892119882208317,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 2.7
+   },
+   {
+    "seed": 4019,
+    "success": true,
+    "score": 104.25037942318778,
+    "steps": 158,
+    "q": 1.0,
+    "limit": null,
+    "force": 0.864623231161182,
+    "power": 49.690750726219584,
+    "momentum": 7.09214438816651,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.0
+   },
+   {
+    "seed": 4020,
+    "success": true,
+    "score": 92.05256734438868,
+    "steps": 368,
+    "q": 1.0,
+    "limit": null,
+    "force": 24.365798030927824,
+    "power": 61.31105510472372,
+    "momentum": 5.442092162664222,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.82
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 1.4
+   },
+   {
+    "seed": 4021,
+    "success": true,
+    "score": 103.71266685877796,
+    "steps": 164,
+    "q": 1.0,
+    "limit": null,
+    "force": 0.8664071066389678,
+    "power": 55.41044430966919,
+    "momentum": 7.340800642088967,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4022,
+    "success": true,
+    "score": 104.25037942318778,
+    "steps": 158,
+    "q": 1.0,
+    "limit": null,
+    "force": 1.6677907773891634,
+    "power": 57.46097664247367,
+    "momentum": 7.9284400947824,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4023,
+    "success": true,
+    "score": 84.24852942286464,
+    "steps": 286,
+    "q": 0.5546446641752222,
+    "limit": "bolt_m16x50 position",
+    "force": 8.614130746451089,
+    "power": 46.901362303447875,
+    "momentum": 5.4886803917514655,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 1.1
+   },
+   {
+    "seed": 4024,
+    "success": true,
+    "score": 102.53085259529483,
+    "steps": 178,
+    "q": 1.0,
+    "limit": null,
+    "force": 1.6479843109057277,
+    "power": 64.20573011822889,
+    "momentum": 8.150194202787423,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4025,
+    "success": true,
+    "score": 90.52861657554132,
+    "steps": 409,
+    "q": 1.0,
+    "limit": null,
+    "force": 34.10809756092198,
+    "power": 39.6776653301365,
+    "momentum": 5.360995067599189,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.83
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 1.8
+   },
+   {
+    "seed": 4026,
+    "success": true,
+    "score": 102.53085259529483,
+    "steps": 178,
+    "q": 1.0,
+    "limit": null,
+    "force": 1.178068186548396,
+    "power": 56.990656787672435,
+    "momentum": 7.460264925708086,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4027,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 23.808958653688002,
+    "power": 35.1738540556615,
+    "momentum": 4.646620936442605,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: no feasible bolt insertion pose",
+     "retry bolt after: IK failed on line at t=0.50: err 0.0058",
+     "retry bolt after: IK failed on line at t=0.50: err 0.0063"
+    ],
+    "start": {
+     "bolt": -0.85
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 4.1
+   },
+   {
+    "seed": 4028,
+    "success": true,
+    "score": 88.65529550211829,
+    "steps": 289,
+    "q": 0.7304650368561304,
+    "limit": "bolt_m16x50 position",
+    "force": 6.2052839144835925,
+    "power": 56.09968160467033,
+    "momentum": 5.6191385621814485,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 1.0
+   },
+   {
+    "seed": 4029,
+    "success": true,
+    "score": 104.25037942318778,
+    "steps": 158,
+    "q": 1.0,
+    "limit": null,
+    "force": 1.7550465625621048,
+    "power": 54.58389083562304,
+    "momentum": 7.622211628671929,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.5
+   }
+  ]
+ },
+ "wall_s": 9
+}

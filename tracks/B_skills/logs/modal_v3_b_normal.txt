@@ -1,0 +1,12 @@
+✓ Initialized. View run at 
+https://modal.com/apps/termvato/main/ap-MMNwfLl6ezD5MjTJbq4i5S
+✓ Created objects.
+├── ✓ Uploaded /home/termvato/VatoLabs/rc-skills/tracks/B_skills/modal_bench.py
+├── ✓ Uploaded /home/termvato/VatoLabs/rc-skills/tracks/B_data/experts.py
+├── ✓ Uploaded /home/termvato/VatoLabs/rc-skills/tracks/B_data/expert_lib.py
+├── ✓ Uploaded /home/termvato/VatoLabs/rc-skills/tracks/B_data/tasks_gen
+├── ✓ Uploaded /home/termvato/VatoLabs/rc-skills/tracks/B_skills
+├── ✓ Uploaded 
+│   /home/termvato/VatoLabs/rc-skills/reality-check-contestant-pack/reality-chec
+│   k-practice/engine/rc_engine
+└── ✓ Created Function run_task.

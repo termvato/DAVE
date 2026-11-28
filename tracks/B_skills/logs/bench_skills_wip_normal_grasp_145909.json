@@ -1,0 +1,4000 @@
+{
+ "expert": "skills_wip",
+ "snapshot": "snap_skills_wip_145821_3039164",
+ "mode": "normal",
+ "seeds": [
+  4000,
+  4029
+ ],
+ "env": {
+  "SK_X": "1"
+ },
+ "summary": [
+  {
+   "task": "g_b16n24_nf",
+   "n": 30,
+   "ok": 1,
+   "rate": 0.03333333333333333,
+   "points": 5.296460015603271,
+   "points_ci": 5.756622144483951,
+   "steps": 413,
+   "q": 0.9301579918367912,
+   "force_med": 11.669384133557422,
+   "force_max": 795.0397341787427,
+   "over": 1,
+   "stops": 0
+  },
+  {
+   "task": "g_b30n24",
+   "n": 30,
+   "ok": 7,
+   "rate": 0.23333333333333334,
+   "points": 25.40061057335977,
+   "points_ci": 12.089235823783472,
+   "steps": 464.57142857142856,
+   "q": 0.7892441519048796,
+   "force_med": 17.372038984270628,
+   "force_max": 887.6037675241274,
+   "over": 3,
+   "stops": 0
+  },
+  {
+   "task": "bolt_to_tray",
+   "n": 30,
+   "ok": 30,
+   "rate": 1.0,
+   "points": 109.22684328472758,
+   "points_ci": 0.7726474597926644,
+   "steps": 113.1,
+   "q": 1.0,
+   "force_med": 42.30507666263982,
+   "force_max": 83.689004049327,
+   "over": 0,
+   "stops": 0
+  },
+  {
+   "task": "g_b30_hole",
+   "n": 30,
+   "ok": 30,
+   "rate": 1.0,
+   "points": 83.6534592652078,
+   "points_ci": 3.2219411786797063,
+   "steps": 256.3,
+   "q": 0.5057584069375379,
+   "force_med": 11.895664671359231,
+   "force_max": 64.60574539324595,
+   "over": 0,
+   "stops": 0
+  },
+  {
+   "task": "g_w33_m24",
+   "n": 30,
+   "ok": 0,
+   "rate": 0.0,
+   "points": 0.0,
+   "points_ci": 0.0,
+   "steps": null,
+   "q": null,
+   "force_med": 0.0,
+   "force_max": 0.0,
+   "over": 0,
+   "stops": 0
+  }
+ ],
+ "rows": {
+  "g_b16n24_nf": [
+   {
+    "seed": 4000,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 11.890073455350059,
+    "power": 50.92621524097972,
+    "momentum": 6.663511204981553,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)"
+    ],
+    "start": {
+     "nut": -0.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 8.6
+   },
+   {
+    "seed": 4001,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 18.79768399863764,
+    "power": 73.11385792684268,
+    "momentum": 7.497257843392769,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: bolt dropped in transit"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 9.5
+   },
+   {
+    "seed": 4002,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 11.984777885384775,
+    "power": 56.26063113343018,
+    "momentum": 7.6832862370442045,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: bolt dropped on lift"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 8.6
+   },
+   {
+    "seed": 4003,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 795.0397341787427,
+    "power": 131.57185743857247,
+    "momentum": 7.715986408028871,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)"
+    ],
+    "start": {
+     "nut": -0.0,
+     "bolt": -0.83
+    },
+    "force_phase": [
+     "approach bolt",
+     "descend bolt"
+    ],
+    "sec": 9.0
+   },
+   {
+    "seed": 4004,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 11.767416984782066,
+    "power": 49.665991669575966,
+    "momentum": 7.116196591040946,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: bolt dropped on lift"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 7.5
+   },
+   {
+    "seed": 4005,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 11.680729882248999,
+    "power": 56.75860926745055,
+    "momentum": 7.898047832673501,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: bolt dropped on lift"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 8.3
+   },
+   {
+    "seed": 4006,
+    "success": false,
+    "score": 2.1428571428571432,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 8.640332236998036,
+    "power": 58.522805827225,
+    "momentum": 7.794903678823803,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 8.7
+   },
+   {
+    "seed": 4007,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 10.232755263867443,
+    "power": 58.41544175979982,
+    "momentum": 6.212984901335987,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)"
+    ],
+    "start": {
+     "nut": -0.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 7.0
+   },
+   {
+    "seed": 4008,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 12.610972288633716,
+    "power": 55.260945130241566,
+    "momentum": 7.795512467781416,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: bolt dropped on lift"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": -0.83
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 8.3
+   },
+   {
+    "seed": 4009,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 14.725269023150622,
+    "power": 69.16670955873106,
+    "momentum": 7.62372580840177,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: bolt dropped on lift"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 4.0
+   },
+   {
+    "seed": 4010,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 9.393143027189616,
+    "power": 53.43477591141239,
+    "momentum": 7.796525770271248,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: bolt dropped in transit"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 8.8
+   },
+   {
+    "seed": 4011,
+    "success": false,
+    "score": 2.4295466103843397,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 9.598610697146214,
+    "power": 55.52625280880259,
+    "momentum": 7.346935653396967,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "nut": -0.0,
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "close nut"
+    ],
+    "sec": 9.7
+   },
+   {
+    "seed": 4012,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 10.17033794888432,
+    "power": 56.793397661450435,
+    "momentum": 7.679279288064194,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 8.4
+   },
+   {
+    "seed": 4013,
+    "success": false,
+    "score": 2.1428571428571432,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 1.7575542721902377,
+    "power": 53.72868108151747,
+    "momentum": 7.692306444775075,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": -0.82
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 10.2
+   },
+   {
+    "seed": 4014,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 9.290889373755498,
+    "power": 44.86811796060788,
+    "momentum": 7.00300803365491,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)"
+    ],
+    "start": {
+     "nut": -0.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 5.9
+   },
+   {
+    "seed": 4015,
+    "success": false,
+    "score": 2.1428571428571432,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 1.8327792383131232,
+    "power": 54.277348823786,
+    "momentum": 7.802406846917583,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": -0.86
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 4.8
+   },
+   {
+    "seed": 4016,
+    "success": false,
+    "score": 2.1428571428571432,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 6.6730230825497285,
+    "power": 61.048434554724125,
+    "momentum": 7.7911152531285826,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 4.6
+   },
+   {
+    "seed": 4017,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 9.530883187603738,
+    "power": 53.64720862839554,
+    "momentum": 7.559908754972857,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 3.5
+   },
+   {
+    "seed": 4018,
+    "success": true,
+    "score": 88.9642538577138,
+    "steps": 413,
+    "q": 0.9301579918367912,
+    "limit": "bolt_m16x50 position",
+    "force": 6.3903403757133574,
+    "power": 57.28992492987235,
+    "momentum": 6.223322586019561,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "nut": -0.0,
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 3.7
+   },
+   {
+    "seed": 4019,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 11.658038384865847,
+    "power": 59.80857155747909,
+    "momentum": 8.14714120560269,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: bolt dropped on lift"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 8.5
+   },
+   {
+    "seed": 4020,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 11.994023531899481,
+    "power": 55.49816135167125,
+    "momentum": 7.571389762268701,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: bolt dropped in transit"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": -0.82
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 8.6
+   },
+   {
+    "seed": 4021,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 11.732265521482827,
+    "power": 56.750553767747036,
+    "momentum": 7.972408082690808,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: bolt dropped on lift"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 3.5
+   },
+   {
+    "seed": 4022,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 11.716502586010133,
+    "power": 60.34176586946775,
+    "momentum": 6.689314054497136,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: bolt dropped on lift",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)"
+    ],
+    "start": {
+     "nut": -0.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 4.9
+   },
+   {
+    "seed": 4023,
+    "success": false,
+    "score": 2.1428571428571432,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 10.238086775379967,
+    "power": 59.76906450813253,
+    "momentum": 7.858896628750688,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 4.6
+   },
+   {
+    "seed": 4024,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 11.968344556208574,
+    "power": 58.52641847142852,
+    "momentum": 8.09505828348024,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: bolt dropped on lift"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 3.9
+   },
+   {
+    "seed": 4025,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 148.20161256732368,
+    "power": 71.68206360210452,
+    "momentum": 7.821416197479434,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry bolt after: no feasible bolt insertion pose"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": -0.83
+    },
+    "force_phase": [
+     null,
+     "retry bolt after: IK failed on line at t=0.69: err 0.0074"
+    ],
+    "sec": 9.5
+   },
+   {
+    "seed": 4026,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 12.130998073111474,
+    "power": 45.54087821920489,
+    "momentum": 6.616037256826154,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)"
+    ],
+    "start": {
+     "nut": -0.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 8.9
+   },
+   {
+    "seed": 4027,
+    "success": false,
+    "score": 2.1428571428571432,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 2.0342416672469716,
+    "power": 59.800216011198515,
+    "momentum": 7.839640030854339,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": -0.85
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 10.1
+   },
+   {
+    "seed": 4028,
+    "success": false,
+    "score": 2.1428571428571432,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 10.766816288746005,
+    "power": 62.62824986596509,
+    "momentum": 7.564044179551553,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "nut": 1.0,
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "push over bolt"
+    ],
+    "sec": 9.9
+   },
+   {
+    "seed": 4029,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 11.88192785346394,
+    "power": 54.32896227397407,
+    "momentum": 6.77728786452014,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)"
+    ],
+    "start": {
+     "nut": -0.0,
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 5.4
+   }
+  ],
+  "g_b30n24": [
+   {
+    "seed": 4000,
+    "success": false,
+    "score": 9.208692042710922,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 605.7930169790264,
+    "power": 260.6942609244892,
+    "momentum": 9.09439256852067,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit",
+     "retry bolt after: no feasible tilted bolt grasp",
+     "retry bolt after: no feasible tilted bolt grasp"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": -0.0
+    },
+    "force_phase": [
+     "laydown bolt",
+     "laydown bolt"
+    ],
+    "sec": 10.3
+   },
+   {
+    "seed": 4001,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 16.761011830527973,
+    "power": 78.74977352099349,
+    "momentum": 8.222960219589593,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": -1.0,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 6.7
+   },
+   {
+    "seed": 4002,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 8.55655186003046,
+    "power": 62.087394769302456,
+    "momentum": 9.048731245002182,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 4.9
+   },
+   {
+    "seed": 4003,
+    "success": true,
+    "score": 85.1936532486693,
+    "steps": 592,
+    "q": 1.0,
+    "limit": null,
+    "force": 64.27156876462814,
+    "power": 48.502866050814724,
+    "momentum": 6.816257192065727,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: no feasible bolt insertion pose"
+    ],
+    "start": {
+     "bolt": -0.84,
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 3.0
+   },
+   {
+    "seed": 4004,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 8.95772548810396,
+    "power": 63.75300683253187,
+    "momentum": 8.89473287298588,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 5.1
+   },
+   {
+    "seed": 4005,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 8.612752290943595,
+    "power": 61.45399432050306,
+    "momentum": 8.88355189447561,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 5.9
+   },
+   {
+    "seed": 4006,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 24.062716539284253,
+    "power": 80.18949547258661,
+    "momentum": 9.128858553269737,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": -1.0,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 5.6
+   },
+   {
+    "seed": 4007,
+    "success": true,
+    "score": 88.3404360812172,
+    "steps": 339,
+    "q": 0.7892850119316263,
+    "limit": "bolt_m30x100 position",
+    "force": 10.706580214525209,
+    "power": 61.049688966312814,
+    "momentum": 7.328214124175472,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 2.6
+   },
+   {
+    "seed": 4008,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 50.0768585328532,
+    "power": 47.8024426971037,
+    "momentum": 6.138908089789508,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": -0.84,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 11.9
+   },
+   {
+    "seed": 4009,
+    "success": false,
+    "score": 1.6393652378304522,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 8.673874523341585,
+    "power": 70.48181923521233,
+    "momentum": 9.646150975338891,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit",
+     "retry bolt after: no feasible tilted bolt grasp",
+     "retry bolt after: IK failed on line at t=0.33: err 0.0079",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 9.6
+   },
+   {
+    "seed": 4010,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 10.041084506448497,
+    "power": 65.37547707870142,
+    "momentum": 8.667101933340257,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 10.1
+   },
+   {
+    "seed": 4011,
+    "success": true,
+    "score": 86.49871063206312,
+    "steps": 436,
+    "q": 0.8414985945639654,
+    "limit": "bolt_m30x100 position",
+    "force": 17.585403856841864,
+    "power": 74.82768096849134,
+    "momentum": 7.851940730836749,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0,
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 4.6
+   },
+   {
+    "seed": 4012,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 9.678445959914933,
+    "power": 62.414913037082,
+    "momentum": 8.679038022622183,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 10.0
+   },
+   {
+    "seed": 4013,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 18.739714010593364,
+    "power": 48.45417730352459,
+    "momentum": 5.750673579603755,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": -0.83,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 10.6
+   },
+   {
+    "seed": 4014,
+    "success": true,
+    "score": 92.36965594166206,
+    "steps": 360,
+    "q": 1.0,
+    "limit": null,
+    "force": 11.387550455556,
+    "power": 57.90481678793609,
+    "momentum": 6.8160424084649165,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08,
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 2.5
+   },
+   {
+    "seed": 4015,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 37.0615945129867,
+    "power": 51.13803725621311,
+    "momentum": 6.452989876761999,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": -0.87,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 10.3
+   },
+   {
+    "seed": 4016,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 71.3371335286752,
+    "power": 81.16753595401687,
+    "momentum": 9.249047576456276,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": -1.0,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 11.7
+   },
+   {
+    "seed": 4017,
+    "success": false,
+    "score": 1.6902945173930017,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 9.022057268592935,
+    "power": 63.69584397170079,
+    "momentum": 8.891050189136973,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit",
+     "retry bolt after: no feasible tilted bolt grasp",
+     "retry bolt after: no feasible tilted bolt grasp",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 9.6
+   },
+   {
+    "seed": 4018,
+    "success": true,
+    "score": 87.14977775122414,
+    "steps": 425,
+    "q": 0.8585622365396297,
+    "limit": "bolt_m30x100 position",
+    "force": 24.982374554748226,
+    "power": 79.05337203005955,
+    "momentum": 9.17608284355703,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0,
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 4.9
+   },
+   {
+    "seed": 4019,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 10.262694108815719,
+    "power": 51.32886799312894,
+    "momentum": 7.383213627000852,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 6.1
+   },
+   {
+    "seed": 4020,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 26.971183249745103,
+    "power": 62.605163140724606,
+    "momentum": 5.919246623421173,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": -0.83,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 4.8
+   },
+   {
+    "seed": 4021,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 10.26021202098779,
+    "power": 47.35107424774803,
+    "momentum": 7.433289927474769,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 4.9
+   },
+   {
+    "seed": 4022,
+    "success": true,
+    "score": 82.55819213351292,
+    "steps": 369,
+    "q": 0.5704790047953578,
+    "limit": "bolt_m30x100 position",
+    "force": 8.360907705933846,
+    "power": 62.877537748491406,
+    "momentum": 9.051077458570107,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08,
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.8
+   },
+   {
+    "seed": 4023,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 17.531014762177307,
+    "power": 86.06578463591498,
+    "momentum": 8.418265940965338,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": -1.0,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 8.5
+   },
+   {
+    "seed": 4024,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 887.6037675241274,
+    "power": 936.8407788942748,
+    "momentum": 9.40971013614948,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": 1.0
+    },
+    "force_phase": [
+     "straighten bolt",
+     "straighten bolt"
+    ],
+    "sec": 10.9
+   },
+   {
+    "seed": 4025,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 22.900278372665543,
+    "power": 48.34609691136325,
+    "momentum": 6.452066292228447,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": -0.84,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "transit bolt"
+    ],
+    "sec": 10.0
+   },
+   {
+    "seed": 4026,
+    "success": true,
+    "score": 75.64876670252212,
+    "steps": 731,
+    "q": 0.4648842155035779,
+    "limit": "bolt_m30x100 position",
+    "force": 13.621203523342768,
+    "power": 64.6758091326409,
+    "momentum": 9.006184337798878,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": -0.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 4.0
+   },
+   {
+    "seed": 4027,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 64.60574539324595,
+    "power": 42.18979736727253,
+    "momentum": 5.710883318538961,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": -0.86,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 11.3
+   },
+   {
+    "seed": 4028,
+    "success": false,
+    "score": 7.5,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 17.213063206363948,
+    "power": 76.89990985261564,
+    "momentum": 8.174956240528639,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)",
+     "retry nut after: empty grasp on nut (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": -1.0,
+     "nut": 1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 10.5
+   },
+   {
+    "seed": 4029,
+    "success": false,
+    "score": 9.220772911987822,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 511.0135629852772,
+    "power": 310.73285748214147,
+    "momentum": 8.790880780996943,
+    "over": true,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit",
+     "retry bolt after: no feasible tilted bolt grasp",
+     "retry bolt after: empty grasp on bolt (gripper 0.073)"
+    ],
+    "start": {
+     "bolt": 0.08,
+     "nut": -0.0
+    },
+    "force_phase": [
+     "laydown bolt",
+     "laydown bolt"
+    ],
+    "sec": 5.6
+   }
+  ],
+  "bolt_to_tray": [
+   {
+    "seed": 4000,
+    "success": true,
+    "score": 106.41355849245542,
+    "steps": 136,
+    "q": 1.0,
+    "limit": null,
+    "force": 34.84938718506716,
+    "power": 27.829277699572877,
+    "momentum": 5.252294441907836,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "release bolt"
+    ],
+    "sec": 0.6
+   },
+   {
+    "seed": 4001,
+    "success": true,
+    "score": 107.40134003723716,
+    "steps": 127,
+    "q": 1.0,
+    "limit": null,
+    "force": 63.28729274692874,
+    "power": 59.32426325397008,
+    "momentum": 6.592429376987168,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4002,
+    "success": true,
+    "score": 110.70607207744087,
+    "steps": 101,
+    "q": 1.0,
+    "limit": null,
+    "force": 27.123497840462495,
+    "power": 71.22470145147018,
+    "momentum": 5.5132167247750585,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "release bolt"
+    ],
+    "sec": 0.5
+   },
+   {
+    "seed": 4003,
+    "success": true,
+    "score": 107.51538766995965,
+    "steps": 126,
+    "q": 1.0,
+    "limit": null,
+    "force": 66.39185182132545,
+    "power": 78.81008928405969,
+    "momentum": 7.831272919634361,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4004,
+    "success": true,
+    "score": 107.98081352932994,
+    "steps": 122,
+    "q": 1.0,
+    "limit": null,
+    "force": 20.190144790360847,
+    "power": 33.069226940053284,
+    "momentum": 5.8715062939059965,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "release bolt"
+    ],
+    "sec": 0.3
+   },
+   {
+    "seed": 4005,
+    "success": true,
+    "score": 107.74622380109005,
+    "steps": 124,
+    "q": 1.0,
+    "limit": null,
+    "force": 56.135992018568764,
+    "power": 69.62287079650811,
+    "momentum": 8.162695474980556,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.7
+   },
+   {
+    "seed": 4006,
+    "success": true,
+    "score": 112.36965594166207,
+    "steps": 90,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.421003561122185,
+    "power": 71.07411192690981,
+    "momentum": 7.17957747268459,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.6
+   },
+   {
+    "seed": 4007,
+    "success": true,
+    "score": 107.74622380109005,
+    "steps": 124,
+    "q": 1.0,
+    "limit": null,
+    "force": 65.84652922053229,
+    "power": 70.6228024119642,
+    "momentum": 7.342313930178212,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4008,
+    "success": true,
+    "score": 110.28378972354788,
+    "steps": 104,
+    "q": 1.0,
+    "limit": null,
+    "force": 6.981986228812725,
+    "power": 39.147902211943844,
+    "momentum": 4.642484941177196,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.84
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.3
+   },
+   {
+    "seed": 4009,
+    "success": true,
+    "score": 107.74622380109005,
+    "steps": 124,
+    "q": 1.0,
+    "limit": null,
+    "force": 62.01840856389892,
+    "power": 71.7903358915153,
+    "momentum": 7.398013350178564,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.3
+   },
+   {
+    "seed": 4010,
+    "success": true,
+    "score": 105.58893689053569,
+    "steps": 144,
+    "q": 1.0,
+    "limit": null,
+    "force": 3.9733529417411986,
+    "power": 33.86453911717745,
+    "momentum": 5.214179150749393,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.4
+   },
+   {
+    "seed": 4011,
+    "success": true,
+    "score": 107.51538766995965,
+    "steps": 126,
+    "q": 1.0,
+    "limit": null,
+    "force": 63.27861540986972,
+    "power": 57.01391993278571,
+    "momentum": 6.013717046645367,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.5
+   },
+   {
+    "seed": 4012,
+    "success": true,
+    "score": 111.8965987938785,
+    "steps": 93,
+    "q": 1.0,
+    "limit": null,
+    "force": 10.618723498609215,
+    "power": 69.29186090542375,
+    "momentum": 7.60409811401996,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "transit bolt"
+    ],
+    "sec": 0.2
+   },
+   {
+    "seed": 4013,
+    "success": true,
+    "score": 107.74622380109005,
+    "steps": 124,
+    "q": 1.0,
+    "limit": null,
+    "force": 60.003572655933034,
+    "power": 70.74994457261877,
+    "momentum": 7.751040680234849,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.4
+   },
+   {
+    "seed": 4014,
+    "success": true,
+    "score": 112.21024050297186,
+    "steps": 91,
+    "q": 1.0,
+    "limit": null,
+    "force": 28.61216432880567,
+    "power": 64.80018481888143,
+    "momentum": 6.898181639698005,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "release bolt"
+    ],
+    "sec": 0.2
+   },
+   {
+    "seed": 4015,
+    "success": true,
+    "score": 107.98081352932994,
+    "steps": 122,
+    "q": 1.0,
+    "limit": null,
+    "force": 83.689004049327,
+    "power": 71.24355133860195,
+    "momentum": 7.995255096832726,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.4
+   },
+   {
+    "seed": 4016,
+    "success": true,
+    "score": 112.36965594166207,
+    "steps": 90,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.4256683953722797,
+    "power": 69.98543256509781,
+    "momentum": 7.202111051539869,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.3
+   },
+   {
+    "seed": 4017,
+    "success": true,
+    "score": 107.63034405833794,
+    "steps": 125,
+    "q": 1.0,
+    "limit": null,
+    "force": 55.97668393864607,
+    "power": 69.61148726963953,
+    "momentum": 7.47811808910632,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.4
+   },
+   {
+    "seed": 4018,
+    "success": true,
+    "score": 112.36965594166207,
+    "steps": 90,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.518636917286675,
+    "power": 64.25756483164889,
+    "momentum": 6.993407383043089,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.2
+   },
+   {
+    "seed": 4019,
+    "success": true,
+    "score": 108.21928094887363,
+    "steps": 120,
+    "q": 1.0,
+    "limit": null,
+    "force": 56.25865212439222,
+    "power": 72.13075884776177,
+    "momentum": 7.772594176397118,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.4
+   },
+   {
+    "seed": 4020,
+    "success": true,
+    "score": 111.14108846380672,
+    "steps": 98,
+    "q": 1.0,
+    "limit": null,
+    "force": 6.564308368499771,
+    "power": 34.21302636558437,
+    "momentum": 4.39962523895684,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.83
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.4
+   },
+   {
+    "seed": 4021,
+    "success": true,
+    "score": 107.63034405833794,
+    "steps": 125,
+    "q": 1.0,
+    "limit": null,
+    "force": 83.23546562846411,
+    "power": 74.33330879672401,
+    "momentum": 7.867928101839321,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.5
+   },
+   {
+    "seed": 4022,
+    "success": true,
+    "score": 111.58963082164934,
+    "steps": 95,
+    "q": 1.0,
+    "limit": null,
+    "force": 34.88536483160867,
+    "power": 60.146084907853705,
+    "momentum": 7.266511822918074,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "release bolt"
+    ],
+    "sec": 0.2
+   },
+   {
+    "seed": 4023,
+    "success": true,
+    "score": 107.74622380109005,
+    "steps": 124,
+    "q": 1.0,
+    "limit": null,
+    "force": 64.12367573611037,
+    "power": 59.26457431730449,
+    "momentum": 6.072037920472253,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.4
+   },
+   {
+    "seed": 4024,
+    "success": true,
+    "score": 111.58963082164934,
+    "steps": 95,
+    "q": 1.0,
+    "limit": null,
+    "force": 23.8489758737547,
+    "power": 72.19984979595617,
+    "momentum": 7.122223612595429,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "release bolt"
+    ],
+    "sec": 0.4
+   },
+   {
+    "seed": 4025,
+    "success": true,
+    "score": 108.21928094887363,
+    "steps": 120,
+    "q": 1.0,
+    "limit": null,
+    "force": 49.72478849367097,
+    "power": 67.9240919806295,
+    "momentum": 7.728626100844006,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.7
+   },
+   {
+    "seed": 4026,
+    "success": true,
+    "score": 111.58963082164934,
+    "steps": 95,
+    "q": 1.0,
+    "limit": null,
+    "force": 21.284223948392,
+    "power": 72.73893682652609,
+    "momentum": 7.532286704071154,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "release bolt"
+    ],
+    "sec": 0.3
+   },
+   {
+    "seed": 4027,
+    "success": true,
+    "score": 107.63034405833794,
+    "steps": 125,
+    "q": 1.0,
+    "limit": null,
+    "force": 49.92520496009297,
+    "power": 72.51794223562756,
+    "momentum": 7.584312053189431,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.4
+   },
+   {
+    "seed": 4028,
+    "success": true,
+    "score": 112.36965594166207,
+    "steps": 90,
+    "q": 1.0,
+    "limit": null,
+    "force": 2.6821923755518866,
+    "power": 59.71251978074686,
+    "momentum": 6.544124692167666,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.2
+   },
+   {
+    "seed": 4029,
+    "success": true,
+    "score": 107.86304185156641,
+    "steps": 123,
+    "q": 1.0,
+    "limit": null,
+    "force": 56.5880319085476,
+    "power": 72.71308638542683,
+    "momentum": 7.554537800938283,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     "release washer"
+    ],
+    "sec": 0.3
+   }
+  ],
+  "g_b30_hole": [
+   {
+    "seed": 4000,
+    "success": true,
+    "score": 78.16244165805254,
+    "steps": 206,
+    "q": 0.26829677962296944,
+    "limit": "bolt_m30x100 position",
+    "force": 10.69430698517244,
+    "power": 56.04439672115872,
+    "momentum": 7.757045912369364,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.1
+   },
+   {
+    "seed": 4001,
+    "success": true,
+    "score": 75.9322120227905,
+    "steps": 279,
+    "q": 0.2277505276189554,
+    "limit": "bolt_m30x100 height",
+    "force": 32.655279661475085,
+    "power": 49.102320462824224,
+    "momentum": 8.599466269759334,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 1.3
+   },
+   {
+    "seed": 4002,
+    "success": true,
+    "score": 76.6694956588214,
+    "steps": 206,
+    "q": 0.21922413438702462,
+    "limit": "bolt_m30x100 position",
+    "force": 10.750633746061652,
+    "power": 59.622699595544645,
+    "momentum": 8.099257769630123,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.9
+   },
+   {
+    "seed": 4003,
+    "success": true,
+    "score": 87.75419805831802,
+    "steps": 454,
+    "q": 0.9333163095550542,
+    "limit": "bolt_m30x100 position",
+    "force": 64.27156876462814,
+    "power": 40.66621415584477,
+    "momentum": 4.9933437726299275,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: no feasible bolt insertion pose"
+    ],
+    "start": {
+     "bolt": -0.84
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 2.1
+   },
+   {
+    "seed": 4004,
+    "success": true,
+    "score": 80.38803450710328,
+    "steps": 194,
+    "q": 0.33200214422298,
+    "limit": "bolt_m30x100 position",
+    "force": 9.999241339182058,
+    "power": 57.16743641357952,
+    "momentum": 7.962162325502756,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.6
+   },
+   {
+    "seed": 4005,
+    "success": true,
+    "score": 100.21459558414998,
+    "steps": 209,
+    "q": 1.0,
+    "limit": null,
+    "force": 9.64782818525496,
+    "power": 54.2819573801613,
+    "momentum": 7.869932813335614,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.5
+   },
+   {
+    "seed": 4006,
+    "success": true,
+    "score": 96.2553088208386,
+    "steps": 275,
+    "q": 1.0,
+    "limit": null,
+    "force": 16.89057694492831,
+    "power": 53.01675762980649,
+    "momentum": 6.089923144202893,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.2
+   },
+   {
+    "seed": 4007,
+    "success": true,
+    "score": 77.91205037431766,
+    "steps": 200,
+    "q": 0.25647152509854165,
+    "limit": "bolt_m30x100 position",
+    "force": 11.574300087247117,
+    "power": 54.043691926630785,
+    "momentum": 7.31720584884034,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 0.8
+   },
+   {
+    "seed": 4008,
+    "success": true,
+    "score": 93.76534610454401,
+    "steps": 297,
+    "q": 0.9451322398685306,
+    "limit": "bolt_m30x100 position",
+    "force": 50.0768585328532,
+    "power": 46.195817552526215,
+    "momentum": 4.6186007033237395,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.84
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 1.3
+   },
+   {
+    "seed": 4009,
+    "success": true,
+    "score": 70.90340016051753,
+    "steps": 210,
+    "q": 0.02996776355139932,
+    "limit": "bolt_m30x100 position",
+    "force": 11.1165908758941,
+    "power": 59.381789987431205,
+    "momentum": 7.993055314543914,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit"
+    ],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.8
+   },
+   {
+    "seed": 4010,
+    "success": true,
+    "score": 78.80591137488139,
+    "steps": 206,
+    "q": 0.2894474181258206,
+    "limit": "bolt_m30x100 position",
+    "force": 11.241852653775762,
+    "power": 56.29012195961966,
+    "momentum": 7.438945107740328,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 2.2
+   },
+   {
+    "seed": 4011,
+    "success": true,
+    "score": 83.88944975699131,
+    "steps": 273,
+    "q": 0.5269015725078658,
+    "limit": "bolt_m30x100 position",
+    "force": 17.46907118777667,
+    "power": 45.96946808631408,
+    "momentum": 5.313312684812036,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 2.9
+   },
+   {
+    "seed": 4012,
+    "success": true,
+    "score": 100.28378972354788,
+    "steps": 208,
+    "q": 1.0,
+    "limit": null,
+    "force": 10.47762105440991,
+    "power": 56.10762094537459,
+    "momentum": 7.792582380072593,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 2.3
+   },
+   {
+    "seed": 4013,
+    "success": true,
+    "score": 77.8812831389121,
+    "steps": 277,
+    "q": 0.3013786810915465,
+    "limit": "bolt_m30x100 height",
+    "force": 18.739714010593364,
+    "power": 36.986694082153676,
+    "momentum": 4.675665577515312,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.83
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 2.9
+   },
+   {
+    "seed": 4014,
+    "success": true,
+    "score": 75.97060582928165,
+    "steps": 197,
+    "q": 0.19218068420061168,
+    "limit": "bolt_m30x100 position",
+    "force": 12.217029255471347,
+    "power": 45.23073794490275,
+    "momentum": 6.586053131407989,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4015,
+    "success": true,
+    "score": 89.24687669312563,
+    "steps": 447,
+    "q": 1.0,
+    "limit": null,
+    "force": 18.125291014909667,
+    "power": 45.09940406582364,
+    "momentum": 5.4138965485825175,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.87
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 4.1
+   },
+   {
+    "seed": 4016,
+    "success": true,
+    "score": 77.62743944702622,
+    "steps": 274,
+    "q": 0.2899299937584813,
+    "limit": "bolt_m30x100 position",
+    "force": 26.443438778046264,
+    "power": 52.69664491082618,
+    "momentum": 5.992046491525796,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "transit bolt"
+    ],
+    "sec": 2.8
+   },
+   {
+    "seed": 4017,
+    "success": true,
+    "score": 100.07719501788696,
+    "steps": 211,
+    "q": 1.0,
+    "limit": null,
+    "force": 10.526527479145368,
+    "power": 61.752538004518954,
+    "momentum": 8.00371939736668,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit"
+    ],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 2.1
+   },
+   {
+    "seed": 4018,
+    "success": true,
+    "score": 82.44483216212427,
+    "steps": 277,
+    "q": 0.47588787730628235,
+    "limit": "bolt_m30x100 position",
+    "force": 17.264398971700363,
+    "power": 51.89615743768012,
+    "momentum": 5.99868992274721,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.9
+   },
+   {
+    "seed": 4019,
+    "success": true,
+    "score": 76.73704858371444,
+    "steps": 205,
+    "q": 0.22093474970669702,
+    "limit": "bolt_m30x100 position",
+    "force": 10.943728187862707,
+    "power": 60.329463388455466,
+    "momentum": 7.994646506966271,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.0
+   },
+   {
+    "seed": 4020,
+    "success": true,
+    "score": 77.15745979007959,
+    "steps": 322,
+    "q": 0.2984884432349542,
+    "limit": "bolt_m30x100 position",
+    "force": 18.980195417198864,
+    "power": 45.43449546577651,
+    "momentum": 6.8628028294424865,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.83
+    },
+    "force_phase": [
+     null,
+     "descend bolt"
+    ],
+    "sec": 1.5
+   },
+   {
+    "seed": 4021,
+    "success": true,
+    "score": 79.27379612050657,
+    "steps": 199,
+    "q": 0.2999098992725848,
+    "limit": "bolt_m30x100 position",
+    "force": 11.12529980874792,
+    "power": 59.06785764798318,
+    "momentum": 7.786085009467388,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.2
+   },
+   {
+    "seed": 4022,
+    "success": true,
+    "score": 78.30646352727074,
+    "steps": 194,
+    "q": 0.26547502321811856,
+    "limit": "bolt_m30x100 position",
+    "force": 9.499116747677757,
+    "power": 55.3458184353338,
+    "momentum": 7.984972403536228,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 2.1
+   },
+   {
+    "seed": 4023,
+    "success": true,
+    "score": 90.48174419671585,
+    "steps": 275,
+    "q": 0.7800991539074829,
+    "limit": "bolt_m30x100 position",
+    "force": 17.343865039948394,
+    "power": 46.3600249617145,
+    "momentum": 5.440257881814963,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 2.9
+   },
+   {
+    "seed": 4024,
+    "success": true,
+    "score": 99.29247216843783,
+    "steps": 210,
+    "q": 0.9716955100791661,
+    "limit": "bolt_m30x100 position",
+    "force": 10.891865548196483,
+    "power": 62.026188690763476,
+    "momentum": 8.281375529530496,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry bolt after: bolt dropped in transit"
+    ],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 2.2
+   },
+   {
+    "seed": 4025,
+    "success": true,
+    "score": 77.95138962852259,
+    "steps": 331,
+    "q": 0.3371902863730629,
+    "limit": "bolt_m30x100 position",
+    "force": 22.900278372665543,
+    "power": 48.34609691136325,
+    "momentum": 5.417641692168183,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.84
+    },
+    "force_phase": [
+     null,
+     "transit bolt"
+    ],
+    "sec": 1.5
+   },
+   {
+    "seed": 4026,
+    "success": true,
+    "score": 79.77498219604281,
+    "steps": 214,
+    "q": 0.32721229919611877,
+    "limit": "bolt_m30x100 position",
+    "force": 10.562645746808533,
+    "power": 62.27828437764354,
+    "momentum": 8.036631528311018,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.0
+   },
+   {
+    "seed": 4027,
+    "success": true,
+    "score": 74.84018318628225,
+    "steps": 365,
+    "q": 0.2183147955946503,
+    "limit": "bolt_m30x100 position",
+    "force": 64.60574539324595,
+    "power": 38.42415441000228,
+    "momentum": 4.536340912653525,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -0.86
+    },
+    "force_phase": [
+     null,
+     "laydown bolt"
+    ],
+    "sec": 1.7
+   },
+   {
+    "seed": 4028,
+    "success": true,
+    "score": 94.72731829212611,
+    "steps": 276,
+    "q": 0.9436847959262435,
+    "limit": "bolt_m30x100 height",
+    "force": 17.36277627564668,
+    "power": 49.028822260279426,
+    "momentum": 5.706512987885338,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": -1.0
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.3
+   },
+   {
+    "seed": 4029,
+    "success": true,
+    "score": 76.87645417330434,
+    "steps": 198,
+    "q": 0.22185960070099514,
+    "limit": "bolt_m30x100 position",
+    "force": 9.81093654543137,
+    "power": 59.406835970960856,
+    "momentum": 8.157149550081602,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [],
+    "start": {
+     "bolt": 0.08
+    },
+    "force_phase": [
+     null,
+     "close bolt"
+    ],
+    "sec": 1.0
+   }
+  ],
+  "g_w33_m24": [
+   {
+    "seed": 4000,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 67.60709109691288,
+    "momentum": 7.238263619810823,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 3.6
+   },
+   {
+    "seed": 4001,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 59.32426325397008,
+    "momentum": 6.592429376987168,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.2
+   },
+   {
+    "seed": 4002,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 63.03137181522963,
+    "momentum": 7.231975282687148,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.2
+   },
+   {
+    "seed": 4003,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 78.81008928405969,
+    "momentum": 7.831272919634361,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.1
+   },
+   {
+    "seed": 4004,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 67.85113789922183,
+    "momentum": 7.779958694154199,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4005,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 68.01668217404263,
+    "momentum": 8.162695474980556,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.3
+   },
+   {
+    "seed": 4006,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 72.72383180387152,
+    "momentum": 7.6094773549291075,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 4.1
+   },
+   {
+    "seed": 4007,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 69.2222426197441,
+    "momentum": 7.342313930178212,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 4.0
+   },
+   {
+    "seed": 4008,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 71.684225072943,
+    "momentum": 7.441278759695036,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4009,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 67.08420361732843,
+    "momentum": 7.398013350178564,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 1.9
+   },
+   {
+    "seed": 4010,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 78.691747080628,
+    "momentum": 7.877598371625664,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.3
+   },
+   {
+    "seed": 4011,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 52.444629625418976,
+    "momentum": 6.013717046645367,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.3
+   },
+   {
+    "seed": 4012,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 65.56181364408386,
+    "momentum": 7.887831929189401,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.2
+   },
+   {
+    "seed": 4013,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 70.74994457261877,
+    "momentum": 7.751040680234849,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.7
+   },
+   {
+    "seed": 4014,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 58.35142157861935,
+    "momentum": 6.689386130818828,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4015,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 66.26085793033164,
+    "momentum": 7.995255096832726,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 4.6
+   },
+   {
+    "seed": 4016,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 74.29868710427245,
+    "momentum": 7.632436549228051,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.1
+   },
+   {
+    "seed": 4017,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 68.6106768669773,
+    "momentum": 7.47811808910632,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4018,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 70.44970758757276,
+    "momentum": 7.424217812264163,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4019,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 67.07922058690778,
+    "momentum": 7.772594176397118,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4020,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 73.28184354973483,
+    "momentum": 7.633934102645749,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 4.1
+   },
+   {
+    "seed": 4021,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 70.38327206048746,
+    "momentum": 7.867928101839321,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 4.3
+   },
+   {
+    "seed": 4022,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 67.58650775098059,
+    "momentum": 8.124530420012151,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.3
+   },
+   {
+    "seed": 4023,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 51.968979174761294,
+    "momentum": 6.072037920472253,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 1.6
+   },
+   {
+    "seed": 4024,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 70.61862345477985,
+    "momentum": 7.803454089395177,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 1.5
+   },
+   {
+    "seed": 4025,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 67.62010768488399,
+    "momentum": 7.728626100844006,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.9
+   },
+   {
+    "seed": 4026,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 78.76996887405656,
+    "momentum": 7.903223148429933,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 2.0
+   },
+   {
+    "seed": 4027,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 68.7358778315872,
+    "momentum": 7.584312053189431,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 1.9
+   },
+   {
+    "seed": 4028,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 56.79217157588685,
+    "momentum": 6.51643814472134,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 1.7
+   },
+   {
+    "seed": 4029,
+    "success": false,
+    "score": 0.0,
+    "steps": 1200,
+    "q": 0.0,
+    "limit": null,
+    "force": 0.0,
+    "power": 62.32259210619687,
+    "momentum": 7.554537800938283,
+    "over": false,
+    "stop": null,
+    "error": null,
+    "retries": [
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)",
+     "retry washer after: empty grasp on washer (gripper 0.073)"
+    ],
+    "start": {
+     "washer": 1.0
+    },
+    "force_phase": [
+     null,
+     null
+    ],
+    "sec": 1.5
+   }
+  ]
+ },
+ "wall_s": 48
+}
