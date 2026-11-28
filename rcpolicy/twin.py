@@ -45,7 +45,7 @@ class Twin:
         self.log = log
         self._cache = {}
 
-    def build(self, world, q, gripper: float, target, step: int):
+    def build(self, world, q, gripper: float, target, step: int, ordered: bool = False):
         """A TabletopEnv whose state is the perceived world, arm at the real joints, commanded target tracked."""
         from rc_engine.tasks.tabletop import TableTask, TabletopEnv
         from rc_engine.tasks.fixture import FIXTURE_SPEC, FixturePose, seats_for
@@ -86,11 +86,13 @@ class Twin:
                 p_["spawn"]["pose"] = "standing"
         if not goals:
             return None, names
-        key = (tuple((p["id"], p["part"]) for p in parts), tuple((g["part"], g.get("seat", ""), g.get("on", "")) for g in goals))
+        key = (tuple((p["id"], p["part"], p["spawn"].get("pose", "")) for p in parts),
+               tuple((g["part"], g.get("seat", ""), g.get("on", "")) for g in goals), bool(ordered))
         env = self._cache.get(key)
         if env is None:
             task = TableTask.from_json({"task_id": "twin", "kind": "tabletop", "visibility": "public",
-                                        "instruction": "twin", "parts": parts, "goals": goals}, default_visibility="public")
+                                        "instruction": "twin", "parts": parts, "goals": goals,
+                                        "ordered": bool(ordered and len(goals) > 1)}, default_visibility="public")
             env = TabletopEnv(task)
             env.render = False
             env.profile = "nominal" if "nominal" in _profiles() else env.profile
@@ -178,7 +180,7 @@ class Checkpoint(Exception):
     """The expert disturbed a part (toppled a nut, laid a bolt down): stop here and re-perceive."""
 
 
-def generic_expert(ex, el, checkpoints: bool = True):
+def generic_expert(ex, el, checkpoints: bool = True, ordered: bool = False):
     """Dispatch Track B's primitives over the twin task's goals (tray, holes, pockets)."""
 
     def run(ctl):
@@ -186,8 +188,11 @@ def generic_expert(ex, el, checkpoints: bool = True):
         sc = ex.Scene(env)
         goal_of = {g.part: g for g in env.task.goals}
         # washers over holes first (a bolt goes through them), then bolts, then the rest
-        order = sorted(env.task.goals, key=lambda g: (0 if sc.part(g.part).shape == "washer" and g.seat else
-                                                      1 if g.seat.startswith("bore") else 2))
+        if ordered:
+            order = list(env.task.goals)
+        else:
+            order = sorted(env.task.goals, key=lambda g: (0 if sc.part(g.part).shape == "washer" and g.seat else
+                                                          1 if g.seat.startswith("bore") else 2))
         for g in order:
             name = g.part
             part = sc.part(name)

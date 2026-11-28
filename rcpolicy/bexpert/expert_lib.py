@@ -264,7 +264,7 @@ class Ctl:
             if err < tol:
                 break
             cmd = cmd + gain * e * (np.abs(self.env.data.qvel[:6]).max() < 0.05)
-            cmd = np.clip(cmd, q_des - 0.25, q_des + 0.25)
+            cmd = np.clip(cmd, q_des - 0.12, q_des + 0.12)
             self.step_to(cmd, grip)
         self.servo_offset = self.env.target - q_des
         return err
@@ -327,7 +327,7 @@ class Ctl:
         self.follow(qs, vmax, grip, wmax=wmax)
 
     def goto(self, p: np.ndarray, R: np.ndarray, grip=None, check_parts: bool = True, n_check: int = 10,
-             ignore: tuple = ()) -> bool:
+             ignore: tuple = (), step: float = STEP_SAFE) -> bool:
         """Joint-space move (fastest) to an IK solution of (p, R): several IK seeds, the collision-free one
         nearest the current target, path sampled for collisions. Returns False (no motion) if none found."""
         q0 = self.env.target.copy()
@@ -350,7 +350,7 @@ class Ctl:
             if self.collides(q0 + t * (best - q0), check_parts, ignore):
                 return False
         self.last_goto = best.copy()
-        self.joint_move(best, grip)
+        self.joint_move(best, grip, step)
         return True
 
     def collides(self, q: np.ndarray, check_parts: bool, ignore: tuple = ()) -> bool:
@@ -358,11 +358,11 @@ class Ctl:
         hits = [h for h in hits if not any(n in h[0] or n in h[1] for n in ignore)]
         return bool(hits)
 
-    def joint_move(self, q1: np.ndarray, grip=None) -> None:
-        """Straight line in joint space at the joint speed limit."""
+    def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE) -> None:
+        """Straight line in joint space at `step` rad per control step on the fastest joint."""
         q0 = self.env.target.copy()
         d = q1 - q0
-        n = max(1, int(math.ceil(np.max(np.abs(d)) / STEP_SAFE)))
+        n = max(1, int(math.ceil(np.max(np.abs(d)) / min(step, STEP_SAFE))))
         self.noise_active = True
         try:
             for k in range(1, n + 1):
