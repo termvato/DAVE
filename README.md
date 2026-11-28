@@ -128,3 +128,18 @@ Start here: `SETUP_DISCORD.md`, then `PLAN.md`, then `pre_event/briefing_2026112
 - **Event portal (requires Discord login)**
   - Policy runs: https://www.aiengine.exchange/sessions/045d4495-f69a-4c4a-bd6c-91b3394e84c3/policy
   - Perks and Credits: https://www.aiengine.exchange/sessions/045d4495-f69a-4c4a-bd6c-91b3394e84c3/perks
+
+### Training time and cost benchmark (Figure T2)
+
+![Figure T2: A full fine-tune takes under an hour for SmolVLA and a night for FLUX.](assets/figure_t2_training_cost.svg)
+
+| Model and configuration | Time (8 H100s, 1,000 x 15 s demos) | Estimated cost | Passes | Basis |
+|---|---:|---:|---|---|
+| Small policy from scratch (37M) | 8 min | $4 | 30 passes | measured |
+| SmolVLA (0.45B), 256 px | 29 min | $15 | 10 passes | measured |
+| SmolVLA (0.45B), 384 px | 44 min | $23 | 10 passes | measured |
+| π0.5 (3.3B), action part only | 1.7 h | $53 | 5 passes | from measured ratio |
+| π0.5, Low-Rank Adaptation (LoRA) | 2.5 h | $79 | 5 passes | measured |
+| π0.5, all weights | 3.6 h | $115 | 5 passes | from measured ratio |
+| FLUX 3 Action (7B), Low-Rank Adaptation (LoRA) | 5.1 h | $162 | 1 pass | estimate |
+| FLUX 3 Action, all weights | 7.4 h | $235 | 1 pass | estimate |
