@@ -125,6 +125,8 @@ class Kin:
         part_bodies = set(env.part_body.values())
         self.part_geom = np.array([m.geom_bodyid[g] in part_bodies for g in range(m.ngeom)])
         self.pad_geoms = {g for g in range(m.ngeom) if m.geom(g).name.endswith("pad1")}
+        self.gripper_geom = np.array([(m.body(m.geom_bodyid[g]).name or "").startswith("gripper/")
+                                      for g in range(m.ngeom)])
         self.jacp = np.zeros((3, m.nv))
         self.jacr = np.zeros((3, m.nv))
 
@@ -180,7 +182,11 @@ class Kin:
         for c in self.d.contact[:self.d.ncon]:
             g1, g2 = int(c.geom1), int(c.geom2)
             r1, r2 = self.robot_geom[g1], self.robot_geom[g2]
-            if r1 == r2:
+            if r1 and r2:  # self-collision (e.g. forearm vs wrist 3 in folded poses), not inside the gripper
+                if not (self.gripper_geom[g1] and self.gripper_geom[g2]) and c.dist < -0.001:
+                    out.append((self.m.geom(g1).name, self.m.geom(g2).name, float(c.dist)))
+                continue
+            if not (r1 or r2):
                 continue
             other = g2 if r1 else g1
             if ignore_parts and self.part_geom[other]:

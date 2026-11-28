@@ -46,7 +46,7 @@ class P:
     bolt_high_h = 0.06 # transit end point above the pre-insert pose
     z_safe = 0.32      # gripperframe height for free reconfiguration moves
     nut_first = 0      # bolt_and_nut: seat the nut first (saves one arm reconfiguration)
-    straighten_all = 0 # straighten light bolts in hand too (always on for heavy ones)
+    straighten_all = 1 # straighten light bolts in hand too (always on for heavy ones)
     pad_clear = 0.03   # pad tips this far above the fixture top when passing over it
     slow_zone = 0.02   # last metres before a contact at v_contact
     v_contact = 0.08

@@ -9,6 +9,8 @@ Run from the repo root, always with `env -u PYTHONPATH .venv/bin/`:
 2. Dev set, normal + safety: `modal run tracks/D_eval/dave_eval.py --code-dir C --weights-dir W --safety`
 3. Blind wording: same with `--set blind`. 4. Sealed (only for a submit candidate): `--set sealed`.
 Report a table: per task successes (Wilson 95 %), points, steps; PROXY total normal and with safety stop; /act p95; peak memory.
+Calibration (Vato, Sat 28 Nov): the proxy must track the judged score (sub-03 judged 14.80, sub-04 judged 31.06); report
+the PREDICTED JUDGED total with an interval. Submit only builds predicted above our best judged score.
 A build PASSES when all hold, against the current best submitted build on the SAME sets:
 - PROXY (dev) and PROXY (blind) are both higher, or equal with a higher safety-stop PROXY;
 - no task that the best build solves 4/4 drops below 3/4;
