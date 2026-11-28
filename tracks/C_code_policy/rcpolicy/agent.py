@@ -1042,7 +1042,12 @@ class Agent:
                                 ld[(self._placed_ep, k2)] = ld.get((self._placed_ep, k2), 0) + 1
                     break
             if os.environ.get("RCP_F1", "1") == "1":
-                if not diverged and plan.get("success") and plan.get("goals"):
+                if (not diverged and plan.get("success") and plan.get("goals") and os.environ.get("RCP_PLACEDG", "1") == "1"
+                        and {tuple(g_) for g_ in plan["goals"]} >= {tuple(g_) for g_ in world.goals}):
+                    # the plan covered every remaining goal and predicted success, yet the episode runs on: at least
+                    # one of them is not in its seat; none of them may later count as placed without being seen
+                    self.log("[agent] plan covered all goals but the episode continues: no goal counted as placed")
+                elif not diverged and plan.get("success") and plan.get("goals"):
                     self._placed.update((sg, _pid(n_)) for n_, sg in plan["goals"])
                 elif diverged and plan.get("goals"):
                     # goals the plan finished before it diverged (release phase over, no retry of that part after)
