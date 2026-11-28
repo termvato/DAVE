@@ -32,7 +32,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-PACK_DIRS = [HERE / "packs_dev", ROOT / "tracks" / "B_data" / "tasks_gen", HERE / "packs_practice"]
+PACK_DIRS = [HERE / "packs_dev", ROOT / "tracks" / "B_data" / "tasks_gen", HERE / "packs_hard" / "packs"]
 PUBLIC_N = {"bolt_to_tray": 1, "bolt_and_nut_to_fixture": 2}
 STAGES = ("crash", "timeout", "safety", "perceive", "size", "goal", "decoy", "plan", "grasp", "transport", "insert",
           "verify", "unknown")
@@ -251,7 +251,10 @@ def mine(paths: list[str]) -> tuple[list[dict], dict]:
                 meta["failed"] += 1
                 j = i + off
                 info = parse_seg(segs[j]) if 0 <= j < len(segs) else None
-                stage, why = classify(e, info, spec, task)
+                sp = spec
+                if spec and spec.get("variants"):  # the engine picks variant seed % count
+                    sp = {**spec, **spec["variants"][int(e["seed"]) % len(spec["variants"])]}
+                stage, why = classify(e, info, sp, task)
                 weight = 1.0 if task in PUBLIC_N else 1.5
                 rows.append({"id": f"{task}:{e['seed']}:{e.get('profile', 'public')}" + (":safe" if safe else ""),
                              "task": task, "build": rep["build"], "safety": safe, "stage": stage, "why": why,

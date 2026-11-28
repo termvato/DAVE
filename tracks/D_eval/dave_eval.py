@@ -15,6 +15,8 @@ Sets: "dev" = tracks/D_eval/packs_dev (built from Track B's and C's task packs, 
       hexagon, middle/medium, both/each, "after ...", pocket called a hole, ordered, decoys). Gates submissions.
       "practice" = a fresh draw from Track B's tasks_gen (59 pairings) per --practice-round N (--per-group K tasks per group,
       new seeds each round): for failure mining and tuning (tracks/D_eval/fail_mine.py). Never gates.
+      "hard" = tracks/D_eval/packs_hard (gen_hard.py: variants, same-type decoys, standing/on-edge starts, stacks,
+      2-3 part and ordered tasks): calibrated against the JUDGED totals (tracks/D_eval/predict.py).
 Score: per task mean points (judged formula, engine-v2), successes with Wilson 95 %, precision, steps;
       group = mean of its tasks; PROXY = (public1 + public2 + 1.5 x (H1 + H2 + H3 + H4)) / 8.
       --safety also runs every episode with RC_SAFETY_STOP=enforce (a second proxy).
@@ -249,7 +251,7 @@ def _seeds(set_name: str, task_id: str, reps: int) -> tuple[list[int], list[int]
     """Deterministic per-task seeds (like the judged plan: hash of a secret + task id), 1 of every 4 on 'eval'."""
     secret = (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists() else "dave-sealed-v1"
     salt = {"dev": "dave-dev-v1", "sealed": secret, "blind": secret + ":blind",
-            "practice": f"dave-practice-r{ROUND}"}[set_name]
+            "practice": f"dave-practice-r{ROUND}", "hard": "dave-hard-v1"}[set_name]
     seeds, ev = [], []
     for i in range(reps):
         s = int.from_bytes(hashlib.sha256(f"{salt}:{task_id}:{i}".encode()).digest()[:4], "big") & 0x7FFFFFFF
@@ -270,7 +272,7 @@ def _load_set(set_name: str) -> dict[str, list[tuple[str, dict]]]:
     if set_name == "dev":
         d = HERE / "packs_dev"
         return {g: [(t, json.loads((d / f"{t}.json").read_text())) for t in ts] for g, ts in DEV.items()}
-    root = SEALED if set_name == "sealed" else SEALED / "blind"  # "blind": unseen instruction wording
+    root = {"sealed": SEALED, "blind": SEALED / "blind", "hard": HERE / "packs_hard"}[set_name]
     groups = json.loads((root / "groups.json").read_text())
     return {g: [(t, json.loads((root / "packs" / f"{t}.json").read_text())) for t in ts] for g, ts in groups.items()}
 
