@@ -42,6 +42,7 @@ class P:
     w_bolt = 2.0       # rad/s tool rotation cap while turning a bolt head-up
     bolt_pre_h = 0.03  # pre-insert: bolt tip this much above its release depth
     bolt_high_h = 0.06 # transit end point above the pre-insert pose
+    z_safe = 0.32      # gripperframe height for free reconfiguration moves
 
 
 # ----------------------------------------------------------------------------- part helpers
@@ -360,18 +361,30 @@ def feasible(ctl: Ctl, pg: np.ndarray, Rg: np.ndarray, q_seed: np.ndarray | None
     return q
 
 
-def choose_tool(ctl: Ctl, candidates: list[tuple[np.ndarray, np.ndarray]], check_also=None):
-    """Among (pg, Rg) candidates, the feasible one needing the least tool rotation from now."""
+def choose_tool(ctl: Ctl, candidates: list[tuple[np.ndarray, np.ndarray]], check_also=None, by_joint: bool = False):
+    """Among (pg, Rg) candidates, the feasible one needing the least tool rotation from now
+    (by_joint: the least joint motion from the current target)."""
     _p, R_now = ctl.cmd_pose()
-    order = sorted(range(len(candidates)), key=lambda i: rot_angle(candidates[i][1], R_now))
-    for i in order:
-        pg, Rg = candidates[i]
+    if not by_joint:
+        order = sorted(range(len(candidates)), key=lambda i: rot_angle(candidates[i][1], R_now))
+        for i in order:
+            pg, Rg = candidates[i]
+            q = feasible(ctl, pg, Rg)
+            if q is None:
+                continue
+            if check_also is not None and not check_also(i, q):
+                continue
+            return i
+        return None
+    scored = []
+    for i, (pg, Rg) in enumerate(candidates):
         q = feasible(ctl, pg, Rg)
         if q is None:
             continue
-        if check_also is not None and not check_also(i, q):
-            continue
-        return i
+        scored.append((float(np.max(np.abs(q - ctl.q))), i, q))
+    for _c, i, q in sorted(scored, key=lambda t: t[0]):
+        if check_also is None or check_also(i, q):
+            return i
     return None
 
 
@@ -456,20 +469,31 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
     p_l, R_l = in_hand(ctl, sc, name)
     head_now = sc.pose(name)[0] + sc.pose(name)[1][:, 0] * part.head_local_x
     fix = np.array([sc.env.fixture_pose.x, sc.env.fixture_pose.y])
-    others = [sc.pose(n)[0][:2] for n in sc.env.part_body if n != name and (not n.startswith("clutter") or n in sc.env.active_clutter)]
+    others = [sc.pose(n)[0][:2] for n in sc.env.part_body
+              if n != name and (not n.startswith("clutter") or n in sc.env.active_clutter)]
     L = part.length + part.head_height
+    away = (head_now[:2] - fix) / max(1e-6, np.linalg.norm(head_now[:2] - fix))
+    side = np.array([-away[1], away[0]])
     best = None
-    for k in range(12):
-        ang = k * math.pi / 6
-        d = np.array([math.cos(ang), math.sin(ang), 0.0])
-        head = head_now[:2] - d[:2] * 0.02 + (head_now[:2] - fix) / max(1e-6, np.linalg.norm(head_now[:2] - fix)) * 0.04
-        seg = [head + d[:2] * t for t in np.linspace(0, L + 0.01, 6)]
-        clear = min(sc.env.fixture_pose.distance(q) for q in seg)
-        clear_o = min([min(np.linalg.norm(q - o) for q in seg) for o in others] or [1.0])
-        reach = np.linalg.norm(head + d[:2] * L)
-        score = min(clear, 0.06) + min(clear_o - 0.03, 0.06) - (0.5 if reach > 0.95 else 0.0)
-        if best is None or score > best[0]:
-            best = (score, d, head)
+    for r in (0.06, 0.10, 0.14):
+        for lat in (0.0, -0.06, 0.06):
+            head = head_now[:2] + away * r + side * lat
+            for k in range(12):
+                ang = k * math.pi / 6
+                d = np.array([math.cos(ang), math.sin(ang), 0.0])
+                seg = [head + d[:2] * t for t in np.linspace(0, L + 0.01, 6)]
+                clear = min(sc.env.fixture_pose.distance(q) for q in seg)
+                clear_o = min([min(np.linalg.norm(q - o) for q in seg) for o in others] or [1.0])
+                reach = max(np.linalg.norm(q) for q in seg)
+                if clear < 0.05 or clear_o < 0.05 or reach > 0.92:
+                    continue
+                # would the tilted grasp of the bolt lying there be feasible?
+                ok = tilted_grasp_feasible(ctl, part, head, d)
+                score = min(clear, 0.12) + min(clear_o, 0.12) - 0.3 * r + (1.0 if ok else 0.0)
+                if best is None or score > best[0]:
+                    best = (score, d, head)
+    if best is None:
+        raise ExpertFailure("no free place to lay the bolt down")
     _s, d, head = best
     theta = math.radians(50)
     a_target = -math.cos(theta) * np.array([0, 0, 1.0]) - math.sin(theta) * d  # head direction, head down
@@ -494,8 +518,25 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
     ctl.hold(8)
 
 
-BOLT_PHI = math.radians(float(__import__("os").environ.get("RC_BOLT_PHI", "30")))  # pick tilt about the closing axis, toward the tip
-BOLT_CORNER = float(__import__("os").environ.get("RC_BOLT_CORNER", "0.035"))  # pads tip-edge centre along the shank from the tip (m)
+def tilted_grasp_feasible(ctl: Ctl, part, head_xy: np.ndarray, d: np.ndarray) -> bool:
+    """Feasibility of pick_bolt_tilted for a bolt lying with its head at head_xy and its tip toward d."""
+    phi = BOLT_PHI
+    h = -d  # head direction
+    zw = np.array([0, 0, 1.0])
+    y = np.cross(zw, h)
+    approach = -math.cos(phi) * zw - math.sin(phi) * h
+    x = np.cross(y, approach)
+    Rg = np.column_stack([x, y, approach])
+    L = part.length + part.head_height
+    tip = np.array([head_xy[0], head_xy[1], 0.0]) + d * L
+    T = tip + h * BOLT_CORNER
+    T[2] = BOLT_PAD_LOW + 0.0135 * math.sin(phi)
+    pg = T - approach * tip_depth(g_for_gap(part.diameter))
+    return any(feasible(ctl, pg, R) is not None for R in (Rg, Rg @ np.diag([-1.0, -1.0, 1.0])))
+
+
+BOLT_PHI = math.radians(float(__import__("os").environ.get("RC_BOLT_PHI", "15")))  # pick tilt about the closing axis, toward the tip
+BOLT_CORNER = float(__import__("os").environ.get("RC_BOLT_CORNER", "0.033"))  # pads tip-edge centre along the shank from the tip (m)
 BOLT_PAD_LOW = 0.004           # lowest pad point above the table at the grasp (m)
 BOLT_TIP_DEPTH = 0.009         # release with the tip this far below the hole's top face
 
@@ -552,7 +593,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     def pre_ok(i, q):
         return feasible(ctl, pres[i], cands[i][1], q) is not None
 
-    i = choose_tool(ctl, cands, pre_ok)
+    i = choose_tool(ctl, cands, pre_ok, by_joint=True)
     if i is None:
         raise ExpertFailure("no feasible bolt insertion pose")
     pg, Rg = cands[i]
@@ -561,12 +602,20 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     p_now, R_now = ctl.cmd_pose()
     high = pre + np.array([0, 0, P.bolt_high_h])
     if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",)):
-        z_travel = max(p_now[2], high[2])
-        ctl.line(np.array([p_now[0], p_now[1], z_travel]), R_now, vmax=P.v_free)
-        ctl.line(high, Rg, vmax=P.v_free, wmax=P.w_bolt)
-    ctl.settle(tol=0.01, max_n=10)
-    ctl.line(pre, Rg, vmax=P.v_near)
-    ctl.settle(tol=0.002, max_n=10)
+        # straight up first, then the joint move from up there
+        ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
+        if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), n_check=20):
+            top = np.array([high[0], high[1], max(high[2], P.z_safe)])
+            if not ctl.goto(top, Rg, check_parts=False, ignore=("pad",), n_check=20):
+                raise ExpertFailure("no collision-free path to the insertion pose")
+            ctl.line(high, Rg, vmax=P.v_free)
+    q_high = ctl.q
+    ctl.servo(q_high, tol=0.002, max_n=30)
+    off = ctl.env.target - q_high  # steady-state servo offset in this pose: keep it while descending
+    qs = ctl.plan_line(pre, Rg, q0=q_high)
+    ctl.follow([q + off for q in qs], vmax=P.v_near)
+    q_pre = qs[-1]
+    ctl.servo(q_pre, tol=0.001, max_n=40)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped in transit")
     # correct for in-hand slip seen at the pre-insert pose
@@ -574,9 +623,13 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     R_part = Rg @ R_l2
     tip_now = ctl.tcp()[0] + ctl.tcp()[1] @ (p_l2 + R_l2 @ np.array([part.tip_x, 0, 0]))
     err = np.array([seat.xy[0] - tip_now[0], seat.xy[1] - tip_now[1], 0.0])
+    if np.linalg.norm(err) > 0.012:
+        err *= 0.012 / np.linalg.norm(err)
     ctl.phase(f"insert {name}")
-    ctl.line(pg + err, Rg, vmax=0.15)
-    ctl.settle(tol=0.0015, max_n=8)
+    qs = ctl.plan_line(pg + err, Rg, q0=q_pre)
+    off = ctl.env.target - q_pre  # keep the servo offset found at the pre pose while descending
+    ctl.follow([q + off for q in qs], vmax=0.15)
+    ctl.servo(qs[-1], tol=0.001, max_n=25)
     ctl.phase(f"release {name}")
     release(ctl, 0.5)
     ctl.hold(2)

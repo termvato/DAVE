@@ -243,6 +243,24 @@ class Ctl:
                 return
             self.step_to(self.env.target, grip)
 
+    def servo(self, q_des: np.ndarray | None = None, tol: float = 0.0015, max_n: int = 30, gain: float = 0.6,
+              grip: float | None = None) -> float:
+        """Reach q_des with the MEASURED joints: integral correction of the commanded target against
+        steady-state servo error (large in some wrist poses under load). Returns the final max error."""
+        q_des = self.env.target.copy() if q_des is None else np.asarray(q_des, float).copy()
+        cmd = self.env.target.copy()
+        err = float("inf")
+        for _ in range(max_n):
+            e = q_des - self.env.data.qpos[:6]
+            err = float(np.max(np.abs(e)))
+            if err < tol:
+                break
+            cmd = cmd + gain * e * (np.abs(self.env.data.qvel[:6]).max() < 0.05)
+            cmd = np.clip(cmd, q_des - 0.25, q_des + 0.25)
+            self.step_to(cmd, grip)
+        self.servo_offset = self.env.target - q_des
+        return err
+
     # -- motions
     def plan_line(self, p1: np.ndarray, R1: np.ndarray, q0: np.ndarray | None = None,
                   res_lin: float = 0.004, res_ang: float = 0.03) -> list[np.ndarray]:
