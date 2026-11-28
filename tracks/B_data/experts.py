@@ -749,21 +749,27 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
     q_high = ctl.q
     ctl.servo(q_high, tol=0.002, max_n=30)
     # the bolt may have turned in the grip on the way: re-measure and straighten it before going down
+    # (plain moves from the nominal target; no integral correction here)
     for _ in range(2):
         p_l, R_l = in_hand(ctl, sc, name)
-        _pc, Rc = ctl.cmd_pose()
-        a_w = Rc @ R_l[:, 0]
+        _pt, Rt = ctl.tcp()
+        a_w = Rt @ R_l[:, 0]
         ang = math.acos(min(1.0, float(a_w[2])))
         if ang < math.radians(1.5):
             break
         axis = np.cross(a_w, np.array([0, 0, 1.0]))
-        Rg = axis_angle_R(axis / np.linalg.norm(axis), ang) @ Rc
-        R_part = Rg @ R_l
+        ctl.joint_move(q_high)  # drop any servo offset
+        _pn, Rn = ctl.kin.fk(q_high)
+        Rg2 = axis_angle_R(axis / np.linalg.norm(axis), ang) @ Rn
+        R_part = Rg2 @ R_l
         tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - bolt_tip_depth(part)])
         p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
-        pg = p_part - Rg @ p_l
-        pre = pg + np.array([0, 0, P.bolt_pre_h])
-        high = pre + np.array([0, 0, P.bolt_high_h])
+        pg = p_part - Rg2 @ p_l
+        pre2 = pg + np.array([0, 0, P.bolt_pre_h])
+        high2 = pre2 + np.array([0, 0, P.bolt_high_h])
+        if feasible(ctl, high2, Rg2, q_high) is None or feasible(ctl, pre2, Rg2, q_high) is None:
+            break  # would bring the arm into the table or fixture: go down as planned
+        pre, high, Rg = pre2, high2, Rg2
         ctl.phase(f"straighten {name}")
         ctl.line(high, Rg, vmax=P.v_near, wmax=0.6)
         q_high = ctl.q

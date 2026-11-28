@@ -264,7 +264,7 @@ class Ctl:
             if err < tol:
                 break
             cmd = cmd + gain * e * (np.abs(self.env.data.qvel[:6]).max() < 0.05)
-            cmd = np.clip(cmd, q_des - 0.25, q_des + 0.25)
+            cmd = np.clip(cmd, q_des - 0.12, q_des + 0.12)
             self.step_to(cmd, grip)
         self.servo_offset = self.env.target - q_des
         return err

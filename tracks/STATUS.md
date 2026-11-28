@@ -1,6 +1,6 @@
 # Shared status board (everyone reads this before starting work; update your own section when something changes)
 
-Updated: Sat 28 Nov 14:35 CET by lead.
+Updated: Sat 28 Nov 14:25 CET by lead. Executing tracks/PLAN_EXEC.md.
 
 ## Score
 Leaderboard (14:10 CET): #1 31.02, #2 15.34, DAVE #3 14.80 (sub-03: tray 104.6, bolt+nut 4.4, hidden 0 / 1.9 / 0 / 4.4).
@@ -17,7 +17,7 @@ Order: fixture seating for every part x seat -> hidden-task goal reading -> cont
 | track | owner | now | hands to |
 |---|---|---|---|
 | B expert + data | agent-B (Vato owns data) | skills for every part x seat, lower contact forces; data arms second | C pulls expert; A gets datasets + task packs |
-| B-skills | Aymeric's agent | tracks/BRIEF_skills.md | B / C |
+| B-skills | agent "skills" (branch track/B-skills, tracks/B_skills/) + Aymeric if free | PLAN_EXEC item 5: M30 bolt->hole, washer, standing/leaning parts, gentle descents | B integrates |
 | C camera policy | agent-C (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy) | size classification, seated-part skip, goal reading, build 3 | lead packages build/ as sub-NN |
 | D evaluator | agent-A | tracks/D_eval/dave_eval.py: judged image, public + 16 hidden-like tasks, proxy total, safety-enforced score; sealed set only D runs | everyone: ask D to score a build |
 | A learned models | agent-A (background) | SmolVLA recipe check; pi0.5 ready for overnight | - |
