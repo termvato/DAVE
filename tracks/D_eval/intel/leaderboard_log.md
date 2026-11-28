@@ -20,3 +20,4 @@
 - Sat 22:24 London: #1 botanical mews 91.87 (+0.95), #2 Reaper Chicken.Co 89.14, #3 DAVE 84.81 (sub-21 pending)
 - Sat 22:40 London: #1 botanical 91.87, #2 Reaper Chicken.Co 89.14, #3 Team 86.98 (+2.53), #4 DAVE 84.81, #5 Stephen's children 84.18. DAVE out of the top 3.
 | 22:43 London | sub-21 judged 84.77 (tray 102.28, b+n 86.37: 465/562/604/506 steps, Q 98.2/92.6/100/100 limited by nut_m30 position; hidden 83.41/95.19/65.43/82.29). Task-3 speed search off: hidden 3 65.67 -> 65.43, still one failed rep: fast plans are NOT the cause. Hidden 1,2,4 identical. |
+| 23:21 London | sub-22 judged 84.81 (tray 102.28, b+n 86.37; hidden 83.41/95.19/65.67/82.29) = identical to sub-20. Task-3 cross-rep memory + fixer pre-apply changed nothing (sub-21 speed-search-off did move hidden 3 to 65.43, so the task id "3" switch does apply). Reading: the failed rep of hidden 3 is most likely its LAST rep, or the variant switch never fired; cross-rep rescue cannot help. |
