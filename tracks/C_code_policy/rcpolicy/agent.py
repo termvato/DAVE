@@ -37,7 +37,7 @@ class Agent:
         self.variant = 0
 
     # ------------------------------------------------------------------ driver
-    FLANGE_CAP = 0.45  # m/s; the always-on protective stop is 0.6 m/s at the flange
+    FLANGE_CAP = float(os.environ.get("RCP_FCAP", "0.45"))  # m/s; the always-on protective stop is 0.6 m/s at the flange
 
     def act(self, obs: dict) -> list:
         import time as _t
