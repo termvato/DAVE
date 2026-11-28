@@ -172,3 +172,10 @@ Appended by watch_rivals.py. Times UTC.
 - NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T14:52:55Z Integrate 312 reproducible public and randomized manipulation scenes (+9 more)
 - NEW HF model (team) https://huggingface.co/Stanleyhoo1/rc-scripted created 2026-11-28T14:39
 - NEW HF model (team) https://huggingface.co/w3joe/rc-qwen-visionik-policy created 2026-11-27T03:00
+
+## 2026-11-28T15:11:24Z
+- NEW commit https://github.com/AshuMaths1729/RealityCheck : 2026-11-28T14:55:15Z Merge pull request #3 from AshuMaths1729/devin/1795874436-pi05-train (+6 more)
+- NEW commit https://github.com/Sahanave/rc-qwen-pi0-policy : 2026-11-28T15:09:08Z Sync Qwen replan cooldown from sahana-branch (5cca97f)
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T15:04:56Z Merge pull request #3 from neomatrix369/devin/1795877828-policy-hardening (+2 more)
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T15:09:00Z Measure guarded regrasp on new layouts and record full native trials for Rerun (+9 more)
+- NEW HF model (team) https://huggingface.co/jimmytyt28/rc-smolvla-smoke created 2026-11-28T14:56

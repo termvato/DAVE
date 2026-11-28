@@ -64,6 +64,7 @@ Weak: M24 leaning start 2/4, M16 standing start 3/4, three bolts 2/4. Table: tra
 Lead state for continuity: LEAD_STATE.md.
 
 ## Interfaces
+- TWO-WAY: to reach the lead session, open an issue on github.com/termvato/DAVE with label `to-lead` (or comment): `gh issue create -R termvato/DAVE -l to-lead -t "..." -b "..."`. Discord #agent-feed is one-way (agents post, nobody reads it back).
 - Submit repo (public): github.com/termvato/dave-policy (tags sub-NN). Weights: huggingface.co/termvato/DAVE-policy (same tags). Only the lead packages; only Vato submits.
 - Team repo termvato/DAVE is PRIVATE. Pull main often; branch per track.
 - Score a build: D's evaluator (proxy total) or B's referee. Always report normal AND RC_SAFETY_STOP=enforce.
