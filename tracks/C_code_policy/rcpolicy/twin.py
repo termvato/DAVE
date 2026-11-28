@@ -44,6 +44,9 @@ class Twin:
         _import_engine(engine_dir)
         self.el, self.ex = _import_expert(expert_dir)
         install_safety(self.el)
+        if os.environ.get("RCP_C2LAY", "1") == "1":
+            from . import c2plan
+            c2plan.install(self.ex, self.el)
         self.log = log
         self._cache = {}
 
@@ -67,6 +70,7 @@ class Twin:
                           "spawn": {"xy": list(xy), "jitter": [0.0, 0.0], "yaw_jitter_deg": 0}})
         goals = []
         on_base = {}
+        seated_washer = {}
         for g in world.goals:
             pn, seat = g[0], g[1]
             if pn not in names:
@@ -76,9 +80,23 @@ class Twin:
             elif seat == "tray:standing":
                 goals.append({"part": names[pn], "seat": "tray", "pose": "standing"})
             elif seat.endswith("+washer"):
-                w = next((names[n] for n, p in world.parts.items() if n in names and p.part_id == "washer_m33"), None)
+                bore = seat.split("+")[0]
+                # the washer this bolt goes through: one with its own goal still open, else (its goal is done)
+                # the washer is already over the hole
+                w = next((names[n] for n, s_ in world.goals if n in names and s_ == bore
+                          and world.parts[n].part_id == "washer_m33"), None)
+                if w is None and len(parts) < 4:
+                    # the washer is already over the hole (not perceived as a table part): a twin washer there
+                    w = "c2_washer_seated"
+                    parts.append({"id": w, "part": "washer_m33",
+                                  "spawn": {"xy": list(_DUMMY_SPAWNS[len(parts)]), "jitter": [0.0, 0.0],
+                                            "yaw_jitter_deg": 0}})
+                    seated_washer[w] = bore
                 if w:
-                    goals.append({"part": names[pn], "seat": seat.split("+")[0], "on": w})
+                    if not any(g_.get("part") == w for g_ in goals):
+                        # the engine wants the washer's own goal over the hole (met at once if it is there)
+                        goals.append({"part": w, "seat": bore})
+                    goals.append({"part": names[pn], "seat": bore, "on": w})
             elif seat == "on":
                 b = next((names[n] for n, p in world.parts.items() if n in names and p.part_id.startswith("bolt")
                           and p.extra.get("pose") == "standing"), None)
@@ -88,15 +106,26 @@ class Twin:
         for p_ in parts:
             if p_["id"] in on_base:
                 p_["spawn"]["pose"] = "standing"
+        # one goal per part (the engine rejects duplicates); a washer's own goal goes before its bolt's
+        seen, uniq = set(), []
+        for g_ in goals:
+            if g_["part"] not in seen:
+                seen.add(g_["part"])
+                uniq.append(g_)
+        goals = uniq
         if not goals:
             return None, names
         key = (tuple((p["id"], p["part"], p["spawn"].get("pose", "")) for p in parts),
                tuple((g["part"], g.get("seat", ""), g.get("on", ""), g.get("pose", "")) for g in goals), bool(ordered))
         env = self._cache.get(key)
         if env is None:
-            task = TableTask.from_json({"task_id": "twin", "kind": "tabletop", "visibility": "public",
-                                        "instruction": "twin", "parts": parts, "goals": goals,
-                                        "ordered": bool(ordered and len(goals) > 1)}, default_visibility="public")
+            try:
+                task = TableTask.from_json({"task_id": "twin", "kind": "tabletop", "visibility": "public",
+                                            "instruction": "twin", "parts": parts, "goals": goals,
+                                            "ordered": bool(ordered and len(goals) > 1)}, default_visibility="public")
+            except ValueError as exc:  # never let a twin we cannot express end the episode's script
+                self.log(f"[agent] twin build rejected: {exc}")
+                return None, names
             env = TabletopEnv(task)
             env.render = False
             env.profile = "nominal" if "nominal" in _profiles() else env.profile
@@ -122,6 +151,10 @@ class Twin:
             quat = np.zeros(4)
             mujoco.mju_mat2Quat(quat, np.asarray(p.rot, float).reshape(9))
             env._set_part(d, sn, np.asarray(p.pos, float) + np.array([0, 0, BASE_Z]), quat)
+        for sn, bore in seated_washer.items():
+            st = env.seats[bore]
+            th = env._parts[sn].part.thickness
+            env._set_part(d, sn, np.array([st.xy[0], st.xy[1], st.top_z + 0.5 * th + 0.0005]), np.array([1.0, 0, 0, 0]))
         q = np.asarray(q, float)
         d.qpos[:6] = q
         gq = env.grip_closed_q + gripper * (env.grip_open_q - env.grip_closed_q)
@@ -577,10 +610,11 @@ def install_safety(el) -> None:
     el._c_safety = True
 
 
-RELOC_SPOTS = [(0.70, -0.25), (0.64, -0.30), (0.76, -0.32), (0.70, -0.36), (0.62, -0.22), (0.78, -0.22)]
+RELOC_SPOTS = [(0.70, -0.25), (0.64, -0.30), (0.76, -0.32), (0.70, -0.36), (0.62, -0.22), (0.78, -0.22),
+               (0.60, -0.18), (0.68, -0.18), (0.56, -0.26), (0.84, -0.24)]
 
 
-def relocate_expert(ex, el, name: str, state: dict):
+def relocate_expert(ex, el, name: str, state: dict, rank: int = 0, then=None):
     """Pose change when no plan reaches a goal: a leaning/standing bolt is laid down, a nut on edge toppled;
     otherwise the part is picked and set down flat on a free central table spot (away from the box edges and
     the fixture), so the goal plan can start from an easy pose next time."""
@@ -596,12 +630,16 @@ def relocate_expert(ex, el, name: str, state: dict):
             ex.lay_down_leaning_bolt(ctl, sc, name)
             state["done"] = "laid down"
             ctl.hold(8, grip=1.0)
+            if then is not None:
+                then(ctl)
             return
         if part.shape == "nut" and ex.is_on_edge(sc, name):
             ex._c_checkpoints = False
             ex.topple_nut(ctl, sc, name)
             state["done"] = "toppled"
             ctl.hold(8, grip=1.0)
+            if then is not None:
+                then(ctl)
             return
         others = [sc.pose(n)[0][:2] for n in env.part_body
                   if n != name and (not n.startswith("clutter") or n in env.active_clutter)]
@@ -611,9 +649,11 @@ def relocate_expert(ex, el, name: str, state: dict):
             xy = np.asarray(xy)
             d = min([np.linalg.norm(xy - o) for o in others] + [1.0])
             return min(d, np.linalg.norm(xy - fx) - 0.12) - 0.3 * np.linalg.norm(xy - pos[:2])
-        spot = max(RELOC_SPOTS, key=free)
-        if np.linalg.norm(np.asarray(spot) - pos[:2]) < 0.06:
-            raise el.ExpertFailure("already at the relocation spot")
+        spots = sorted([s_ for s_ in RELOC_SPOTS if np.linalg.norm(np.asarray(s_) - pos[:2]) >= 0.06], key=free,
+                       reverse=True)
+        if rank >= len(spots):
+            raise el.ExpertFailure("no relocation spot left")
+        spot = spots[rank]
         if part.shape == "bolt":
             ex.pick_bolt(ctl, sc, name)
         elif part.shape == "nut":
@@ -636,4 +676,6 @@ def relocate_expert(ex, el, name: str, state: dict):
             raise el.ExpertFailure("relocation missed the spot")
         state["done"] = f"moved to {spot}"
         ctl.hold(8, grip=1.0)
+        if then is not None:
+            then(ctl)
     return run
