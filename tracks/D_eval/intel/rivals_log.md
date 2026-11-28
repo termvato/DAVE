@@ -193,3 +193,8 @@ Appended by watch_rivals.py. Times UTC.
 - NEW HF model revision https://huggingface.co/Stanleyhoo1/rc-scripted sha 9586bf19 at 2026-11-28T15:38
 - NEW HF model revision https://huggingface.co/ashuMaths/reality-check-pi05 sha 842e631a at 2026-11-28T15:30
 - NEW HF model (team) https://huggingface.co/nfc22/realitycheck-policy created 2026-11-28T15:28
+
+## 2026-11-28T16:02:41Z
+- NEW commit https://github.com/AshuMaths1729/reality-check-policy : 2026-11-28T15:54:59Z Merge pull request #3 from AshuMaths1729/devin/1795876764-pi05-policy (+2 more)
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T15:55:01Z Training: RC_CPU / RC_MEM env and --workers to speed up video decoding (data loading was ~ (+2 more)
+- NEW HF model (team) https://huggingface.co/chewyingying12/reality-check-xvla created 2026-11-28T16:01
