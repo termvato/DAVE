@@ -665,7 +665,12 @@ class Agent:
                         self.log(f"[agent] goal re-targeted: {pname} is {st.part_id} -> {G.PART_SEAT[st.part_id]}")
             for g_ in lost_:
                 # F2: not on the table where it was last seen, even from a close look: do not grasp at a stale pose
-                if g_ in world.goals:
+                # while other goals remain; alone, it is set aside twice, then the stale pose is tried again
+                la = self.__dict__.setdefault("_lost_n", {})
+                key_ = (self._placed_ep, g_)
+                if g_ in world.goals and (len(world.goals) > 1 or la.get(key_, 0) < 2):
+                    if len(world.goals) == 1:
+                        la[key_] = la.get(key_, 0) + 1
                     world.goals.remove(g_)
                     self.log(f"[agent] {g_[0]} not found near its last place: goal set aside this round")
             if lost_ and not world.goals:
