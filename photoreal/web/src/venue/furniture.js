@@ -25,26 +25,29 @@ const C = {
 };
 
 // Work tables: centre x, y, size along local x, size along local y, yaw, cloth hem height above the floor.
+// Venue facts from the user (28 Nov, overriding the LiDAR reading): every work table has the same orientation, long
+// axis along x (as the NW table and the organisers' plan); every table stands alone with its own chairs, except one
+// group of two tables pushed together, outside the view from the robot towards +x.
 // NW: table-top band of capture 2 frames 0..330 alone (later frames add chair-back tops at the same height): x 0.05
-//   to 2.12, y 2.40 to 3.15 on the west and 3.05 on the east; hem 0.32 m (front face points stop 0.31 m above the
-//   floor; frame 160 shows the floor under it). NNW: skirt band rectangle, checked in frame 160.
-// East row: three tables end to end along y (the row seen from the window in capture 3 frames 380, 420, 460, people
-//   on both sides), west cloth faces at x 3.0 (capture 2 dark points, y 0.4..3.3, plus x 3.2..3.3 at y -0.3..0.1 and
-//   capture 3 dark points at y -1.2..-0.6); 0.8 m deep, 1.6 m long, from y -1.3 to 3.5; hem 0.16 m (cloth points
-//   reach 0.16 m). Outlines checked in capture 2 frames 100, 940 and capture 3 frames 380, 420.
-// SE: west face x 3.08, ends y -2.4 and -4.05 (capture 2 dark points); nothing between it and the east row (capture 2
-//   frames 0..60 were taken standing there).
-// SW: east face x 1.8 (dark points), north face y -2.28, west face x 0.1 (skirt band).
-// Then refined by a pose fit against capture 2 with people masked (tmp/furniture/fit_masked.py, every 6th frame;
-// moves only, turns not kept): SE (-0.05, -0.2), 18.1 -> 15.9 %; SW (-0.1, -0.15), 11.5 -> 10.8 %.
+//   to 2.12, y 2.40 to 3.15; hem 0.32 m (front face points stop 0.31 m above the floor; frame 160 shows the floor
+//   under it). NNW: skirt band rectangle, checked in frame 160.
+// East tables (E-N, E-M, E-S): their west ends are the cloth faces at x 3.0 seen by capture 2 (dark points at
+//   y 2.4..3.2 and 0.45..1.25) and capture 3 (y -1.2..-0.6); 1.6 x 0.76 m with gaps for chairs between them, centres
+//   close to the organisers' plan (y 2.77, 0.69, -1.01 after scaling). Earlier versions joined them into one row along
+//   y: that came from LiDAR bands merging neighbouring tables with seated people. Hem 0.16 m (cloth points reach it).
+// SE: west face x 3.08 (capture 2 dark points, dense at y -2.6..-3.4), same size as the east tables.
+// SW pair: the single group of two tables, pushed together along their long sides: north face y -2.28, east face
+//   x 1.8 (capture 2 dark points), west face x 0.1 and points down to y -3.5 (skirt band), i.e. 1.2 m or more deep,
+//   too deep for one table (inference, not seen in a frame).
 const WORK_TABLES = [
-  [1.085, 2.76, 2.07, 0.72, -0.05, 0.32],
-  [0.2, 4.05, 1.8, 0.8, 0, 0.32],
-  [3.4, 2.7, 0.8, 1.6, 0, 0.16],
-  [3.4, 1.1, 0.8, 1.6, 0, 0.16],
-  [3.4, -0.5, 0.8, 1.6, 0, 0.16],
-  [3.43, -3.43, 0.8, 1.65, 0, 0.16],
-  [0.85, -2.89, 1.7, 0.92, 0, 0.16],
+  [1.085, 2.76, 2.07, 0.72, 0, 0.32],   // NW
+  [0.2, 4.05, 1.8, 0.8, 0, 0.32],       // NNW
+  [3.8, 2.8, 1.6, 0.76, 0, 0.16],       // E-N
+  [3.8, 0.88, 1.6, 0.76, 0, 0.16],      // E-M
+  [3.8, -0.9, 1.6, 0.76, 0, 0.16],      // E-S
+  [3.88, -2.85, 1.6, 0.76, 0, 0.16],    // SE
+  [0.95, -2.68, 1.7, 0.8, 0, 0.16],     // SW pair, north table
+  [0.95, -3.48, 1.7, 0.8, 0, 0.16],     // SW pair, south table
 ];
 const TABLE_H = 0.738;  // LiDAR: work-table tops at z = 0.00 +- 0.02, the same height as the cell table
 
@@ -60,12 +63,21 @@ export async function build({ group, load }) {
   // cloth), two on the far side (frame 160, not measured).
   for (const x of [0.55, 1.07, 1.64]) group.add(walnutChair(x, 2.33, F, H, mats));  // x and depth matched to frame 160 by eye
   for (const x of [0.72, 1.85]) group.add(walnutChair(x, 3.3, F, -H, mats));
+  group.add(walnutChair(-0.2, 2.78, F, 0, mats));                      // west end of the NW table, facing it (venue video 7 s)
   group.add(walnutChair(0.69, -1.55, F, H - 0.29, mats));            // end of the cell table (frames 1160, 1180; pose fit -0.09, +0.05, -0.29 rad)
   group.add(ladderChair(-0.1, -1.6, F, H - 0.3, mats));             // behind the cell: seat band (-0.2, -1.65), seat outline projected into frames 1160, 1180
-  // East row: chairs along the west side, where people sat facing east (capture 3 frames 380 to 460), and three on
-  // the far side (people there in frame 380; the chairs themselves not seen).
-  for (const y of [-0.8, 0.0, 0.8, 1.5, 2.3, 3.1]) group.add(walnutChair(2.62, y, F, 0, mats));
-  for (const y of [-0.5, 1.1, 2.7]) group.add(walnutChair(4.18, y, F, Math.PI, mats));
+  // Every other table: two chairs on each long side, pulled out a little and turned a little at random (people had
+  // moved them; video 9..13 s and 22..27 s show chairs on both long sides of each table).
+  const jr = mulberry(7), jit = (a) => a * (jr() - 0.5);
+  for (const i of [2, 3, 4, 5]) {
+    const [cx, cy, lx, ly] = WORK_TABLES[i];
+    for (const side of [-1, 1]) for (const dx of [-0.4, 0.4])
+      group.add(walnutChair(cx + dx + jit(0.12), cy + side * (ly / 2 + 0.24 + jit(0.08)), F, -side * H + jit(0.35), mats));
+  }
+  for (const [cx, cy, , ly] of [WORK_TABLES[6], WORK_TABLES[7]]) {  // SW pair: chairs on its outer long sides only
+    const side = cy > -3 ? 1 : -1;
+    for (const dx of [-0.42, 0.42]) group.add(walnutChair(cx + dx + jit(0.1), cy + side * (ly / 2 + 0.24 + jit(0.06)), F, -side * H + jit(0.3), mats));
+  }
   group.add(exerciseBall(3.08, 5.72, F, mats));                      // LiDAR: dark sphere front x 2.76.., y 5.46..5.98, top 0.62 m; frame 100
   group.add(pouf(2.02, 2.22, F, await load('real/furniture/pouf_side.jpg', true, [3.6, 1]), await load('real/furniture/pouf_top.jpg', true, [1, 1])));
   group.add(tvOnEasel(F, mats));
