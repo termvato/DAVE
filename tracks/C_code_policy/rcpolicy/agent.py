@@ -507,6 +507,13 @@ class Agent:
         (0.52, dict()),
     ]
 
+    # lever (a): shorter waits in close / open / servo-settle phases (contact speeds unchanged), gated like the rest
+    IDLE_PROFILES = [
+        (0.52, dict(close_steps=5, open_steps=3, servo_max_high=6, servo_max_pre=20, servo_max_ins=15,
+                    corner_tol=0.05)),
+        (0.52, dict(close_steps=6, open_steps=3, servo_max_high=8, servo_max_pre=30, servo_max_ins=20)),
+    ]
+
     def _speed_search(self, plan, world, pr, step, ordered, expert, score, k):
         """Lever 5: re-plan with faster transit/approach profiles; keep the first that succeeds in the nominal twin
         AND in all k perturbed twins, is shorter, keeps the predicted flange speed < 0.55 m/s and the twin's
@@ -516,8 +523,11 @@ class Agent:
         t0 = _t.time()
         P = self.twin.ex.P
         cap0 = T.FLANGE_CAP
-        for cap, knobs in self.SPEED_PROFILES:
-            if _t.time() - t0 > 6.0 or self.budget_left() < 25.0:
+        profiles = list(self.SPEED_PROFILES)
+        if os.environ.get("RCP_IDLETRIM", "0") == "1":
+            profiles = self.IDLE_PROFILES + profiles
+        for cap, knobs in profiles:
+            if _t.time() - t0 > 8.0 or self.budget_left() < 25.0:
                 break
             old = {k_: getattr(P, k_) for k_ in knobs}
             try:
