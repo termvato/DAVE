@@ -98,13 +98,23 @@ def eval_one(task: str, seeds: str, segnet: str, twin: bool = True, enforce: boo
         if "=" in kv:
             k_, v_ = kv.split("=", 1)
             os.environ[k_] = v_
-    args = ["python", "dev/run.py", "--task", task, "--seeds", seeds, "--segnet", f"/vol/{segnet}", "--quiet",
-            "--bdata", "/rc/tracks/bdata"]
+    logs = os.environ.get("C2_LOG") == "1"
+    args = ["python", "dev/run.py", "--task", task, "--seeds", seeds, "--segnet", f"/vol/{segnet}",
+            "--bdata", "/rc/tracks/bdata"] + ([] if logs else ["--quiet"])
     if twin:
         args.append("--twin")
     t0 = time.time()
     r = subprocess.run(args, capture_output=True, text=True, timeout=1500)
-    out = [dict(json.loads(l), task=task) for l in r.stdout.splitlines() if l.startswith("{")]
+    out, buf = [], []
+    for l in r.stdout.splitlines():
+        if l.startswith("{"):
+            d = dict(json.loads(l), task=task)
+            if logs:
+                d["log"] = buf[-80:]
+            out.append(d)
+            buf = []
+        elif l.startswith("[agent]"):
+            buf.append(l[:300])
     print(task, seeds, "s", round(time.time() - t0), "n", len(out))
     if not out:
         print(r.stdout[-2000:], r.stderr[-3000:])
