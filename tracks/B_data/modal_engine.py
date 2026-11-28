@@ -85,6 +85,146 @@ def _record_container(task: str, cidx: int, per_shard: int, procs: int, name: st
             "shards": [d.name for d in src.iterdir()]}
 
 
+def _record_jobs(jobs: list[dict], procs: int, name: str, cidx: int) -> dict:
+    """Run shard jobs (recorder.run_shard kwargs) with `procs` processes, merge them into one part dataset
+    in /tmp, copy that part to the volume (fewer, larger files for the final merge)."""
+    _setup()
+    import shutil
+    from multiprocessing import get_context
+
+    import recorder
+
+    t0 = time.time()
+    with get_context("spawn").Pool(procs) as pool:
+        stats = list(pool.imap_unordered(recorder._shard_entry, jobs))
+    base = Path(os.environ["RC_SIM_OUT"]) / f"{name}_shards"
+    roots = [base / f"s{j['shard']}" for j in jobs if (base / f"s{j['shard']}" / "meta" / "rc_progress.json").exists()]
+    roots = [r for r in roots if json.loads((r / "meta" / "rc_progress.json").read_text())["saved"] > 0]
+    part = Path(os.environ["RC_SIM_OUT"]) / f"{name}_parts" / f"c{cidx}"
+    if roots:
+        recorder.merge(name, len(roots), roots=roots, out=part)
+        dst = Path(VOL) / f"{name}_parts" / f"c{cidx}"
+        if dst.exists():
+            shutil.rmtree(dst)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(part, dst)
+        vol.commit()
+    per_task: dict = {}
+    for j, st in zip(jobs, stats):
+        pass
+    return {"cidx": cidx, "wall_s": round(time.time() - t0, 1), "saved": sum(s["saved"] for s in stats),
+            "tried": sum(s["tried"] for s in stats), "frames": sum(s["frames"] for s in stats),
+            "per_shard": [{"task": s.get("task"), "saved": s["saved"], "tried": s["tried"]} for s in stats],
+            "part": f"c{cidx}" if roots else None}
+
+
+@app.function(gpu="T4", cpu=16.0, memory=32768, volumes={VOL: vol}, timeout=3 * 3600)
+def record_jobs_t4(jobs: list[dict], procs: int, name: str, cidx: int) -> dict:
+    return _record_jobs(jobs, procs, name, cidx)
+
+
+@app.function(gpu="A10G", cpu=16.0, memory=32768, volumes={VOL: vol}, timeout=3 * 3600)
+def record_jobs_a10g(jobs: list[dict], procs: int, name: str, cidx: int) -> dict:
+    return _record_jobs(jobs, procs, name, cidx)
+
+
+@app.function(cpu=8.0, memory=32768, volumes={VOL: vol}, timeout=3 * 3600, ephemeral_disk=200 * 1024)
+def merge_parts(name: str, parts: list[str]) -> dict:
+    _setup()
+    import shutil
+
+    import recorder
+
+    vol.reload()
+    t0 = time.time()
+    local = Path("/tmp/mp") / f"{name}_parts"
+    local.mkdir(parents=True, exist_ok=True)
+    for p in parts:
+        shutil.copytree(Path(VOL) / f"{name}_parts" / p, local / p)
+    t_copy = time.time() - t0
+    out = recorder.merge(name, len(parts), roots=[local / p for p in parts], out=Path("/tmp/mp") / name)
+    t_merge = time.time() - t0 - t_copy
+    dst = Path(VOL) / name
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(out, dst)
+    vol.commit()
+    info = json.loads((dst / "meta" / "info.json").read_text())
+    return {"episodes": info["total_episodes"], "frames": info["total_frames"], "copy_in_s": round(t_copy),
+            "merge_s": round(t_merge), "total_s": round(time.time() - t0)}
+
+
+ARMS = {  # wide_frac, rec_frac, jitter_frac, noise_frac, coverage
+    "D0": dict(wide=0.0, rec=0.0, jitter=0.0, noise=0.0, coverage=False),
+    "D1": dict(wide=0.0, rec=0.0, jitter=0.0, noise=0.0, coverage=True),
+    "D2": dict(wide=0.7, rec=0.0, jitter=0.2, noise=0.0, coverage=True),
+    "D3": dict(wide=0.7, rec=0.15, jitter=0.2, noise=0.0, coverage=True),
+    "D4": dict(wide=0.7, rec=0.0, jitter=0.2, noise=0.5, coverage=True),
+}
+
+
+def arm_jobs(arm: str, episodes: int, per_shard: int, seed_base: int, name: str) -> list[dict]:
+    """Shard jobs for one arm. Public tasks get 1/3 of the episodes (split evenly) with coverage, all without.
+    Shard numbering (hence seeds) depends only on the task list, so D1-D4 replay the same seeds."""
+    a = ARMS[arm]
+    public = ["bolt_to_tray", "bolt_and_nut_to_fixture"]
+    gen = sorted(p.stem for p in (HERE / "tasks_gen").glob("*.json")) if a["coverage"] else []
+    want = {}
+    if gen:
+        for t in public:
+            want[t] = round(episodes / 3 / len(public))
+        for t in gen:
+            want[t] = max(1, round(episodes * 2 / 3 / len(gen)))
+    else:
+        for t in public:
+            want[t] = round(episodes / len(public))
+    jobs, shard = [], 0
+    for t, n in want.items():
+        tf = None if t in public else f"/rc/tracks/B_data/tasks_gen/{t}.json"
+        while n > 0:
+            k = min(per_shard, n)
+            jobs.append(dict(task=t, shard=shard, n_target=k, name=name, wide_frac=a["wide"], rec_frac=a["rec"],
+                             seed_base=seed_base, jitter_frac=a["jitter"], noise_frac=a["noise"], task_file=tf,
+                             max_tries_factor=2.5))
+            n -= k
+            shard += 1
+    return jobs
+
+
+@app.local_entrypoint()
+def record_arm(arm: str = "D1", episodes: int = 1000, containers: int = 10, procs: int = 14, per_shard: int = 8,
+               gpu: str = "T4", seed_base: int = 300_000, name: str = ""):
+    name = name or f"rc_sim_{arm.lower()}_v1"
+    jobs = arm_jobs(arm, episodes, per_shard, seed_base, name)
+    groups = [jobs[i::containers] for i in range(containers)]
+    fn = record_jobs_t4 if gpu == "T4" else record_jobs_a10g
+    t0 = time.time()
+    print(f"{arm}: {len(jobs)} shards over {containers} containers x {procs} procs -> {name}")
+    results = list(fn.starmap([(g, procs, name, i) for i, g in enumerate(groups) if g], return_exceptions=True))
+    ok = [r for r in results if isinstance(r, dict)]
+    bad = [str(r)[:300] for r in results if not isinstance(r, dict)]
+    t_rec = time.time() - t0
+    parts = sorted([r["part"] for r in ok if r["part"]], key=lambda x: int(x[1:]))
+    merged = merge_parts.remote(name, parts)
+    wall = time.time() - t0
+    cont_s = sum(r["wall_s"] for r in ok)
+    cost = cont_s / 3600 * (GPU_PRICE[gpu] + 16 * CPU_PRICE_CORE_H) + merged["total_s"] / 3600 * 8 * CPU_PRICE_CORE_H
+    per_task: dict = {}
+    for r in ok:
+        for s in r["per_shard"]:
+            d = per_task.setdefault(s["task"], [0, 0])
+            d[0] += s["saved"]
+            d[1] += s["tried"]
+    summary = {"arm": arm, "name": name, "params": ARMS[arm], "saved": sum(r["saved"] for r in ok),
+               "tried": sum(r["tried"] for r in ok), "frames": sum(r["frames"] for r in ok), "merged": merged,
+               "record_wall_s": round(t_rec), "wall_s": round(wall), "container_s": round(cont_s),
+               "est_cost_usd": round(cost, 2), "eps_per_hour": round(sum(r["saved"] for r in ok) / t_rec * 3600),
+               "yield_per_task": {k: f"{v[0]}/{v[1]}" for k, v in sorted(per_task.items())}, "errors": bad}
+    print(json.dumps(summary, indent=1))
+    (HERE / "logs").mkdir(exist_ok=True)
+    (HERE / "logs" / f"arm_{name}.json").write_text(json.dumps(summary, indent=1))
+
+
 @app.function(gpu="L4", cpu=8.0, memory=16384, volumes={VOL: vol}, timeout=3 * 3600)
 def record_l4(*a) -> dict:
     return _record_container(*a)
@@ -109,7 +249,7 @@ def record_t4_big(*a) -> dict:
 RECORDERS = {"L4": record_l4, "T4": record_t4, "A10G": record_a10g, "T4big": record_t4_big}
 
 
-@app.function(cpu=8.0, memory=32768, volumes={VOL: vol}, timeout=3 * 3600)
+@app.function(cpu=8.0, memory=32768, volumes={VOL: vol}, timeout=3 * 3600, ephemeral_disk=300 * 1024)
 def aggregate(name: str, shards: list[str], out_name: str = "") -> dict:
     _setup()
     import shutil
@@ -121,6 +261,7 @@ def aggregate(name: str, shards: list[str], out_name: str = "") -> dict:
     local = Path("/tmp/agg") / f"{name}_shards"
     local.mkdir(parents=True, exist_ok=True)
     present = []
+    t0 = time.time()
     for s in shards:
         p = Path(VOL) / f"{name}_shards" / s
         if (p / "meta" / "info.json").exists() and (p / "meta" / "rc_episodes.jsonl").exists():
@@ -133,7 +274,9 @@ def aggregate(name: str, shards: list[str], out_name: str = "") -> dict:
     for i in range(len(present)):
         if (local / f"tmp_{i}").exists():
             (local / f"tmp_{i}").rename(local / f"s{i}")
+    print(f"[aggregate] copied {len(present)} shards in {time.time() - t0:.0f} s", flush=True)
     out = recorder.merge(name, len(present))
+    print(f"[aggregate] merged at {time.time() - t0:.0f} s", flush=True)
     dst = Path(VOL) / (out_name or name)
     if dst.exists():
         shutil.rmtree(dst)
@@ -162,6 +305,7 @@ judged_ref = (
     .add_local_dir(PACK / "runner" / "rc_runner", "/rcpack/runner/rc_runner", ignore=["**/__pycache__"])
     .add_local_dir(PACK / "checks" / "rc_checks" / "rc_checks", "/rcpack/checks/rc_checks",
                    ignore=["**/__pycache__"])
+    .add_local_dir(HERE / "tasks_gen", "/rcpack/tasks_gen")
 )
 POLVOL = modal.Volume.from_name("rc-rehearsal", create_if_missing=True)  # Track A packages live here
 
@@ -199,7 +343,8 @@ def _referee_policy(repo: str, weights: str, tasks: str, seeds: str, max_steps: 
     eng_env = {**base, "PYTHONPATH": "/rcpack/engine", "MUJOCO_GL": "egl"}
     pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
                "TMPDIR": "/scratch/tmp", "PYTHONPATH": ""}
-    eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", "8090"], env=eng_env,
+    packs = ["--task-packs", "/rcpack/tasks_gen"] if any(t.startswith("g_") for t in tasks.split(",")) else []
+    eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", "8090", *packs], env=eng_env,
                            stdout=open("/tmp/engine.log", "w"), stderr=subprocess.STDOUT)
     pol = subprocess.Popen([sys.executable, "-m", "rc_runtime", "--submission", "/submission", "--port", "8080"],
                            env=pol_env, cwd="/scratch", stdout=open("/tmp/policy.log", "w"), stderr=subprocess.STDOUT)
