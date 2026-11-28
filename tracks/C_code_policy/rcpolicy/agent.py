@@ -86,7 +86,7 @@ class Agent:
 
     def budget_left(self) -> float:
         """Seconds of the 90 s /act budget we allow ourselves (target <= 50 s of compute, transport aside)."""
-        return 50.0 - self.act_time
+        return float(os.environ.get("RCP_ACT_BUDGET", "50")) - self.act_time
 
     def _act(self, obs: dict) -> list:
         ep = obs.get("episode_id")
