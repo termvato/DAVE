@@ -35,6 +35,7 @@ if str(BDATA) not in sys.path:
 import numpy as np  # noqa: E402
 
 import experts as X  # noqa: E402
+import expert_lib as L  # noqa: E402
 from expert_lib import Ctl, ExpertFailure, axis_angle_R  # noqa: E402
 
 
@@ -189,7 +190,11 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
     return None
 
 
-def run_transit(ctl: Ctl, plan, rot_step: float) -> None:
+def run_transit(ctl: Ctl, plan, rot_step: float, name: str | None = None) -> None:
+    if L.STREAM:  # one continuous path, corners rounded with the held part in the check
+        clear = X.stream_clear(ctl, name)
+        ctl.stream([x if kind == "line" else [x] for kind, x in plan], clear=clear, step=min(rot_step, L.STREAM_JSTEP))
+        return
     for kind, x in plan:
         if kind == "line":
             ctl.follow(x, vmax=X.P.v_free)
@@ -349,7 +354,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
                 depth_adj = 0.0
     ctl.depth_adj = depth_adj
     ctl.phase(f"transit {name}")
-    run_transit(ctl, plan, rot_step)
+    run_transit(ctl, plan, rot_step, name)
     q_high = ctl.q
     ctl.servo(q_high, tol=0.002, max_n=30)
     for _ in range(2):
