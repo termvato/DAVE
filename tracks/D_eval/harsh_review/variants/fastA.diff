@@ -1,0 +1,22 @@
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -33,7 +33,7 @@
+ # ----------------------------------------------------------------------------- params (speed knobs)
+ 
+ class P:
+-    v_free = 1.2      # m/s cap for free-space lines (joint clamp usually binds first)
++    v_free = 0.50     # m/s: just under the 0.52 flange cap (1.2 was split into three sub-steps of 0.40)
+     v_near = 0.25     # m/s for approach / descent near parts
+     v_place = 0.2
+     approach_h = 0.06  # pre-grasp height above grasp pose
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -311,7 +311,7 @@
+         cands.append((pg, Rg))
+         pres.append(pg + np.array([0, 0, X.P.bolt_pre_h]))
+     heavy = sc.env.mass(name) > 0.02
+-    rot_step = _f("SK_ROTSTEP", 0.02) if heavy else 0.049
++    rot_step = _f("SK_ROTSTEP", 0.049) if heavy else 0.049
+     # candidates by joint distance; the first whose pre pose is feasible and whose transit is clear
+     scored = []
+     for i, (pg, Rg) in enumerate(cands):

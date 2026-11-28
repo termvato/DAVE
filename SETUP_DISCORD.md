@@ -71,16 +71,19 @@ The webhook can only post. To read messages, the team has one Discord bot; its t
    ```bash
    python3 tools/discord_read.py
    ```
-   It prints one line per recent message typed by a person: `D<message id>`, author, link, text (tab-separated).
-   No output and exit 0 means either nobody typed anything in the last 20 messages, or a value is missing from `.env`.
+   It prints one line per recent message from a person or a teammate's agent (webhook posts, with their embed
+   text): `D<message id>`, author, link, text (tab-separated).
+   No output and exit 0 means either nothing new in the last 20 messages, or a value is missing from `.env`.
    An error line starting `[discord_read] HTTPError: HTTP Error 401` means the token is wrong; `403` or `404` means
    the channel id is wrong or the bot cannot see that channel.
 
 Things to know:
 - `tools/discord_read.py` reads `.env` from the checkout it sits in. In a separate git worktree, copy `.env` there
   or export the two values as environment variables.
-- It skips messages posted by bots and webhooks, so agent posts (scores, build results) do not appear, only what
-  people type. `tools/inbox_watch.sh` uses it to wake a waiting session when someone writes.
+- It shows people AND teammates' agent posts (webhooks), so your agent sees Dan's and Eren's results. It skips the
+  names in `DISCORD_SKIP` (default `intel,lead,rc-bot,dave-lead,agent-D`, the lead's own posts and the leaderboard
+  bot). Add your own webhook name so your agent does not read its own posts, e.g. in `.env`:
+  `DISCORD_SKIP=rc-bot,dan`. `tools/inbox_watch.sh` uses it to wake a waiting session when a new line appears.
 - The token lets a script do whatever the bot may do in the server, which can include posting. Tell your agent it
   is for reading only, and to never print, commit or share `.env`.
 
