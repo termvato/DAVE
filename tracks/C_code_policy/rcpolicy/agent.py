@@ -305,6 +305,133 @@ class Agent:
         plan["checkpoint"] = state["done"]
         return plan
 
+    def _inhand_offset(self, obs, c):
+        """Held part: real wrist view vs the twin's view at the same plan step. Returns the part's offset in the
+        tool frame (m, 3-vector) when it is between 0.7 mm and 15 mm, else None."""
+        from .perception import CLASS_OFFSET, backproject_plane, part_instances, project
+        try:
+            img, lab, cp, cR = self.perceiver.look(obs)
+            q = np.array(obs["proprio"]["joint_pos"])
+            labt = self.perceiver.seg(c["img"])
+            cpt, cRt = self.robot.wrist_cam(c["q"])
+            K = self.robot.K_wrist
+            uv0 = project(K, cpt, cRt, np.asarray(c["pos"], float)[None])[0]
+
+            def blob(lb):
+                ins = [b for b in part_instances(lb) if b["px"] >= 40]
+                if not ins:
+                    return None
+                b = min(ins, key=lambda b_: np.linalg.norm(b_["centroid"] - uv0))
+                return b if np.linalg.norm(b["centroid"] - uv0) < 60 else None
+            bt, br = blob(labt), blob(lab)
+            if bt is None or br is None or not (0.6 < br["px"] / max(1, bt["px"]) < 1.6):
+                self.log(f"[agent] in-hand look: no match (twin {bt is not None}, real {br is not None})")
+                return None
+            z = float(c["pos"][2])
+            pt = backproject_plane(K, cpt, cRt, np.asarray(bt["centroid"], float)[None], z)[0]
+            pr = backproject_plane(K, cp, cR, np.asarray(br["centroid"], float)[None], z)[0]
+            # compare in the tool frame (the arm may lag the plan a little)
+            pt_tool = self.robot.tcp(c["q"])
+            pr_tool = self.robot.tcp(q)
+            dt = pt_tool[1].T @ (pt - pt_tool[0])
+            dr = pr_tool[1].T @ (pr - pr_tool[0])
+            d = dr - dt
+            d[2] = 0.0 if abs(pt_tool[1][2, 2]) > 0.9 else d[2]
+            nd = float(np.linalg.norm(d))
+            te = getattr(self, "_truth_env", None)
+            if te is not None:  # dev only: the true in-hand offset of the same part kind
+                base_z = 0.187
+                cands = [n for n in te.part_body if te._parts[n].part.part_id == c["part"].split("_last")[0].split("_2")[0]
+                         or c["part"].startswith(te._parts[n].part.part_id.replace("@", "_"))]
+                if cands:
+                    tp = min((te.part_pose(n)[0] - np.array([0, 0, base_z]) for n in cands),
+                             key=lambda v: np.linalg.norm(v - pr))
+                    tt = pr_tool[1].T @ (tp - pr_tool[0]) - pt_tool[1].T @ (np.asarray(c["pos"]) - pt_tool[0])
+                    self.log(f"[agent] in-hand TRUE offset {np.round(tt * 1000, 1).tolist()} mm")
+            self.log(f"[agent] in-hand look {c['part']}: offset {np.round(d * 1000, 1).tolist()} mm")
+            if 0.0007 < nd < 0.015:
+                return d
+        except Exception as exc:  # noqa: BLE001
+            self.log(f"[agent] in-hand look failed: {exc!r}"[:200])
+        return None
+
+    def _shift_rest(self, acts, pred, i, d_tool, phases, step0, part):
+        """Move the tool by -d (tool frame) from plan step i until that part's release ends."""
+        end = len(acts)
+        ph = list(phases or [])
+        seen_rel = False
+        for ps, name in ph:
+            k = ps - int(step0)
+            if k <= i:
+                continue
+            if name.startswith("release") and name.endswith(part):
+                seen_rel = True
+                continue
+            if seen_rel:
+                end = k
+                break
+        tq = [np.asarray(pred[j][2], float) for j in range(len(pred))]
+        prev_new = tq[i - 1].copy()
+        new_t = []
+        qs = prev_new.copy()
+        for j in range(i, end):
+            p, R = self.robot.tcp(tq[j])
+            qn, ok = self.robot.ik(p - R @ d_tool, R, qs, iters=60)
+            if not ok:
+                self.log("[agent] in-hand shift: IK failed, plan kept")
+                return acts, pred
+            new_t.append(qn)
+            qs = qn
+        # blend back to the original targets over 10 steps after the release
+        out_a, out_p = list(acts), list(pred)
+        last = prev_new
+        for k_, j in enumerate(range(i, end)):
+            qn = new_t[k_]
+            out_a[j] = (list(qn - last), acts[j][1])
+            dq = qn - tq[j]
+            out_p[j] = (np.asarray(pred[j][0], float) + dq, pred[j][1], qn)
+            last = qn
+        for k_, j in enumerate(range(end, min(len(acts), end + 10))):
+            w = 1.0 - (k_ + 1) / 10.0
+            qn = tq[j] + w * (new_t[-1] - tq[end - 1]) if new_t else tq[j]
+            out_a[j] = (list(qn - last), acts[j][1])
+            out_p[j] = (np.asarray(pred[j][0], float) + (qn - tq[j]), pred[j][1], qn)
+            last = qn
+        if end + 10 < len(acts):
+            j = end + 10
+            out_a[j] = (list(tq[j] - last), acts[j][1])
+        self.log(f"[agent] in-hand shift applied to plan steps {i}-{end}")
+        return out_a, out_p
+
+    def seatdbg(self, te):
+        """Dev: decompose the last plan's seat errors against the true env (seat, twin placement, real vs twin)."""
+        from .twin import safe_name
+        if not getattr(self, "_last_plan", None):
+            return
+        plan, pids = self._last_plan
+        if not plan.get("final"):
+            return
+        for gp_, sg_ in plan.get("goals") or []:
+            sid = sg_.split("+")[0]
+            if sid not in te.seats or sid == "tray":
+                continue
+            tn = safe_name(gp_)
+            pid = pids.get(gp_)
+            if tn not in plan["final"] or pid is None:
+                continue
+            reals = [te.part_pose(n)[0] - np.array([0, 0, 0.187]) for n in te.part_body
+                     if te._parts[n].part.part_id == pid]
+            if not reals:
+                continue
+            tf = plan["final"][tn]
+            rf = min(reals, key=lambda v: np.linalg.norm(v[:2] - tf[:2]))
+            ps = plan["final"]["_seats"][sid]
+            ts = np.array(te.seats[sid].xy, float)
+            print(f"SEATDBG {pid} {sid}: seat_err {np.round((ps - ts) * 1000, 1).tolist()} "
+                  f"twin_place {np.round((tf[:2] - ps) * 1000, 1).tolist()} "
+                  f"real_vs_twin {np.round((rf[:2] - tf[:2]) * 1000, 1).tolist()} "
+                  f"total {np.round((rf[:2] - ts) * 1000, 1).tolist()} mm", flush=True)
+
     FORCE_SOFT = 135.0  # N: twin peak above this -> try the gentle expert (protective stop at 150 N)
 
     def _twin_plan(self, world, pr, step, tried):
@@ -671,6 +798,11 @@ class Agent:
                     kw_h = {"height": float(os.environ["RCP_REFINE_H"])} if os.environ.get("RCP_REFINE_H") else {}
                     st = yield from self.perceiver.refine(self, world.parts[pname],
                                                           force="lying" if lay_div >= 2 else None, **kw_h)
+                    nb = os.environ.get("RCP_NUTBIAS", "")
+                    if nb and st.part_id.startswith("nut") and not st.extra.get("on_edge"):
+                        # measured close-look bias of nut centres vs truth (sim): +1.0 mm x, +0.8 mm y
+                        bx, by = (float(v) for v in nb.split(":"))
+                        st.pos = np.asarray(st.pos, float) - np.array([bx, by, 0.0]) * 1e-3
                     if (getattr(self, "_posealt", {}).get((getattr(self, "_placed_ep", None), seat))
                             and st.part_id.startswith("bolt")):
                         # the grasp twice closed narrower than planned: the bolt is probably in the other pose
@@ -730,6 +862,7 @@ class Agent:
                 continue
             acts, pred = plan["actions"], plan["pred"]
             self.FLANGE_CAP = plan.get("fcap", type(self).FLANGE_CAP)
+            self._last_plan = (plan, {n_: p_.part_id for n_, p_ in world.parts.items()})
             # contact windows: descents, seating, releases and the end of each transit (where a held part goes
             # down into the tray or a seat): short chunks and a tight tracking check, so an unexpected contact
             # (the real part sits a few mm off in the hand) stops the plan before the push builds to 150 N
@@ -749,12 +882,30 @@ class Agent:
             for k in range(1, len(acts)):
                 if acts[k][1] < 0.05 and acts[k - 1][1] >= 0.05:
                     checks.add(min(len(acts), k + 8))
+            ih = {c["i"]: c for c in (plan.get("inhand") or []) if 0 < c["i"] < len(acts)}
+            if ih:
+                acts, pred = list(acts), list(pred)
             i = 0
             diverged = False
             while i < len(acts):
+                if i in ih:
+                    c_ = ih.pop(i)
+                    obs = yield OBS
+                    fx_env = os.environ.get("RCP_INHAND_FIXED", "")  # e.g. "nut:1.0:0.0" (tool-frame mm)
+                    if fx_env:
+                        kind, fxx, fxy = fx_env.split(":")
+                        fix = (np.array([float(fxx), float(fxy), 0.0]) * 1e-3
+                               if c_["part"].startswith(kind) else None)
+                    else:
+                        fix = self._inhand_offset(obs, c_)
+                    if fix is not None:
+                        acts, pred = self._shift_rest(acts, pred, i, fix, plan.get("phases"), step0, c_["part"])
                 n = min(16, len(acts) - i)
                 if guard[i:i + n].any():
                     n = min(n, 4)
+                nih = [c for c in ih if i < c < i + n]
+                if nih:
+                    n = min(nih) - i
                 nxt = [c for c in checks if i < c <= i + n]
                 if nxt:
                     n = min(nxt) - i

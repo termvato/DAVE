@@ -885,7 +885,7 @@ class Perceiver:
         self.debug.setdefault("verify", []).append((img, lab, seat.seat_id, res))
         return res
 
-    def refine_fixture(self, agent, fixture, height: float = 0.50):
+    def refine_fixture(self, agent, fixture, height: float = float(os.environ.get("RCP_FIX_H", "0.50"))):
         """Camera straight down over the fixture: a closer silhouette fit (median 0.4 / 0.5 mm, 0.2 deg)."""
         from . import views
         p, R = views.tcp_for_cam(self.robot, np.array([fixture[0], fixture[1], TABLE_Z + height]))
