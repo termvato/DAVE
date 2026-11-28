@@ -1,0 +1,26 @@
+{
+ "source": "capture/video/robotics_hackathon.mp4 t=21.0 s, upper arm tube, unwrapped by tmp/robot/rectify_wrap.py",
+ "purple_rgb": [
+  133.0,
+  112.0,
+  157.0
+ ],
+ "white_rgb": [
+  181.0,
+  173.0,
+  185.0
+ ],
+ "albedo_purple_rgb": [
+  62,
+  54,
+  78
+ ],
+ "albedo_text_rgb": [
+  232,
+  232,
+  236
+ ],
+ "rotation": "print turned 180 deg (user feedback 28 Nov)",
+ "forearm": "whistle_wrap_forearm.png: one print as in the video (logo at the narrow, wrist end), the other turned 180 deg (capture 1 frames 600, 640)",
+ "layout": "columns 0..360 deg around the tube, rows along it from the narrow end; logo + Whistle twice, 180 deg apart (far side unseen: inference)"
+}

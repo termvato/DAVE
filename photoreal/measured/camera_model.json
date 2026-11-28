@@ -1,0 +1,873 @@
+{
+ "format_version": 1,
+ "formula": "Per pixel, on scene-linear radiance (1.0 = 159 cd/m2; a white diffuse surface under pi units reads 1.0): 1) gains: lin * renderer_calibration.exposure_rgb * cameras[c].relative_gain * (1 + jitter * N(0,1) per frame and channel) * auto_rgb, where auto_rgb = (ref_luma / M)^alpha * ((ref_rg / rg)^beta_r, 1, (ref_bg / bg)^beta_b): M, rg, bg are the frame's mean radiance luma (Rec.709), R/G and B/G, sampled at the 12 x 7 grid of pixel centres ((i + 0.5) / 12, (j + 0.5) / 7) of the radiance image (partial auto exposure and grey-world auto white balance); 2) sensor clip: l = clamp(lin, 0, 1); 3) l' = black + (1 - black) l, then c = Y + saturation (l' - Y) with Y the Rec.709 luma of l', clamped to [0, 1] and sRGB-encoded (display value v); 4) 3x3 Gaussian PSF of sigma psf px, then unsharp mask v + amount (v - G_radius * v) with G_radius a 3x3 Gaussian; 5) noise in 8-bit levels: sigma(luma) piecewise linear over noise.knots/noise.sigma; field = (n_luma + chroma n_rgb) / sqrt(1 + chroma^2), n_luma and n_rgb unit-variance white noise blurred by unit-variance 3x3 Gaussians of blur_l and blur_c px, blue channel x kb; 6) round to 8 bits; then offline camera/codec.py (JPEG q80 4:2:2, the dataset's H.264). Reference implementation: photoreal/camera/apply_camera.py; shader: photoreal/web/src/camera_model.js.",
+ "renderer_calibration": {
+  "exposure_rgb": [
+   0.924,
+   1.394,
+   1.724
+  ],
+  "note": "the only renderer-dependent numbers: the reference (right) camera's gains on the shared radiance unit. Fitted by camera/colour_fit.py on photoreal path-traced renders (renderer=1, camRaw=1, lighting committed 28 Nov evening) of 23 train frames of capture/eval_frames against the real frames. Another renderer refits these three numbers on its own camRaw output against the real right frames (train split) and keeps every other value."
+ },
+ "cameras": {
+  "left": {
+   "relative_gain": [
+    0.9448,
+    0.9763,
+    0.6821
+   ],
+   "saturation": 0.702,
+   "black": 0.0072,
+   "psf": 0.5,
+   "sharpen": {
+    "amount": 1.2,
+    "radius": 1.0
+   },
+   "jitter": 0.0055,
+   "noise": {
+    "knots": [
+     32.0,
+     64.0,
+     96.0,
+     128.0,
+     160.0,
+     192.0,
+     224.0
+    ],
+    "sigma": [
+     1.44,
+     2.643,
+     1.623,
+     1.097,
+     0.916,
+     1.14,
+     0.795
+    ],
+    "chroma": 5.463,
+    "blur_l": 0.426,
+    "blur_c": 1.2,
+    "kb": 1.58
+   },
+   "auto": {
+    "alpha": 0.548,
+    "beta_r": 0.65,
+    "beta_b": 0.799,
+    "ref_luma": 0.1686,
+    "ref_rg": 1.0983,
+    "ref_bg": 0.9453
+   }
+  },
+  "right": {
+   "relative_gain": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "saturation": 0.861,
+   "black": 0.0001,
+   "psf": 0.5,
+   "sharpen": {
+    "amount": 0.9,
+    "radius": 1.0
+   },
+   "jitter": 0.0011,
+   "noise": {
+    "knots": [
+     32.0,
+     64.0,
+     96.0,
+     128.0,
+     160.0,
+     192.0,
+     224.0
+    ],
+    "sigma": [
+     1.522,
+     2.677,
+     1.96,
+     1.565,
+     1.559,
+     1.323,
+     1.689
+    ],
+    "chroma": 1.271,
+    "blur_l": 0.3,
+    "blur_c": 1.2,
+    "kb": 1.643
+   },
+   "auto": {
+    "alpha": 0.476,
+    "beta_r": 0.65,
+    "beta_b": 0.799,
+    "ref_luma": 0.1722,
+    "ref_rg": 1.209,
+    "ref_bg": 0.7417
+   }
+  },
+  "wrist": {
+   "relative_gain": [
+    1.276,
+    0.896,
+    0.8353
+   ],
+   "saturation": 1.288,
+   "black": 0.009,
+   "psf": 0.5,
+   "sharpen": {
+    "amount": 1.6,
+    "radius": 1.0
+   },
+   "jitter": 0.0004,
+   "noise": {
+    "knots": [
+     32.0,
+     64.0,
+     96.0,
+     128.0,
+     160.0,
+     192.0,
+     224.0
+    ],
+    "sigma": [
+     2.778,
+     2.078,
+     2.693,
+     2.58,
+     0.785,
+     1.434,
+     0.645
+    ],
+    "chroma": 1.427,
+    "blur_l": 0.412,
+    "blur_c": 1.2,
+    "kb": 1.6
+   },
+   "auto": {
+    "alpha": 0.722,
+    "beta_r": 0.65,
+    "beta_b": 0.799,
+    "ref_luma": 0.164,
+    "ref_rg": 0.924,
+    "ref_bg": 0.8848
+   }
+  }
+ },
+ "sources": {
+  "relative_gain, saturation, black": "camera/colour_fit.py on 23 train frames (every other of the 45 rendered, capture/eval_frames train split): path-traced camRaw renders vs real frames at the same poses; targets per frame: fixture and frame median colours, luma percentiles 1/10/50/90, 100 x mean saturation; the auto exposure and white balance gains are applied per frame inside the fit. relative_gain = camera gain / right camera gain. Uncertainty: see held_out_metrics. Refit after the hard-clip change and without the mean-saturation target (scene dominated). Wrist black set to 0.009 by hand between the joint fit (0.0051, luma p1 20 vs real 38) and a p1-only match (about 0.012, which lifts p10 above the real).",
+  "psf, sharpen": "camera/sharpen_fit.py on 6 train frames: camRaw path-traced renders through PSF + unsharp + JPEG + H.264 vs real edge 10-90 % rise and overshoot (camera/edge_stats.py); real (rise, overshoot): left 1.389/0.149, right 1.446/0.120, wrist 1.251/0.209; fitted: left 1.320/0.152, right 1.413/0.129, wrist 1.218/0.223; grid psf {0.5, 0.7}, radius {1.0, 1.5}, amount step 0.3 to 0.4",
+  "noise": "camera/noise_fit.py: temporal block statistics of raw JPEGs of dataset episode 0 (wrist: its 5 static frames), fitted through the exact JPEG stage; sigma within 3 %, chroma share within 0.1",
+  "jitter": "frame-to-frame relative mean step on static pixels / sqrt 2 (episode 0 raw JPEGs); left includes auto exposure reacting to people",
+  "auto": "camera/aeawb_fit.py, 45 train frames: regression of real frame mean luma and R/G, B/G on the raw render's (same pose). Wrist: alpha 0.722 +- 0.06, beta_r 0.65 +- 0.08, beta_b 0.80 +- 0.15. Side cameras: alpha 0.55 +- 0.25 (left), 0.48 +- 0.34 (right); their white balance response is not measurable (their view barely changes), so they use the wrist's beta (inference: same Orbbec ISP family). ref_*: geometric mean of the train renders' radiance statistics, so the calibration scene gets unit auto gains."
+ },
+ "uncertainty": {
+  "relative_gain_and_saturation": "bootstrap over frames: gains 0.03 to 0.07 (wrist blue 0.17), saturation 0.02 to 0.03",
+  "noise_sigma": "about 3 % (synthetic re-measure)",
+  "sharpen_amount": "grid step 0.4"
+ },
+ "measurements": {
+  "delivery_chain": {
+   "jpeg": "ROS compressed image per camera: baseline JPEG 640x360, IJG quality 80 tables, 4:2:2 (Y 2x1), standard Annex K Huffman, JFIF 1.01 (raw ep_20261128_075301.json, all 3 cameras)",
+   "h264": "LeRobot pyav streaming encoder, libx264 core 165, crf 18, preset veryfast, g 2, bframes 1 (capped by keyint), threads 2, slice threads (slices 2), rgb24 to yuv420p bilinear BT.601 limited",
+   "verification": "camera/codec.py on the raw JPEGs of dataset episode 0: 224/224 frames bit-identical to the dataset mp4 for left, right and wrist (max abs difference 0), identical x264 SEI options",
+   "cost_ms_per_frame": "JPEG 9 ms, H.264 encode+decode 28 to 60 ms on the loaded Mac (11 agents)"
+  },
+  "distortion_plumb_line": {
+   "left": {
+    "k1": 0.0022,
+    "k1_std": 0.0077,
+    "corner_shift_px": 0.9
+   },
+   "right": {
+    "k1": -0.0119,
+    "k1_std": 0.0169,
+    "corner_shift_px": -4.9
+   },
+   "wrist": {
+    "k1": -0.03,
+    "k1_std": 0.016,
+    "corner_shift_px": -16.0
+   },
+   "note": "camera/distortion_fit.py, LSD segments >= 90 px on 12 dataset frames per camera, principal point at the centre, focal from cell.json fovy; all within 2 sigma of 0; line rms 0.22 to 0.27 px with or without k1, so pinhole kept"
+  },
+  "chromatic_aberration_px": {
+   "note": "camera/edge_stats.py: R minus B edge position at outer edges, median -0.01 to -0.04 px on all cameras: none modelled"
+  },
+  "sharpness_edge_10_90_rise_px_and_overshoot": {
+   "real": {
+    "left": [
+     1.271,
+     0.167
+    ],
+    "right": [
+     1.447,
+     0.112
+    ],
+    "wrist": [
+     1.305,
+     0.187
+    ]
+   },
+   "path_traced_after_model_and_codec_r3": {
+    "left": [
+     1.284,
+     0.157
+    ],
+    "right": [
+     1.522,
+     0.083
+    ],
+    "wrist": [
+     1.304,
+     0.153
+    ]
+   }
+  },
+  "exposure_time_ms": {
+   "wrist": 11.6,
+   "wrist_binned_fit": [
+    12.8,
+    1.7
+   ],
+   "note": "camera/exposure_fit.py: motion blur widening of edges across vs along Farneback flow, ep 0 wrist raw JPEGs frames 5..220; lower-bound tendency (strongly blurred edges fail the edge detector)"
+  },
+  "vignetting": {
+   "wrist_all_episode_mean_k": 0.567,
+   "wrist_same_pose_ratio_k": [
+    0.802,
+    0.026
+   ],
+   "note": "falloff is horizontal only (top centre as bright as centre), so it is the real ceiling-reflection streak and lighting, not lens shading; not separable, none applied (camVignette knob)"
+  },
+  "timing": "images about 50 ms (one 20 Hz frame) older than joint states (audit lag_test); converter: latest camera message before each 20 Hz grid tick, max age 37 ms in MCAP episodes",
+  "colour_fit_details": {
+   "left": {
+    "fixture": {
+     "n": 12,
+     "gain_rgb": [
+      0.669,
+      0.437,
+      0.692
+     ],
+     "gain_rgb_over_g": [
+      1.53,
+      1.0,
+      1.583
+     ],
+     "spread": [
+      0.301,
+      0.175,
+      0.087
+     ]
+    },
+    "frame": {
+     "n": 12,
+     "gain_rgb": [
+      0.468,
+      0.577,
+      0.701
+     ],
+     "gain_rgb_over_g": [
+      0.812,
+      1.0,
+      1.216
+     ],
+     "spread": [
+      0.074,
+      0.045,
+      0.114
+     ]
+    },
+    "fixture_median_srgb_real": [
+     97.0,
+     149.0,
+     190.0
+    ],
+    "fixture_median_srgb_render": [
+     115.0,
+     216.0,
+     224.0
+    ],
+    "model": {
+     "gain_rgb": [
+      0.598,
+      0.571,
+      0.7
+     ],
+     "saturation": 0.949,
+     "black": 0.0046,
+     "std_boot": [
+      0.041,
+      0.026,
+      0.026,
+      0.016,
+      0.0
+     ],
+     "real_targets_median": [
+      97.0,
+      149.0,
+      190.5,
+      85.0,
+      95.5,
+      89.0,
+      15.8,
+      31.3,
+      94.1,
+      193.8,
+      28.1
+     ],
+     "render_before_median": [
+      115.0,
+      216.5,
+      224.0,
+      124.5,
+      123.0,
+      103.5,
+      2.1,
+      41.1,
+      125.0,
+      216.9,
+      33.5
+     ],
+     "render_after_median": [
+      96.5,
+      168.0,
+      190.5,
+      99.0,
+      95.0,
+      89.5,
+      10.3,
+      34.0,
+      98.6,
+      172.1,
+      25.7
+     ],
+     "targets": "fixture RGB, frame median RGB, luma p1 p10 p50 p90, 100 x mean saturation"
+    }
+   },
+   "right": {
+    "fixture": {
+     "n": 12,
+     "gain_rgb": [
+      0.821,
+      0.785,
+      0.981
+     ],
+     "gain_rgb_over_g": [
+      1.046,
+      1.0,
+      1.25
+     ],
+     "spread": [
+      0.115,
+      0.093,
+      0.077
+     ]
+    },
+    "frame": {
+     "n": 12,
+     "gain_rgb": [
+      0.617,
+      0.781,
+      1.135
+     ],
+     "gain_rgb_over_g": [
+      0.79,
+      1.0,
+      1.453
+     ],
+     "spread": [
+      0.073,
+      0.11,
+      0.148
+     ]
+    },
+    "fixture_median_srgb_real": [
+     112.0,
+     199.0,
+     236.0
+    ],
+    "fixture_median_srgb_render": [
+     122.0,
+     225.0,
+     239.0
+    ],
+    "model": {
+     "gain_rgb": [
+      0.649,
+      0.788,
+      0.921
+     ],
+     "saturation": 0.927,
+     "black": 0.0054,
+     "std_boot": [
+      0.005,
+      0.034,
+      0.064,
+      0.032,
+      0.0
+     ],
+     "real_targets_median": [
+      111.5,
+      199.0,
+      235.5,
+      95.0,
+      94.5,
+      92.5,
+      17.1,
+      48.4,
+      95.0,
+      209.8,
+      14.7
+     ],
+     "render_before_median": [
+      122.0,
+      224.5,
+      239.0,
+      122.5,
+      108.0,
+      89.0,
+      13.3,
+      66.6,
+      111.4,
+      213.9,
+      31.9
+     ],
+     "render_after_median": [
+      107.5,
+      201.5,
+      229.0,
+      101.0,
+      98.0,
+      90.0,
+      20.5,
+      60.5,
+      98.8,
+      189.0,
+      16.1
+     ],
+     "targets": "fixture RGB, frame median RGB, luma p1 p10 p50 p90, 100 x mean saturation"
+    }
+   },
+   "wrist": {
+    "fixture": {
+     "n": 12,
+     "gain_rgb": [
+      0.133,
+      0.794,
+      0.852
+     ],
+     "gain_rgb_over_g": [
+      0.168,
+      1.0,
+      1.072
+     ],
+     "spread": [
+      0.079,
+      0.163,
+      0.208
+     ]
+    },
+    "frame": {
+     "n": 12,
+     "gain_rgb": [
+      0.835,
+      1.041,
+      1.605
+     ],
+     "gain_rgb_over_g": [
+      0.802,
+      1.0,
+      1.542
+     ],
+     "spread": [
+      0.093,
+      0.203,
+      0.604
+     ]
+    },
+    "fixture_median_srgb_real": [
+     44.0,
+     196.0,
+     225.0
+    ],
+    "fixture_median_srgb_render": [
+     122.0,
+     225.0,
+     238.0
+    ],
+    "model": {
+     "gain_rgb": [
+      0.847,
+      0.809,
+      0.945
+     ],
+     "saturation": 1.345,
+     "black": 0.0071,
+     "std_boot": [
+      0.07,
+      0.046,
+      0.174,
+      0.018,
+      0.001
+     ],
+     "real_targets_median": [
+      43.5,
+      196.0,
+      225.0,
+      108.5,
+      108.0,
+      115.0,
+      36.7,
+      70.0,
+      110.9,
+      180.4,
+      18.1
+     ],
+     "render_before_median": [
+      121.5,
+      225.0,
+      238.5,
+      118.0,
+      107.0,
+      94.0,
+      4.5,
+      53.4,
+      109.7,
+      197.5,
+      31.4
+     ],
+     "render_after_median": [
+      61.0,
+      209.5,
+      241.5,
+      108.0,
+      98.0,
+      88.0,
+      20.2,
+      51.9,
+      102.6,
+      177.9,
+      35.5
+     ],
+     "targets": "fixture RGB, frame median RGB, luma p1 p10 p50 p90, 100 x mean saturation"
+    }
+   }
+  },
+  "colour_fit_train": {
+   "left": {
+    "gain_rgb": [
+     0.873,
+     1.361,
+     1.176
+    ],
+    "saturation": 0.702,
+    "black": 0.0072,
+    "std_boot": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "real_targets_median": [
+     102.0,
+     159.0,
+     193.0,
+     87.0,
+     93.0,
+     83.0,
+     15.8,
+     30.1,
+     93.1,
+     195.4,
+     28.3
+    ],
+    "render_before_median": [
+     47.0,
+     115.0,
+     172.0,
+     71.0,
+     76.0,
+     67.0,
+     2.1,
+     14.5,
+     77.0,
+     175.2,
+     49.8
+    ],
+    "render_after_median": [
+     97.0,
+     145.0,
+     182.0,
+     91.0,
+     105.0,
+     100.0,
+     21.9,
+     43.6,
+     101.8,
+     190.3,
+     18.2
+    ],
+    "targets": "fixture RGB, frame median RGB, luma p1 p10 p50 p90, 100 x mean saturation"
+   },
+   "right": {
+    "gain_rgb": [
+     0.924,
+     1.394,
+     1.724
+    ],
+    "saturation": 0.861,
+    "black": 0.0001,
+    "std_boot": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "real_targets_median": [
+     112.0,
+     204.0,
+     235.0,
+     99.0,
+     98.0,
+     96.0,
+     19.6,
+     50.9,
+     98.4,
+     204.7,
+     14.4
+    ],
+    "render_before_median": [
+     78.5,
+     163.0,
+     175.0,
+     88.0,
+     74.0,
+     57.0,
+     6.2,
+     40.9,
+     77.3,
+     168.1,
+     40.1
+    ],
+    "render_after_median": [
+     108.0,
+     192.0,
+     219.0,
+     100.0,
+     106.0,
+     102.5,
+     26.1,
+     72.8,
+     104.2,
+     191.0,
+     12.3
+    ],
+    "targets": "fixture RGB, frame median RGB, luma p1 p10 p50 p90, 100 x mean saturation"
+   },
+   "wrist": {
+    "gain_rgb": [
+     1.179,
+     1.249,
+     1.44
+    ],
+    "saturation": 1.288,
+    "black": 0.0051,
+    "std_boot": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "real_targets_median": [
+     54.0,
+     186.0,
+     214.0,
+     114.0,
+     109.0,
+     108.0,
+     37.7,
+     66.0,
+     112.3,
+     176.0,
+     25.8
+    ],
+    "render_before_median": [
+     78.0,
+     167.0,
+     180.0,
+     83.0,
+     78.0,
+     64.0,
+     2.8,
+     35.1,
+     80.5,
+     146.1,
+     39.2
+    ],
+    "render_after_median": [
+     64.0,
+     191.0,
+     220.0,
+     107.0,
+     107.0,
+     101.0,
+     19.9,
+     67.5,
+     109.5,
+     166.2,
+     21.8
+    ],
+    "targets": "fixture RGB, frame median RGB, luma p1 p10 p50 p90, 100 x mean saturation"
+   }
+  }
+ },
+ "held_out_metrics": {
+  "split": "capture/eval_frames held_out, 45 frames x 3 cameras, path tracer renderer=1, codec pass applied to both",
+  "before": "camRaw=1 (tone-mapped radiance, no camera stages)",
+  "after": "full camera model (this file)",
+  "values": {
+   "left": {
+    "real_edge_rise_overshoot": [
+     1.308,
+     0.152
+    ],
+    "before": {
+     "frame_median_err": 11.67,
+     "fixture_median_err": 24.67,
+     "fixture_frames": 45,
+     "luma_pct_err_1_10_50_90_99": [
+      -12.2,
+      -9.8,
+      -11.2,
+      -8.6,
+      -19.7
+     ],
+     "mean_sat_render_vs_real": [
+      0.47,
+      0.276
+     ],
+     "edge_rise_overshoot": [
+      1.533,
+      0.079
+     ]
+    },
+    "after": {
+     "frame_median_err": 6.67,
+     "fixture_median_err": 24.0,
+     "fixture_frames": 45,
+     "luma_pct_err_1_10_50_90_99": [
+      4.8,
+      11.4,
+      -3.8,
+      -23.7,
+      -47.8
+     ],
+     "mean_sat_render_vs_real": [
+      0.182,
+      0.276
+     ],
+     "edge_rise_overshoot": [
+      1.276,
+      0.183
+     ]
+    }
+   },
+   "right": {
+    "real_edge_rise_overshoot": [
+     1.493,
+     0.113
+    ],
+    "before": {
+     "frame_median_err": 13.33,
+     "fixture_median_err": 38.67,
+     "fixture_frames": 45,
+     "luma_pct_err_1_10_50_90_99": [
+      -10.9,
+      -3.8,
+      -11.8,
+      -19.3,
+      -20.2
+     ],
+     "mean_sat_render_vs_real": [
+      0.348,
+      0.157
+     ],
+     "edge_rise_overshoot": [
+      1.567,
+      0.082
+     ]
+    },
+    "after": {
+     "frame_median_err": 7.67,
+     "fixture_median_err": 17.67,
+     "fixture_frames": 45,
+     "luma_pct_err_1_10_50_90_99": [
+      6.9,
+      23.2,
+      6.4,
+      -3.5,
+      3.7
+     ],
+     "mean_sat_render_vs_real": [
+      0.131,
+      0.157
+     ],
+     "edge_rise_overshoot": [
+      1.437,
+      0.123
+     ]
+    }
+   },
+   "wrist": {
+    "real_edge_rise_overshoot": [
+     1.319,
+     0.197
+    ],
+    "before": {
+     "frame_median_err": 33.33,
+     "fixture_median_err": 25.0,
+     "fixture_frames": 44,
+     "luma_pct_err_1_10_50_90_99": [
+      -32.4,
+      -29.8,
+      -29.8,
+      -23.5,
+      -28.8
+     ],
+     "mean_sat_render_vs_real": [
+      0.346,
+      0.225
+     ],
+     "edge_rise_overshoot": [
+      1.543,
+      0.089
+     ]
+    },
+    "after": {
+     "frame_median_err": 9.0,
+     "fixture_median_err": 16.33,
+     "fixture_frames": 44,
+     "luma_pct_err_1_10_50_90_99": [
+      -4.6,
+      1.3,
+      -5.0,
+      -9.3,
+      -18.4
+     ],
+     "mean_sat_render_vs_real": [
+      0.219,
+      0.225
+     ],
+     "edge_rise_overshoot": [
+      1.205,
+      0.213
+     ]
+    }
+   }
+  },
+  "note": "errors in 8-bit sRGB levels (mean over channels of the per-frame median difference, median over frames); luma percentile error = render minus real. fixture_median_err for the left camera also catches blue sky through the windows."
+ }
+}

@@ -1,6 +1,18 @@
 # Shared status board (everyone reads this before starting work; update your own section when something changes)
 
-Updated: Sat 28 Nov 14:25 CET by lead. Executing tracks/PLAN_EXEC.md.
+Updated: Sat 28 Nov 17:05 CET by lead. #1 at 71.39 (sub-08, build 6). Full lead state: LEAD_STATE.md (NOW section).
+
+## EVALUATOR CHANGED (Aymeric, Sat 28 Nov ~19:30 London): new numbers do not compare with results before this
+`tracks/D_eval/dave_eval.py` defaults changed after an audit of proxy vs judged (the harness is faithful; the old dev seeds
+never drew a leaning bolt or on-edge nut on the public tasks, which is where judging failed):
+- seeds stratified by start pose (`seeds.py`), 8 repetitions, 95 % interval and WORST-TASK PROXY printed, a run with a
+  failed runner call is INVALID, wider-profile repetitions get mild rewording + extra small clutter.
+- To reproduce OLD numbers: `--no-stratified --no-wide-extras --reps 4`. Gates must compare builds run with the SAME settings
+  (`python tracks/D_eval/report.py pair A.json B.json`).
+- sub-10 baselines with the new seeds (before the wide extras): dev 83.78 [79.32, 87.70] (old seeds 85.38), hard 74.44
+  [70.19, 78.25] (old 73.27); public bolt+nut 75.5 on both (old dev 89.1; judged 64.31).
+- New, all off by default: `--frames` + `python tracks/D_eval/viewer.py` (mosaic and replay), `--noise`, `--only`, `--bank`,
+  `--set holdout`; reports in `report.py`; `predict.py` now knows sub-08 and sub-10. Details: TOOLS.md.
 
 ## Score
 Leaderboard: sub-04 judged 31.06 (tray 103.5, bolt+nut 64.4, hidden 19.6 / 3.7 / 24.8 / 5.6). Previous #1 was 31.02.
@@ -51,7 +63,7 @@ Weak: M24 leaning start 2/4, M16 standing start 3/4, three bolts 2/4. Table: tra
 | C camera policy | agent-C (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy) | build 5 in build/ (commit 6cd76d2): hard+public 116/144, mean 72.2 (Modal, 8 seeds); fixes a NameError also present in build 4. Next: 2nd survey pose (+y parts), thru-washer plans, real-frame filtering, E1 keypoints | lead packages build/ as sub-NN |
 | D evaluator | agent-D (new, 14:50) | [15:10] dave_eval.py sets dev / hard (new: packs_hard, engine features: variants, same-type decoys, standing/on-edge, stacks, 3-part ordered) / practice (fresh tasks_gen draw per round) / blind / sealed; predict.py = judged-total prediction with interval, calibrated on sub-03/sub-04 judged; fail_mine.py = failure stages per episode; C build watcher re-armed (posts to Discord). Running: sub-03/04/05 on dev + hard (calibration), sub-05 gate | everyone: ask D to score a build |
 | A learned models | agent-A (background) | SmolVLA recipe check; pi0.5 ready for overnight | - |
-| real-video variations | Daniel (session on branch dan/real-video) | [15:15 UK] ITEM 8, FIXTURE OFFSET SOLVED [measured]: the real fixture is at nominal; the 48 mm comes from the real wrist camera differing from the sim model. Fixed camera correction in `tracks/E_real_video/wrist_camera_real.json` (real arm only): fixture within 10 mm in 75/80 home frames (was 0/80), median error 3 mm. Evidence, how to apply and how to detect the real arm: `dataset_check/WRIST_CAMERA.md`. NOT addressed: the ~36 false parts per frame. Earlier, still valid: 5 private datasets in HF org DAVE-realityhack, all open with LeRobot 0.7.0 `LeRobotDataset(repo, revision="v3.0")` (90 episodes, 22,410 frames, 3 cameras, 22 task strings): `rc-real-clean-v1` (original pixels), `rc-real-nopeople-v1` (people painted out), `rc-real-nopeople-var1/2/3-v1` (plus lighting and camera-shift variation). Gripper open = 1.0 in all (set `DAVE_GRIP_IN_SCALE=1`). Fixed 14:35: the `v3.0` tag of var2 and clean pointed at an older upload; re-download if you fetched before then. Limit: gripper pixels under a hand are missing in the 59 hand-guided episodes; the 31 policy rollouts are clean. Details: `dataset_check/PLAN_real_video.md`. NOT built: background swaps, fill-in of the hidden gripper. | A, C (real-frame check), Daniel's FLUX 3 Action LoRA session |
+| real-video variations | Daniel (session on branch dan/real-video) | [19:20 UK] ITEM 8 [measured, sub-12 code, 270 real frames]: C2's `plausible.py` already cuts false detections per real frame 6.9 -> 0.9 (robust net; real part found 110/123). PR #4 (`dan/real-part-filter`, real camera only) takes that to 0.3 for one lost real detection: modest. Note for C: on the PLAIN net `plausible.py` drops 15 real parts the net had found (115 -> 100 of 123). Benchmark: `dataset_check/REAL_PARTS.md`, rerun with `modal run tracks/E_real_video/modal_real.py::realparts`. Wrist camera fix (in sub-08+): fixture within 10 mm in 78-79/90 real home frames, `dataset_check/WRIST_CAMERA.md`. Datasets: 5 private repos in HF org DAVE-realityhack. | A, C (real-frame check), Daniel's FLUX 3 Action LoRA session |
 | intel | watcher (every 15 min) | tracks/D_eval/intel/rivals.md | all |
 | research | 2 agents | open-source data/models; independent review + plan | lead |
 

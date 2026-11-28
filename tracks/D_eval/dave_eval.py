@@ -3,8 +3,10 @@
 What it runs, per package: the judged policy image (rc-policy v13 amd64 digest), the organisers' engine and runner
 (rc_runner.practice --judged: 90 s /act budget, 1,200 steps, one attempt per call, 3 warmup acts), the policy served
 by the image's own loader (rc_runtime, as judging does), weights read-only at /weights, no network for the policy.
-One container per task; 4 repetitions per task like judging (3 public-profile + 1 wider "eval"-profile episode, as
-the judged plan does); --reps N for a bigger bank.
+One container per task; 8 repetitions per task by default (judging plays 4; --reps N), 1 in 4 on the wider "eval"
+profile as the judged plan does. Seeds are stratified by start pose (seeds.py): every task gets lying, leaning,
+standing and on-edge starts of its goal parts in the engine's own proportions, so a 4-seed draw cannot miss the hard
+starts. --no-stratified gives the plain hashed seeds used until 28 Nov 19:00 London (all results before that).
 
 Tasks: the 2 public tasks + 4 hidden-like GROUPS of engine task packs (hidden visibility, wire ids "1".."4", so the
 policy sees task_id "1".."4" exactly as in judging):
@@ -15,11 +17,27 @@ Sets: "dev" = tracks/D_eval/packs_dev (built from Track B's and C's task packs, 
       hexagon, middle/medium, both/each, "after ...", pocket called a hole, ordered, decoys). Gates submissions.
       "practice" = a fresh draw from Track B's tasks_gen (59 pairings) per --practice-round N (--per-group K tasks per group,
       new seeds each round): for failure mining and tuning (tracks/D_eval/fail_mine.py). Never gates.
+      "holdout" = the 8 tasks of tracks/F_train/holdout.json, never in a trained model's data: its generalisation.
       "hard" = tracks/D_eval/packs_hard (gen_hard.py: variants, same-type decoys, standing/on-edge starts, stacks,
       2-3 part and ordered tasks): calibrated against the JUDGED totals (tracks/D_eval/predict.py).
 Score: per task mean points (judged formula, engine-v2), successes with Wilson 95 %, precision, steps;
-      group = mean of its tasks; PROXY = (public1 + public2 + 1.5 x (H1 + H2 + H3 + H4)) / 8.
+      group = mean of its tasks; PROXY = (public1 + public2 + 1.5 x (H1 + H2 + H3 + H4)) / 8, printed with a 95 %
+      bootstrap interval (episodes resampled within each task; too narrow when most tasks are 0/N or N/N).
+      WORST-TASK PROXY = the same formula with each group replaced by its lowest task: a judged hidden task is ONE
+      task, so a task that fails every repetition costs 19 % of the judged total but only 5 % of the PROXY.
       --safety also runs every episode with RC_SAFETY_STOP=enforce (a second proxy).
+      --noise LEVEL or JSON: a ROBUSTNESS column, never the headline (judging has no noise). LEVEL scales the
+      NOISE table below (1 = nominal); JSON gives the values directly, e.g. '{"pixel": 5, "mass": 0.3}'. Wire noise
+      (commanded target jitter, joint and gripper readings, pixels, brightness, JPEG, delay) is added by frame_tap.py;
+      engine noise (start pose, mass, friction, wrist camera) by noisy_engine.py. Every draw depends only on the
+      episode seed, so a noisy run pairs with the plain run of the same seeds (report.py pair).
+      --only task:seed:profile[,...] replays just those episodes (profile public or eval); no proxy.
+      --bank replays the regression bank of the set: every episode any build ever failed (fail_bank.json, made by
+      `python tracks/D_eval/report.py bank`); no proxy, compare with report.py pair.
+      Wider-profile repetitions (1 in 4) also get mildly reworded instructions (phrasing_test/phrasings.json, arm
+      "mild") and extra small clutter parts, as the engine's eval profile allows; --no-wide-extras turns both off.
+      --frames also keeps small camera pictures of every episode on the volume (frames/<result file name>/), for the
+      local episode viewer: python tracks/D_eval/viewer.py
 
 Run from the repo root (prefix env -u PYTHONPATH .venv/bin/):
   modal run tracks/D_eval/dave_eval.py --tag sub-04 --hf termvato/DAVE-policy --revision sub-04
@@ -40,6 +58,8 @@ from pathlib import Path
 import modal
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import seeds as strat  # noqa: E402
 ROOT = HERE.parents[1] if len(HERE.parents) > 1 else HERE  # in the container the file sits in /root
 PACK = ROOT / "reality-check-contestant-pack" / "reality-check-practice"
 SEALED = Path.home() / "VatoLabs" / "dave_sealed"
@@ -48,6 +68,28 @@ VOL = modal.Volume.from_name("rc-track-d", create_if_missing=True)
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 GROUPS = ("H1", "H2", "H3", "H4")
 # dev set: group -> task ids in packs_dev (B's tasks_gen + C's packs, 28 Nov)
+# noise.json: per key, the standard deviation at --noise 1 (a realistic amount for the real cell: "basis" says whether
+# it was measured on the organisers' real episodes or is an estimate), where it is applied ("wire" = frame_tap.py, "engine" =
+# noisy_engine.py) and whether the level scales it (jpeg and delay are settings). The viewer's sliders read it too.
+_NOISE = json.loads((HERE / "noise.json").read_text())
+NOISE = {k: v["sd"] for k, v in _NOISE.items()}
+WIRE_KEYS = {k for k, v in _NOISE.items() if v["where"] == "wire"}
+UNSCALED = {k for k, v in _NOISE.items() if not v["scaled"]}
+
+
+def noise_config(arg: str) -> dict:
+    """--noise: "" -> {}; a number -> the NOISE table scaled by it; JSON -> those values as given."""
+    if not arg:
+        return {}
+    if arg.lstrip().startswith("{"):
+        cfg = json.loads(arg)
+        if set(cfg) - set(NOISE):
+            raise ValueError(f"unknown noise keys {sorted(set(cfg) - set(NOISE))}; known: {sorted(NOISE)}")
+        return cfg
+    level = float(arg)
+    return {k: (v if k in UNSCALED else v * level) for k, v in NOISE.items()} if level else {}
+
+
 DEV = {
     "H1": ["g_b16_hole_d24", "g_b24_hole", "g_b30_hole_d16", "syn_two_bolts"],
     "H2": ["g_n24_pocket_d36", "g_n30_pocket", "g_n36_pocket_d24", "syn_nut24_pocket"],
@@ -62,6 +104,10 @@ image = (
     .add_local_dir(PACK / "checks" / "rc_checks" / "rc_checks", "/pk/checks/rc_checks", copy=True,
                    ignore=["**/__pycache__"])
     .add_local_file(HERE / "d_runner.py", "/pk/runner/d_runner.py", copy=True)
+    .add_local_file(HERE / "frame_tap.py", "/pk/runner/frame_tap.py", copy=True)
+    .add_local_file(HERE / "seeds.py", "/root/seeds.py", copy=True)
+    .add_local_file(HERE / "noise.json", "/root/noise.json", copy=True)
+    .add_local_file(HERE / "noisy_engine.py", "/pk/runner/noisy_engine.py", copy=True)
 )
 dl_image = modal.Image.debian_slim(python_version="3.12").pip_install("huggingface_hub")
 app = modal.App("rc-track-d")
@@ -115,8 +161,8 @@ def _prep_build(build: str) -> None:
 @app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A10G", "L4", "A100-40GB"], cpu=8, memory=32768,
               timeout=5400)
 def run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval_seeds: list[int],
-             safety: bool, profile_json: dict) -> dict:
-    return _run_task(build, task, task_id, seeds, eval_seeds, safety, profile_json, 0)
+             safety: bool, profile_json: dict, frames: str = "", noise: dict | None = None) -> dict:
+    return _run_task(build, task, task_id, seeds, eval_seeds, safety, profile_json, frames, noise or {}, 0)
 
 
 @app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A100-40GB", "A10G"], cpu=24, memory=98304,
@@ -138,8 +184,9 @@ def run_batch(jobs: list) -> list:
 
 
 def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval_seeds: list[int],
-              safety: bool, profile_json: dict, slot: int) -> dict:
-    """One task, several seeds: engine (+ this task's pack) + the build + the organisers' runner, on slot ports."""
+              safety: bool, profile_json: dict, frames: str, noise: dict, slot: int) -> dict:
+    """One task, several seeds: engine (+ this task's pack) + the build + the organisers' runner, on slot ports.
+    frames: "" or a run name; then every episode's pictures go to /vol/frames/<frames>/ (frame_tap.py)."""
     import shutil
 
     t0 = time.time()
@@ -158,7 +205,13 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
     eng_env = {**base, "MUJOCO_GL": "egl", "PYTHONPATH": "/pk/engine"}
     if safety:
         eng_env["RC_SAFETY_STOP"] = "enforce"
-    eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", str(ep), "--task-packs", str(packs)],
+    wire = {k: v for k, v in noise.items() if k in WIRE_KEYS}
+    physical = {k: v for k, v in noise.items() if k not in WIRE_KEYS}
+    launcher = ["-m", "rc_engine"]
+    if physical:
+        eng_env["DAVE_ENGINE_NOISE"] = json.dumps(physical)
+        launcher = ["/pk/runner/noisy_engine.py"]
+    eng = subprocess.Popen([sys.executable, *launcher, "--port", str(ep), "--task-packs", str(packs)],
                            cwd="/pk/engine", env=eng_env, stdout=open(elog, "w"), stderr=subprocess.STDOUT)
     # each slot gets its own writable scratch (policies assemble files under RC_SCRATCH; shared paths collide)
     scr = f"/scratch/slot{slot}"
@@ -196,10 +249,25 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
             env["DAVE_EPISODE_OPTIONS"] = json.dumps(opts)
         for s in group:
             n0 = len(_plines())
-            r = subprocess.run([sys.executable, "/pk/runner/d_runner.py", "--engine", f"http://127.0.0.1:{ep}",
+            eport, tap = ep, None
+            if frames or wire:  # the runner talks to the engine through the pass-through (pictures, wire noise)
+                eport = ep + 1
+                cmd = [sys.executable, "/pk/runner/frame_tap.py", "--engine-port", str(ep), "--port", str(eport),
+                       "--seed", str(s), "--noise", json.dumps(wire)]
+                if frames:
+                    cmd += ["--out", f"/vol/frames/{frames}/{task_id}__{s}{'__safe' if safety else ''}"]
+                tap = subprocess.Popen(cmd)
+                while not _wait_ready(f"http://127.0.0.1:{eport}/tasks", "tasks"):
+                    if tap.poll() is not None:
+                        raise RuntimeError(f"frame_tap exited with {tap.returncode}")
+                    time.sleep(0.2)
+            r = subprocess.run([sys.executable, "/pk/runner/d_runner.py", "--engine", f"http://127.0.0.1:{eport}",
                                 "--policy", f"http://127.0.0.1:{pp}", "--tasks", task_id,
                                 "--seeds", str(s), "--judged"],
                                cwd="/pk/runner", env=env, capture_output=True, text=True)
+            if tap:
+                tap.terminate()
+                tap.wait()
             seg = _plines()[n0:]
             js = [ln for ln in r.stdout.splitlines() if ln.startswith("{")]
             if js:
@@ -210,6 +278,8 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
             else:
                 out.setdefault("runner_errors", []).append((r.stdout + r.stderr)[-2000:])
     pol.terminate(); eng.terminate()
+    if frames:
+        VOL.commit()
     out["episodes"] = eps
     out["wall_s"] = round(time.time() - t0, 1)
     lines = _plines()
@@ -260,14 +330,22 @@ def _practice_group(task_id: str) -> str:
     return "H2"
 
 
-def _seeds(set_name: str, task_id: str, reps: int) -> tuple[list[int], list[int]]:
-    """Deterministic per-task seeds (like the judged plan: hash of a secret + task id), 1 of every 4 on 'eval'."""
+STRATIFIED = True  # --no-stratified: plain hashed seeds
+EXTRA_CLUTTER = ("nut_m12", "nut_m16", "nut_m20", "washer_m12", "washer_m16", "washer_m20")  # wide profile only
+PUBLIC_TASKS = PACK / "engine" / "rc_engine" / "assets" / "tasks"
+
+
+def _seeds(set_name: str, task_id: str, reps: int, task: dict) -> tuple[list[int], list[int]]:
+    """Deterministic per-task seeds (like the judged plan: hash of a secret + task id), stratified by start pose
+    unless --no-stratified; 1 of every 4 on 'eval'."""
     secret = (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists() else "dave-sealed-v1"
     salt = {"dev": "dave-dev-v1", "sealed": secret, "blind": secret + ":blind",
-            "practice": f"dave-practice-r{ROUND}", "hard": "dave-hard-v1", "sweep": "dave-sweep-v1"}[set_name]
+            "practice": f"dave-practice-r{ROUND}", "hard": "dave-hard-v1", "sweep": "dave-sweep-v1",
+            "holdout": "dave-holdout-v1"}[set_name]
+    picked = (strat.stratified(salt, task_id, task, reps) if STRATIFIED
+              else [strat.hashed(salt, task_id, i) for i in range(reps)])
     seeds, ev = [], []
-    for i in range(reps):
-        s = int.from_bytes(hashlib.sha256(f"{salt}:{task_id}:{i}".encode()).digest()[:4], "big") & 0x7FFFFFFF
+    for i, s in enumerate(picked):
         (ev if (ALL_EVAL or i % 4 == 3) else seeds).append(s)
     return seeds, ev
 
@@ -282,6 +360,9 @@ def _load_set(set_name: str) -> dict[str, list[tuple[str, dict]]]:
             ts = sorted(ts, key=lambda t: hashlib.sha256(f"r{ROUND}:{t}".encode()).hexdigest())
             pick[g] = [(t, json.loads((TASKS_GEN / f"{t}.json").read_text())) for t in ts[:PER_GROUP]]
         return pick
+    if set_name == "holdout":  # tasks kept out of the trained models' data (tracks/F_train/holdout.json)
+        groups = json.loads((ROOT / "tracks" / "F_train" / "holdout.json").read_text())["groups"]
+        return {g: [(t, json.loads((TASKS_GEN / f"{t}.json").read_text())) for t in ts] for g, ts in groups.items()}
     if set_name == "dev":
         d = HERE / "packs_dev"
         return {g: [(t, json.loads((d / f"{t}.json").read_text())) for t in ts] for g, ts in DEV.items()}
@@ -317,6 +398,20 @@ def _upload_build(build: str, code_dir: str = "", weights_dir: str = "", tag: st
                        capture_output=True)
 
 
+def _interval(scores: dict[str, list[float]], group_of: dict[str, str], draws: int = 2000) -> list[float]:
+    """95 % bootstrap interval of the proxy: episodes resampled within each task."""
+    import random
+
+    rng = random.Random(0)
+    out = []
+    for _ in range(draws):
+        m = {t: statistics.mean(rng.choices(x, k=len(x))) for t, x in scores.items()}
+        grp = [statistics.mean(v) for g in GROUPS if (v := [m[t] for t in m if group_of[t] == g])]
+        out.append((sum(m[t] for t in PUBLIC) + 1.5 * sum(grp) * 4 / len(grp)) / 8)
+    out.sort()
+    return [round(out[int(0.025 * draws)], 2), round(out[int(0.975 * draws) - 1], 2)]
+
+
 def _summarise(eps: list[dict]) -> dict:
     n = len(eps)
     k = sum(1 for e in eps if e.get("success"))
@@ -333,75 +428,122 @@ def _summarise(eps: list[dict]) -> dict:
 
 @app.local_entrypoint()
 def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = "", hf: str = "", revision: str = "",
-         set: str = "dev", reps: int = 4, safety: bool = False, groups: str = "H1,H2,H3,H4", public: bool = True,
+         set: str = "dev", reps: int = 8, safety: bool = False, groups: str = "H1,H2,H3,H4", public: bool = True,
          post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = "",
-         practice_round: int = 0, per_group: int = 4):
+         practice_round: int = 0, per_group: int = 4, phrasing_arm: str = "", frames: bool = False,
+         stratified: bool = True, noise: str = "", only: str = "", name_tag: str = "", bank: bool = False,
+         wide_extras: bool = True):
     build = build or tag or Path(code_dir).resolve().parent.name
-    global ROUND, PER_GROUP
-    ROUND, PER_GROUP = practice_round, per_group
+    global ROUND, PER_GROUP, STRATIFIED
+    ROUND, PER_GROUP, STRATIFIED = practice_round, per_group, stratified
     if not skip_upload:
         _upload_build(build, code_dir, weights_dir, tag, hf, revision)
     profile = json.loads((HERE / "profiles" / "eval.json").read_text())
+    global ALL_EVAL
     if cam_jitter:  # CAMERA-JITTER column: e.g. "0.03,3" = side cameras +-3 cm / +-3 deg on EVERY repetition
-        global ALL_EVAL
         ALL_EVAL = True
         pos, rot = (float(x) for x in cam_jitter.split(","))
         pub = json.loads((PACK / "engine" / "rc_engine" / "assets" / "variation" / "public.json").read_text())
         pub.pop("notes", None)  # public ranges, only the side cameras widened (isolates camera robustness)
         profile = {**pub, "profile": "eval", "camera_jitter": {"pos_m": pos, "rot_deg": rot}}
+    if phrasing_arm:  # PHRASING column: every repetition on the public ranges; "base" keeps each task's own
+        # wordings, any other arm swaps in that arm's off-pool wordings from phrasing_test/phrasings.json (same seeds,
+        # same scenes: the engine draws the wording from its own random stream)
+        ALL_EVAL = True
+        pub = json.loads((PACK / "engine" / "rc_engine" / "assets" / "variation" / "public.json").read_text())
+        pub.pop("notes", None)
+        profile = {**pub, "profile": "eval"}
+        if phrasing_arm != "base":
+            profile["instructions"] = json.loads((HERE / "phrasing_test" / "phrasings.json").read_text())[phrasing_arm]
     tasks = _load_set(set)
+    if wide_extras and not cam_jitter and not phrasing_arm:
+        profile["instructions"] = json.loads((HERE / "phrasing_test" / "phrasings.json").read_text())["mild"]
+        specs = {t: json.loads((PUBLIC_TASKS / f"{t}.json").read_text()) for t in PUBLIC}
+        specs.update({t: spec for lst in tasks.values() for t, spec in lst})
+        profile["clutter_parts"] = {
+            t: [{"part": p} for p in EXTRA_CLUTTER if p not in {c["part"] for c in spec.get("clutter", [])}]
+            for t, spec in specs.items()}
+    jit = f"_cam{cam_jitter.replace(',', '-')}" if cam_jitter else ""
+    jit += f"_round{practice_round}" if set == "practice" else ""
+    jit += f"_phr-{phrasing_arm}" if phrasing_arm else ""
+    ncfg = noise_config(noise)
+    jit += f"_noise{noise}" if ncfg and not noise.lstrip().startswith("{") else ("_noisecustom" if ncfg else "")
+    jit += "_bank" if bank else ""
+    jit += f"_{name_tag}" if name_tag else ""
+    name = f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}"  # result file name
+    picks: dict[str, tuple[list[int], list[int]]] = {}  # --only: task -> (public-profile seeds, eval-profile seeds)
+    for item in only.split(",") if only else []:
+        t, seed, prof = item.split(":")
+        picks.setdefault(t, ([], []))[prof == "eval"].append(int(seed))
+    if bank:
+        picks = {t: (pr.get("public", []), pr.get("eval", []))
+                 for t, pr in json.loads((HERE / "fail_bank.json").read_text())[set].items()}
+    only = only or ("bank" if bank else "")
+    fr = name if frames else ""
     jobs, meta = [], []
     for safe in ([False, True] if safety else [False]):
         if public:
             for t in PUBLIC:
-                s, ev = _seeds(set, t, reps)
-                jobs.append((build, None, t, s, ev, safe, profile))
+                if only and t not in picks:
+                    continue
+                s, ev = picks[t] if only else _seeds(set, t, reps, json.loads((PUBLIC_TASKS / f"{t}.json").read_text()))
+                jobs.append((build, None, t, s, ev, safe, profile, fr, ncfg))
                 meta.append(("public", t, safe))
         for gi, g in enumerate(GROUPS):
             if g not in groups.split(","):
                 continue
             for t, spec in tasks[g]:
                 spec = {**spec, "visibility": "hidden", "wire_id": str(gi + 1)}
-                s, ev = _seeds(set, t, reps)
-                jobs.append((build, spec, t, s, ev, safe, profile))
+                if only and t not in picks:
+                    continue
+                s, ev = picks[t] if only else _seeds(set, t, reps, spec)
+                jobs.append((build, spec, t, s, ev, safe, profile, fr, ncfg))
                 meta.append((g, t, safe))
     t0 = time.time()
     batches = [jobs[i:i + per_container] for i in range(0, len(jobs), per_container)]
     res = []
     for bj, b in zip(batches, run_batch.map(batches, return_exceptions=True)):
         res += b if isinstance(b, list) else [b] * len(bj)
-    report = {"build": build, "set": set, "reps": reps, "round": practice_round if set == "practice" else None, "wall_s": round(time.time() - t0), "variants": {}}
+    report = {"build": build, "set": set, "reps": reps, "round": practice_round if set == "practice" else None, "wall_s": round(time.time() - t0), "frames": fr or None, "seeds": "bank" if bank else "only" if only else "stratified" if stratified else "hashed", "noise": ncfg or None,
+              "variants": {}}
     for safe in ([False, True] if safety else [False]):
         key = "safety_enforce" if safe else "normal"
-        per_task, errors = {}, []
+        per_task, errors, scores = {}, [], {}
         for (g, t, s_), r in zip(meta, res):
             if s_ != safe:
                 continue
-            if isinstance(r, Exception) or "error" in r or not r.get("episodes"):
+            if isinstance(r, Exception) or "error" in r or not r.get("episodes") or r.get("runner_errors"):
                 errors.append({"task": t, "error": repr(r)[:500] if isinstance(r, Exception)
                                else {k: r.get(k) for k in ("error", "runner_errors", "policy_log", "engine_log")}})
                 per_task[t] = {"group": g, **_summarise([])}
                 continue
             per_task[t] = {"group": g, **_summarise(r["episodes"]), "load_s": r.get("load_s")}
-        grp = {}
+            scores[t] = [e["score"] for e in r["episodes"]]
+        grp, worst = {}, {}
         for g in GROUPS:
             pts = [v["points"] for v in per_task.values() if v["group"] == g]
             grp[g] = round(statistics.mean(pts), 2) if pts else None
+            worst[g] = min(pts) if pts else None
+        public = public and not only  # a partial replay has no contest total
         p = [per_task[t]["points"] if t in per_task else 0.0 for t in PUBLIC]
         hs = [grp[g] for g in GROUPS if grp[g] is not None]
         proxy = round((sum(p) + 1.5 * sum(hs) * (4 / len(hs) if hs else 0)) / 8, 2) if public else None
+        ws = [worst[g] for g in GROUPS if worst[g] is not None]
+        proxy_worst = round((sum(p) + 1.5 * sum(ws) * (4 / len(ws) if ws else 0)) / 8, 2) if public else None
+        interval = None
         if errors:  # an errored task would count as 0 points: never report that as a score
-            proxy = f"INVALID ({len(errors)} tasks errored)"
-        report["variants"][key] = {"proxy": proxy, "public": dict(zip(PUBLIC, p)), "groups": grp,
+            proxy = proxy_worst = f"INVALID ({len(errors)} tasks errored)"
+        elif public and hs:
+            interval = _interval(scores, {t: v["group"] for t, v in per_task.items()})
+        report["variants"][key] = {"proxy": proxy, "proxy_interval95": interval, "proxy_worst_task": proxy_worst,
+                                   "public": dict(zip(PUBLIC, p)), "groups": grp, "groups_worst_task": worst,
                                    "tasks": per_task, "errors": errors}
-    jit = f"_cam{cam_jitter.replace(',', '-')}" if cam_jitter else ""
-    jit += f"_round{practice_round}" if set == "practice" else ""
-    out = HERE / "results" / f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}.json"
+    out = HERE / "results" / f"{name}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"report": report, "raw": [r if not isinstance(r, Exception) else repr(r)
                                                           for r in res]}, indent=1, default=str))
     for key, v in report["variants"].items():
-        line = (f"D eval {build} [{set}, {reps} reps, {key}{', cam jitter ' + cam_jitter if cam_jitter else ''}]: PROXY {v['proxy']} | public "
+        line = (f"D eval {build} [{set}, {reps} reps, {key}{', cam jitter ' + cam_jitter if cam_jitter else ''}{', wording ' + phrasing_arm if phrasing_arm else ''}{', noise ' + noise if ncfg else ''}]: PROXY {v['proxy']} {v['proxy_interval95'] or ''} | WORST-TASK PROXY {v['proxy_worst_task']} | public "
                 f"{v['public']['bolt_to_tray']:.1f} / {v['public']['bolt_and_nut_to_fixture']:.1f} | hidden-like "
                 + " ".join(f"{g} {v['groups'][g]}" for g in GROUPS) + f" | errors {len(v['errors'])}")
         print(line)

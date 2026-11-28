@@ -1,0 +1,21 @@
+{
+ "note": "Tasks of tracks/B_data/tasks_gen kept OUT of training data (modal_gen.py skips them) and scored with `dave_eval.py --set holdout`: part and seat combinations a trained model has never seen, as a direct measure of generalisation to hidden tasks. 2 per hidden-like group, picked by hash. Cross-seat tasks (a nut in another size's pocket) are not candidates: the rules seat a nut in its own pocket.",
+ "groups": {
+  "H1": [
+   "g_b30_hole_d16",
+   "g_b16_hole_d30"
+  ],
+  "H2": [
+   "g_n36_pocket_d24",
+   "g_n24_pocket_d36"
+  ],
+  "H3": [
+   "g_b16_tray",
+   "g_n36_tray"
+  ],
+  "H4": [
+   "g_b16n24",
+   "g_b24n24"
+  ]
+ }
+}

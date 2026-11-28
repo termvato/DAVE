@@ -20,7 +20,7 @@ from pathlib import Path
 import modal
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[1] if len(HERE.parents) > 1 else HERE  # in the container the file sits in /root
 ENGINE = ROOT / "reality-check-contestant-pack" / "reality-check-practice" / "engine"
 CSNAP = os.environ.get("D_CSNAP", "")
 BSNAP = os.environ.get("D_BSNAP", "")
@@ -40,7 +40,9 @@ if CSNAP:
     image = (image.add_local_dir(f"{CSNAP}/rcpolicy", "/c/rcpolicy").add_local_dir(f"{CSNAP}/dev", "/c/dev")
              .add_local_dir(f"{CSNAP}/packs", "/c/packs"))
 if BSNAP:
-    image = image.add_local_dir(BSNAP, "/bdata")
+    image = image.add_local_dir(BSNAP, "/w/tracks/B_data")  # expert_lib finds the engine at parents[2]
+image = image.add_local_dir(ENGINE / "rc_engine", "/w/reality-check-contestant-pack/reality-check-practice/engine/rc_engine",
+                            ignore=["**/__pycache__"])
 app = modal.App("rc-track-d-oracle", image=image)
 cvol = modal.Volume.from_name("rc-trackc")
 
@@ -49,11 +51,11 @@ cvol = modal.Volume.from_name("rc-trackc")
 def eval_one(task: str, seed: int, mode: str, expert: str) -> dict:
     import subprocess
     os.chdir("/c")
-    env = {**os.environ, "RC_EXTRA_PACKS": "/c/packs_hard:/c/packs_sweep:/c/packs_dev", "RCP_SEG_DEVICE": "cpu",
+    env = {**os.environ, "RC_EXTRA_PACKS": "/c/packs_hard:/c/packs_sweep", "RCP_SEG_DEVICE": "cpu",
            "RCP_TORCH_THREADS": "6"}
     if expert == "noskills":
         env["RC_NO_SKILLS"] = "1"
-    args = [sys.executable, "dev/run.py", "--task", task, "--seeds", str(seed), "--twin", "--bdata", "/bdata",
+    args = [sys.executable, "dev/run.py", "--task", task, "--seeds", str(seed), "--twin", "--bdata", "/w/tracks/B_data",
             "--segnet", "/vol/segv1.safetensors"]
     if mode == "oracle":
         args.append("--oracle")
@@ -75,6 +77,8 @@ def main(set: str = "hard", modes: str = "oracle,cam", experts: str = "skills", 
          public: bool = True, tasks: str = ""):
     sys.path.insert(0, str(HERE))
     import dave_eval as de
+    specs = {t: json.loads((de.PUBLIC_TASKS / f"{t}.json").read_text()) for t in de.PUBLIC}
+    specs.update({t: spec for lst in de._load_set(set).values() for t, spec in lst})
     ts = []
     if public:
         ts += list(de.PUBLIC)
@@ -85,7 +89,7 @@ def main(set: str = "hard", modes: str = "oracle,cam", experts: str = "skills", 
             ts += [t for t, _ in lst]
     jobs = []
     for t in ts:
-        s, ev = de._seeds(set, t, reps)
+        s, ev = de._seeds(set, t, reps, specs[t])
         for seed in s + ev:  # same seeds as dave_eval (the 'eval' profile one runs on the default profile here)
             for m in modes.split(","):
                 for x in experts.split(","):

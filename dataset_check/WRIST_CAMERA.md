@@ -69,3 +69,21 @@ modal run tracks/E_real_video/modal_real.py::wristdata --out /tmp/wristcal
 uv run --no-project --python 3.12 --with mujoco==4.0.1 --with numpy --with scipy --with opencv-python-headless \
     python tracks/E_real_video/wrist_calib.py /tmp/wristcal
 ```
+
+## Patch for the policy (branch `dan/real-wrist-camera`, based on `submit` at sub-07) [measured]
+53 lines in `rcpolicy/robot.py`, `agent.py`, `perception.py`, `views.py`. Not merged: for Track C / Vato to review.
+- `Robot.set_real_camera(True)` switches `wrist_cam()` and `K_wrist` to the corrected camera.
+- The switch is decided once per episode from the first observation: the real gripper reads about 0.80 when open at
+  step 0 (all 90 real episodes, including the 31 recorded through the policy runner); the simulator reads 0.9968
+  (66 resets, both public tasks: none below 0.90). So the simulator path is unchanged.
+- Safety net: if the corrected camera does not see the fixture within 30 mm and 6 degrees of nominal at the first
+  survey, it goes back to the model camera.
+- Tested with the policy's own `fit_fixture` on real frames (`wrist_camera/test_policy_patch.py`):
+  | frames | model camera | real camera |
+  |---|---|---|
+  | home pose, 15 episodes | dx median -49.6 mm, 0/15 within 10 mm | dx median -0.2 mm, 11/15 within 10 mm |
+  | mid-episode, 29 frames (hands in view, arm moving) | dx median -37.0 mm, 0/29 | dx median -1.4 mm, 4/29 |
+- NOT tested: a full simulator run of the patched build (needs the weights and the gate; in the simulator the only
+  change is one comparison that is always false), and the real arm itself.
+- Risk: if the organisers' runner opens the gripper fully before step 0 at the final, the switch does not fire and
+  the build behaves exactly as today.
