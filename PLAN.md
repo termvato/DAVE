@@ -49,6 +49,13 @@ Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py,
 - Hugging Face org for submissions: https://huggingface.co/DAVE-realityhack (made Sat 28 Nov); submission repo https://huggingface.co/DAVE-realityhack/DAVE (public, empty).
 - Local eval hardware on site: Dell GB10 units. Organisers' repo: https://github.com/whistlerobotics/ai-engine-hackathon-2026
   (real-arm code only; its wrist bracket holds an Orbbec Gemini 336, so the real "top" camera is likely on the wrist).
+- Submission form (Vato's screenshot, Sat 28 Nov): a run = GitHub repo + ref (branch/tag/commit, pinned at submit)
+  + PUBLIC UNGATED Hugging Face model repo + revision (blank = latest). One pinned runtime image `rc-policy-v13`;
+  a Dockerfile is ignored; `manifest.json` at the repo root declares the entry point (format: not seen yet).
+  Run rules v7: team cooldown 60 min, starts when a run is accepted, a failed run still uses it unless marked not
+  charged; submissions close Sun 29 Nov 12:30; 6 tasks (2 public, 4 hidden); 4 repetitions per task; 60 s per
+  repetition; /act budget 60 s per repetition; largest model 107.4 GB.
+  [inference] Hidden tasks are 4 x 1.5 = 6 of 8 weight: generalisation decides the score.
 - Still open: Isaac version + render GPU, does the sim pause, Modal credit,
   episode length, precision definition, demo data.
 
