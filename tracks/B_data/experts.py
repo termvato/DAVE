@@ -724,12 +724,65 @@ def expert_bolt_and_nut(ctl: Ctl) -> None:
     ctl.hold(10)
 
 
+def _do_goal(ctl: Ctl, sc: Scene, goal) -> None:
+    """One goal of any task: part -> seat, for the seat kinds the expert knows."""
+    name = goal.part
+    part = sc.part(name)
+    seat = sc.seat(goal.seat) if goal.seat else None
+    if seat is None or goal.on or goal.pose:
+        raise ExpertFailure(f"goal kind not supported: {goal}")
+    if part.shape == "nut" and is_on_edge(sc, name):
+        topple_nut(ctl, sc, name)
+    if seat.kind == "tray":
+        if part.shape == "bolt":
+            pick_bolt(ctl, sc, name)
+        elif part.shape == "washer":
+            pick_washer(ctl, sc, name)
+        else:
+            pick_nut(ctl, sc, name)
+        tray_place(ctl, sc, name)
+        retreat(ctl)
+    elif seat.kind == "hole_vertical" and part.shape == "bolt":
+        _p, R = sc.pose(name)
+        if abs(R[2, 0]) > math.sin(math.radians(45)):
+            lay_down_leaning_bolt(ctl, sc, name)
+        pick_bolt_tilted(ctl, sc, name)
+        insert_bolt(ctl, sc, name, goal.seat)
+    elif seat.kind == "hex_pocket" and part.shape == "nut":
+        pick_nut(ctl, sc, name)
+        place_nut(ctl, sc, name, goal.seat)
+    else:
+        raise ExpertFailure(f"no skill for {part.shape} -> {seat.kind}")
+
+
+def expert_generic(ctl: Ctl) -> None:
+    """Goal-driven expert for engine tasks (public or generated): goals in task order, tray goals last
+    (a carried part never passes over a seated one twice), up to 3 attempts per goal."""
+    env = ctl.env
+    sc = Scene(env)
+    goals = list(env.task.goals)
+    if not env.task.ordered:
+        goals.sort(key=lambda g: (g.seat == "tray", sc.part(g.part).shape != "bolt"))
+    for goal in goals:
+        for attempt in range(3):
+            if env._goal_ok(goal):
+                break
+            try:
+                _do_goal(ctl, sc, goal)
+                break
+            except ExpertFailure as exc:
+                ctl.phase(f"retry {goal.part} after: {exc}")
+                ctl.hold(2, grip=1.0)
+                safe_retreat(ctl)
+    ctl.hold(10)
+
+
 EXPERTS = {"bolt_to_tray": expert_bolt_to_tray, "bolt_and_nut_to_fixture": expert_bolt_and_nut}
 
 
 def run_expert(ctl: Ctl) -> dict:
     task_id = ctl.env.task.task_id
-    fn = EXPERTS[task_id]
+    fn = EXPERTS.get(task_id, expert_generic)
     err = None
     try:
         fn(ctl)

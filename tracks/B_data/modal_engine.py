@@ -25,7 +25,7 @@ from pathlib import Path
 import modal
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[1] if len(HERE.parents) > 1 else HERE  # in the container this file sits in /root
 LEROBOT = Path.home() / "VatoLabs" / "lerobot"
 ENGINE_PKG = ROOT / "reality-check-contestant-pack" / "reality-check-practice" / "engine" / "rc_engine"
 
