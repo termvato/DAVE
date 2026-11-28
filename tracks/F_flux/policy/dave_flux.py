@@ -42,8 +42,9 @@ KEYS = {"wrist": "observation.images.wrist_image_left", "left": "observation.ima
         "right": "observation.images.exterior_image_2_left"}
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 DEFAULTS = {"steps": 2, "guidance": 4.0, "guidance_action": 1.0, "n_exec": 16, "grip_thresh": 0.5,
-            "vae_single": True, "merge": True, "smooth_deg": 3, "max_step_norm": 0.02,
-            "n_seeds": 1, "temporal_w": 0.0}
+            "vae_single": True, "merge": True, "smooth_deg": 3, "flange_vmax": 0.40,
+            "n_seeds": 1, "temporal_w": 0.0, "empty_below": 0.03, "miss_calls": 2, "retry_open_steps": 32,
+            "max_retries": 8}
 
 
 def _p(*a: Any) -> None:
@@ -143,11 +144,62 @@ def smooth_chunk(a: np.ndarray, anchor: np.ndarray, deg: int = 3) -> np.ndarray:
     return out
 
 
+# UR10e / UR12e nominal DH parameters (a, d, alpha), metres: enough to bound the flange speed of a joint step.
+_DH = ((0.0, 0.1807, np.pi / 2), (-0.6127, 0.0, 0.0), (-0.57155, 0.0, 0.0),
+       (0.0, 0.17415, np.pi / 2), (0.0, 0.11985, -np.pi / 2), (0.0, 0.11655, 0.0))
+
+
+def flange_pos(q: np.ndarray) -> np.ndarray:
+    """Position of the flange (tool0) for joint angles q, in the DH base frame (only differences are used)."""
+    T = np.eye(4)
+    for th, (a, d, al) in zip(q, _DH):
+        ct, st, ca, sa = np.cos(th), np.sin(th), np.cos(al), np.sin(al)
+        T = T @ np.array([[ct, -st * ca, st * sa, a * ct], [st, ct * ca, -ct * sa, a * st],
+                          [0.0, sa, ca, d], [0.0, 0.0, 0.0, 1.0]])
+    return T[:3, 3]
+
+
+def follow_path(a: np.ndarray, start: np.ndarray, n_out: int, vcap: float, dt: float = 0.05):
+    """Walk along a predicted chunk without breaking the flange speed limit, keeping the gripper in step.
+
+    a: (N, 7) absolute joint targets + gripper for the next N control steps; start: the target commanded now.
+    Returns n_out (delta6, gripper) pairs. Each output step advances along the chunk by one chunk step, or by less
+    when one step would move the flange faster than vcap (m/s). The gripper value is the chunk's value AT THE
+    PROGRESS REACHED, so a slowed-down approach does not close the gripper early (with a plain per-step cap the arm
+    lagged its plan and the gripper closed on nothing: simulator, step-400 checkpoint, 8 of 8 episodes)."""
+    pts = np.vstack([start[None, :6], a[:, :6]])  # pts[k] = target after k chunk steps
+
+    def at(u: float) -> np.ndarray:
+        u = min(max(u, 0.0), len(pts) - 1.0)
+        k = min(int(u), len(pts) - 2)
+        return pts[k] + (u - k) * (pts[k + 1] - pts[k])
+
+    out, tgt, u = [], start[:6].astype(np.float64).copy(), 0.0
+    for _ in range(n_out):
+        u2 = min(u + 1.0, len(pts) - 1.0)
+        for _it in range(3):  # shrink the advance until the flange speed fits
+            d = np.clip(at(u2) - tgt, -MAX_D, MAX_D)
+            d = np.clip(tgt + d, -LIMITS, LIMITS) - tgt
+            v = float(np.linalg.norm(flange_pos(tgt + d) - flange_pos(tgt))) / dt
+            if vcap <= 0 or v <= vcap or u2 - u < 1e-3:
+                break
+            u2 = u + (u2 - u) * 0.95 * vcap / v
+        tgt = tgt + d
+        u = u2
+        g = float(a[min(len(a) - 1, max(0, int(np.ceil(u - 1e-9)) - 1)), 6])
+        out.append((d, g))
+    return out
+
+
 class _Episode:
     def __init__(self) -> None:
         self.deltas: dict[int, np.ndarray] = {}
         self.memo: dict[int, dict[str, Any]] = {}
         self.last: tuple[int, np.ndarray] | None = None  # (step, chunk) of the previous call
+        self.last_grip = 1.0       # gripper command of the last action we returned
+        self.miss_calls = 0        # consecutive calls with the gripper commanded closed and reading empty
+        self.open_until = -1       # retry: force the gripper open until this step
+        self.retries = 0
 
     def target_at(self, step: int) -> np.ndarray:
         t = HOME_Q.copy()
@@ -217,24 +269,36 @@ class DaveFlux(Policy):
         tgt = ep.target_at(step)
         if int(self.st.get("smooth_deg", 3)) > 0:
             a = smooth_chunk(a, tgt, int(self.st.get("smooth_deg", 3)))
-        vmax = float(self.st.get("max_step_norm", 0.02))  # rad per step, whole-arm: keeps the flange well under 0.6 m/s
-        actions = []
+        # Retry rule: a learned policy that has only seen successful demos has no recovery. If it has held the
+        # gripper closed for two calls in a row while the gripper reads fully closed (nothing between the fingers),
+        # open it for a while so the policy sees an open gripper and tries the grasp again.
+        g_meas = float(pr["gripper"])
+        if ep.last_grip < 0.5 and g_meas < float(self.st.get("empty_below", 0.03)):
+            ep.miss_calls += 1
+        else:
+            ep.miss_calls = 0
+        if (ep.miss_calls >= int(self.st.get("miss_calls", 2)) and step >= ep.open_until
+                and ep.retries < int(self.st.get("max_retries", 8))):
+            ep.open_until = step + int(self.st.get("retry_open_steps", 32))
+            ep.retries += 1
+            ep.miss_calls = 0
         thr = float(self.st["grip_thresh"])
-        for i in range(max(1, min(16, int(self.st["n_exec"]), len(a)))):
-            d = np.clip(a[i, :6] - tgt, -MAX_D, MAX_D)
-            nrm = float(np.linalg.norm(d))
-            if vmax > 0 and nrm > vmax:
-                d = d * (vmax / nrm)
-            d = np.clip(tgt + d, -LIMITS, LIMITS) - tgt
-            tgt = tgt + d
-            g = float(np.clip(a[i, 6], 0.0, 1.0))
+        n_out = max(1, min(16, int(self.st["n_exec"]), len(a)))
+        actions = []
+        for i, (d, g) in enumerate(follow_path(a, tgt, n_out, float(self.st.get("flange_vmax", 0.40)))):
+            g = float(np.clip(g, 0.0, 1.0))
             if thr >= 0:
                 g = 0.0 if g < thr else 1.0
+            if step + i < ep.open_until:
+                g = 1.0
             ep.deltas[step + i] = d
+            ep.last_grip = g
             actions.append({"type": "joint_delta", "values": [float(x) for x in d], "gripper": g})
         out = {"type": "action_chunk", "actions": actions}
         ep.memo[step] = out
-        if obs.get("task_id") in PUBLIC and step % 160 == 0:  # never log hidden tasks
+        if obs.get("task_id") in PUBLIC and step % 80 == 0:  # never log hidden tasks
+            moved = float(np.linalg.norm(sum(np.asarray(x["values"]) for x in actions)))
             _p(f"{obs.get('task_id')} step {step} act {(time.perf_counter() - t) * 1000:.0f} ms "
-               f"grip {actions[0]['gripper']:.0f}")
+               f"grip {actions[0]['gripper']:.0f}->{actions[-1]['gripper']:.0f} meas {g_meas:.2f} "
+               f"moved {moved:.3f} rad retries {ep.retries}")
         return out

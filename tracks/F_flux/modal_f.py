@@ -543,3 +543,29 @@ def train_full(data: str, run: str, steps: int = 24, batch: int = 4, accum: int 
     (HERE / "outputs").mkdir(exist_ok=True)
     (HERE / "outputs" / f"train_{run}.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
+
+
+# ---------------------------------------------------------------------------------------------- update a build's code
+@app.function(image=image, volumes={"/vold": VOL_D}, cpu=2, memory=4096, timeout=600)
+def recode_remote(build: str, settings: dict) -> dict:
+    """Replace the policy code (and merge settings into dave_flux.json) of an existing build, leaving its 26 GB of
+    weights where they are: for wrapper changes that need no new checkpoint."""
+    import shutil
+
+    dst = Path(f"/vold/builds/{build}")
+    if not (dst / "weights" / "dave_flux.json").is_file():
+        raise FileNotFoundError(f"{dst} is not a packaged FLUX build")
+    shutil.rmtree(dst / "repo", ignore_errors=True)
+    shutil.copytree("/root/f/repo", dst / "repo")
+    st = json.loads((dst / "weights" / "dave_flux.json").read_text())
+    st.pop("max_step_norm", None)
+    st.update(settings)
+    (dst / "weights" / "dave_flux.json").write_text(json.dumps(st, indent=1))
+    VOL_D.commit()
+    print("RESULT " + json.dumps({"build": build, "settings": st}), flush=True)
+    return {"build": build, "settings": st}
+
+
+@app.local_entrypoint()
+def recode(build: str, settings: str = "{}"):
+    print(json.dumps(recode_remote.remote(build, json.loads(settings)), indent=1))
