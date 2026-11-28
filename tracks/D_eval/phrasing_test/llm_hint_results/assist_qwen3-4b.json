@@ -1,0 +1,7693 @@
+{
+ "model": "Qwen3-4B",
+ "warmup": {
+  "llm": true,
+  "load_s": 19.07,
+  "load_error": null,
+  "first_call_s": 10.365,
+  "llm_output_valid": false,
+  "mode": "assist"
+ },
+ "out": {
+  "Before dropping the M30 x 100 bolt into the vertical hole made for it, put the 33 mm washer down over the upright bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Before leaving the bolt further from the robot base in the parts tray, place every one of the nuts into their holes.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "farthest robot",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Before parking the M33 washer in the bin, tuck the smaller of the two nuts in its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Before placing the nut nearer the tray in its matching hexagon, get the M16 bolt inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest tray",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Before putting the bolt in its hole, put the nut in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Before putting the nut in its hex pocket, put the bolt in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Before setting the thinner bolt into the slot it belongs in, get the washer down over the upright bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Before sliding the M16-size bolt into its socket, slot the M24 bolt in the bore that fits it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Before slotting the rightmost nut into its recess, drop the bolt further from the robot base in the bore that fits it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "farthest robot",
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "rightmost",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Before tucking the flat washer in the tray, set the 30 mm bolt into the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Bolts first: seat each bolt in its bore. Then put the nut in its hex seat.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "all",
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Both bolts needs to go in the parts tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "all",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Both the nut and the bolt need seating: the nut in its hex pocket, the bolt in its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Both the nut and the smaller bolt need seating: the nut in its hex pocket, the bolt in its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Can you drop the washer into the collection tray?": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Can you get the flat washer into the collection tray?": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Can you park the 30 mm nut into its recess?": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Can you place the flat washer over the shortest bolt?": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "smallest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Can you put the M36-size nut inside the tray?": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Can you slot the flat washer over the M30 hole?": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M30"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Can you stow the medium nut into its hole?": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Carry the bolt over to the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Carry the washer over to the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Clear the bolt off the table by placing it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Clear the nut off the table by placing it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Clear the washer off the table by placing it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Cover the largest hole with the washer, lying flat.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Deposit the 16 mm bolt in the bin, followed by the nut on the left into its hex seat.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "leftmost",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Deposit the 30 mm bolt in the tray, and also insert the 33 mm washer on the middle hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "middle"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Deposit the 33 mm washer in the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Deposit the larger of the two bolts in the bin and set the washer inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Drop every nut into the hex recess of its own size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Drop the 33 mm washer over the medium bore": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "middle"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Drop the 33 mm washer over the smallest hole. Once that is done, tuck the tiniest bolt into the container.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "smallest"
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Drop the 36 mm nut in the bin and the 24 mm nut in its hexagon.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Drop the M16×50 bolt inside the tray and fit the rightmost bolt in its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "rightmost",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Drop the M24 nut inside the tray, and also park the M36 nut into its hex seat.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Drop the M24x70 bolt into its hole before parking the nut in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Drop the bolt into the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Drop the bolt nearer the tray into its hole first and the M30-size bolt in the tray second.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest tray",
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Drop the flat washer onto the bolt": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Drop the larger bolt in the parts tray and place the flat washer over the largest hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Drop the middle-sized bolt into its bore after parking the M16 bolt in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Drop the nut into the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Drop the smallest of the three bolts into the container before parking the M33 washer over the M30x100 bolt.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M30"
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Drop the washer in the parts tray, followed by the bolt closest to the arm in the bin.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest robot",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Drop the washer into the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Drop the washer onto the bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Find the hex pocket that fits the nut and insert it.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Find the hole that fits the bolt and insert it, and find the hex pocket that fits the nut and seat it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Find the hole that fits the bolt and insert it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Find the hole that fits the smaller bolt and insert it, and find the hex pocket that fits the nut and seat it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Find the largest hole and rest the washer flat on it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Finish by putting the washer in the tray; begin by seating the M24 nut in its pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "First deposit the 30 mm nut inside the tray, then slide the larger of the two nuts in its hexagonal pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "First fit the flat washer over the M24x70 bolt, then put the biggest of the bolts in the parts tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    },
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "First put the M30-size bolt in the tray, then set the largest nut in its hexagonal pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "First slide the M24 bolt in its matching hole, then drop the nut further from the robot base into the six-sided pocket made for it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest robot",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "First slide the biggest of the bolts into the right hole of the fixture, then place the M33 washer around the M24 bore.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "First slot the medium-size bolt into its matching opening, then get the largest nut in its matching hexagon.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Fit the bolt into its hole first, then set the nut into its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Fit the bolt into the hole that matches its size and set the nut into the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Fit the bolt into the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Fit the bolt nearer the tray into its matching opening last; move the 33 mm washer in the tray first.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest tray",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Fit the larger bolt into its bore, then stow the bolt farthest from the tray into the right hole of the fixture.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "farthest tray",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Fit the larger bolt into the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Fit the larger nut into the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Fit the littlest nut into the six-sided pocket made for it, but only once the nut of intermediate size is in the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Fit the mid-size nut in its hex pocket, then the nut closest to the fixture into the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest fixture",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Fit the nut farthest from the tray in the hole that matches its size. Once that is done, seat the middle nut in the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest tray",
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Fit the nut in its matching hex pocket, then slide the M33 washer over the M24x70 bolt.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Fit the nut into its hex pocket first, then set the bolt into its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Fit the nut into the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Fit the smaller bolt into the hole that matches its size and set the nut into the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Fit the smaller bolt into the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Fit the smaller nut into the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Fit the washer onto the M24 bolt, please.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Fit the washer over the upright bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Fit the widest bolt into its matching opening, then the bolt on the left into its bore.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "leftmost",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Get every one of the nuts in their hexagonal pockets.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the 33 mm washer around the M24 bore, and also park the M36 nut in its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    },
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the M30 nut into the tray, then park the M33 washer around the shank of the bolt.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Get the M30 x 100 bolt inside the tray, and also deposit the smaller of the two bolts in the parts tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the M30 x 100 bolt into the collection tray last; slot the 33 mm washer over the M30 hole first.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M30"
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Get the M33 washer around the M24 bore and afterwards park the 24 mm nut in the parts tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    },
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Get the M33 washer in the bin, please.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the M33 washer in the tray and afterwards set the shortest bolt in its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Get the bolt closest to the arm in the bin before leaving the 33 mm washer inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest robot",
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Get the bolt into the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the flat washer in the tray as well as the nut that is closer to the tray into its recess.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest tray",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the medium bolt into the right hole of the fixture before stowing the flat washer over the M16x50 bolt.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M16"
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Get the nut closest to the fixture in the parts tray, and also get the nut farthest from the tray inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest fixture",
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest tray",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the nut into the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the size M30 nut into its hole first and the M36 nut in its hexagonal pocket second.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Get the two bolts into the tray": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "all",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the two nuts in their matching hex pockets, and also get the flat washer inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the washer into the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the washer over the M24 hole, and also drop the M16×50 bolt into the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Get the washer over the medium bore, but only once the 30 mm nut is in its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "middle"
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Grab the 24 mm nut, then pop it in the bin.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Grab the M33 washer, then pop it over the hole for the M30 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M30"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Grab the flat washer, then get it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Grab the flat washer, then insert it over the M16 hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M16"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Grab the mid-sized nut, then set it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Grab the middle-sized nut, then leave it inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Grab the smaller bolt, then park it into the slot it belongs in.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Grab the washer, then set it into the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Grab the washer, then set it over the M30x100 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M30"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Hex nut M30 into the pocket that fits it, please.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "I need the 33 mm washer over the M16x50 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M16"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "I need the flat washer on the larger bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "I need the larger of the two nuts in the hexagonal recess that fits it.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "I need the littlest nut in its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "I need the medium-size bolt in the vertical hole made for it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "I need the nut that is closer to the tray in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest tray",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "I need the washer in the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: drop the M30×100 bolt into its hole, and tuck the M33 washer around the shank of the bolt.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: drop the flat washer over the standing bolt, and tuck the largest bolt into its hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: get the largest nut in its hexagonal pocket, and set the nut farthest from the tray into the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest tray",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: get the washer around the M24 bore, and set the M24 x 70 bolt into the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: insert the medium-size bolt in the bore that fits it, and park the 33 mm washer over the shortest bolt.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "smallest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: leave the flat washer into the container, and place both bolts into their matching openings.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "all",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: lodge the nut of intermediate size into its hex seat, and drop the nut lying furthest from the fixture into the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest fixture",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: park the mid-size nut in the bin, and seat the M24-size bolt into the right hole of the fixture.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": "rightmost",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: place the M30×100 bolt into its hole, and slide the nut further from the robot base in its matching hexagon.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest robot",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: put the bigger nut in its matching hexagon, and place the largest bolt into the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: put the medium-size nut into the container, and set the hex bolt into its bore.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: put the smallest of the three nuts in its hexagonal pocket, and place the big nut in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: set the M30-size bolt into the hole that matches its size, and place the 33 mm washer in the bin.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: set the M33 washer over the shortest bolt, and fit the screw into the vertical hole made for it.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "smallest"
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: slide the 33 mm washer onto the bolt, and put all the nuts into the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: slot the middle bolt into its matching opening, and insert the size M30 bolt into the opening sized for it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: stow the nut farthest from the tray in its hex pocket, and get the M30x100 bolt into its matching opening.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest tray",
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "In any order: tuck the size M16 bolt into the vertical hole made for it, and seat the longer bolt in the bore that fits it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Insert the M24 bolt into its hole, then put the washer over it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Insert the bolt into its hole and seat the nut in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Insert the bolt into its hole first, then seat the nut in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Insert the bolt into the hole that matches its size and seat the nut in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Insert the bolt into the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Insert the bolt nearer the tray into the hole that matches its size, then seat the nut in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest tray",
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Insert the larger bolt into the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Insert the shorter bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Insert the size M24 nut in the hex pocket that matches its size and the size M30 nut into the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Insert the small nut in the recess it belongs in first and the largest bolt in the bore that fits it second.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Insert the smaller bolt into its hole and seat the nut in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Insert the smaller bolt into the hole that matches its size, then seat the nut in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Insert the smaller bolt into the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Into its matching hole goes the shorter bolt, and into its hex pocket goes the nut.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Into the tray goes the bolt.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Into the tray goes the nut.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Into the tray goes the washer.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Its matching hex pocket should end up holding the nut.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Its matching hole should end up holding the bolt.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lay the washer flat over the biggest hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lay the washer on top of the largest hole, and after that drop the largest bolt through it into the hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    },
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Leave the middle-sized nut into the collection tray, then the nut nearest the robot into its pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest robot",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Leave the tiniest bolt in the bin": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Leave the washer lying flat over the largest hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lift the bolt and deposit it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lift the nut and deposit it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lift the washer and deposit it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lodge the longest bolt into the vertical hole made for it": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lodge the shorter bolt into the slot it belongs in last; insert the right-hand nut into its pocket first.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "rightmost",
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Lodge the tiniest nut in the hexagonal recess that fits it and afterwards lodge the washer over the M24 hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Lower the bolt into the hole of its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lower the larger bolt into the hole of its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lower the larger nut into the hex pocket of its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lower the nut into its hex pocket and the bolt into its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lower the nut into its hex pocket and the smaller bolt into its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lower the nut into the hex pocket of its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lower the smaller bolt into the hole of its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lower the smaller nut into the hex pocket of its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Lower the washer onto the bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "M30x100 bolt -> its hole; M36 nut -> its pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Make sure the 30 mm bolt ends up in the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Make sure the flat washer ends up on the larger bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Make sure the size M30 nut ends up in the bin.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Make sure the washer ends up over the M24x70 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Make sure the widest nut ends up in the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Move the bolt to the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Move the longest bolt in the parts tray as well as the flat washer into the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Move the nut into the tray. Once that is done, put the flat washer into the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Move the nut to the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Move the smaller bolt into the container last; set the M33 washer around the M24 bore first.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Move the washer to the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Neither the biggest nor the smallest bolt: put the one in between into its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Nut to hex pocket, smaller bolt to hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Of the two bolts, the larger one goes in the hole of its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "all",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Of the two bolts, the smaller one goes in the hole of its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Of the two nuts, the larger one goes in the hex pocket of its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Of the two nuts, the smaller one goes in the hex pocket of its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Onto the bolt goes the washer.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Over the largest hole is where the washer goes, flat.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "PLACE THE SMALLER BOLT IN THE TRAY.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Park the 33 mm washer into the collection tray and get every one of the bolts into their bores.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "all",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Park the M33 washer down over the upright bolt, and also stow the nut closest to the arm into the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest robot",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Park the biggest of the bolts into its socket": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Park the bolt that is closer to the tray into the slot it belongs in and the M24×70 bolt into its socket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest tray",
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Park the bolt that sits nearest the tray in the hole of its own size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest tray",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Park the flat washer over the M24 hole, please.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Park the medium bolt into the hole that matches its size and insert the washer over the M30 hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M30"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Park the nut farthest from the tray in the bin": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest tray",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Park the size M24 nut in the hexagonal recess that fits it, but only once the tiniest bolt is in the vertical hole made for it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Park the small nut into its recess, and also put the 33 mm washer on top of the biggest hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Park the smaller nut in its hexagonal pocket, then slot the washer over the M24 hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Park the smallest of the three bolts into its hole and the two nuts into the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Park the thinner bolt in the bin, then the flat washer over the shortest bolt.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "smallest"
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Park the washer in the parts tray, followed by the M36-size nut in its slot.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Pick up all three nuts and tuck it in the parts tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the M24 bolt and stow it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the M24 x 70 bolt and park it in the bin.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the M33 washer and park it inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the M33 washer and pop it in the bin.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the bolt and place it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the bolt and put it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the flat washer and drop it over the hole for the M16 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M16"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the flat washer and get it over the M30x100 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M30"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the nut and place it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the small bolt and put it into the container.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the washer and place it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pick up the washer and put it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the 100 mm long bolt, the M30 one, in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the 33 mm washer in the tray and put the smallest of the three nuts in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the M16 bolt in the parts tray first and the 36 mm nut in the hex pocket that matches its size second.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Place the M16 bolt into the vertical hole made for it and tuck the small bolt into the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the M24 bolt in the bin, and also tuck the smaller bolt in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the M33 washer over the M30x100 bolt and stow the smaller bolt into the slot it belongs in.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M30"
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the bolt in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the flat washer into the tray as well as the bolt nearest the robot into its matching opening.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest robot",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the middle-sized bolt in the tray and afterwards insert the medium nut into its hex seat.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Place the nut closest to the arm in the hole that matches its size, and also put the bolt nearest the robot into the vertical hole made for it.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest robot",
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest robot",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the nut flat in its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the nut in the hex pocket that matches its size and the smaller bolt in the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the nut lying furthest from the fixture in the tray. Once that is done, pop the medium-size nut in the bin.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest fixture",
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Place the nut nearest to the fixture block into its recess and get the M24-size bolt into its socket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest fixture",
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the smaller of the two bolts into the container.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the washer flat over the largest hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the washer in the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Place the washer into the tray last; put the bolt on the left in the bore that fits it first.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "leftmost",
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Place the washer over the M24x70 bolt, then leave the size M30 nut inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    },
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Please drop the nut on the left in the parts tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "leftmost",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Please drop the washer onto the M24 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Please fit the 24 mm bolt into its socket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Please insert the nut further from the robot base into its recess.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest robot",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Please leave the flat washer into the container.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Please park the thinner nut into its recess.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Please stow the 24 mm bolt in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pop the M24 x 70 bolt into the collection tray": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pop the M24-size nut in its matching hex pocket and set the larger of the two bolts inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pop the M33 washer around the shank of the bolt, and also set the 30 mm bolt into its socket.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pop the bigger bolt in the bore that fits it and the hex nut into its pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pop the bolt in its matching hole first and the flat washer inside the tray second.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Pop the longer bolt into its hole and the right-hand bolt in the parts tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "rightmost",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pop the middle bolt into its bore and the smaller nut in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pop the middle-sized bolt in the tray last; drop the rightmost nut in the parts tray first.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "rightmost",
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Pop the nut nearest the robot in the parts tray, please.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest robot",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pop the smallest of the three nuts into the tray and place the washer around the shank of the bolt.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Pop the tiniest bolt into the tray last; slot the bolt nearest to the fixture block into the hole that matches its size first.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest fixture",
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Pop the washer into the collection tray and slot the M36 nut in the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Push the bolt into its hole and lay the nut in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Push the bolt into its hole first, then drop the nut into its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Push the bolt into its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Push the larger bolt into its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Push the larger nut into its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Push the nut into its hex pocket first, then drop the bolt into its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Push the nut into its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Push the smaller bolt into its hole and lay the nut in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Push the smaller bolt into its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Push the smaller nut into its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put both nuts into their hex seats and fit the 33 mm washer over the M24 hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the 33 mm washer around the M24 bore, please.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the 33 mm washer down over the upright bolt, but only once the larger of the two nuts is in the hexagonal recess that fits it.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Put the 33 mm washer over the M24x70 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the bolt in its matching hole and the nut in its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the bolt in its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the bolt in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the larger nut in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the larger of the two bolts in its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the nut in its hex pocket, having first inserted the smaller bolt in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Put the nut in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the nut in its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the nut in the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the nut on the left in the hole that matches its size before popping the size M16 bolt in the bin.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "leftmost",
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Put the smaller bolt in the hole that matches its size and the nut in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the smaller nut in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the smaller nut where it belongs in the fixture.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the smaller of the two bolts in its matching hole, then the nut in its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Put the smaller of the two bolts in its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the washer in the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Put the washer on the bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Rest the washer flat over the largest hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Return the two nuts to the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the M16 bolt in its hole. The M24 bolt goes in its hole as well.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the M33 washer over the hole for the M24 bolt before popping the thinner nut into the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    },
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Seat the bolt in its hole only after the nut is in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Seat the bolt in the hole that fits it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the flat washer on the middle hole first and the nut on the left in its matching hex pocket second.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "middle"
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "leftmost",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Seat the larger bolt in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the larger nut in its matching hex pocket and afterwards drop the middle nut into the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Seat the larger nut in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the nut in its hex pocket and the bolt in its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the nut in its hex pocket and the smaller bolt in its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the nut in its hex pocket first, then insert the bolt into its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Seat the nut in its hex pocket only after the bolt is in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Seat the nut in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the nut, in its hex pocket, only after the bolt nearer the fixture has gone into its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest fixture",
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Seat the smaller bolt in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the smaller nut in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the thinner nut into its hole and get the M24×70 bolt in the bore that fits it.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Seat the tiniest bolt into the slot it belongs in": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Set the 16 mm bolt in the bore that fits it after setting the shorter bolt in the bin.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Set the 33 mm washer around the M16 bore, please.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M16"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Set the bolt down in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Set the bolt of intermediate size into the container, but only once the mid-sized nut is in its recess.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Set the flat washer into the container as well as the leftmost nut in its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "leftmost",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Set the larger nut into the six-sided pocket made for it, followed by the longer bolt into the slot it belongs in.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Set the medium-size nut into its hex seat.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Set the smallest nut in its hexagonal pocket last; set the washer in the parts tray first.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Set the washer down flat on top of the largest hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Set the washer down in the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slide the 33 mm washer around the narrowest hole": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "smallest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slide the M24 nut in the hexagonal recess that fits it.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slide the M24×70 bolt into the slot it belongs in and the flat washer over the M16x50 bolt.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M16"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slide the flat washer onto the bolt after moving the M30 bolt in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Slide the mid-size bolt into the vertical hole made for it and slot the biggest of the bolts in the bore that fits it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slide the size M36 nut in the hole that matches its size and afterwards pop the biggest nut in the hexagonal recess that fits it.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Slide the washer over the standing bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slip the washer over the bore meant for the M30 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M30"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slot the M30×100 bolt into its matching opening": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slot the bigger bolt into its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slot the bigger nut into its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slot the bolt into its matching hole and drop the nut into its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slot the bolt into its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slot the flat washer around the M30 bore, please.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M30"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slot the littler bolt into its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slot the littler nut into its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slot the nut into its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Slot the size M24 nut in the hex pocket that matches its size, then seat the thinner nut into its recess.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Slot the smaller bolt into its matching hole and drop the nut into its matching hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Stand the M16x50 bolt up in the fixture hole of its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Stand the bolt head-up in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Start by slotting the bolt into its hole, then lower the nut into its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Start by slotting the nut into its hex pocket, then lower the bolt into its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Start with the 16 mm bolt: get it into its matching opening. Next, get the small bolt in the parts tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Start with the M30-size bolt: drop it in the parts tray. Next, stow the mid-size bolt in the bore that fits it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Start with the nut farthest from the tray: park it into its hex seat. Next, tuck the bolt on the left into its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest tray",
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "leftmost",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Step 1: leave the larger of the two nuts into the container. Step 2: get the M24 x 70 bolt into the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M24",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Step 1: park the M33 washer down over the upright bolt. Step 2: seat the largest nut in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Step 1: place the flat washer over the shortest bolt. Step 2: drop the thickest nut into the container.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "smallest"
+    },
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Step 1: slot all three nuts in their hexagonal pockets. Step 2: place the flat washer over the smallest hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "smallest"
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Step 1: tuck the 33 mm washer onto the M24 bolt. Step 2: deposit the larger nut in the bin.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    },
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Stow the M36-size nut in its hex pocket, and also place the M30-size bolt into its matching opening.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M30",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Stow the bigger nut into the container and the thinner nut in the hexagonal recess that fits it.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Stow the leftmost bolt in the parts tray as well as the biggest of the nuts into the six-sided pocket made for it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "leftmost",
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Stow the middle-sized nut into its hex seat as well as the washer around the M24 bore.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Stow the nut nearest to the fixture block in the tray before setting the longer bolt in the parts tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest fixture",
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Stow the washer in the tray once the smaller bolt is seated in its bore.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Stow the washer into the container last; slot the littlest bolt into the vertical hole made for it first.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Stow the widest nut in its hex pocket. Once that is done, get the flat washer over the smallest hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "smallest"
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Take the bolt and leave it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Take the bolt closest to the fixture and put it into its bore.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest fixture",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Take the bolt farthest from the tray and park it in the parts tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "farthest tray",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Take the nut and leave it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Take the nut farthest from the tray and press it into the hexagonal seat of matching size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest tray",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Take the nut further from the robot base and leave it in the bin.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest robot",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Take the small nut and tuck it into its hex seat.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Take the two nuts and tuck it inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Take the washer and leave it in the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The 16 mm bolt should be in the tray when you finish.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The 33 mm washer belongs around the M30 bore and the mid-sized nut belongs in its hexagonal pocket.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M30"
+    },
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The 33 mm washer goes on the middle hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "middle"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The 33 mm washer goes over the standing bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The 33 mm washer needs to go on the M16 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M16"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The 33 mm washer should be in the tray when you finish.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The 36 mm nut goes in the hole that matches its size; the 33 mm washer goes over the medium bore.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "middle"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The M16 bolt belongs in its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The M16x50 bolt goes in its matching opening; the mid-size bolt goes in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The M24 nut belongs in its hexagon.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The M33 washer goes in the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The M33 washer goes on the M24 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The M33 washer should be over the hole for the M24 bolt when you finish.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The biggest bolt goes in its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The biggest bolt goes in the parts tray; the tiniest nut goes in the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The biggest of the bolts belongs in the opening sized for it and the M30-size nut belongs inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The biggest of the nuts needs to go in its pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The bolt belongs in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The bolt belongs in the bin.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The bolt closest to the arm goes in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "nearest robot",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The bolt goes in the vertical hole made for it; the 33 mm washer goes around the M16 bore.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M16"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The bolt goes into its hole first; the nut follows into its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "The bolt needs the washer on it; put it there.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The bolt should end up resting inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The flat washer belongs over the shortest bolt and the biggest of the nuts belongs in the hexagonal recess that fits it.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "smallest"
+    },
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The flat washer goes over the upright bolt; the mid-size bolt goes in its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The flat washer needs to go over the smallest hole.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "smallest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The flat washer should be inside the tray when you finish.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The hex pocket of its size is where the nut goes.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The hex pocket that matches the larger nut is where it goes.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The hex pocket that matches the smaller nut is where it goes.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The hole of its size is where the bolt goes.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The hole of its size takes the bolt; the hex pocket of its size takes the nut.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The hole of its size takes the smaller bolt; the hex pocket of its size takes the nut.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The hole that matches the larger bolt is where it goes.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The hole that matches the smaller bolt is where it goes.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The larger bolt belongs in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The larger nut belongs in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The larger nut belongs in the bin and the M33 washer belongs on the M16 bolt.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M16"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The larger nut goes in the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The larger of the two nuts goes in the hexagonal recess that fits it; the smaller nut goes in the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The largest hole should have the washer lying flat over it.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The leftmost bolt belongs in the opening sized for it and the M36 nut belongs in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "leftmost",
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The medium nut needs to sit in its hex-shaped recess.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The mid-size nut belongs in the collection tray and the M33 washer belongs on the M24 bolt.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The middle bolt belongs in the parts tray and the size M30 nut belongs in its slot.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The middle nut goes in the hex pocket that matches its size; the washer goes over the hole for the M16 bolt.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M16"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The middle-sized nut should be in the hex pocket that matches its size when you finish.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "middle",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The nut belongs in its hex pocket, and the bolt in its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The nut belongs in its hex pocket, and the smaller bolt in its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The nut belongs in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The nut closest to the fixture goes in the tray; the thickest bolt goes in the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest fixture",
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The nut closest to the fixture needs to go in the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest fixture",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The nut goes into its hex pocket first; the bolt follows into its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "The nut lying furthest from the fixture belongs in the hole that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "farthest fixture",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The nut nearest the robot goes in its hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "nearest robot",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The nut should end up resting inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The rightmost nut goes in the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "rightmost",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The screw belongs in the right hole of the fixture.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The shortest bolt needs to go in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The size M24 nut belongs in the tray and the washer belongs on top of the biggest hole.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M24",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The size M36 nut needs to go in its recess.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The smaller bolt belongs in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The smaller nut belongs in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The standing bolt should end up wearing the washer.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The thickest bolt belongs in the container and all three nuts belongs in their matching hex pockets.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": "all",
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The thickest nut belongs in its hex pocket and the M36-size nut belongs in the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The thinner nut belongs in the bin.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The tiniest nut belongs in the parts tray and the 30 mm nut belongs in its hex seat.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "nut",
+     "size": "M30",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The tray is where the bolt belongs; put it there.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The tray is where the longest bolt should end up.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The tray is where the nut belongs; put it there.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The tray is where the washer belongs; put it there.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The washer goes around the M30 bore; the M36 nut goes in the parts tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M30"
+    },
+    {
+     "part_kind": "nut",
+     "size": "M36",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The washer goes in the bin.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The washer goes on the M24 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The washer goes over the shank of the standing bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The washer should be over the hole for the M30 bolt when you finish.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M30"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The washer should end up resting inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "The widest bolt belongs in the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "There are two bolts; take the larger and insert it in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": "all",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "There are two bolts; take the smaller and insert it in its hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": "all",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "There are two nuts; take the larger and insert it in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "There are two nuts; take the smaller and insert it in its hex pocket.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Thread the washer onto the standing bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Tidy up: washer and M16 bolt both go in the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Transfer the bolt to the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Transfer the nut to the tray.": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Transfer the washer to the tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Tuck all three bolts inside the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "all",
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Tuck the 33 mm washer in the parts tray, please.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Tuck the M16 x 50 bolt in the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "M16",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Tuck the larger bolt into its socket, followed by the medium-size bolt into the opening sized for it.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "largest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    },
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Tuck the shorter bolt into the right hole of the fixture last; pop the washer onto the larger bolt first.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "largest"
+    },
+    {
+     "part_kind": "bolt",
+     "size": "smallest",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Tuck the washer onto the larger bolt. Once that is done, set the littlest nut in the hex pocket that matches its size.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "largest"
+    },
+    {
+     "part_kind": "nut",
+     "size": "smallest",
+     "selector": null,
+     "seat": "pocket",
+     "seat_size": null
+    }
+   ],
+   "ordered": true,
+   "source": "llm"
+  },
+  "Your job: deposit the middle bolt into the tray.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Your job: park the M33 washer over the hole for the M24 bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "M24"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Your job: put the flat washer into the collection tray.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Your job: seat the bolt further from the robot base in its matching hole.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": null,
+     "selector": "farthest robot",
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Your job: slide the washer over the medium bore.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": null,
+     "selector": null,
+     "seat": "hole",
+     "seat_size": "middle"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Your job: tuck the 33 mm washer onto the larger bolt.": {
+   "goals": [
+    {
+     "part_kind": "washer",
+     "size": "M33",
+     "selector": null,
+     "seat": "on_bolt",
+     "seat_size": "largest"
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "Your job: tuck the medium-size bolt into its bore.": {
+   "goals": [
+    {
+     "part_kind": "bolt",
+     "size": "middle",
+     "selector": null,
+     "seat": "hole",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  },
+  "put the big nut in the tray": {
+   "goals": [
+    {
+     "part_kind": "nut",
+     "size": "largest",
+     "selector": null,
+     "seat": "tray",
+     "seat_size": null
+    }
+   ],
+   "ordered": false,
+   "source": "llm"
+  }
+ },
+ "stats": {
+  "llm": 472,
+  "rules": 0,
+  "rules_fallback": 0,
+  "last_s": 2.08
+ },
+ "cache_error": null,
+ "lat_s": {
+  "mean": 2.77,
+  "max": 5.17
+ }
+}
