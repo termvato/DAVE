@@ -29,6 +29,7 @@ image = (
     .add_local_dir("/tmp/claude-1000/bsnap", "/rc/tracks/bdata")
     .add_local_dir("/home/termvato/VatoLabs/reality-check-hack/tracks/B_data/tasks_gen", "/c/packs_b")
     .add_local_dir("/home/termvato/VatoLabs/reality-check-hack/tracks/D_eval/packs_hard/packs", "/c/packs_hard")
+    .add_local_dir("/home/termvato/VatoLabs/reality-check-hack/tracks/D_eval/packs_sweep/packs", "/c/packs_sweep")
 )
 app = modal.App("rc-track-c", image=image)
 vol = modal.Volume.from_name("rc-trackc", create_if_missing=True)
@@ -77,12 +78,13 @@ def train(name: str = "segv2", minutes: float = 25, bs: int = 16):
 
 
 @app.function(cpu=8, memory=16384, timeout=3600, volumes={"/vol": vol})
-def eval_one(task: str, seeds: str, segnet: str, twin: bool = True, enforce: bool = False, live: bool = False) -> list:
+def eval_one(task: str, seeds: str, segnet: str, twin: bool = True, enforce: bool = False, live: bool = False,
+             extra: str = "") -> list:
     import json
     import subprocess
     os.chdir("/c")
     vol.reload()
-    os.environ["RC_EXTRA_PACKS"] = "/c/packs_b:/c/packs_hard"
+    os.environ["RC_EXTRA_PACKS"] = "/c/packs_b:/c/packs_hard:/c/packs_sweep"
     os.environ["MUJOCO_GL"] = "osmesa"
     os.environ["PYOPENGL_PLATFORM"] = "osmesa"
     os.environ["RCP_SEG_DEVICE"] = "cpu"
@@ -90,6 +92,10 @@ def eval_one(task: str, seeds: str, segnet: str, twin: bool = True, enforce: boo
     if enforce:
         os.environ["RC_SAFETY_STOP"] = "enforce"
     os.environ["RCP_LIVE"] = "1" if live else "0"
+    for kv in extra.split(","):
+        if "=" in kv:
+            k_, v_ = kv.split("=", 1)
+            os.environ[k_] = v_
     args = ["python", "dev/run.py", "--task", task, "--seeds", seeds, "--segnet", f"/vol/{segnet}", "--quiet",
             "--bdata", "/rc/tracks/bdata"]
     if twin:
@@ -105,13 +111,14 @@ def eval_one(task: str, seeds: str, segnet: str, twin: bool = True, enforce: boo
 
 @app.local_entrypoint()
 def evaluate(tasks: str = "bolt_and_nut_to_fixture", seeds: str = "0-3", segnet: str = "segv1.safetensors",
-             per: int = 2, twin: bool = True, tag: str = "", enforce: bool = False, live: bool = False):
+             per: int = 2, twin: bool = True, tag: str = "", enforce: bool = False, live: bool = False,
+             extra: str = ""):
     import json
     import numpy as np
     a, b = (int(x) for x in seeds.split("-"))
     jobs = [(t, f"{i}-{min(b, i + per - 1)}") for t in tasks.split(",") for i in range(a, b + 1, per)]
     t0 = time.time()
-    res = [r for rs in eval_one.starmap([(t, s, segnet, twin, enforce, live) for t, s in jobs]) for r in rs]
+    res = [r for rs in eval_one.starmap([(t, s, segnet, twin, enforce, live, extra) for t, s in jobs]) for r in rs]
     by = {}
     for r in res:
         by.setdefault(r["task"], []).append(r)

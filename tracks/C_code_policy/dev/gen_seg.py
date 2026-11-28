@@ -55,6 +55,7 @@ def worker(args):
 
 
 def _one(env, s, robot, qs, rng, imgs, labs, kinds):
+    import os
     import sim
     import seg
     import mujoco
@@ -64,6 +65,33 @@ def _one(env, s, robot, qs, rng, imgs, labs, kinds):
     from rcpolicy.motion import topdown_R
     if True:
         raw = env.reset(s)
+        if rng.random() < float(os.environ.get("RCP_COLOR_P", "0.6")):
+            # colour randomisation far beyond the public tints: fixture, parts, table any hue
+            import colorsys
+            m = env.model
+
+            def recolor(mat):
+                try:
+                    idx = m.material(mat).id
+                except Exception:  # noqa: BLE001
+                    return
+                h, sat, v = rng.uniform(0, 1), rng.uniform(0.0, 0.9), rng.uniform(0.25, 1.0)
+                m.mat_rgba[idx, :3] = colorsys.hsv_to_rgb(h, sat, v)
+            recolor("mat_fixture_body")
+            if rng.random() < 0.7:
+                recolor("table_mat")
+            shared = rng.random() < 0.6  # one tint for every part (as the engine does), or each its own
+            if shared:
+                h, sat, v = rng.uniform(0, 1), rng.uniform(0.0, 0.8), rng.uniform(0.3, 1.0)
+                for nm in env._parts:
+                    try:
+                        m.mat_rgba[m.material(f"mat_{nm}").id, :3] = colorsys.hsv_to_rgb(h, sat, v)
+                    except Exception:  # noqa: BLE001
+                        pass
+            else:
+                for nm in env._parts:
+                    recolor(f"mat_{nm}")
+            raw = env._obs()
         lab_geom, names = seg.geom_labels(env)
         # map part index labels to class ids
         cls_of = {}

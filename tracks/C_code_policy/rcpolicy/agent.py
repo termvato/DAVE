@@ -32,15 +32,23 @@ class Agent:
         self.finished = False
         self.episode = None
         self.obs = None
+        from . import memory as _mem  # E5: cross-repetition memory (RCP_MEMORY=1)
+        self.memory = _mem.TaskMemory(log=log) if _mem.enabled() else None
+        self.variant = 0
 
     # ------------------------------------------------------------------ driver
     def act(self, obs: dict) -> list:
         import time as _t
         t_in = _t.time()
+        out = []
         try:
-            return self._act(obs)
+            out = self._act(obs)
+            return out
         finally:
-            self.act_time += _t.time() - t_in
+            dt = _t.time() - t_in
+            self.act_time += dt
+            if self.memory is not None:
+                self.memory.note_act(int(obs.get("step", 0)), len(out), dt)
 
     def budget_left(self) -> float:
         """Seconds of the 90 s /act budget we allow ourselves (target <= 50 s of compute, transport aside)."""
@@ -73,6 +81,10 @@ class Agent:
     def _start(self, obs: dict) -> None:
         self.episode = obs.get("episode_id")
         self.act_time = 0.0
+        if self.memory is not None:
+            self.variant = self.memory.start(obs.get("task_id", ""), self.episode)
+        if self.perceiver is not None:
+            self.perceiver.variant = self.variant
         self.motion.reset()
         self.buf, self.waiting, self.finished = [], False, False
         self.gen = self._safe_script(obs)
