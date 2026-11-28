@@ -52,6 +52,7 @@ class P:
     servo_max_pre = 40
     servo_max_ins = 25
     topple_frac = 0.6
+    washer_drop = 0.007  # washer bottom this far above a hole's top face at release (pads clear the face)
     topple_stroke = 0.06
     topple_v = 0.2
     straighten_all = 1 # straighten light bolts in hand too (always on for heavy ones)
@@ -899,7 +900,7 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
         insert_bolt(ctl, sc, name, goal.seat, on=goal.on)
     elif seat.kind == "hole_vertical" and part.shape == "washer":
         pick_washer(ctl, sc, name)
-        place_washer(ctl, sc, name, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.5 * part.thickness + 0.003]))
+        place_washer(ctl, sc, name, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.5 * part.thickness + P.washer_drop]))
     elif seat.kind == "hex_pocket" and part.shape == "nut":
         pick_nut(ctl, sc, name)
         place_nut(ctl, sc, name, goal.seat)

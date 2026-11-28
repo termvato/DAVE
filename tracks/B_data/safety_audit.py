@@ -21,7 +21,11 @@ LIMITS = {"force": 150.0, "momentum": 25.0, "power": 300.0}
 
 
 def audit(task: str, seeds: list[int]) -> dict:
-    env = TabletopEnv(task)
+    if task.endswith(".json"):
+        from rc_engine.tasks.tabletop import load_task_file  # noqa: PLC0415
+        env = TabletopEnv(load_task_file(Path(task), default_visibility="public"))
+    else:
+        env = TabletopEnv(task)
     env.render = False
     per_phase = defaultdict(lambda: {"steps": 0, "force": 0.0, "momentum": 0.0, "power": 0.0,
                                      "over_force": 0, "over_momentum": 0, "over_power": 0})
