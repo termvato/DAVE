@@ -1,0 +1,291 @@
+"""DAVE evaluator (track D): a contest-total proxy for any package, run like judging, on Modal.
+
+What it runs, per package: the judged policy image (rc-policy v13 amd64 digest), the organisers' engine and runner
+(rc_runner.practice --judged: 90 s /act budget, 1,200 steps, one attempt per call, 3 warmup acts), the policy served
+by the image's own loader (rc_runtime, as judging does), weights read-only at /weights, no network for the policy.
+One container per task; 4 repetitions per task like judging (3 public-profile + 1 wider "eval"-profile episode, as
+the judged plan does); --reps N for a bigger bank.
+
+Tasks: the 2 public tasks + 4 hidden-like GROUPS of engine task packs (hidden visibility, wire ids "1".."4", so the
+policy sees task_id "1".."4" exactly as in judging):
+  H1 bolt -> hole   H2 nut -> pocket   H3 tray / washer   H4 two-part (both orders)
+Sets: "dev" = tracks/D_eval/packs_dev (built from Track B's and C's task packs, visible to everyone);
+      "sealed" = ~/VatoLabs/dave_sealed (outside the repo; only track D runs it; own tasks, own seeds).
+Score: per task mean points (judged formula, engine-v2), successes with Wilson 95 %, precision, steps;
+      group = mean of its tasks; PROXY = (public1 + public2 + 1.5 x (H1 + H2 + H3 + H4)) / 8.
+      --safety also runs every episode with RC_SAFETY_STOP=enforce (a second proxy).
+
+Run from the repo root (prefix env -u PYTHONPATH .venv/bin/):
+  modal run tracks/D_eval/dave_eval.py --tag sub-04 --hf termvato/DAVE-policy --revision sub-04
+  modal run tracks/D_eval/dave_eval.py --code-dir PATH --weights-dir PATH [--set sealed] [--safety] [--reps 8]
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import statistics
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import modal
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+PACK = ROOT / "reality-check-contestant-pack" / "reality-check-practice"
+SEALED = Path.home() / "VatoLabs" / "dave_sealed"
+JUDGED = "ghcr.io/lucasucal/rc-policy@sha256:35798e9e7beb1bad67e375b3b8b6ad4173672dd4bd72c33e182bfba9ea3850f4"
+VOL = modal.Volume.from_name("rc-track-d", create_if_missing=True)
+PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
+GROUPS = ("H1", "H2", "H3", "H4")
+# dev set: group -> task ids in packs_dev (B's tasks_gen + C's packs, 28 Nov)
+DEV = {
+    "H1": ["g_b16_hole_d24", "g_b24_hole", "g_b30_hole_d16", "syn_two_bolts"],
+    "H2": ["g_n24_pocket_d36", "g_n30_pocket", "g_n36_pocket_d24", "syn_nut24_pocket"],
+    "H3": ["g_n30_tray", "g_b16_tray", "syn_washer_hole", "g_w33_on_b30"],
+    "H4": ["g_b16n24", "g_b24n36_bf", "g_b30n30_nf", "syn_bolt_nut_big"],
+}
+
+image = (
+    modal.Image.from_registry(JUDGED).entrypoint([])
+    .add_local_dir(PACK / "engine" / "rc_engine", "/pk/engine/rc_engine", copy=True, ignore=["**/__pycache__"])
+    .add_local_dir(PACK / "runner" / "rc_runner", "/pk/runner/rc_runner", copy=True, ignore=["**/__pycache__"])
+    .add_local_dir(PACK / "checks" / "rc_checks" / "rc_checks", "/pk/checks/rc_checks", copy=True,
+                   ignore=["**/__pycache__"])
+    .add_local_file(HERE / "d_runner.py", "/pk/runner/d_runner.py", copy=True)
+)
+dl_image = modal.Image.debian_slim(python_version="3.12").pip_install("huggingface_hub")
+app = modal.App("rc-track-d")
+
+
+# ------------------------------------------------------------------------------------------------ container side
+def _wait_ready(url: str, key: str) -> bool:
+    import urllib.request
+
+    try:
+        return key in urllib.request.urlopen(url, timeout=3).read().decode()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+@app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A10G", "L4", "A100-40GB"], cpu=8, memory=32768,
+              timeout=5400)
+def run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval_seeds: list[int],
+             safety: bool, profile_json: dict) -> dict:
+    """One task, several seeds, in one container: engine (+ this task's pack) + the build + the organisers' runner."""
+    import shutil
+
+    t0 = time.time()
+    VOL.reload()
+    packs = Path("/tmp/packs")
+    shutil.rmtree(packs, ignore_errors=True)
+    (packs / "profiles").mkdir(parents=True)
+    (packs / "profiles" / "eval.json").write_text(json.dumps(profile_json))
+    if task is not None:
+        (packs / f"{task_id}.json").write_text(json.dumps(task))
+    sub, w = Path("/sub"), Path("/weights")
+    for d in (sub, w):
+        shutil.rmtree(d, ignore_errors=True)
+    shutil.copytree(f"/vol/builds/{build}/repo", sub)
+    shutil.copytree(f"/vol/builds/{build}/weights", w)
+    subprocess.run(["chmod", "-R", "a-w", str(w)])
+    os.makedirs("/scratch/tmp", exist_ok=True)
+    base = {**os.environ, "PYTHONPATH": "", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+    eng_env = {**base, "MUJOCO_GL": "egl", "PYTHONPATH": "/pk/engine"}
+    if safety:
+        eng_env["RC_SAFETY_STOP"] = "enforce"
+    eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", "8090", "--task-packs", str(packs)],
+                           cwd="/pk/engine", env=eng_env, stdout=open("/tmp/engine.log", "w"), stderr=subprocess.STDOUT)
+    pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "TMPDIR": "/scratch/tmp"}
+    pol = subprocess.Popen([sys.executable, "-m", "rc_runtime", "--submission", str(sub), "--port", "8080",
+                            "--host", "0.0.0.0"], cwd=str(sub), env=pol_env, stdout=open("/tmp/policy.log", "w"),
+                           stderr=subprocess.STDOUT)
+    out = {"build": build, "task": task_id, "seeds": seeds, "eval_seeds": eval_seeds, "safety": safety}
+    while not (_wait_ready("http://127.0.0.1:8080/readyz", '"ready": true')
+               and _wait_ready("http://127.0.0.1:8090/tasks", "tasks")):
+        if pol.poll() is not None or eng.poll() is not None or time.time() - t0 > 1800:
+            out["error"] = "startup failed"
+            out["policy_log"] = Path("/tmp/policy.log").read_text()[-3000:]
+            out["engine_log"] = Path("/tmp/engine.log").read_text()[-3000:]
+            pol.kill(); eng.kill()
+            return out
+        time.sleep(2)
+    out["load_s"] = round(time.time() - t0, 1)
+    eps = []
+    for group, opts in ((seeds, None), (eval_seeds, {"profile": "eval"})):
+        if not group:
+            continue
+        env = {**base, "PYTHONPATH": "/pk/runner:/pk/checks"}
+        if opts:
+            env["DAVE_EPISODE_OPTIONS"] = json.dumps(opts)
+        r = subprocess.run([sys.executable, "/pk/runner/d_runner.py", "--engine", "http://127.0.0.1:8090",
+                            "--policy", "http://127.0.0.1:8080", "--tasks", task_id,
+                            "--seeds", ",".join(map(str, group)), "--judged"],
+                           cwd="/pk/runner", env=env, capture_output=True, text=True)
+        js = [ln for ln in r.stdout.splitlines() if ln.startswith("{")]
+        if js:
+            for e in json.loads(js[-1]).get("episodes", []):
+                e["profile"] = "eval" if opts else "public"
+                eps.append(e)
+        else:
+            out.setdefault("runner_errors", []).append((r.stdout + r.stderr)[-2000:])
+    pol.terminate(); eng.terminate()
+    out["episodes"] = eps
+    out["wall_s"] = round(time.time() - t0, 1)
+    out["policy_log_tail"] = [ln for ln in Path("/tmp/policy.log").read_text().splitlines()
+                              if "/act" not in ln and "readyz" not in ln and "healthz" not in ln][-8:]
+    return out
+
+
+@app.function(image=dl_image, volumes={"/vol": VOL}, cpu=4, timeout=3600)
+def fetch_hf(repo: str, revision: str, build: str) -> dict:
+    """Download a public HF model snapshot as the judged runner would, into /vol/builds/<build>/weights."""
+    import shutil
+
+    from huggingface_hub import snapshot_download
+
+    dst = Path(f"/vol/builds/{build}/weights")
+    shutil.rmtree(dst, ignore_errors=True)
+    snapshot_download(repo, revision=revision, local_dir=str(dst))
+    shutil.rmtree(dst / ".cache", ignore_errors=True)
+    VOL.commit()
+    files = [str(p.relative_to(dst)) for p in dst.rglob("*") if p.is_file()]
+    return {"files": len(files), "MB": round(sum(p.stat().st_size for p in dst.rglob("*") if p.is_file()) / 1e6, 1)}
+
+
+# ------------------------------------------------------------------------------------------------ local side
+def _wilson(k: int, n: int, z: float = 1.96) -> list[float]:
+    if n == 0:
+        return [0.0, 1.0]
+    c = (k + z * z / 2) / (n + z * z)
+    h = z * math.sqrt(k * (n - k) / n + z * z / 4) / (n + z * z)
+    return [round(c - h, 3), round(c + h, 3)]
+
+
+def _seeds(set_name: str, task_id: str, reps: int) -> tuple[list[int], list[int]]:
+    """Deterministic per-task seeds (like the judged plan: hash of a secret + task id), 1 of every 4 on 'eval'."""
+    salt = {"dev": "dave-dev-v1", "sealed": (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists()
+            else "dave-sealed-v1"}[set_name]
+    seeds, ev = [], []
+    for i in range(reps):
+        s = int.from_bytes(hashlib.sha256(f"{salt}:{task_id}:{i}".encode()).digest()[:4], "big") & 0x7FFFFFFF
+        (ev if i % 4 == 3 else seeds).append(s)
+    return seeds, ev
+
+
+def _load_set(set_name: str) -> dict[str, list[tuple[str, dict]]]:
+    if set_name == "dev":
+        d = HERE / "packs_dev"
+        return {g: [(t, json.loads((d / f"{t}.json").read_text())) for t in ts] for g, ts in DEV.items()}
+    groups = json.loads((SEALED / "groups.json").read_text())
+    return {g: [(t, json.loads((SEALED / "packs" / f"{t}.json").read_text())) for t in ts] for g, ts in groups.items()}
+
+
+def _upload_build(build: str, code_dir: str = "", weights_dir: str = "", tag: str = "", hf: str = "",
+                  revision: str = "") -> None:
+    import shutil
+    import tempfile
+
+    mod = [sys.executable, "-m", "modal", "volume"]
+    if tag:
+        tmp = Path(tempfile.mkdtemp()) / "repo"
+        tmp.mkdir()
+        arc = subprocess.run(["git", "-C", str(ROOT), "archive", tag], capture_output=True, check=True).stdout
+        subprocess.run(["tar", "-x", "-C", str(tmp)], input=arc, check=True)
+        code_dir = str(tmp)
+    subprocess.run(mod + ["rm", "-r", "rc-track-d", f"builds/{build}"], capture_output=True)
+    snap = Path(tempfile.mkdtemp()) / "repo"
+    shutil.copytree(code_dir, snap)
+    subprocess.run(mod + ["put", "-f", "rc-track-d", str(snap), f"builds/{build}/repo"], check=True,
+                   capture_output=True)
+    if hf:
+        print(fetch_hf.remote(hf, revision or "main", build))
+    else:
+        wsnap = Path(tempfile.mkdtemp()) / "weights"
+        shutil.copytree(weights_dir, wsnap)
+        subprocess.run(["chmod", "-R", "u+rw,go+r", str(wsnap)])
+        subprocess.run(mod + ["put", "-f", "rc-track-d", str(wsnap), f"builds/{build}/weights"], check=True,
+                       capture_output=True)
+
+
+def _summarise(eps: list[dict]) -> dict:
+    n = len(eps)
+    k = sum(1 for e in eps if e.get("success"))
+    q = [e["quality"] for e in eps if e.get("success") and e.get("quality") is not None]
+    st = [e["steps"] for e in eps if e.get("success")]
+    return {"n": n, "success": k, "wilson95": _wilson(k, n),
+            "points": round(statistics.mean(e["score"] for e in eps), 2) if n else 0.0,
+            "precision": round(statistics.mean(q), 3) if q else None,
+            "steps_success": round(statistics.mean(st), 1) if st else None,
+            "end_reasons": {r: sum(1 for e in eps if e.get("end_reason") == r) for r in {e.get("end_reason") for e in eps}},
+            "act_p50_ms": round(statistics.median(e["act"]["p50_ms"] for e in eps if e.get("act")), 1)
+            if any(e.get("act") for e in eps) else None}
+
+
+@app.local_entrypoint()
+def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = "", hf: str = "", revision: str = "",
+         set: str = "dev", reps: int = 4, safety: bool = False, groups: str = "H1,H2,H3,H4", public: bool = True,
+         post: bool = True, skip_upload: bool = False):
+    build = build or tag or Path(code_dir).resolve().parent.name
+    if not skip_upload:
+        _upload_build(build, code_dir, weights_dir, tag, hf, revision)
+    profile = json.loads((HERE / "profiles" / "eval.json").read_text())
+    tasks = _load_set(set)
+    jobs, meta = [], []
+    for safe in ([False, True] if safety else [False]):
+        if public:
+            for t in PUBLIC:
+                s, ev = _seeds(set, t, reps)
+                jobs.append((build, None, t, s, ev, safe, profile))
+                meta.append(("public", t, safe))
+        for gi, g in enumerate(GROUPS):
+            if g not in groups.split(","):
+                continue
+            for t, spec in tasks[g]:
+                spec = {**spec, "visibility": "hidden", "wire_id": str(gi + 1)}
+                s, ev = _seeds(set, t, reps)
+                jobs.append((build, spec, t, s, ev, safe, profile))
+                meta.append((g, t, safe))
+    t0 = time.time()
+    res = list(run_task.starmap(jobs, return_exceptions=True))
+    report = {"build": build, "set": set, "reps": reps, "wall_s": round(time.time() - t0), "variants": {}}
+    for safe in ([False, True] if safety else [False]):
+        key = "safety_enforce" if safe else "normal"
+        per_task, errors = {}, []
+        for (g, t, s_), r in zip(meta, res):
+            if s_ != safe:
+                continue
+            if isinstance(r, Exception) or "error" in r or not r.get("episodes"):
+                errors.append({"task": t, "error": repr(r)[:500] if isinstance(r, Exception)
+                               else {k: r.get(k) for k in ("error", "runner_errors", "policy_log", "engine_log")}})
+                per_task[t] = {"group": g, **_summarise([])}
+                continue
+            per_task[t] = {"group": g, **_summarise(r["episodes"]), "load_s": r.get("load_s")}
+        grp = {}
+        for g in GROUPS:
+            pts = [v["points"] for v in per_task.values() if v["group"] == g]
+            grp[g] = round(statistics.mean(pts), 2) if pts else None
+        p = [per_task[t]["points"] if t in per_task else 0.0 for t in PUBLIC]
+        hs = [grp[g] for g in GROUPS if grp[g] is not None]
+        proxy = round((sum(p) + 1.5 * sum(hs) * (4 / len(hs) if hs else 0)) / 8, 2) if public else None
+        report["variants"][key] = {"proxy": proxy, "public": dict(zip(PUBLIC, p)), "groups": grp,
+                                   "tasks": per_task, "errors": errors}
+    out = HERE / "results" / f"{build}_{set}_r{reps}{'_safe' if safety else ''}_{time.strftime('%H%M%S')}.json"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps({"report": report, "raw": [r if not isinstance(r, Exception) else repr(r)
+                                                          for r in res]}, indent=1, default=str))
+    for key, v in report["variants"].items():
+        line = (f"D eval {build} [{set}, {reps} reps, {key}]: PROXY {v['proxy']} | public "
+                f"{v['public']['bolt_to_tray']:.1f} / {v['public']['bolt_and_nut_to_fixture']:.1f} | hidden-like "
+                + " ".join(f"{g} {v['groups'][g]}" for g in GROUPS) + f" | errors {len(v['errors'])}")
+        print(line)
+        for t, x in v["tasks"].items():
+            print(f"   {x['group']:6s} {t:24s} {x['success']}/{x['n']} succ {x['wilson95']}  {x['points']:6.2f} pts"
+                  f"  Q {x['precision']}  steps {x['steps_success']}  ends {x['end_reasons']}")
+        if post:
+            subprocess.run([sys.executable, str(ROOT / "notifier.py"), line, "--status", "info", "--who", "agent-D"],
+                           env={k: val for k, val in os.environ.items() if k != "PYTHONPATH"})
+    print("saved", out)
