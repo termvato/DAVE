@@ -57,6 +57,10 @@ uv run ../remote.py fit <fit_poses.py args>
 Options: --cores N, --dry. About $0.05 per two-capture score. Model export stays local (`node export_static.mjs`).
 Baseline with people masks (every 6): capture 2 median 2.17 %, mean 15.1 %, 64.5 % within 5 %; capture 1 0.70 / 3.12 / 91.5 %.
 
+## Renderer default changed (user)
+The defaults are now background=1 and renderer=1 (path tracer, about 3-4.5 s per 640x360 image). For quick
+iterations pass `--set renderer=0` (raster, about 0.3 s); use renderer=1 for judge rounds and final images.
+
 ## Score definition changed (28 Nov evening)
 lidar_score / remote.py score / scoreboard now drop rays longer than 5 m (beyond the iPhone LiDAR's range the
 depth is estimated; rays through the windows were scoring the exterior at about 100 % error) and add
