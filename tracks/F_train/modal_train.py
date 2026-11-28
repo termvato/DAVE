@@ -66,7 +66,7 @@ DROP = "action.target,action.delta,action.clean,observation.task_id"
 
 def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str,
                   p_goal: float, p_text: float, aug: bool, action_key: str = "action.clean", relative: str = "off",
-                  gpus: int = 1):
+                  gpus: int = 1, episodes: str = "", no_goal: bool = False):
     """lerobot-train 0.7.0 inside the judged image. data: a dataset folder under /vol or /simvol.
 
     action_key: which dataset column the policy learns as "action". Track B's "action.clean" is the expert's
@@ -106,12 +106,16 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
             raise ValueError(f"{action_key} not in dataset features {list(info['features'])}")
         drop.append("action")  # the measured next state; the policy's action is action_key
         rename = [f"--rename_map={json.dumps({action_key: 'action', 'action': 'action.measured', action_key + '_is_pad': 'action_is_pad'})}"]
-    # several GPUs: one process per GPU through accelerate; `batch` is per GPU, so a step sees batch x gpus samples
-    head = [sys.executable] if gpus == 1 else ["accelerate", "launch", "--multi_gpu", f"--num_processes={gpus}"]
+    # several GPUs: LeRobot 0.7.0's documented launch is torchrun (plain torchrun = one full replica per GPU);
+    # `batch` is per GPU, so a step sees batch x gpus samples
+    head = [sys.executable] if gpus == 1 else ["torchrun", f"--nproc-per-node={gpus}"]
+    if no_goal:  # the three live cameras only (pi0.5 is built for three pictures); the task comes from the instruction
+        drop += [f"observation.images.goal_{c}" for c in ("wrist", "left", "right")]
+    picked = [f"--dataset.episodes={json.dumps(json.loads(Path(episodes).read_text())).replace(' ', '')}"] if episodes else []
     cmd = [*head, "/a/train07/train07.py", f"--dave.p_goal={p_goal}", f"--dave.p_text={p_text}",
            f"--dave.aug={str(aug).lower()}", f"--dave.drop_features={','.join(drop) or 'none'}", *rename,
            f"--dave.relative={relative}",
-           f"--dataset.repo_id=local/{Path(data).name}", f"--dataset.root={root}",
+           f"--dataset.repo_id=local/{Path(data).name}", f"--dataset.root={root}", *picked,
            f"--policy.type={policy}", *([f"--policy.pretrained_path={base}"] if base else []),
            "--policy.push_to_hub=false",
            "--policy.n_action_steps=10", f"--steps={steps}", f"--batch_size={batch}", f"--num_workers={workers}",
@@ -153,17 +157,18 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
               timeout=12 * 3600)
 def train07_h100(data: str, run: str, policy: str = "smolvla", steps: int = 200, batch: int = 64, workers: int = 12,
                  extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True,
-                 action_key: str = "action.clean", relative: str = "off"):
-    return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative)
+                 action_key: str = "action.clean", relative: str = "off", episodes: str = "", no_goal: bool = False):
+    return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
+                         1, episodes, no_goal)
 
 
 def _multi(n: int):
     @app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu=f"H100:{n}", cpu=min(64, 12 * n),
                   memory=65536 * n, secrets=[HF], timeout=12 * 3600, name=f"train07_x{n}", serialized=True)
     def run_(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
-             p_text: float, aug: bool, action_key: str, relative: str):
+             p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
         return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key,
-                             relative, n)
+                             relative, n, episodes, no_goal)
     return run_
 
 
@@ -173,13 +178,58 @@ MULTI = {n: _multi(n) for n in (2, 8)}  # H100s in one container (Modal's limit 
 @app.local_entrypoint()
 def train07(data: str, run: str, policy: str = "smolvla", steps: int = 200, batch: int = 64, workers: int = 12,
             extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True,
-            action_key: str = "action.clean", relative: str = "off", gpus: int = 1):
+            action_key: str = "action.clean", relative: str = "off", gpus: int = 1, episodes: str = "",
+            no_goal: bool = False):
     import json
 
     fn = train07_h100 if gpus == 1 else MULTI[gpus]
-    r = fn.remote(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative)
+    r = fn.remote(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
+                  episodes, no_goal)
     (HERE / "outputs").mkdir(exist_ok=True)
     (HERE / "outputs" / f"{run}_summary.json").write_text(json.dumps(r, indent=1))
+
+
+@app.function(image=judged_train, volumes={"/vol": VOL}, cpu=16, memory=65536, secrets=[HF], timeout=4 * 3600,
+              ephemeral_disk=600 * 1024)
+def fetch_parts(repo: str = "DAVE-realityhack/eren-beta-sim-t1k", out: str = "eren_t1k"):
+    """A track beta dataset from Hugging Face (folders c0, c1, ...: one LeRobot dataset each) merged into
+    /vol/data/<out>, with its sidecar on global episode indices and meta/cyan_episodes.json: the episodes whose
+    fixture keeps the real print's colour (pass it to train07 --episodes)."""
+    import json
+
+    from huggingface_hub import snapshot_download
+    from lerobot.datasets.aggregate import aggregate_datasets
+    from lerobot.datasets.dataset_metadata import LeRobotDatasetMetadata
+
+    t0 = time.time()
+    snapshot_download(repo, repo_type="dataset", local_dir="/tmp/src", max_workers=16)
+    parts = sorted((q for q in Path("/tmp/src").glob("c*") if (q / "meta" / "info.json").exists()),
+                   key=lambda q: int(q.name[1:]))
+    final = Path(f"/vol/data/{out}")
+    aggregate_datasets(repo_ids=[f"local/{q.name}" for q in parts], aggr_repo_id=f"local/{out}", roots=parts,
+                       aggr_root=final)
+    rows, base = [], 0
+    for q in parts:
+        recs = [json.loads(x) for x in (q / "meta" / "rc_episodes.jsonl").read_text().splitlines() if x.strip()]
+        for r in recs:
+            rows.append({**r, "episode_index": r["episode_index"] + base, "part": q.name})
+        base += len(recs)
+    lengths = [int(n) for n in LeRobotDatasetMetadata(f"local/{out}", root=final).episodes["length"]]
+    if lengths != [r["frames"] for r in rows]:  # the sidecar must describe the merged episodes one for one
+        raise RuntimeError(f"sidecar and merged dataset disagree: {len(lengths)} episodes vs {len(rows)} sidecar rows")
+    (final / "meta" / "rc_episodes.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    cyan = [r["episode_index"] for r in rows if (r.get("clutter_plan") or {}).get("jig_rgb") is None]
+    (final / "meta" / "cyan_episodes.json").write_text(json.dumps(cyan))
+    VOL.commit()
+    res = {"out": str(final), "episodes": len(rows), "frames": sum(lengths), "cyan_episodes": len(cyan),
+           "cyan_frames": sum(lengths[i] for i in cyan), "seconds": round(time.time() - t0)}
+    print(json.dumps(res))
+    return res
+
+
+@app.local_entrypoint()
+def fetch_data(repo: str = "DAVE-realityhack/eren-beta-sim-t1k", out: str = "eren_t1k"):
+    print(fetch_parts.remote(repo, out))
 
 
 @app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, cpu=8, memory=32768, timeout=3 * 3600)

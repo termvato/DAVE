@@ -229,6 +229,15 @@
    "start_arm": 0.2,
    "start_recovery": 0.15,
    "exec_noise": 0.5
+  },
+  "diverse": {
+   "clutter": 1,
+   "clutter_heavy": 0.05,
+   "clutter_pile": 0.4,
+   "clutter_looks": 0.7,
+   "spawn_m": 0.06,
+   "start_recovery": 0.15,
+   "start_home": 1
   }
  },
  "wide_profile": {
