@@ -60,8 +60,11 @@ def _part_geoms(env, name):
 
 def held_hits(ctl: Ctl, name: str, local, q, tol: float = 0.0015, robot: bool = True) -> list:
     """Contacts at arm configuration q with the held part carried rigidly in the hand (in-hand pose `local`):
-    held part vs world (not the robot), and (robot=True) robot vs world (not the held part)."""
+    held part vs world (not the robot), and (robot=True) robot vs world (not the held part).
+    Track beta: a pose near the SafetyBox planes or J1/J3 limits counts as a hit too."""
     env, kin = ctl.env, ctl.kin
+    if kin.box_hit(q):
+        return [("safety_box", "", -1.0)]
     m, d = kin.m, kin.d
     kin.sync()
     d.qpos[:6] = q

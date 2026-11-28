@@ -40,3 +40,18 @@ uv venv .venv-usd --python 3.12 && uv pip install --python .venv-usd/bin/python 
 Check against the kit (28 Nov): volume < 0.2 %, centre of mass < 0.04 mm, inertia < 0.2 %, colliders exact; frame
 within 0.006 mm on full-res meshes (M16/M20 nuts 0.3-0.4 mm); decimated visuals move bounds < 1 mm (visual only).
 In the engine: 4 converted parts as clutter rest within 0.1 mm of their lying height and render on all 3 cameras.
+
+## SafetyBox (pack a4979fc, contestants/SAFETY.md) and Modal
+The new always-on safety box stopped most expert episodes (50 seeds: bolt+nut 9/50, tray 14/50), almost all on
+flange speed 0.600-0.603 m/s, a few on the right plane (wrist 2 during carry / lay-down). Fixes in our fork:
+- `Ctl.step_to`: each step is scaled so the commanded flange move stays under `BETA_FLANGE_VMAX` (0.45 m/s).
+- `Kin.box_hit`: joint origins within 2 cm of a plane, or J1/J3 within 2 deg of a limit, count as a collision for every
+  planner (`collides`, `Kin.contacts`, skills `held_hits`); the lay-down drops tip directions whose pose is unsafe.
+- A step that would bring a joint origin within 5 mm of the box fails the move (expert retry), not the episode.
+
+All heavy runs go to Modal (`beta_modal.py`, workspace erensckin):
+```bash
+cd tracks/beta && env -u PYTHONPATH ../../../DAVE/.venv/bin/modal run beta_modal.py::referee_main --tasks all --bank 50000000-50000019
+```
+28 Nov 15:37: 61 tasks x 20 seeds, 1210/1220, 0 protective stops, 78 s; the 10 failures are all decoy-hole bolt
+tasks (g_b16_hole_d30, g_b24_hole_d30, g_b30_hole_d16, g_b30_hole_d24: 18/20 each).

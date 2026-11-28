@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import math
+import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,6 +23,7 @@ if str(ENGINE) not in sys.path:
 import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 
+from rc_engine.arm_limits import JOINT_RANGES, SafetyBox, box_margin  # noqa: E402
 from rc_engine.embodiment import HOME_Q  # noqa: E402
 from rc_engine.schema import JointDelta  # noqa: E402
 from rc_engine.tasks.tabletop import TabletopEnv  # noqa: E402
@@ -30,6 +32,14 @@ DT = 0.05
 FIXTURE_CLEARANCE = 0.012  # m: planned robot poses keep ~1 cm off the fixture (touching it costs >150 N)
 STEP_MAX = 0.05  # rad per control step (API clamp)
 STEP_SAFE = 0.049  # stay just under the clamp
+# Track beta: the engine's always-on SafetyBox (contestants/SAFETY.md) ends the episode when the flange (tool0)
+# goes over 0.6 m/s; the 0.05 rad clamp does not keep it under. Every step is scaled so the commanded flange
+# move stays under this (the servo lag adds a little on top, hence the margin).
+FLANGE_VMAX = float(os.environ.get("BETA_FLANGE_VMAX", 0.45))  # m/s
+# Planning keeps every UR joint origin this far inside the safety box and J1/J3 this far inside their ranges.
+BOX_CLEAR = float(os.environ.get("BETA_BOX_CLEAR", 0.02))  # m
+JOINT_CLEAR = math.radians(2.0)
+STEP_BOX_CLEAR = 0.005  # m: a single step closer than this to the box fails the move (retry) instead of a stop
 
 
 class EpisodeDone(Exception):
@@ -117,6 +127,8 @@ class Kin:
         self.m = env._kin_model
         self.d = mujoco.MjData(self.m)
         self.site = env.tip
+        self.tool0 = self.m.body("tool0").id
+        self.box = SafetyBox(self.m)
         self.lo = env.ctrl_range[:6, 0].copy()
         self.hi = env.ctrl_range[:6, 1].copy()
         m = self.m
@@ -136,6 +148,21 @@ class Kin:
         self.d.mocap_pos[:] = self.env.data.mocap_pos  # the episode's fixture pose
         self.d.mocap_quat[:] = self.env.data.mocap_quat
         self.d.qvel[:] = 0
+
+    def box_hit(self, q: np.ndarray, clear: float | None = None, jclear: float = JOINT_CLEAR) -> bool:
+        """True when q puts a UR joint origin within `clear` (default BOX_CLEAR) of the safety box, or J1/J3
+        within `jclear` of their limits."""
+        for i, (lo, hi) in JOINT_RANGES.values():
+            if not lo + jclear <= q[i] <= hi - jclear:
+                return True
+        self.d.qpos[:6] = q
+        mujoco.mj_kinematics(self.m, self.d)
+        return box_margin(self.box.points(self.d)) < (BOX_CLEAR if clear is None else clear)
+
+    def flange(self, q: np.ndarray) -> np.ndarray:
+        self.d.qpos[:6] = q
+        mujoco.mj_kinematics(self.m, self.d)
+        return self.d.xpos[self.tool0].copy()
 
     def fk(self, q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         self.d.qpos[:6] = q
@@ -180,6 +207,8 @@ class Kin:
         With `self.held` = (part name, p_local, R_local) set, that part moves rigidly with the gripper and counts
         as robot: it is checked against the fixture, the table and the OTHER parts (e.g. a nut already seated),
         while the other parts are checked even when ignore_parts is True."""
+        if self.box_hit(q):  # track beta: the SafetyBox counts as an obstacle for every planner
+            return [("safety_box", "", -1.0)]
         self.sync()
         self.d.qpos[:6] = q
         held_body = None
@@ -267,6 +296,14 @@ class Ctl:
         if grip is not None:
             self.grip = float(np.clip(grip, 0.0, 1.0))
         delta = np.clip(np.asarray(q_des) - self.env.target, -STEP_SAFE, STEP_SAFE)
+        if np.any(delta):  # flange speed cap (SafetyBox): shrink the whole step, direction unchanged
+            dist = float(np.linalg.norm(self.kin.flange(self.env.target + delta) - self.kin.flange(self.env.target)))
+            if dist > FLANGE_VMAX * DT:
+                delta *= FLANGE_VMAX * DT / dist
+                self.log.clamped += 1
+            nxt, cur = self.env.target + delta, self.env.target
+            if self.kin.box_hit(nxt, STEP_BOX_CLEAR, 0.0) and not self.kin.box_hit(cur, STEP_BOX_CLEAR, 0.0):
+                raise ExpertFailure("step would leave the safety box")  # a retry, not a protective stop
         # clean label (what the expert wants), then optional execution noise (data generation only)
         self.last_clean = (self.env.target + delta, self.grip)
         if self.noise_std > 0 and self.noise_active:
@@ -397,6 +434,8 @@ class Ctl:
         return True
 
     def collides(self, q: np.ndarray, check_parts: bool, ignore: tuple = (), clearance: bool = False) -> bool:
+        if self.kin.box_hit(q):
+            return True
         hits = self.kin.contacts(q, ignore_parts=not check_parts, clearance=clearance)
         hits = [h for h in hits if not any(n in h[0] or n in h[1] for n in ignore)]
         return bool(hits)

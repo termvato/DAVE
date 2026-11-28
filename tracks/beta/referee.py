@@ -172,6 +172,7 @@ def _expert_worker(args: tuple) -> list[dict]:
         t0 = time.time()
         r = experts.run_expert(ctl)
         rows.append({"task": task, "seed": seed, "success": r["success"], "score": r["score"], "steps": r["steps"],
+                     "protective_stop": env.protective_stop,  # track beta: SafetyBox / force stop, if any
                      "quality": r["quality"], "quality_limit": r["quality_limit"],
                      "end_reason": "done" if r["success"] else ("expert_error" if r["error"] else "step_limit"),
                      "error": r["error"], "wall_s": round(time.time() - t0, 2),

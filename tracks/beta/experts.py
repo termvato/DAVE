@@ -582,6 +582,8 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
                 reach = max(np.linalg.norm(q) for q in seg)
                 if clear < 0.05 or clear_o < 0.05 or reach > 0.92:
                     continue
+                if not laydown_box_ok(ctl, part, p_l, R_l, head, d):  # track beta: SafetyBox
+                    continue
                 # would the tilted grasp of the bolt lying there be feasible?
                 ok = tilted_grasp_feasible(ctl, part, head, d)
                 score = min(clear, 0.12) + min(clear_o, 0.12) - 0.3 * r + (1.0 if ok else 0.0)
@@ -591,20 +593,7 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
         raise ExpertFailure("no free place to lay the bolt down")
     _s, d, head = best
     ctl.laydown_plan = (head.copy(), d.copy())
-    theta = math.radians(50)
-    a_target = -math.cos(theta) * np.array([0, 0, 1.0]) - math.sin(theta) * d  # head direction, head down
-    R_part = None
-    _p, R_now = ctl.cmd_pose()
-    a_w = R_now @ R_l[:, 0]
-    axis = np.cross(a_w, a_target)
-    sn = np.linalg.norm(axis)
-    Rfix = np.eye(3) if sn < 1e-6 else axis_angle_R(axis / sn, math.atan2(sn, float(a_w @ a_target)))
-    Rg2 = Rfix @ R_now
-    R_part = Rg2 @ R_l
-    head_l = p_l + R_l @ np.array([part.head_local_x, 0, 0])
-    r_head = 0.5 * part.across_flats
-    head_c = np.array([head[0], head[1], r_head + 0.004])
-    pg = head_c - Rg2 @ head_l
+    pg, Rg2 = laydown_pose(ctl, part, p_l, R_l, head, d)
     ctl.phase(f"laydown {name}")
     if not ctl.goto(pg + np.array([0, 0, 0.03]), Rg2, check_parts=False):
         ctl.line(pg + np.array([0, 0, 0.03]), Rg2, vmax=P.v_near)
@@ -615,6 +604,31 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
     _p, Rb = sc.pose(name)
     if abs(Rb[2, 0]) > 0.3:  # balanced on its head rim: push the raised end over along d
         push_over(ctl, sc, name, d)
+
+
+def laydown_pose(ctl: Ctl, part, p_l, R_l, head: np.ndarray, d: np.ndarray):
+    """Gripper pose that sets the held bolt's head down at `head` (xy), leaning 50 deg toward d."""
+    theta = math.radians(50)
+    a_target = -math.cos(theta) * np.array([0, 0, 1.0]) - math.sin(theta) * d  # head direction, head down
+    _p, R_now = ctl.cmd_pose()
+    a_w = R_now @ R_l[:, 0]
+    axis = np.cross(a_w, a_target)
+    sn = np.linalg.norm(axis)
+    Rfix = np.eye(3) if sn < 1e-6 else axis_angle_R(axis / sn, math.atan2(sn, float(a_w @ a_target)))
+    Rg2 = Rfix @ R_now
+    head_l = p_l + R_l @ np.array([part.head_local_x, 0, 0])
+    head_c = np.array([head[0], head[1], 0.5 * part.across_flats + 0.004])
+    return head_c - Rg2 @ head_l, Rg2
+
+
+def laydown_box_ok(ctl: Ctl, part, p_l, R_l, head: np.ndarray, d: np.ndarray) -> bool:
+    """Track beta: the laydown pose (and 3 cm above it) has an IK solution inside the SafetyBox margins."""
+    pg, Rg2 = laydown_pose(ctl, part, p_l, R_l, head, d)
+    for dz in (0.03, 0.0):
+        q, err = ctl.kin.ik(pg + np.array([0, 0, dz]), Rg2, ctl.q, iters=100)
+        if err > 2e-3 or ctl.kin.box_hit(q):
+            return False
+    return True
 
 
 def push_over(ctl: Ctl, sc: Scene, name: str, d: np.ndarray) -> None:
