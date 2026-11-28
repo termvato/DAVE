@@ -1025,6 +1025,16 @@ class Agent:
                         self.log(f"[agent] {n_} -> {sg} finished before the divergence: counted as placed")
             elif not diverged and plan.get("success") and plan.get("goals"):
                 self._placed.update(sg for _n, sg in plan["goals"])
+            if not diverged and plan.get("checkpoint") and plan.get("met") and plan.get("goals"):
+                # a plan that stopped on purpose (bolt laid down, nut toppled) after it had already seated a part:
+                # the twin says which goals are met; without this the seated part is searched for on the table
+                from .twin import safe_name as _sn2
+                for n_, sg in plan["goals"]:
+                    if _sn2(n_) in plan["met"]:
+                        key_ = (sg, _pid(n_)) if os.environ.get("RCP_F1", "1") == "1" else sg
+                        if key_ not in self._placed:
+                            self._placed.add(key_)
+                            self.log(f"[agent] {n_} -> {sg} already met in the twin when the plan stopped: counted as placed")
             self.FLANGE_CAP = type(self).FLANGE_CAP
             if not diverged and not plan.get("checkpoint"):
                 self.log("[agent] plan finished but episode continues: re-survey")

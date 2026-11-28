@@ -200,6 +200,13 @@ class Twin:
                 pred.append((o.joint_pos.copy(), float(o.gripper), env.target.copy()))
 
         ctl = el.Ctl(env, on_step=on_step, max_steps=1200)
+
+        def _met():
+            try:
+                return [g.part for g in env.task.goals if env._goal_ok(g)]
+            except Exception:  # noqa: BLE001
+                return []
+
         inhand = []
         if os.environ.get("RCP_INHAND", "0") == "1":
             # in-hand check points: at the start of each transit (part just grasped and lifted) keep the twin's
@@ -225,7 +232,7 @@ class Twin:
             pass
         except Checkpoint as exc:
             ctl.hold(4, grip=1.0)
-            return dict(actions=actions, pred=pred, ok=True, err=None, success=False, checkpoint=str(exc),
+            return dict(actions=actions, pred=pred, ok=True, err=None, success=False, checkpoint=str(exc), met=_met(),
                         force=float(getattr(env, "safety_peaks", {}).get("tcp_force_n", 0.0)),
                         phases=ctl.log.phases)
         except Exception as exc:  # noqa: BLE001 - ExpertFailure or IK trouble: keep what was planned
@@ -242,7 +249,7 @@ class Twin:
                 final["_seats"] = {k: np.array(v.xy, float) for k, v in env.seats.items()}
             except Exception:  # noqa: BLE001
                 final = {}
-        return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=ctl.log.phases, inhand=inhand,
+        return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=ctl.log.phases, inhand=inhand, met=_met(),
                     final=final,
                     force=float(getattr(env, "safety_peaks", {}).get("tcp_force_n", 0.0)))
 
