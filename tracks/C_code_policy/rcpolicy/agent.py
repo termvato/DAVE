@@ -931,9 +931,15 @@ class Agent:
                     kw_h = {"height": float(os.environ["RCP_REFINE_H"])} if os.environ.get("RCP_REFINE_H") else {}
                     leanfit = (os.environ.get("RCP_LEANFIT", "1") == "1" and lay_div >= 1
                                and world.parts[pname].extra.get("pose") == "leaning")
-                    st = yield from self.perceiver.refine(self, world.parts[pname],
-                                                          force="lean_fit" if leanfit else
-                                                          ("lying" if lay_div >= 2 else None), **kw_h)
+                    force_ = "lean_fit" if leanfit else ("lying" if lay_div >= 2 else None)
+                    wp_ = world.parts[pname]
+                    if (force_ is None and os.environ.get("RCP_MV2", "0") == "1" and wp_.extra.get("side_pose") == "lying"
+                            and wp_.extra.get("pose") == "standing"
+                            and not getattr(self, "_posealt", {}).get((getattr(self, "_placed_ep", None), seat))):
+                        # MV2: the wrist survey reads a standing bolt, both side views see it under 50 mm tall
+                        force_ = "lying"
+                        self.log(f"[mv2] {pname}: side views say lying, wrist said standing: close look as lying")
+                    st = yield from self.perceiver.refine(self, wp_, force=force_, **kw_h)
                     nb = os.environ.get("RCP_NUTBIAS", "")
                     if nb and st.part_id.startswith("nut") and not st.extra.get("on_edge"):
                         # measured close-look bias of nut centres vs truth (sim): +1.0 mm x, +0.8 mm y

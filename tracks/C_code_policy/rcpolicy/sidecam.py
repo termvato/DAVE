@@ -322,6 +322,71 @@ class SideViews:
                     out.append((c, int(st[i, cv2.CC_STAT_AREA]), np.round(xy, 3).tolist()))
         return out
 
+    def part_height(self, xy, fixture, robot=None, q=None) -> dict:
+        """MV2: height (m above the table) of the part standing at table point xy, per calibrated side view, from
+        the current side labels: the part blob whose foot is at xy, its top pixels intersected with the vertical
+        plane through xy that faces the camera. Also the blob's horizontal width in that plane. A view whose blob
+        touches the image edge, the fixture or the arm gives no reading."""
+        import cv2
+        from .perception import CLASS_OFFSET, render_fixture
+        from .robot import TABLE_Z, project
+        out = {}
+        for c, lab in self.labs.items():
+            if self.cal.get(c) is None:
+                continue
+            pc, Rc, _n = self.cal[c]
+            Kc = K(c)
+            foot = np.array([xy[0], xy[1], TABLE_Z + 0.012])
+            uv0 = project(Kc, pc, Rc, foot[None])[0]
+            if not in_image(uv0, 10)[0]:
+                continue
+            anyp = (lab >= CLASS_OFFSET).astype(np.uint8)
+            n, cc = cv2.connectedComponents(anyp, connectivity=8)
+            u0, v0 = int(round(uv0[0])), int(round(uv0[1]))
+            r0, c0 = max(0, v0 - 10), max(0, u0 - 10)
+            win = cc[r0:v0 + 11, c0:u0 + 11]
+            ids = [i for i in np.unique(win) if i > 0]
+            if not ids:
+                continue
+            ys_, xs_ = np.mgrid[r0:r0 + win.shape[0], c0:c0 + win.shape[1]]
+            best = min(ids, key=lambda i: np.min(np.hypot(xs_[win == i] - uv0[0], ys_[win == i] - uv0[1])))
+            m = cc == best
+            ys, xs = np.nonzero(m)
+            if xs.min() <= 1 or ys.min() <= 1 or xs.max() >= IMG_W - 2 or ys.max() >= IMG_H - 2:
+                continue
+            fxm = cv2.dilate(render_fixture(fixture, Kc, pc, Rc, 1.0).astype(np.uint8), np.ones((5, 5), np.uint8))
+            if (m & fxm.astype(bool)).sum() > 0.05 * m.sum():
+                continue
+            if robot is not None and q is not None and (m & robot.silhouette(q, Kc, pc, Rc, lab.shape).astype(bool)).any():
+                continue
+            # vertical plane through xy, normal = horizontal direction from the camera to xy
+            nrm = np.array([xy[0] - pc[0], xy[1] - pc[1], 0.0])
+            nrm /= np.linalg.norm(nrm) + 1e-12
+            P0 = np.array([xy[0], xy[1], TABLE_Z])
+            x = (xs - Kc[0, 2]) / Kc[0, 0]
+            y = -(ys - Kc[1, 2]) / Kc[1, 1]
+            d = np.stack([x, y, -np.ones_like(x)], 1) @ Rc.T
+            t = ((P0 - pc) @ nrm) / (d @ nrm)
+            pts = pc + t[:, None] * d
+            side = np.cross(np.array([0, 0, 1.0]), nrm)
+            w = float(np.percentile(pts @ side, 98) - np.percentile(pts @ side, 2))
+            # depth-aware height: the lowest rays meet the table at the part's near edge (s_near < 0 along the
+            # view); a part centred on xy reaches as far behind, and its top is where the highest rays cross that
+            # far edge (a steep camera otherwise reads the far top edge as height)
+            down = d[:, 2] < -1e-6
+            if down.sum() < 5:
+                continue
+            tt = (TABLE_Z - pc[2]) / d[down, 2]
+            s_tab = ((pc + tt[:, None] * d[down]) - P0) @ nrm
+            s_near = float(np.percentile(s_tab, 3))
+            s_far = max(0.0, -s_near)
+            t2 = ((P0 - pc) @ nrm + s_far) / (d @ nrm)
+            z2 = pc[2] + t2 * d[:, 2]
+            h = float(np.percentile(z2, 98) - TABLE_Z)
+            h0 = float(np.percentile(pts[:, 2], 98) - TABLE_Z)
+            out[c] = dict(h=round(h, 4), h0=round(h0, 4), w=round(w, 4), depth=round(2 * s_far, 4), px=int(m.sum()))
+        return out
+
     def accept(self) -> None:
         """The current side labels become the reference, except where the robot hides the table now."""
         if not self.ref:

@@ -785,6 +785,8 @@ class Perceiver:
                           _BLOCK[1][0] + 0.01 < loc[1] < _BLOCK[1][1] - 0.01)
             if on_top or min_fixture_dist(fixture, p.pos[None, :2]) <= 0.0:
                 p.extra["on_fixture"] = True
+        if os.environ.get("RCP_MV2", "0") == "1" and getattr(self, "side", None) is not None:
+            self._side_sizes(obs, fixture, parts)
         if os.environ.get("RCP_EPMEM", "0") == "1":
             mem = self._epmem(obs.get("episode_id"))
             self._step = int(obs.get("step", 0))
@@ -931,6 +933,39 @@ class Perceiver:
             self._fixture_refined = obs.get("episode_id")
         self.debug.update(survey=(img, lab), fixture=fixture, parts=parts)
         return G.World(fixture, parts, goals)
+
+    def _side_sizes(self, obs, fixture, parts) -> None:
+        """MV2: metric height and width of each table bolt / nut from the calibrated side views (geometry, no
+        class labels). Kept in part.extra['side'] for the pose and size checks."""
+        sv = self.side
+        if sv.ep != obs.get("episode_id") or not sv.labs:
+            return
+        try:
+            q = np.array(obs["proprio"]["joint_pos"], float)
+        except Exception:  # noqa: BLE001
+            q = None
+        for n, p in parts.items():
+            if p.extra.get("on_fixture") or p.part_id not in G.KIT or G.KIT[p.part_id]["shape"] == "washer":
+                continue
+            if min_fixture_dist(fixture, p.pos[None, :2]) < 0.03:
+                continue  # against the block (leaning bolts): the fixture hides the outline
+            try:
+                r = sv.part_height(p.pos[:2], fixture, self.robot, q)
+            except Exception as exc:  # noqa: BLE001
+                self.log(f"[mv2] side size failed: {exc!r}")
+                return
+            p.extra["side"] = r
+            if G.KIT[p.part_id]["shape"] == "bolt" and r:
+                hs = [v["h"] for v in r.values()]
+                ws = [v["w"] for v in r.values()]
+                # standing bolts read 60-120 mm tall and narrow (head width); lying ones under 50 mm (sim, both views)
+                if max(hs) < float(os.environ.get("RCP_MV2_LYING_H", "0.050")) and max(ws) > 0.035:
+                    p.extra["side_pose"] = "lying"
+                elif min(hs) > 0.056 and max(ws) < 0.7 * min(hs):
+                    p.extra["side_pose"] = "standing"
+            self.log(f"[mv2] side size {n} ({p.part_id}, {p.extra.get('pose')}): "
+                     + ", ".join(f"{c} h {1000 * v['h']:.0f} (raw {1000 * v['h0']:.0f}) w {1000 * v['w']:.0f} d {1000 * v['depth']:.0f} mm" for c, v in r.items())
+                     + f" -> {p.extra.get('side_pose')}")
 
     def _clear_all(self, mentions) -> bool:
         """RCP_EPMEM: every goal of the episode is a tray goal and the text says all parts ('everything')."""
@@ -1281,6 +1316,18 @@ class Perceiver:
                 w = 1000 * max(widths) if widths else 0.0
                 cand = "bolt_m16x50" if w < 33.5 else ("bolt_m24x70" if w < 45.7 else "bolt_m30x100")  # measured 46 views
                 self.log(f"[perc] refine bolt head width {w:.1f} mm -> {cand}")
+                if os.environ.get("RCP_MV2", "0") == "1" and w > 15:
+                    # MV2: a lying bolt's length (60 / 85 / 119 mm) separates the sizes far better than its head
+                    # width (42 / 53 mm across corners, inflated by perspective off-centre); used when the blob is
+                    # clearly a lying bolt and lies fully inside the image
+                    L = 1000 * float(np.ptp(along))
+                    ys_, xs_ = np.nonzero(best["mask"])
+                    inside = xs_.min() > 2 and ys_.min() > 2 and xs_.max() < IMG_W - 3 and ys_.max() < IMG_H - 3
+                    if inside and (force == "lying" or L > 2.0 * w):
+                        cand_l = "bolt_m16x50" if L < 72 else ("bolt_m24x70" if L < 102 else "bolt_m30x100")
+                        if cand_l != cand:
+                            self.log(f"[mv2] lying bolt length {L:.0f} mm says {cand_l} (head width said {cand})")
+                            cand = cand_l
                 if w > 15 and cand != part.part_id:
                     new_id = cand
         best = dict(best, cls=new_id)
