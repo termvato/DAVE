@@ -47,6 +47,11 @@ mean 14.8 %, 59.8 % of rays within 5 %. Do not blame people for errors: the capt
 History of record: `photoreal/measured/lidar_score_history.jsonl` (the script appends).
 
 ## Rules
+- Materials (user, 28 Nov): every material uses either real colours sampled from the videos or real textures
+  captured from the clearest views of the object (sharp, frontal, well lit, unoccluded frames of the LiDAR captures,
+  the venue video or the dataset policy frames; project onto the surface or rectify and crop). Save them under
+  `web/assets/venue/real/<area>/` with the source frame noted. No generic library textures or invented colours
+  unless no real view exists, and then say so.
 - Own only the files your brief names. `src/venue.js` (the assembler) and `src/sim.js` belong to the main session
   unless your brief says otherwise; ask in your final report for changes there.
 - Every number in the code says where it came from (LiDAR capture 1/2, frame k, organisers' scan, video).
