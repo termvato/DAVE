@@ -1,5 +1,13 @@
 # Lead session state (survives context compression; update on every decision)
 
+## 17:40 CET update
+- Leaderboard 17:10: Team 77.30, DAVE 71.39 (#2).
+- sub-09 staged and public: dave-policy tag sub-09 = 48aac9d (Track C 5250f85: relocate fallback), HF termvato/DAVE-policy@sub-08 (same weights). Gate vs sub-08 running (task bud0itjji, logs tracks/D_eval/results_c_*). Self-test ALL PASS.
+- Track C: segnet v3 worse plain (56.1 vs 60.5), far better tinted (53.8 vs 11.8). Dual segmenter (colour gate on first survey) in A/B.
+- Parser negation bug (except / don't move / leave / not the largest) handed to Track C.
+- Oracle ceiling test fixed (container paths) and rerunning: scratchpad/oracle_hard.log.
+- Discord two-way needs a bot token from Vato.
+
 ## NOW (Sat 28 Nov 17:05 CET = 16:05 London; event ends Sun 29 Nov 12:30 London)
 - RANK #1 at 71.39 (sub-08). #2 Team 67.60, #3 botanical mews 67.01, #4 Claude make no mistakes 54.64, #5 Stephen's children 42.72.
   History: tracks/D_eval/intel/leaderboard_log.md (Vato pastes snapshots; append them).
