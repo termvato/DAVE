@@ -285,31 +285,54 @@ def make_plates(job: tuple) -> dict:
             p = np.nanmedian(np.stack(st), axis=0)
         holes[ep] = float(np.isnan(p).any(-1).mean())
         np.save(PLATES / cam / f"ep_{ep:03d}.npy", p.astype(np.float16))
+        a, b = ranges[ep]
+        np.save(PLATES / cam / f"cover_{ep:03d}.npy", masks[a:b].mean(0).astype(np.float16))
     VOL.commit()
     return {"job": job, "episodes": len(stacks), "worst_hole": max(holes.values()) if holes else 0.0}
 
 
-def _full_plate(np, cv2, cam, ep, all_eps):
-    """This episode's plate, with pixels a person covered all episode taken from the nearest other episodes,
-    brightness-matched per colour channel; anything still missing is inpainted."""
-    p = np.load(PLATES / cam / f"ep_{ep:03d}.npy").astype(np.float32)
-    bad = np.isnan(p).any(-1)
-    for other in sorted(all_eps, key=lambda o: abs(o - ep))[1:25]:
-        if not bad.any():
-            break
+def _room_plate(np, cv2, cam, ep, all_eps):
+    """What the fixed camera sees behind people in this episode, built from OTHER episodes: for each pixel the
+    median over the nearest episodes in which a person almost never covered it, brightness-matched to this episode.
+    Using several episodes keeps out anything that only one of them had there (an arm, a part held to the lens)."""
+    own = np.load(PLATES / cam / f"ep_{ep:03d}.npy").astype(np.float32)
+    own_ok = (np.load(PLATES / cam / f"cover_{ep:03d}.npy").astype(np.float32) < 0.10) & ~np.isnan(own).any(-1)
+    cands = []
+    for other in sorted(all_eps, key=lambda o: abs(o - ep))[1:13]:
         q = np.load(PLATES / cam / f"ep_{other:03d}.npy").astype(np.float32)
-        qok = ~np.isnan(q).any(-1)
-        both = qok & ~bad
-        use = bad & qok
-        if not use.any() or both.sum() < 2000:
+        qok = (np.load(PLATES / cam / f"cover_{other:03d}.npy").astype(np.float32) < 0.10) & ~np.isnan(q).any(-1)
+        both = qok & own_ok
+        gain = np.clip(np.median(own[both] / np.maximum(q[both], 1.0), axis=0), 0.6, 1.6) if both.sum() > 2000 else 1.0
+        q = np.clip(q * gain, 0, 255)
+        q[~qok] = np.nan
+        cands.append(q)
+    with np.errstate(all="ignore"):
+        room = np.nanmedian(np.stack(cands), axis=0)
+    miss = np.isnan(room).any(-1)
+    room[miss & own_ok] = own[miss & own_ok]
+    miss = np.isnan(room).any(-1)
+    out = np.nan_to_num(room).astype(np.uint8)
+    if miss.any():
+        out = cv2.inpaint(out, miss.astype(np.uint8), 5, cv2.INPAINT_TELEA)
+    return out
+
+
+def _fill_episode(np, cv2, cam, ep, frames, masks, room, cover):
+    """Paint people out of one episode of a fixed camera with ONE background image for the whole episode:
+    - where a person rarely is (the demonstrator's arm passing): this episode's own median of the unmasked frames;
+    - where a person is for a quarter of the episode or more (a bystander): the room plate from other episodes.
+    (Tried and dropped: filling each pixel from the nearest unmasked moment. It left trails of the gripper.)"""
+    own = np.load(PLATES / cam / f"ep_{ep:03d}.npy").astype(np.float32)
+    use_own = (cover < 0.25) & ~np.isnan(own).any(-1)
+    plate = np.where(use_own[..., None], np.nan_to_num(own), room.astype(np.float32))
+    out = []
+    for f, m in zip(frames, masks):
+        if not m.any():
+            out.append(f)
             continue
-        gain = np.clip(np.median(p[both] / np.maximum(q[both], 1.0), axis=0), 0.6, 1.6)
-        p[use] = np.clip(q[use] * gain, 0, 255)
-        bad = np.isnan(p).any(-1)
-    out = np.nan_to_num(p).astype(np.uint8)
-    if bad.any():
-        out = cv2.inpaint(out, bad.astype(np.uint8), 5, cv2.INPAINT_TELEA)
-    return out.astype(np.float32)
+        alpha = cv2.GaussianBlur(m.astype(np.float32), (9, 9), 0)[..., None]
+        out.append((alpha * plate + (1 - alpha) * f).astype(np.uint8))
+    return out
 
 
 @app.function(volumes={"/vol": VOL}, cpu=8, memory=49152, timeout=1800, max_containers=20)
@@ -324,35 +347,37 @@ def paint_out(job: tuple) -> dict:
     ranges = _ranges(rv, cam, fi)
     n = FILE_FRAMES[cam][fi]
     masks = _spread(_load_masks(np, cv2, cam, fi, n), ranges)
-    ep_of = np.full(n, -1)
-    for ep, (a, b) in ranges.items():
-        ep_of[a:b] = ep
-    plates = {}
-    if cam in TRIPOD:
-        all_eps = sorted(int(p.stem.split("_")[1]) for p in (PLATES / cam).glob("ep_*.npy"))
-        plates = {ep: _full_plate(np, cv2, cam, ep, all_eps) for ep in ranges}
-    show = {a + int(fr * (b - a - 1)): f"ep{ep:03d}_{cam}_{int(fr * 100)}" for ep, (a, b) in ranges.items() for fr in (0.5, 0.75)}
+    by_start = {a: (ep, b) for ep, (a, b) in ranges.items()}
+    all_eps = sorted(int(p.stem.split("_")[1]) for p in (PLATES / cam).glob("ep_*.npy")) if cam in TRIPOD else []
     previews = {}
 
+    def wrist_fill(f, m):  # moving camera: fill from the surrounding pixels (a blur that ignores the masked area)
+        keep = (~m).astype(np.float32)
+        num = cv2.blur(f.astype(np.float32) * keep[..., None], (81, 81))
+        den = cv2.blur(keep, (81, 81))[..., None]
+        fill = np.where(den > 0.02, num / np.maximum(den, 1e-3), cv2.blur(f, (81, 81)).astype(np.float32))
+        alpha = cv2.GaussianBlur(m.astype(np.float32), (9, 9), 0)[..., None]
+        return (alpha * fill + (1 - alpha) * f).astype(np.uint8)
+
     def cleaned():
+        buf, ep, a, b = [], None, 0, 0
         for i, f in enumerate(rv.decode(rv.video_path(SRC, cam, fi))):
-            m = masks[i]
-            if not m.any():
-                g = f
-            elif cam in TRIPOD:
-                alpha = cv2.GaussianBlur(m.astype(np.float32), (9, 9), 0)[..., None]
-                g = (alpha * plates[int(ep_of[i])] + (1 - alpha) * f).astype(np.uint8)
-            else:  # moving camera: fill from the surrounding pixels (normalised blur that ignores the masked area)
-                keep = (~m).astype(np.float32)
-                num = cv2.blur(f.astype(np.float32) * keep[..., None], (81, 81))
-                den = cv2.blur(keep, (81, 81))[..., None]
-                fill = np.where(den > 0.02, num / np.maximum(den, 1e-3), cv2.blur(f, (81, 81)).astype(np.float32))
-                alpha = cv2.GaussianBlur(m.astype(np.float32), (9, 9), 0)[..., None]
-                g = (alpha * fill + (1 - alpha) * f).astype(np.uint8)
-            if i in show:
-                pair = cv2.resize(np.hstack([f, g]), (640, 180))
-                previews[show[i]] = cv2.imencode(".jpg", cv2.cvtColor(pair, cv2.COLOR_RGB2BGR))[1].tobytes()
-            yield g
+            if i in by_start:
+                ep, b = by_start[i]
+                a, buf = i, []
+            buf.append(f)
+            if i == b - 1:
+                if cam in TRIPOD:
+                    cover = np.load(PLATES / cam / f"cover_{ep:03d}.npy").astype(np.float32)
+                    done = _fill_episode(np, cv2, cam, ep, buf, masks[a:b], _room_plate(np, cv2, cam, ep, all_eps), cover)
+                else:
+                    done = [wrist_fill(g, m) if m.any() else g for g, m in zip(buf, masks[a:b])]
+                for fr in (0.3, 0.5, 0.75):
+                    k = int(fr * (b - a - 1))
+                    pair = cv2.resize(np.hstack([buf[k], done[k]]), (640, 180))
+                    previews[f"ep{ep:03d}_{cam}_{int(fr * 100)}"] = cv2.imencode(".jpg", cv2.cvtColor(pair, cv2.COLOR_RGB2BGR))[1].tobytes()
+                yield from done
+                buf = []
 
     count = rv.encode(rv.video_path(OUT / "nopeople", cam, fi), cleaned())
     VOL.commit()
@@ -360,7 +385,7 @@ def paint_out(job: tuple) -> dict:
 
 
 @app.local_entrypoint()
-def nopeople(out: str = "/tmp/nopeople", skip_masks: bool = False):
+def nopeople(out: str = "/tmp/nopeople", skip_masks: bool = False, skip_plates: bool = False):
     import json
 
     files = [(c, i) for c in CAMS for i in range(5)]
@@ -373,8 +398,9 @@ def nopeople(out: str = "/tmp/nopeople", skip_masks: bool = False):
             frac[f"{c}/{i}/{s}"] = r["frac"]
             print("masks", r["job"], r["frames"], "frames, decode", r["decode_s"], "s, detect", r["detect_s"], "s", flush=True)
         (Path(out) / "person_fraction.json").write_text(json.dumps(frac))
-    for r in make_plates.map([f for f in files if f[0] in TRIPOD], order_outputs=False):
-        print("plates", r, flush=True)
+    if not skip_plates:
+        for r in make_plates.map([f for f in files if f[0] in TRIPOD], order_outputs=False):
+            print("plates", r, flush=True)
     for r in paint_out.map(files, order_outputs=False):
         print("painted", r["cam"], r["file"], "frames", r["frames"], "written", r["written"], flush=True)
         for name, data in r["previews"].items():
@@ -514,3 +540,26 @@ def finish(names: str = "clean,nopeople"):
                     "cameras (brightness, contrast, saturation, colour temperature, gamma), and for the two fixed "
                     "cameras one small turn (up to 1.5 degrees), zoom (3 %) and shift (10 px) per episode.")
         print(finalize.remote(name, f"DAVE-realityhack/rc-real-{name.replace('_', '-')}-v1", what), flush=True)
+
+
+# ---------------------------------------------------------------------------------------------------- publish
+@app.function(volumes={"/vol": VOL}, cpu=4, timeout=3600, max_containers=10,
+              secrets=[modal.Secret.from_name("hf-write", required_keys=["HF_TOKEN"])])
+def publish(name: str, repo: str, private: bool = True) -> str:
+    """Upload /vol/out/<name> to a Hugging Face dataset repo, straight from Modal (the venue Wi-Fi is about 1 MB/s)."""
+    from huggingface_hub import HfApi
+
+    VOL.reload()
+    api = HfApi()
+    api.create_repo(repo, repo_type="dataset", private=private, exist_ok=True)
+    api.upload_folder(folder_path=str(OUT / name), repo_id=repo, repo_type="dataset",
+                      commit_message=f"{name}: derived from w3joe/reality-check-dataset@v3.0")
+    api.create_tag(repo, tag="v3.0", repo_type="dataset", exist_ok=True)  # LeRobot looks for the codebase-version tag
+    return f"https://huggingface.co/datasets/{repo}"
+
+
+@app.local_entrypoint()
+def push(names: str = "clean"):
+    jobs = [(n, f"DAVE-realityhack/rc-real-{n.replace('_', '-')}-v1") for n in names.split(",")]
+    for url in publish.starmap(jobs):
+        print(url, flush=True)

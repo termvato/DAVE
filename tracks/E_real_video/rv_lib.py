@@ -149,6 +149,7 @@ def edit_tables(src: Path, dst: Path, seed: int = 0) -> dict:
         if (dst / sub).exists():
             shutil.rmtree(dst / sub)
         shutil.copytree(src / sub, dst / sub)
+    (dst / "meta" / "task_ids.json").unlink(missing_ok=True)  # the source's 3-task map no longer applies
     table = episode_table(src)
     rng = np.random.default_rng(seed)
     table["instruction"] = [POOLS[(r.seat, r.part)][int(rng.integers(len(POOLS[(r.seat, r.part)])))] for r in table.itertuples()]
