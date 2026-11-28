@@ -160,6 +160,31 @@ PART_CLASSES = ["bolt_m16x50", "bolt_m24x70", "bolt_m30x100", "nut_m24", "nut_m3
 CLASS_OFFSET = 3  # class id of PART_CLASSES[0] in the segmenter output
 
 
+# Real arm only (robot.real_cam): the segmenter was trained on simulator renders and, on the real table, also marks
+# hazard tape, glare on the varnish, the gripper's own fingers and other clutter as parts: 13 to 20 "parts" per
+# real frame, about ten false ones for each real part. Printed parts on the real cell are mid-grey, unsaturated
+# and of a known minimum size. Measured on 270 real wrist frames (termvato/DAVE dataset_check/REAL_PARTS.md).
+REAL_SAT_MAX = 70          # mean HSV saturation (tape and wood are more saturated)
+REAL_VAL = (115, 220)      # mean HSV value (dark tape and shadows below, glare above)
+REAL_MIN_AREA = 3.5e-4     # m^2 on the table; the smallest target part (M16x50 bolt, M24 nut) is about 1e-3
+REAL_GRIPPER_ROW = 240     # blobs centred below this image row and outside the gap between the fingers, or
+REAL_FINGER_GAP = (290, 410)  # touching the bottom edge, are the gripper itself (image columns of the gap)
+
+
+def real_arm_keep(inst: dict, hsv_img: np.ndarray, K, cam_pos, pos) -> bool:
+    """True if a detected blob can be a printed part on the REAL table. Never called in the simulator."""
+    m = inst["mask"]
+    ys = np.nonzero(m)[0]
+    u, v = float(inst["centroid"][0]), float(inst["centroid"][1])
+    if (v > REAL_GRIPPER_ROW and not REAL_FINGER_GAP[0] <= u <= REAL_FINGER_GAP[1]) or int(ys.max()) >= m.shape[0] - 8:
+        return False
+    sat, val = float(hsv_img[..., 1][m].mean()), float(hsv_img[..., 2][m].mean())
+    if sat >= REAL_SAT_MAX or not (REAL_VAL[0] < val < REAL_VAL[1]):
+        return False
+    rng = float(np.linalg.norm(np.asarray(cam_pos) - np.asarray(pos)))
+    return inst["px"] * (rng / K[0, 0]) ** 2 >= REAL_MIN_AREA
+
+
 def part_instances(lab: np.ndarray, min_px: int = 6, prob: np.ndarray | None = None) -> list[dict]:
     """Connected blobs of any part class; each gets the majority class. Returns dicts with mask, cls, px."""
     anyp = (lab >= CLASS_OFFSET).astype(np.uint8)
@@ -618,11 +643,14 @@ class Perceiver:
         from . import plausible
         insts = plausible.filter_instances(insts, K, cp, cR, fixture, log=self.log, lab=lab)
         # grey PLA only: drop coloured blobs (tape, cables, reflections on the real cell)
-        hsv_img = hsv(img)
-        del hsv_img  # (no colour filter: parts may be tinted in judged scenes)
+        hsv_img = hsv(img)  # (no colour filter in the simulator: parts may be tinted in judged scenes)
+        dropped = 0
         for inst in sorted(insts, key=lambda d: -d["px"]):
             st = estimate_part(inst, K, cp, cR, fixture)
             if st is None:
+                continue
+            if self.robot.real_cam and not real_arm_keep(inst, hsv_img, K, cp, st.pos):
+                dropped += 1
                 continue
             st.extra["dims_mm"] = inst.get("dims_mm")
             name = inst["cls"]
@@ -649,11 +677,13 @@ class Perceiver:
             insts2 = relabel_nuts(relabel_bolts(part_instances(lab2), K, cp2, cR2), K, cp2, cR2)
             insts2 = plausible.filter_instances(insts2, K, cp2, cR2, fixture, log=self.log, lab=lab2)
             hsv2 = hsv(img2)
-            del hsv2
             added = []
             for inst in sorted(insts2, key=lambda d: -d["px"]):
                 st = estimate_part(inst, K, cp2, cR2, fixture)
                 if st is None or not (0.30 <= st.pos[0] <= 1.02 and -0.62 <= st.pos[1] <= 0.32):
+                    continue
+                if self.robot.real_cam and not real_arm_keep(inst, hsv2, K, cp2, st.pos):
+                    dropped += 1
                     continue
                 if not (st.pos[0] < 0.50 or st.pos[1] > 0.18):
                     continue  # the first survey covers the rest of the table better
@@ -681,6 +711,8 @@ class Perceiver:
                 added.append(name)
             if added:
                 self.log(f"[perc] second survey adds {added}")
+        if dropped:
+            self.log(f"[perc] real arm: dropped {dropped} blobs that cannot be printed parts (tape, glare, fingers)")
         self.log(f"[perc] parts {[(n, np.round(p.pos, 3).tolist(), p.extra.get('pose')) for n, p in parts.items()]}")
         # parts on the fixture (seated, or in the tray) are not table parts to pick: their xy estimated at table
         # height lies inside the footprint, or the blob sits on the block top face (seated parts stand above it)
