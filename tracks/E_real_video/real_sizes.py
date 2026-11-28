@@ -100,6 +100,8 @@ def sizes(fi: int, weights_rev: str = "sub-10") -> dict:
         uv = project(K, cp, cR, np.array([[t["pick_xy"][0], t["pick_xy"][1], -0.187 + 0.02]]))[0]
         for sname, seg in segs.items():
             lab = seg(f)
+            if hasattr(P, "SEG_ACTIVE"):  # the nut size cuts differ per segmenter: use the ones the policy would
+                P.SEG_ACTIVE[0] = sname
             fit = getattr(P, "fit_fixture_any", None)
             fixture, _iou = fit(f, lab, K, cp, cR) if fit else (None, 0.0)
             fx = fixture or G.NOMINAL
