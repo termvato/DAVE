@@ -84,7 +84,32 @@ def test_noise_is_per_seed_and_restored(noisy_env: T.TabletopEnv, plain: list, k
     assert rollout(noisy_env, 123) == plain  # nothing left over from the noisy resets
 
 
-@pytest.mark.parametrize("bad", ['{"scale": 0.01}', '{"gravity": 1}', '{"mass": -1}'])
+PUBLIC_JSON = Path(T.__file__).parents[1] / "assets" / "tasks"
+
+
+@pytest.mark.parametrize("path,target,grows", [
+    (PUBLIC_JSON / "bolt_and_nut_to_fixture.json", 0.06, True),   # only the nut has room, and only along x
+    (PUBLIC_JSON / "bolt_to_tray.json", 0.06, False),             # already at the engine's 6 cm limit
+    (HERE / "packs_hard" / "packs" / "hd_two_bolts.json", 0.06, True),
+    (HERE / "packs_hard" / "packs" / "hd_two_bolts.json", 0.03, True),
+])
+def test_spawn_spread_widens_within_engine_layout_rules(path: Path, target: float, grows: bool) -> None:
+    import json
+
+    entry = json.loads(path.read_text())
+    grew = False
+    for scene in entry.get("variants") or [entry]:
+        full = {**{k: v for k, v in entry.items() if k != "variants"}, **scene}
+        wide = noisy_engine.widen_spawns(full, target, lambda e: T.TableTask.from_json(e, default_visibility="public"))
+        before = [p["spawn"].get("jitter", [0.01, 0.01]) for p in full["parts"]]
+        after = [p["spawn"]["jitter"] for p in wide["parts"]]
+        assert all(b <= a <= max(b, target) + 1e-12 for bs, as_ in zip(before, after) for b, a in zip(bs, as_))
+        grew = grew or any(a > b for bs, as_ in zip(before, after) for b, a in zip(bs, as_))
+        T.TableTask.from_json(wide, default_visibility="public")  # the engine accepts the widened layout
+    assert grew == grows
+
+
+@pytest.mark.parametrize("bad", ['{"scale": 0.01}', '{"gravity": 1}', '{"mass": -1}', '{"spawn_m": 0.1}'])
 def test_bad_request_raises(monkeypatch: pytest.MonkeyPatch, bad: str) -> None:
     monkeypatch.setenv("DAVE_ENGINE_NOISE", bad)
     with pytest.raises(ValueError):

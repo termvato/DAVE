@@ -29,7 +29,7 @@ Score: per task mean points (judged formula, engine-v2), successes with Wilson 9
       --noise LEVEL or JSON: a ROBUSTNESS column, never the headline (judging has no noise). LEVEL scales the
       NOISE table below (1 = nominal); JSON gives the values directly, e.g. '{"pixel": 5, "mass": 0.3}'. Wire noise
       (commanded target jitter, joint and gripper readings, pixels, brightness, JPEG, delay) is added by frame_tap.py;
-      engine noise (start pose, mass, friction, wrist camera) by noisy_engine.py. Every draw depends only on the
+      engine noise (start pose, mass, friction, wrist camera, wider part start positions) by noisy_engine.py. Every draw depends only on the
       episode seed, so a noisy run pairs with the plain run of the same seeds (report.py pair).
       --only task:seed:profile[,...] replays just those episodes (profile public or eval); no proxy.
       --bank replays the regression bank of the set: every episode any build ever failed (fail_bank.json, made by
@@ -109,7 +109,11 @@ image = (
     .add_local_file(HERE / "noise.json", "/root/noise.json", copy=True)
     .add_local_file(HERE / "noisy_engine.py", "/pk/runner/noisy_engine.py", copy=True)
 )
-dl_image = modal.Image.debian_slim(python_version="3.12").pip_install("huggingface_hub")
+dl_image = (  # this module is imported in every container, so each image carries what it imports at load
+    modal.Image.debian_slim(python_version="3.12").pip_install("huggingface_hub")
+    .add_local_file(HERE / "seeds.py", "/root/seeds.py", copy=True)
+    .add_local_file(HERE / "noise.json", "/root/noise.json", copy=True)
+)
 app = modal.App("rc-track-d")
 
 

@@ -20,6 +20,11 @@ episode seed alone (same seed = same perturbation, in every process), so runs wi
   wrist_cam_m    Gaussian offset (metres, per axis) of the wrist camera in its mount frame.
   wrist_cam_deg  Gaussian rotation (degrees, per axis) of the wrist camera. Both also move the wrist goal view,
                  as a mis-mounted real camera would.
+  spawn_m        NOT a per-seed draw but a wider scene: every part's start-position spread (the task's spawn.jitter,
+                 metres each side of its nominal spot, per axis) is raised toward this value, as far as the
+                 engine's own layout rules accept for the task (parts stay on the table, in reach, clear of the
+                 fixture and of each other). The engine caps a spread at 0.06 m, so a part moves by up to 6 cm per
+                 axis, 8.5 cm in the diagonal. The seed's own draw is kept and stretched, so runs still pair up.
 NOT supported: `scale` (part size, hole clearance). The engine compiles each scene's model once, the scorer's seat
 tolerances come from the unscaled kit, and a per-episode rebuild is not something the engine does: requesting it
 raises. Nominal model values are restored before every draw, so nothing accumulates across episodes.
@@ -34,7 +39,8 @@ from typing import Any, Callable
 import mujoco
 import numpy as np
 
-KEYS = ("home_deg", "mass", "friction", "pad_friction", "wrist_cam_m", "wrist_cam_deg")
+KEYS = ("home_deg", "mass", "friction", "pad_friction", "wrist_cam_m", "wrist_cam_deg", "spawn_m")
+SPAWN_MAX = 0.06  # the engine's own limit on spawn.jitter (tabletop._parse_part)
 SALT = 0x44415645
 PADS = ("gripper/left_pad1", "gripper/right_pad1")
 # Model arrays changed by the mass and friction noise, directly or through mj_setConst.
@@ -56,6 +62,8 @@ def read_noise() -> dict[str, float]:
         raise ValueError(f"unknown noise keys {sorted(set(cfg) - set(KEYS))}; known: {KEYS}")
     if level < 0 or any(float(v) < 0 for v in cfg.values()):
         raise ValueError("noise level and standard deviations must be >= 0")
+    if float(cfg.get("spawn_m", 0.0)) * level > SPAWN_MAX:
+        raise ValueError(f"spawn_m is at most {SPAWN_MAX} m: the engine refuses a wider start-position spread")
     return {k: float(v) * level for k, v in cfg.items() if float(v) * level > 0}
 
 
@@ -99,6 +107,43 @@ def _wrist_camera(env: Any, seed: int) -> None:
         quat = m.cam_quat[cam].copy()
         mujoco.mju_quatIntegrate(quat, np.radians(NOISE["wrist_cam_deg"]) * _rng(seed, "wrist_cam_deg").standard_normal(3), 1.0)
         m.cam_quat[cam] = quat
+
+
+def widen_spawns(entry: dict, target: float, make: Callable[[dict], Any]) -> dict:
+    """The task (or variant) definition with every part's spawn.jitter raised toward `target`: one part and one
+    axis at a time, each by the largest of a few fractions of the way that `make` (the engine's own task
+    validation) still accepts. A coordinate the layout rules leave no room for stays as it was."""
+    parts = [{**p, "spawn": {**p["spawn"], "jitter": list(p["spawn"].get("jitter", [0.01, 0.01]))}}
+             for p in entry["parts"]]
+    for part in parts:
+        for axis in (0, 1):
+            start = part["spawn"]["jitter"][axis]
+            for share in (1.0, 0.75, 0.5, 0.25):
+                part["spawn"]["jitter"][axis] = start + share * max(0.0, target - start)
+                try:
+                    make({**entry, "parts": parts})
+                except ValueError:  # the engine's layout rules refuse this spread here: try a smaller one
+                    part["spawn"]["jitter"][axis] = start
+                    continue
+                break
+    return {**entry, "parts": parts}
+
+
+def patch_spawns(target: float) -> None:
+    """Every task the engine parses from now on gets the wider spread; the built-in public tasks are parsed again."""
+    from rc_engine.tasks import tabletop as T
+
+    plain = T.TableTask.from_json.__func__
+
+    def from_json(cls: type, entry: Any, *args: Any, **kwargs: Any) -> Any:
+        if isinstance(entry, dict) and isinstance(entry.get("parts"), list):
+            entry = widen_spawns(entry, target, lambda e: plain(cls, e, *args, **kwargs))
+        return plain(cls, entry, *args, **kwargs)
+
+    T.TableTask.from_json = classmethod(from_json)
+    T.PUBLIC_TASKS = T._public_tasks()
+    T.TASKS.clear()
+    T.TASKS.update({task.task_id: task for task in T.PUBLIC_TASKS})
 
 
 def patch() -> None:
@@ -152,6 +197,8 @@ def install() -> None:
     if NOISE:
         print(f"[noisy_engine] per-episode noise {NOISE}", flush=True)
         patch()
+    if "spawn_m" in NOISE:
+        patch_spawns(NOISE["spawn_m"])
 
 
 if __name__ == "__main__":
