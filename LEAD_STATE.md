@@ -1,3 +1,87 @@
+# NOW (00:10 CET Sun 29 Nov = 23:10 London Sat). READ THIS FIRST AFTER COMPACTION
+- Rank #4: botanical mews 91.87, Reaper Chicken.Co 89.14, Team 86.98, DAVE 84.81 (sub-20), Stephen's children 84.18.
+  OUT OF THE REAL-ARM TOP 3: need about +2.2. Building ends Sun 12:30 London (13:30 CET).
+- Judged: sub-20 84.81 (tray 102.28; b+n 86.37; hidden 83.41/95.19/65.67/82.29).
+  sub-21 84.77 (same, hidden 3 65.43): task-3 speed search off changed nothing -> fast plans are NOT hidden 3's cause.
+  NOTE: sub-21's RCP_VERIFY / RCP_PUSH do not exist in the code; only SPEEDSEARCH=0 took effect.
+  b+n reps (sub-21): 465/562/604/506 steps, Q 98.2/92.6/100/100 ("limited by nut_m30 position").
+  The first plan starts at step ~103-106 (survey 26, fixture close look 26, bolt look 18, nut look 12+).
+- WHERE THE POINTS ARE: hidden 3 one failed rep (~+3.5 if fixed, cause unknown). Multi-part speed: b+n, hidden 1, hidden 4
+  take ~500 steps; at ~300 each would score ~92 (~+4 total). Expert alone (true state) on b+n: 451 steps, of which
+  ~150 = re-grip of a standing/leaning bolt (grasp, lay down at 50 deg, push over (4 of 4 scenes), re-approach,
+  grasp again). 24% of expert steps are waits (hold:grasp, servo:insert, settle:grasp, lay-down/push holds).
+  Slowest local tasks: s_all_tray4, c2_lean16(e), hd_bn_dec/var, hd_two_bolts, s_three_bolts, s_b24/b30_leaning.
+- PUBLIC tags on termvato/dave-policy: sub-17, sub-19, sub-20, sub-21 (8b9a61a). Weights always HF rev sub-10.
+- TESTED TONIGHT AND DROPPED (48x8 vs build 17; one run differs by about +-2 finishes per 144 scenes, Dan):
+  incoming 01+03 (b24: mean +0.4, -2 finishes), 6/10 perturbed twins (RCP_ROBUST_K), RCP_MEMORY+FIXER_PRE
+  (worse than its 4-rep control), distance speed profile SKP_PROFILE_K (k=8 +1.3 on seeds 0-7 but +0.6..0.8 and
+  -3/-4 finishes on fresh seeds 8-15; k=4 and k=16 broken; MINV variant worse), near-part speed sweep (speed search
+  already tunes those knobs at runtime -> manual sweeps change nothing), RCP_IDLETRIM (never chosen, steps unchanged),
+  RCP_LIVE closed-loop expert (BROKEN: 335/384), RCP_PLACEFIX (neutral), RCP_CKTRUST (bolt keeps twin pose after a
+  checkpoint: neutral; for nuts it hurt precision), lay-down tilt SK_LAYTHETA 65/80 (worse), SK_BLEND (no corner
+  settles in transits, expert alone: -1.5..-3 % steps, not gated). Isaac Sim / GPU twins: declined (wrong target).
+- CONCLUSION: policy-layer knobs are exhausted. The remaining speed is in the EXPERT SKILLS (tracks/B_data), which is
+  what botanical spent their last hours on. Briefs for Devin (Vato drives Devin) A-D in this file's history / chat:
+  A place-lying lay-down (no push-over; ref kestrel-loop lay_down + pick_side_bolt), B gripper waits (lift when grasp
+  opening is stable, no servo settle on tray drops), C continuous transit retime (ref botanical _stream_retime),
+  D nut pocket pre-release settle skip + quick topple grasp. Dan asked on issue #22 (with the kestrel reference).
+- RIVALS (organisers OK'd reading/reusing public code). Nobody near the top runs a VLA.
+  botanical mews (#1): github krishnanefx/reality-check-hack-2026 (many Devin branches), HF Stanleyhoo1/rc-scripted
+  (scripted planner + perception model.pt + domain.pt). Tried Stanleyhoo1/rc-smolvla and cheongbowen07/pi05-rc-stock
+  at ~13:50 then dropped them. Last hours: speed micro-cuts (continuous retime, tray drop without settle, M30 nut no
+  pre-release settle, gripper wait knobs, bolt first on public fixture task, topple without separate look).
+  Team (#3): HF Shawn404/realitycheck-policy: OpenCV random-forest part masks + small ONNX net, classical.
+  Reaper Chicken.Co (#2): HanshangZhu/reality-check-policy is only the starter; real repo not found
+  (members Martin Chan, Kevin/XZY). tng4480/kestrel-loop (team unknown): leaning-bolt top-down/side grasp, place-lying.
+  Clones in /tmp/claude-1000/rivals/.
+- CANDIDATE BUILDS:
+  b23 (scratchpad/b23, branch explore/REAL cd041d9, pushed to origin) = sub-20 code + Daniel's real-arm fixes (04) +
+  real-arm switches (REAL_FLAGS_DEFAULT turns SIDECAM, MV2, GOALSIDE, R2C, RETARGET off when the real arm is detected;
+  the fixer may not re-enable them). Sim-neutral (gate 373/368). Real replay (tracks/D_eval/real_replay.py, 6 organiser
+  episodes): 0 errors, side phantoms 5/6 -> 0/6. THIS IS THE BUILD TO HAVE IN FOR THE REAL-ARM FINAL. Not yet pushed public.
+  b25 (scratchpad/b25) = b24 + speed profile k=8: DO NOT SHIP (fresh seeds lost finishes).
+  explore/B24 (rc-B24) = explore/REAL + incoming 01, 03 + RCP_ROBUST_K + RCP_CKTRUST (all default off/neutral).
+- Real arm audit (open loop, 6 real episodes): ep30 hex nut missed (read as M30 bolt), phantom M16 bolts along an edge in
+  ep75, extra phantom bolt ep0/60. Real-data segmenter justified; real labels are the blocker. Codex (Dan's Claude) is
+  taking the real-arm reach-target audit on explore/REAL (issue #18).
+- Scans (Vato's Drive, data/scans/, 4 Stray Scanner phone LiDAR captures) = the same ones Aymeric registered in
+  photoreal/measured/lidar_registration_metric.json (~2 cm, anchored on the right camera): not good enough for side
+  camera metric use. Side cameras stay off on the real arm. Aymeric (HF m-ric) added to the DAVE-realityhack HF org.
+- Side-view segnet trained: /vol/segside/segnet.safetensors (bolts IoU 0.89-0.97, nuts 0.65-0.85). Not wired in.
+- Tooling added: tools/incoming_apply.sh (apply tracks/incoming before each gate), tools/discord_read.py now shows
+  teammates' webhook posts (DISCORD_SKIP), /tmp/claude-1000/sp/run2.sh (SEEDS=8-15 for fresh seeds, PER for reps),
+  expert env hooks in /tmp/claude-1000/bsnap: SKP_<P field>, SKP_PROFILE_K/VMAX/MINV, SK_LAYTHETA, SK_BLEND (defaults
+  unchanged). /tmp/claude-1000/phases.py and idle.py profile expert steps per phase / wait.
+- Discord bot works (dave-lead, #agents channel). Vato must reset the bot token after the hack.
+- NEXT: get Devin on briefs A-D; merge what lands via tracks/incoming and gate (judge on mean + paired scenes, two seed
+  sets, not finishes alone); push b23 public as the real-arm-safe base; each free slot = a task-3 rescue bundle
+  built from switches that EXIST (check with grep before staging).
+
+# NOW (22:20 CET Sat 28 Nov). READ THIS FIRST AFTER COMPACTION
+- Rank #2: DAVE 84.81 (sub-20), botanical mews 90.92, Team 84.45. Building ends Sun 13:30 CET (12:30 London).
+- Judged history: sub-17 84.06, sub-20 84.81 (tray 102.28, b+n 86.37; hidden 83.41/95.19/65.67/82.29).
+  Hidden 1-3 barely move across builds. Hidden 3 has at least 1 fully failed rep (65 < 70), the main gap.
+  Local 48x8 gains transfer weakly (+13/384 locally gave +0.75 judged).
+- PUBLIC tags on termvato/dave-policy: sub-17, sub-19, sub-20 (ff0a52a = build 17 = rc-MV2 5faa6dd). Weights always HF rev sub-10.
+- STAGED, not pushed: sub-21 (submit_wt 8b9a61a) = sub-20 + task "3" only: RCP_VERIFY, RCP_PUSH, no speed search
+  (rc-T3 branch explore/H3 1407a7a). Vato said "we have time, keep working": push only on "give 21".
+- Build 17 flags, defaults in rcpolicy/policy.py BUILD_DEFAULTS: SIDECAM, EPMEM, RETARGET, R2C (refine), FIXER, MV2, GOALSIDE.
+  Per-task switches: agent.py TASK_FLAGS_DEFAULT / RCP_TASKFLAGS="3:K=V+K=V".
+- 48x8 reference: build 17 (mv2b) 373/384 87.83 normal, 369 87.03 enforce, 4 stops. Jsons in rc-MV2/.../data/eval_mv2b_e*.json.
+  Compare with `python3 tools/evsum.py base.json cand.json`. Run: `DIR=<worktree> bash /tmp/claude-1000/sp/run.sh TAG flags`.
+- Packaging: scratchpad bNN = b14 copy, with rcpolicy taken from git archive of the commit PLUS vendor_engine and bexpert copied
+  from b14 (they are not in git!). Then rsync into submit_wt, selftest, commit, tag, push pub only on "give NN".
+- RUNNING:
+  - Modal side-view segnet: gen segside (20 containers) then H100 train 30 min.
+    Logs /tmp/claude-1000/sp/gen_segside.log and train_segside.log. Output /vol/segside/segnet.safetensors (volume rc-trackc).
+    Next: wire it in as a side-only segnet = a weights change, so it needs a new HF revision.
+  - MV2 agent (afc6198db4539f5e0) waiting on background work.
+- Agents finished or stopped: C2, C3, R2C, MEM, Track C, MV, FIX (ae458d2144735d39b), LLM (no-go).
+- Eren: HF dataset DAVE-realityhack/eren-beta-sim-t1k (957 demos, 3 cams + goal views). Masks and poses requested on issue #12.
+  Aymeric scans requested on #13. Daniel issue #16 = met-goals + speed patch (not yet tested on build 17).
+- Organisers: the only constraint is no internet (memory allowed). Modal reserve: keep about $50 (balance unknown).
+
+- sub-14 judged 82.11 (rep 3 still missed; fix in build 12)
 # NOW (20:00 CET Sat) - read this first after compaction
 Rank #2: botanical mews 89.10, DAVE 81.07 (sub-12), Stephen's children 79.78, Team 77.30. Judged scenes look FIXED across submissions (identical hidden 1-3 on sub-08/sub-10; same bolt+nut rep 3 scene each time), so each fixed failure sticks.
 ## Submissions (public repo termvato/dave-policy, HF termvato/DAVE-policy)
@@ -144,3 +228,31 @@ Real frames: v1 segnet finds median 36 parts per real frame (tape, reflections, 
 - sub-10 judged 79.89: tray 102.76, bolt+nut 64.31 (rep 3 miss: leaning M16, grasp closes on nothing 7x, grip 0.14 vs 0.22; reps 2,4 nut_m30 precision 92.6/79.6), hidden 81.34 / 94.00 / 61.24 / 78.10. #1.
 - 19:40: sub-12 public (8f1349a, HF rev sub-10). sub-13 staged = build 10 edf092e (5f53727), gate dev 90.5 hard 77.3 blind 87.0. Build 11 = speed/C 1067001 (C3 fixes) measuring.
 - sub-12 judged 81.07 (scored 17:57 London): tray 102.32, bolt+nut 64.11 (rep3 MISS again, same leaning-M16 scene: judged seeds look fixed across subs), hidden 84.30 / 95.21 / 64.13 / 77.76. Rep3 end: two empty closes (grip 0.07 vs 0.22) after toggling to lying, then FALSE DONE: "bore_m16 verified occupied and no bolt_m16x50 on the table" while a leaning M16 is perceived at (0.62,-0.106); policy idles to 1200.
+
+## 20:20 CET Sat
+- Modal was disabled about 20:05 and re-enabled by Vato about 20:20. Spend today is about $437; balance unknown.
+- sub-15: build 12, speed/C 8531d35. Submit worktree commit 86fd35a, local tag only, NOT pushed. Waiting for Vato's "give 15". Local paired check clean (b+n 3/4 -> 4/4).
+- Build 13 = 19a5228: 12b (SEATC, placed-set guard RCP_PLACEDG) + C2 centre and bolt seat bias (17971fc). Next is its 48x8 on Modal. This is the sub-16 candidate.
+- Agents:
+  - MV (ae809095158590a1d): side cameras plus per-episode memory.
+  - C2: precision buckets of the 112 successful reps with Q < 0.8.
+  - C3: verify-then-act plus the canonical-state funnel.
+  - R2C: retarget, stacked on RCP_CENTRE.
+- 20:42 sub-16 staged: build 13b 86afd88, submit commit 824da6a, local tag, not pushed. 48x8: 351/384 normal (81.43), 351/384 enforce (81.37), Q 0.832. Beats sub-15 (352/347, 81.15/80.14).
+- 20:50 sub-17 staged: build 14 844a899, submit commit 2777e95, local tag, not pushed. 48x8: 353/384 normal (82.21), 351/384 enforce (81.80), Q 0.853. Best so far; supersedes sub-15/16.
+- 20:55 sub-17 PUSHED public (tag sub-17 = 2777e95), on Vato's 'give 17'.
+- 21:07 sub-18 staged (local tag): build 14 + side cameras only for task_id 3 (explore/T3 75bd9c3). Experiment: hidden 1,2,4 and public must stay identical to sub-17.
+
+## PROTOCOL: integrate and ship (22:40 CET Sat)
+1. Each feature is an off-by-default flag on its own branch, with a 48x8 normal + enforce result against the current best.
+2. Run `python3 tools/evsum.py base.json cand.json`. Promote only if: successes >= base, mean > base, and enforce stops not above base +1.
+3. Integration worktree is rc-T3 (branch explore/T3). Merge the winners there and set their flags in policy.py BUILD_DEFAULTS. dev/run.py does NOT import policy.py, so pass the same flags with --extra in run.sh.
+4. Launch: `DIR=~/VatoLabs/rc-T3 bash /tmp/claude-1000/sp/run.sh bNN <flags>`.
+5. Package: copy scratchpad/b14 to bNN, overwrite rcpolicy from git show HEAD, rsync into submit_wt, selftest, commit, tag locally. Push to pub only on Vato's "give NN".
+
+Build 15 = cc11d5a: build 14 + MV (sidecam+epmem) + R2C B2 (refine + retarget, seat bias off under retarget). 48x8 tag b15 running.
+Measured inputs: mv14 359/384 (83.44) normal, 354 (82.38) enforce but 5 tcp_force stops vs 3. R2C B2 353 (83.15), Q 0.898. B2b (bias on) worse: 350, 82.58.
+- 21:53 sub-19 staged (local tag): build 16 = rc-FIX 97c2c41. 48x8 fixL: 360/384 84.62 normal, 358/384 84.13 enforce (4 stops, all also in b15). b14: 353 82.21 / 351 81.80.
+- 21:59 sub-19 PUSHED public on Vato's 'give 19' (tag sub-19 = fe7746d).
+- 22:04 sub-20 PUSHED public on Vato's 'give 20': tag sub-20 = ff0a52a, build 17 = rc-MV2 5faa6dd. 48x8: 373/384 87.83 normal, 369/384 87.03 enforce (4 stops, same as b16).
+- 22:14 sub-21 staged (local tag, 8b9a61a): sub-20 + task 3 only: RCP_VERIFY, RCP_PUSH, no speed search (rc-T3 explore/H3 1407a7a).
