@@ -405,6 +405,11 @@ def score_one(package: str, task: str, seeds: str, n_exec: int = 0, safety: bool
 @app.local_entrypoint()
 def score(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,bolt_and_nut_to_fixture", n_exec: int = 0,
           safety: bool = False, per_container: int = 2, label: str = "", packs: str = ""):
+    _score_local(package, bank, tasks, n_exec, safety, per_container, label, packs)
+
+
+def _score_local(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,bolt_and_nut_to_fixture",
+                 n_exec: int = 0, safety: bool = False, per_container: int = 2, label: str = "", packs: str = ""):
     """Score a package on a seed bank (tracks/B_data/seed_bank.json name or spec), fanned out over containers."""
     import json
     import math
@@ -566,3 +571,30 @@ def compare(a: str, b: str):
         print(json.dumps({"task": t, "pairs": len(ks), "A_succ": sum(A[k]["success"] for k in ks),
                           "B_succ": sum(B[k]["success"] for k in ks), "A_only": ab, "B_only": ba,
                           "mcnemar_p": round(p, 4), "mean_points_A_minus_B": round(dpts, 2)}))
+
+
+@app.local_entrypoint()
+def curve(run: str, ckpts: str, bank: str = "dev", tasks: str = "bolt_to_tray,bolt_and_nut_to_fixture",
+          task_text: str = "instruction", relative_manual: bool = False, packs: str = "", post: bool = True):
+    """Package and score several checkpoints of one run (e.g. --ckpts 001500,003000) on the same bank, in parallel.
+    Writes outputs/score_<run>_<ckpt>_<bank>.json via `score`'s format and posts one line per checkpoint."""
+    import json
+    import subprocess as sp
+
+    names = []
+    for c in [x for x in ckpts.split(",") if x]:
+        out = f"{run}_{c}"
+        package07.remote(run, out, step=c, task_text=task_text, relative_manual=relative_manual)
+        names.append(out)
+    for out in names:
+        label = f"{out}_{bank}"
+        _score_local(out, bank=bank, tasks=tasks, label=label, packs=packs)
+        summ = json.loads((HERE / "outputs" / f"score_{label}.json").read_text())["summary"]
+        parts = [f"{t}: {summ[t]['success']}/{summ[t]['n']} succ, {summ[t]['mean_points']} pts, "
+                 f"placed {summ[t]['placed_any']}, progress {summ[t]['progress']}"
+                 for t in tasks.split(",") if t in summ]
+        msg = f"Track A {out} on bank {bank}: " + "; ".join(parts) + f"; est public mean {summ['est_public_mean']}"
+        print(msg)
+        if post:
+            sp.run([__import__("sys").executable, str(HERE.parent.parent / "notifier.py"), msg, "--status", "info", "--who", "agent-A"],
+                   env={k: v for k, v in __import__("os").environ.items() if k != "PYTHONPATH"})
