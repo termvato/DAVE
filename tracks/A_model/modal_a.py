@@ -42,7 +42,7 @@ def download(name: str = "rcreal"):
 HERE = Path(__file__).parent
 STARTER = HERE.parent.parent / "reality-check-contestant-pack" / "reality-check-practice" / "starter"
 judged = (
-    modal.Image.from_registry(JUDGED)
+    modal.Image.from_registry(JUDGED).entrypoint([])
     .add_local_dir(STARTER / "scripts", "/repo/scripts", copy=True)
     .add_local_dir(STARTER / "rc_sdk", "/repo/rc_sdk", copy=True)
     .add_local_file(HERE / "manifest.json", "/repo/manifest.json", copy=True)

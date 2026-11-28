@@ -29,6 +29,12 @@ LIMITS = np.array([6.28319, 6.28319, 2.792526803190927, 6.28319, 6.28319, 6.2831
 N_EXEC = int(os.environ.get("DAVE_N_EXEC", "10"))  # actions returned per /act call (1..16)
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 CAMS = ("wrist", "left", "right")
+# Gripper calibration, real data -> sim: on the real arm "open" reads and is commanded as 0.8 (sim: 1.0), and grasps
+# are often commanded at 0.3-0.4 against the part (force-limited real gripper). The sim gripper is position-driven, so
+# a partial command may not squeeze. State in: sim opening x GRIP_IN_SCALE. Command out: < GRIP_THRESH -> 0 (close
+# fully), else 1 (open). GRIP_THRESH < 0 passes the model's value through unchanged.
+GRIP_IN_SCALE = float(os.environ.get("DAVE_GRIP_IN_SCALE", "0.8"))
+GRIP_THRESH = float(os.environ.get("DAVE_GRIP_THRESH", "0.6"))
 # Training-set phrasings (organisers' dataset task strings). Public tasks are mapped onto them; hidden tasks get the
 # instruction they come with.
 TRAY = "Move the object from the table into the tray."
@@ -105,7 +111,7 @@ class DaveSmolVLA(Policy):
         self.has_vel = "observation.velocity" in self.policy.config.input_features
         self.episodes: dict[str, _Episode] = {}
         _p("inputs", list(self.policy.config.input_features), "chunk", self.policy.config.chunk_size,
-           "n_exec", N_EXEC, f"load {time.perf_counter() - t0:.1f} s")
+           "n_exec", N_EXEC, "grip", GRIP_IN_SCALE, GRIP_THRESH, f"load {time.perf_counter() - t0:.1f} s")
         # warm the kernels once so the first judged call is not slow
         dummy = {"proprio": {"joint_pos": HOME_Q.tolist(), "joint_vel": [0.0] * 6, "gripper": 1.0},
                  "instruction": TRAY, "images": None}
@@ -135,7 +141,8 @@ class DaveSmolVLA(Policy):
 
         pr = obs["proprio"]
         frame: dict[str, Any] = {
-            "observation.state": torch.tensor(list(pr["joint_pos"]) + [float(pr["gripper"])], dtype=torch.float32),
+            "observation.state": torch.tensor(list(pr["joint_pos"]) + [float(pr["gripper"]) * GRIP_IN_SCALE],
+                                              dtype=torch.float32),
             "task": task,
         }
         if self.has_vel:
@@ -185,6 +192,8 @@ class DaveSmolVLA(Policy):
             d = np.clip(tgt + d, -LIMITS, LIMITS) - tgt
             tgt = tgt + d
             g = float(np.clip(a[i, 6], 0.0, 1.0)) if a.shape[1] > 6 else 1.0
+            if GRIP_THRESH >= 0:
+                g = 0.0 if g < GRIP_THRESH else 1.0
             ep.deltas[step + i] = d
             ep.grips[step + i] = g
             actions.append({"type": "joint_delta", "values": [float(x) for x in d], "gripper": g})
