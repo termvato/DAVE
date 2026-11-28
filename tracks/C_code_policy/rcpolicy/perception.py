@@ -767,6 +767,8 @@ class Perceiver:
             yield from self._side_probe(agent, obs, fixture, parts)
             if os.environ.get("RCP_MV2", "0") == "1" and getattr(self, "side", None) is not None:
                 self.side.snapshot(self.robot)  # MV2: the side views of the scene this wrist survey mapped
+            if os.environ.get("RCP_GOALSIDE", "0") == "1" and getattr(self, "side", None) is not None:
+                self._goalside(obs, fixture, parts)
         self.log(f"[perc] parts {[(n, np.round(p.pos, 3).tolist(), p.extra.get('pose')) for n, p in parts.items()]}")
         # parts on the fixture (seated, or in the tray) are not table parts to pick: their xy estimated at table
         # height lies inside the footprint, or the blob sits on the block top face (seated parts stand above it)
@@ -820,6 +822,8 @@ class Perceiver:
             goals = task_parse.apply_seat_words(obs.get("instruction", ""), goals, table)
             goals = self.merge_goal_view(obs, goals, table)
             goals = dedupe_seats(goals, table, self.log)
+            if os.environ.get("RCP_GOALSIDE", "0") == "1":
+                goals = yield from self._gs_swap(agent, goals, table)
             self.goal_spec = [(seat, table[n].part_id) for n, seat in goals]
             if os.environ.get("RCP_F1", "1") == "1":
                 # F1: one last place per goal (several tray goals share the seat id 'tray')
@@ -842,7 +846,8 @@ class Perceiver:
             for gk, (seat, pid) in enumerate(self.goal_spec):
                 lk = gk if f1 else seat
                 table = [n for n, p in parts.items() if not p.extra.get("on_fixture") and n not in used
-                         and p.part_id in G.KIT and G.KIT[p.part_id]["shape"] == G.KIT[pid]["shape"]]
+                         and p.part_id in G.KIT and G.KIT[p.part_id]["shape"] == G.KIT[pid]["shape"]
+                         and not (os.environ.get("RCP_GOALSIDE", "0") == "1" and p.extra.get("gs") == "stay")]
                 exact = [n for n in table if parts[n].part_id == pid]
                 last = self.goal_last.get(lk)
                 placed_ = (os.environ.get("RCP_MV2", "0") == "1"
@@ -930,12 +935,104 @@ class Perceiver:
                 self.goal_last[lk] = parts[n].pos.copy()
                 used.add(n)
                 goals.append((n, seat))
+        if (os.environ.get("RCP_GOALSIDE", "0") == "1" and not goals and self.goal_spec
+                and self.goal_episode == obs.get("episode_id")):
+            goals = yield from self._gs_reopen(agent, parts)
         self.log(f"[perc] goals {goals}")
         if any(seat != "tray" for _n, seat in goals) and not getattr(self, "_fixture_refined", None) == obs.get("episode_id"):
             fixture = yield from self.refine_fixture(agent, fixture)
             self._fixture_refined = obs.get("episode_id")
         self.debug.update(survey=(img, lab), fixture=fixture, parts=parts)
         return G.World(fixture, parts, goals)
+
+    def _goalside(self, obs, fixture, parts) -> None:
+        """GOALSIDE: current vs goal side views. Logs the residual; marks wrist parts at an 'extra' blob
+        (present now, not in the goal: still to move) and keeps the residual for the done checks."""
+        try:
+            res = self.side.goal_residual(obs, fixture, self.robot, [GOAL_ARM_Q, _OLD_GOAL_ARM_Q,
+                                                                     _OLD_GOAL_ARM_Q + np.array([0, 0, 0, 0, 0, -0.4])])
+        except Exception as exc:  # noqa: BLE001
+            self.log(f"[goalside] failed: {exc!r}")
+            res = None
+        self.goalres = res
+        if res is None:
+            self.log("[goalside] side views cannot judge")
+            return
+        self.log("[goalside] residual " + str([(r["cam"], r["kind"], r["px"], r["xy"].tolist(), r["on_fixture"]) for r in res]))
+        ext = [r for r in res if r["kind"] == "extra" and not r["on_fixture"]]
+        for n, p in parts.items():
+            if p.part_id not in G.KIT or min_fixture_dist(fixture, p.pos[None, :2]) <= 0.0:
+                continue
+            d = [float(np.linalg.norm(r["xy"] - p.pos[:2])) for r in ext]
+            p.extra["gs"] = "move" if d and min(d) < 0.06 else ("stay" if not d or min(d) > 0.10 else None)
+        self.log("[goalside] " + str({n: p.extra.get("gs") for n, p in parts.items() if "gs" in p.extra}))
+
+    def _gs_swap(self, agent, goals, table):
+        """GOALSIDE: a goal whose chosen part the side views show staying put (no change between now and the goal
+        frame there) takes instead an unclaimed part the side views show must move, once a close look confirms
+        that part has the goal's shape (bolt / nut / washer)."""
+        out = []
+        claimed = {n for n, _s in goals}
+        for n, seat in goals:
+            p = table.get(n)
+            if p is None or p.extra.get("gs") != "stay":
+                out.append((n, seat))
+                continue
+            want = G.KIT[G.SEAT_PART[seat]]["shape"] if seat in G.SEAT_PART else G.KIT.get(p.part_id, {}).get("shape")
+            cands = sorted([m for m, q in table.items() if q.extra.get("gs") == "move" and m not in claimed],
+                           key=lambda m: np.linalg.norm(table[m].pos[:2] - p.pos[:2]))
+            took = None
+            movers = [m for m, q in table.items() if q.extra.get("gs") == "move"]
+            stays = [g for g in goals if table.get(g[0]) is not None and table[g[0]].extra.get("gs") == "stay"]
+            # as many movers as goals and only these unclaimed: the movers are the goal parts, whatever the
+            # (part-class) reading of the close look
+            exact_set = len(movers) == len(goals) and len(cands) == len(stays)
+            for m in cands[:2]:
+                st = yield from self.refine(agent, table[m])
+                if G.KIT.get(st.part_id, {}).get("shape") == want or (exact_set and st.part_id in G.KIT):
+                    st.extra["gs"] = "move"
+                    table[m] = st
+                    took = m
+                    break
+            if took is None:
+                out.append((n, seat))
+                continue
+            if seat in G.SEAT_PART:
+                table[took].part_id = G.SEAT_PART[seat]
+            self.log(f"[goalside] {n} stays put in the goal side views: {seat} takes {took} "
+                     f"({table[took].part_id}), which the goal frame shows moved")
+            claimed.add(took)
+            out.append((took, seat))
+        return out
+
+    def _gs_reopen(self, agent, parts):
+        """GOALSIDE done check: no goal is left, yet the side views show a table part that is not in the goal
+        frame. A close look reads it; a goal of its shape is reopened with it (at most twice per episode)."""
+        n_ = self.__dict__.setdefault("_gs_reopened", {})
+        ep = self.goal_episode
+        if n_.get(ep, 0) >= 2:
+            return []
+        movers = [m for m, q in parts.items() if q.extra.get("gs") == "move" and not q.extra.get("on_fixture")]
+        for m in movers:
+            st = yield from self.refine(agent, parts[m])
+            if st.part_id not in G.KIT or st.extra.get("lost"):
+                continue
+            shape = G.KIT[st.part_id]["shape"]
+            specs = [(seat, pid) for seat, pid in self.goal_spec if G.KIT.get(pid, {}).get("shape") == shape]
+            specs.sort(key=lambda sp: sp[1] != st.part_id)
+            if not specs:
+                continue
+            seat, pid = specs[0]
+            st.part_id = pid
+            parts[m] = st
+            pl = getattr(agent, "_placed", None)
+            if pl is not None:
+                pl.discard((seat, pid))
+            n_[ep] = n_.get(ep, 0) + 1
+            self.log(f"[goalside] no goal left but {m} (close look: {st.part_id}) is on the table and not in the "
+                     f"goal frame: {seat} reopened")
+            return [(m, seat)]
+        return []
 
     def _side_sizes(self, obs, fixture, parts) -> None:
         """MV2: metric height and width of each table bolt / nut from the calibrated side views (geometry, no

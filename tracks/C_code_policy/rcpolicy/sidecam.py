@@ -248,6 +248,74 @@ class SideViews:
             out[c] = (blobs(lab, pc, Rc, Kc, fixture), pc, Rc, Kc)
         return out
 
+    # ------------------------------------------------------------ GOALSIDE: current vs goal side images
+    def goal_residual(self, obs, fixture, robot, goal_q, min_px: int = None) -> list | None:
+        """The goal frame shows this episode's own start scene from the same (fixed) side cameras, with the goal
+        parts seated and the arm parked at goal_q. Part pixels present now but not in the goal ('extra': a part
+        that still has to move) or in the goal but not now ('missing': a seat or spot still to fill), outside both
+        arm silhouettes. Returns [dict(cam, kind, px, uv, xy, on_fixture)] or None when the views cannot judge."""
+        import cv2
+        from .perception import CLASS_OFFSET, get_image, render_fixture
+        from .robot import TABLE_Z, backproject_plane
+        if not self.calibrated():
+            return None
+        min_px = min_px or int(os.environ.get("RCP_GOALSIDE_MINPX", "60"))
+        gl = self.__dict__.setdefault("_goal_labs", {})
+        if gl.get("_ep") != self.ep:
+            gl.clear()
+            gl["_ep"] = self.ep
+        self.labs = {}
+        self.views(obs, fixture, _get_image)
+        q = getattr(self, "labs_q", None)
+        out = []
+        k5 = np.ones((5, 5), np.uint8)
+        for c in ("left", "right"):
+            l1 = self.labs.get(c)
+            if l1 is None:
+                return None
+            pc, Rc, net = self.cal[c]
+            Kc = K(c)
+            if c not in gl:
+                try:
+                    gl[c] = net(get_image(obs, c, goal=True))
+                except Exception:  # noqa: BLE001
+                    return None
+            lg = gl[c]
+            rob = ((l1 == 2) | (lg == 2)).astype(np.uint8)
+            if q is not None:
+                rob |= robot.silhouette(q, Kc, pc, Rc, l1.shape)
+            for gq in (goal_q if isinstance(goal_q, (list, tuple)) else [goal_q]):
+                rob |= robot.silhouette(gq, Kc, pc, Rc, l1.shape)
+            valid = cv2.dilate(rob, np.ones((15, 15), np.uint8)) == 0
+            pn, pg = (l1 >= CLASS_OFFSET).astype(np.uint8), (lg >= CLASS_OFFSET).astype(np.uint8)
+            fxm = cv2.dilate(render_fixture(fixture, Kc, pc, Rc, 1.0).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+            for kind, a, b in (("extra", pn, pg), ("missing", pg, pn)):
+                diff = (a.astype(bool) & ~cv2.dilate(b, k5).astype(bool) & valid).astype(np.uint8)
+                diff = cv2.morphologyEx(diff, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+                n, cc, st, cent = cv2.connectedComponentsWithStats(diff, connectivity=8)
+                for i in range(1, n):
+                    if st[i, cv2.CC_STAT_AREA] < min_px:
+                        continue
+                    m = cc == i
+                    on_fx = float((m & fxm).sum()) / float(m.sum()) > 0.5
+                    ys, xs = np.nonzero(m)
+                    uvb = np.array([[float(np.median(xs)), float(ys.max())]])  # foot of the blob
+                    xyz = backproject_plane(Kc, pc, Rc, uvb, TABLE_Z + 0.005)[0]
+                    if (xyz - pc) @ (-Rc[:, 2]) <= 0:
+                        continue
+                    if not on_fx and not (TABLE_XY[0][0] <= xyz[0] <= TABLE_XY[0][1]
+                                          and TABLE_XY[1][0] <= xyz[1] <= TABLE_XY[1][1]):
+                        continue
+                    out.append(dict(cam=c, kind=kind, px=int(st[i, cv2.CC_STAT_AREA]), uv=cent[i].tolist(),
+                                    xy=np.round(xyz[:2], 3), on_fixture=on_fx))
+            if os.environ.get("RCP_MV2_DBG"):
+                import time as _t
+                vis = np.concatenate([pn * 200 + (~valid) * 50, pg * 200 + (~valid) * 50], 0).astype(np.uint8)
+                cv2.imwrite(f"{os.environ['RCP_MV2_DBG']}/goal_{c}_{int(_t.time() * 1000)}.png",
+                            np.concatenate([cv2.cvtColor(vis, cv2.COLOR_GRAY2BGR), _get_image(obs, c)[..., ::-1],
+                                            get_image(obs, c, goal=True)[..., ::-1]], 0))
+        return out
+
     # ------------------------------------------------------------ MV2: side-view change detection
     def calibrated(self) -> bool:
         return all(self.cal.get(c) is not None for c in ("left", "right"))
