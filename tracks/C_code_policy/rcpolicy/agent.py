@@ -528,6 +528,15 @@ class Agent:
                 continue
             tf = plan["final"][tn]
             rf = min(reals, key=lambda v: np.linalg.norm(v[:2] - tf[:2]))
+            if pid.startswith("bolt"):
+                bn = min((n for n in te.part_body if te._parts[n].part.part_id == pid),
+                         key=lambda n: np.linalg.norm(te.part_pose(n)[0][:2] - np.array([0, 0, 0.187])[:2] - tf[:2]))
+                pts = te.bolt_points(bn)
+                c0 = np.array(te.seats[sid].xy, float)
+                tilt = math.degrees(te._tilt(bn))
+                print(f"BOLTDBG {pid} {sid}: tilt {tilt:.2f} deg, tip off {np.linalg.norm(pts['tip'][:2] - c0) * 1000:.2f} mm, "
+                      f"head off {np.linalg.norm(pts['under_head'][:2] - c0) * 1000:.2f} mm, under_head z "
+                      f"{(pts['under_head'][2] - te.seats[sid].top_z) * 1000:.2f} mm above top", flush=True)
             ps = plan["final"]["_seats"][sid]
             ts = np.array(te.seats[sid].xy, float)
             print(f"SEATDBG {pid} {sid}: seat_err {np.round((ps - ts) * 1000, 1).tolist()} "
@@ -538,6 +547,59 @@ class Agent:
     FORCE_SOFT = 135.0  # N: twin peak above this -> try the gentle expert (protective stop at 150 N)
 
     def _twin_plan(self, world, pr, step, tried):
+        plan = self._twin_plan_g(world, pr, step, tried)
+        if plan is not None and plan.get("success") and os.environ.get("RCP_PLACEFIX", "0") == "1":
+            plan = self._placefix(plan, world, pr, step)
+        return plan
+
+    def _placefix(self, plan, world, pr, step):
+        """The expert seats parts up to ~1.5 mm off the seat centre even in its own twin (M30 bolts, washers):
+        measure that offset in the twin's final state, aim the same plan's seats the opposite way, keep the
+        re-plan if it still succeeds and lands closer to the real seat centres."""
+        import copy
+        import dataclasses
+        from .twin import generic_expert, safe_name
+        fin = plan.get("final") or {}
+        seats = fin.get("_seats") or {}
+        offs = {}
+        for gp_, sg_ in plan.get("goals") or []:
+            sid = sg_.split("+")[0]
+            tn = safe_name(gp_)
+            if sid in seats and sid != "tray" and tn in fin:
+                offs[sid] = (tn, np.asarray(fin[tn][:2], float) - seats[sid])
+        bad = {k: v for k, v in offs.items() if 0.0005 < np.linalg.norm(v[1]) < 0.006}
+        if not bad or self.budget_left() < 15.0:
+            return plan
+        ordered = bool(getattr(self.perceiver, "ordered", False))
+        w = copy.copy(world)
+        w.goals = plan["goals"]
+        env, _n = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+        if env is None:
+            return plan
+        true_xy = {k: np.array(env.seats[k].xy, float) for k in bad}
+        for k, (_tn, o) in bad.items():
+            env.seats[k] = dataclasses.replace(env.seats[k], xy=tuple(float(v) for v in true_xy[k] - o))
+        alt = self.twin.plan(env, generic_expert(self.twin.ex, self.twin.el, ordered=ordered))
+        self.twin.ex._c_checkpoints = True
+        if not (alt["success"] or alt.get("checkpoint")) or alt["err"]:
+            # success there is judged on the shifted seat: judge it on the real one instead
+            pass
+        fa = alt.get("final") or {}
+        before = sum(np.linalg.norm(o) for _tn, o in bad.values())
+        after = 0.0
+        for k, (tn, _o) in bad.items():
+            if tn not in fa:
+                return plan
+            after += float(np.linalg.norm(np.asarray(fa[tn][:2], float) - true_xy[k]))
+        self.log(f"[agent] place fix: seat offsets {before * 1000:.1f} -> {after * 1000:.1f} mm (sum), "
+                 f"alt success {alt['success']}, err {alt['err']}")
+        if alt["err"] or not alt["actions"] or after >= 0.7 * before or (not alt["success"] and not alt.get("checkpoint")):
+            return plan
+        alt["goals"] = plan["goals"]
+        alt["final"] = dict(fa, _seats=dict(fa.get("_seats", {}), **true_xy))
+        return alt
+
+    def _twin_plan_g(self, world, pr, step, tried):
         plan = self._twin_plan_raw(world, pr, step, tried)
         if (plan is None or plan.get("force", 0.0) <= self.FORCE_SOFT or not plan.get("goals")
                 or os.environ.get("RCP_GENTLE", "1") != "1" or self.budget_left() < 15.0):
@@ -947,8 +1009,11 @@ class Agent:
                 if pname in world.parts and hasattr(self.perceiver, "refine"):
                     lay_div = getattr(self, "_lay_div", {}).get((getattr(self, "_placed_ep", None), seat), 0)
                     kw_h = {"height": float(os.environ["RCP_REFINE_H"])} if os.environ.get("RCP_REFINE_H") else {}
+                    leanfit = (os.environ.get("RCP_LEANFIT", "1") == "1" and lay_div >= 1
+                               and world.parts[pname].extra.get("pose") == "leaning")
                     st = yield from self.perceiver.refine(self, world.parts[pname],
-                                                          force="lying" if lay_div >= 2 else None, **kw_h)
+                                                          force="lean_fit" if leanfit else
+                                                          ("lying" if lay_div >= 2 else None), **kw_h)
                     nb = os.environ.get("RCP_NUTBIAS", "")
                     if nb and st.part_id.startswith("nut") and not st.extra.get("on_edge"):
                         # measured close-look bias of nut centres vs truth (sim): +1.0 mm x, +0.8 mm y
@@ -958,6 +1023,8 @@ class Agent:
                             and st.part_id.startswith("bolt")):
                         # the grasp twice closed narrower than planned: the bolt is probably in the other pose
                         alt = "lying" if st.extra.get("pose") == "standing" else "standing"
+                        if os.environ.get("RCP_LEANFIT", "1") == "1" and st.extra.get("pose") == "leaning":
+                            alt = "lean_fit"  # a leaning bolt keeps leaning (further over): measure its tilt
                         st = yield from self.perceiver.refine(self, st, force=alt)
                         self.log(f"[agent] {pname} re-measured as {alt}")
                     world.parts[pname] = st
@@ -1120,13 +1187,30 @@ class Agent:
                             pa[(self._placed_ep, sg)] = not pa.get((self._placed_ep, sg), False)
                             self.log(f"[agent] same divergence twice ({sg} at step {i}): skip that goal this round "
                                      f"and measure the bolt with the other pose (standing <-> lying)")
-                        if plan.get("checkpoint") == "bolt laid down":
+                        lean_miss = (os.environ.get("RCP_LEANSIZE", "0") == "1" and g < 0.12 and gp > g + 0.08
+                                     and any(_pid(n2).startswith("bolt") and world.parts.get(n2) is not None
+                                             and world.parts[n2].extra.get("pose") == "leaning"
+                                             for n2, _s2 in plan.get("goals") or ()))
+                        if os.environ.get("RCP_DBGLEAN"):
+                            self.log(f"[dbg] lean_miss {lean_miss} goals {plan.get('goals')} poses "
+                                     f"{[(n2, world.parts[n2].extra.get('pose') if n2 in world.parts else None) for n2, _ in plan.get('goals') or ()]}")
+                        if plan.get("checkpoint") == "bolt laid down" or lean_miss:
                             # closed on nothing grasping a 'standing' bolt: after twice, re-measure it as lying
                             ld = self.__dict__.setdefault("_lay_div", {})
-                            ld[(self._placed_ep, sg)] = ld.get((self._placed_ep, sg), 0) + 1
+                            keys_ = {sg}
+                            if os.environ.get("RCP_LEANFIT", "1") == "1":
+                                # the laid-down part is the plan's bolt, not necessarily its first goal
+                                keys_ |= {sg2 for n2, sg2 in plan.get("goals") or () if _pid(n2).startswith("bolt")}
+                            for k2 in keys_:
+                                ld[(self._placed_ep, k2)] = ld.get((self._placed_ep, k2), 0) + 1
                     break
             if os.environ.get("RCP_F1", "1") == "1":
-                if not diverged and plan.get("success") and plan.get("goals"):
+                if (not diverged and plan.get("success") and plan.get("goals") and os.environ.get("RCP_PLACEDG", "1") == "1"
+                        and {tuple(g_) for g_ in plan["goals"]} >= {tuple(g_) for g_ in world.goals}):
+                    # the plan covered every remaining goal and predicted success, yet the episode runs on: at least
+                    # one of them is not in its seat; none of them may later count as placed without being seen
+                    self.log("[agent] plan covered all goals but the episode continues: no goal counted as placed")
+                elif not diverged and plan.get("success") and plan.get("goals"):
                     self._placed.update((sg, _pid(n_)) for n_, sg in plan["goals"])
                 elif diverged and plan.get("goals"):
                     # goals the plan finished before it diverged (release phase over, no retry of that part after)
