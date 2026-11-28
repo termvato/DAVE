@@ -67,6 +67,10 @@ Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py,
   the project .venv; mujoco_menagerie (local, ~/VatoLabs/mujoco_menagerie) has the UR10e (same geometry as UR12e)
   and a 2F-85 but no 2F-140. The asset pack ships MuJoCo physics variants. [inference] MuJoCo renders with EGL on
   any GPU (our LIBERO evals ran on Modal A10G), so referee and data generation can scale on Modal.
+- FOCUS (Vato, Sat 28 Nov ~14:00 CET): data generation first; training exists to decide data choices. Arms D0 public
+  only, D1 all part x seat pairings, D2 + wide variation, D3 + 15 % recovery, D4 noise with clean labels (+ D2 with
+  5 % real); one SmolVLA per arm, same recipe, paired referee scores; pi0.5 trains once on the winning mix.
+  Skipped (Vato): SmolVLA sim-only main run, ACT. Every candidate also scored with RC_SAFETY_STOP=enforce.
 - Still open: Isaac version + render GPU, does the sim pause, Modal credit,
   episode length, precision definition, demo data.
 

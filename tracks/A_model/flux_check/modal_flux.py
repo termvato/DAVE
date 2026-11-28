@@ -98,7 +98,7 @@ def _droid_kwargs():
 
 @app.function(image=image, volumes={"/vol": VOL}, gpu=["RTX-PRO-6000", "H100", "A100-80GB"], cpu=8,
               memory=98304, timeout=3600)
-def run(compile: bool = False, n_calls: int = 10, state_dim: int = 8):
+def run(compile: bool = False, n_calls: int = 10, state_dim: int = 8, flex_compile: bool = True):
     import logging
     import os
     import threading
@@ -124,6 +124,20 @@ def run(compile: bool = False, n_calls: int = 10, state_dim: int = 8):
     from lerobot.policies.flux3.f3.text_encoder import load_text_encoder
 
     t = {}
+    res["flex_compile"] = flex_compile
+    if flex_compile:
+        # Run 1 (eager flex-fna) asked for a 9448 GiB dense block mask in the VAE's na3d. NATTEN can build the
+        # block mask (and run flex attention) under torch.compile instead; it is opt-in and flagged "unverified".
+        import natten
+        natten.allow_flex_compile()
+        _orig = vv._natten_attention_kwargs
+
+        def _patched(q, k, v):
+            kw = _orig(q, k, v)
+            kw["torch_compile"] = True
+            return kw
+
+        vv._natten_attention_kwargs = _patched
 
     class GpuBuilt(Flux3Policy):  # build the random DiT straight on the GPU (CPU init of ~5B params is slow)
         def _build_dit(self, config):
@@ -178,12 +192,37 @@ def run(compile: bool = False, n_calls: int = 10, state_dim: int = 8):
     cams = policy._cameras(batch)[:, :, :1]
     canvas = packing.materialize_video(cams[0], None, "cuda", layout=cfg.camera_layout, canvas_hw=cfg.canvas_hw)
     enc = []
-    for _ in range(6):
-        torch.cuda.synchronize(); a = time.time()
-        packed = policy.packer.pack_video(cfg, policy.frozen.video_vae, canvas[None], targets=False)
-        torch.cuda.synchronize(); enc.append(round((time.time() - a) * 1000, 1))
-    res["vae_encode_ms"] = enc
-    res["packed_shapes"] = {k: list(v.shape) for k, v in packed.items() if hasattr(v, "shape")}
+    try:
+        for _ in range(6):
+            torch.cuda.synchronize(); a = time.time()
+            packed = policy.packer.pack_video(cfg, policy.frozen.video_vae, canvas[None], targets=False)
+            torch.cuda.synchronize(); enc.append(round((time.time() - a) * 1000, 1))
+        res["vae_encode_ms"] = enc
+        res["vae_peak_alloc_GiB"] = round(torch.cuda.max_memory_allocated() / 2**30, 2)
+        res["packed_shapes"] = {k: list(v.shape) for k, v in packed.items() if hasattr(v, "shape")}
+    except Exception as e:  # noqa: BLE001
+        # Measure the rest with a shape-faithful fake VAE (as in lerobot's tests): /32 spatial, /4 temporal, 96 ch
+        res["vae_error"] = f"{type(e).__name__}: {str(e)[:300]}"
+        import torch.nn.functional as F
+        from torch import nn
+
+        class FakeVAE:
+            module = nn.Identity()
+            proj = torch.randn(96, 3).cuda() * 0.1
+
+            def encode(self, video, **kw):
+                b, c, tt, h, w = video.shape
+                x = video.float()[:, :, ::4]
+                tp = x.shape[2]
+                x = F.avg_pool2d(x.transpose(1, 2).reshape(-1, c, h, w), 32)
+                x = torch.einsum("nchw,oc->nohw", x, self.proj)
+                return x.reshape(b, tp, 96, h // 32, w // 32).transpose(1, 2).to(torch.bfloat16)
+
+            encode_task = encode
+
+        policy.frozen.video_vae = FakeVAE()
+        torch.cuda.empty_cache()
+        res["NOTE"] = "VAE failed; variant latencies below EXCLUDE the real VAE encode (fake VAE)"
     res["natten_backend_used"] = dict(vv._natten_backends)
 
     variants = [("base_4step_cfg4/1", 4, 4.0, 1.0), ("gd-like_4step_noCFG", 4, 1.0, 1.0),
@@ -231,12 +270,12 @@ def run(compile: bool = False, n_calls: int = 10, state_dim: int = 8):
 
 
 @app.local_entrypoint()
-def bench(compile: bool = False, n_calls: int = 10, state_dim: int = 8):
+def bench(compile: bool = False, n_calls: int = 10, state_dim: int = 8, flex_compile: bool = True):
     from pathlib import Path
 
     t0 = time.time()
-    res = run.remote(compile=compile, n_calls=n_calls, state_dim=state_dim)
+    res = run.remote(compile=compile, n_calls=n_calls, state_dim=state_dim, flex_compile=flex_compile)
     res["wall_s_local"] = round(time.time() - t0, 1)
-    out = Path(__file__).parent / f"result_{'compile' if compile else 'eager'}_dim{state_dim}.json"
+    out = Path(__file__).parent / f"result_{'compile' if compile else 'eager'}_dim{state_dim}_flexc{int(flex_compile)}.json"
     out.write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))

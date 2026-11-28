@@ -204,8 +204,10 @@ def _referee_policy(repo: str, weights: str, tasks: str, seeds: str, max_steps: 
     pol = subprocess.Popen([sys.executable, "-m", "rc_runtime", "--submission", "/submission", "--port", "8080"],
                            env=pol_env, cwd="/scratch", stdout=open("/tmp/policy.log", "w"), stderr=subprocess.STDOUT)
     res: dict = {"tasks": tasks, "seeds": seeds}
+    print(f"[referee] started engine and policy; seeds {seeds}", flush=True)
     try:
         if not _wait_http("http://127.0.0.1:8090/readyz", "ready", 600):
+            print(open("/tmp/engine.log").read()[-3000:], flush=True)
             res["error"] = "engine not ready"
             return res
         cmd = [sys.executable, "-m", "rc_runner.practice", "--engine", "http://127.0.0.1:8090",
@@ -214,7 +216,9 @@ def _referee_policy(repo: str, weights: str, tasks: str, seeds: str, max_steps: 
         if max_steps:
             cmd += ["--max-steps", str(max_steps)]
         run_env = {**base, "PYTHONPATH": "/rcpack/runner:/rcpack/checks"}
+        print("[referee] engine ready; running", " ".join(cmd), flush=True)
         p = subprocess.run(cmd, env=run_env, capture_output=True, text=True)
+        print("[referee] runner exit", p.returncode, "\n".join(p.stderr.splitlines()[-30:]), flush=True)
         res["stderr_tail"] = p.stderr.splitlines()[-40:]
         out = p.stdout.strip().splitlines()
         if p.returncode == 0 and out:
