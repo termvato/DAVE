@@ -40,7 +40,9 @@ if CSNAP:
     image = (image.add_local_dir(f"{CSNAP}/rcpolicy", "/c/rcpolicy").add_local_dir(f"{CSNAP}/dev", "/c/dev")
              .add_local_dir(f"{CSNAP}/packs", "/c/packs"))
 if BSNAP:
-    image = image.add_local_dir(BSNAP, "/bdata")
+    image = image.add_local_dir(BSNAP, "/w/tracks/B_data")  # expert_lib finds the engine at parents[2]
+image = image.add_local_dir(ENGINE / "rc_engine", "/w/reality-check-contestant-pack/reality-check-practice/engine/rc_engine",
+                            ignore=["**/__pycache__"])
 app = modal.App("rc-track-d-oracle", image=image)
 cvol = modal.Volume.from_name("rc-trackc")
 
@@ -49,11 +51,11 @@ cvol = modal.Volume.from_name("rc-trackc")
 def eval_one(task: str, seed: int, mode: str, expert: str) -> dict:
     import subprocess
     os.chdir("/c")
-    env = {**os.environ, "RC_EXTRA_PACKS": "/c/packs_hard:/c/packs_sweep:/c/packs_dev", "RCP_SEG_DEVICE": "cpu",
+    env = {**os.environ, "RC_EXTRA_PACKS": "/c/packs_hard:/c/packs_sweep", "RCP_SEG_DEVICE": "cpu",
            "RCP_TORCH_THREADS": "6"}
     if expert == "noskills":
         env["RC_NO_SKILLS"] = "1"
-    args = [sys.executable, "dev/run.py", "--task", task, "--seeds", str(seed), "--twin", "--bdata", "/bdata",
+    args = [sys.executable, "dev/run.py", "--task", task, "--seeds", str(seed), "--twin", "--bdata", "/w/tracks/B_data",
             "--segnet", "/vol/segv1.safetensors"]
     if mode == "oracle":
         args.append("--oracle")
