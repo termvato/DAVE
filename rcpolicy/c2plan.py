@@ -14,6 +14,7 @@ import os
 import numpy as np
 
 # free table spots (base frame, m) for a bolt's head when nothing near it is reachable: central, off the box edges
+OBSTACLES: list = []  # perceived non-kit parts (clutter) in base xy, set by the agent before planning
 CENTRAL_SPOTS = [(0.60, -0.20), (0.68, -0.22), (0.76, -0.20), (0.56, -0.28), (0.66, -0.30), (0.78, -0.30),
                  (0.52, -0.18), (0.84, -0.22)]
 
@@ -41,6 +42,7 @@ def install(ex, el) -> None:
         fix = np.array([sc.env.fixture_pose.x, sc.env.fixture_pose.y])
         others = [sc.pose(n)[0][:2] for n in sc.env.part_body
                   if n != name and (not n.startswith("clutter") or n in sc.env.active_clutter)]
+        others += [np.asarray(o, float) for o in OBSTACLES]
         L = part.length + part.head_height
         away = (head_now[:2] - fix) / max(1e-6, np.linalg.norm(head_now[:2] - fix))
         side = np.array([-away[1], away[0]])
@@ -133,3 +135,36 @@ def install_tray_slow(ex) -> None:
             P.slow_zone, P.v_contact = old
 
     ex.tray_place = tray_place
+
+
+EDGE_Y = -0.40   # a held part picked beyond this (base y) is first carried in to EDGE_Y before the transit
+
+
+def install_edge_shift(ex, el) -> None:
+    """Before carrying a held bolt to its hole or the tray: if the tool is near the -y box plane, first move it
+    straight in (same orientation, a little higher) so the wrist stays inside the box when the transit turns the
+    bolt head-up (B's transit from y < -0.45 swung wrist 2 out past y = -0.60: protective stop in the twin)."""
+    if getattr(ex, "_c2_edge", False):
+        return
+    ex._c2_edge = True
+    P = ex.P
+
+    def shift_in(ctl):
+        p, R = ctl.cmd_pose()
+        if p[1] >= EDGE_Y:
+            return
+        try:
+            z = max(p[2], 0.14)
+            if z > p[2] + 1e-3:
+                ctl.line(np.array([p[0], p[1], z]), R, vmax=P.v_near)
+            ctl.line(np.array([p[0], float(os.environ.get("RCP_EDGE_TO", "-0.28")), z]), R, vmax=P.v_near)
+        except el.ExpertFailure:
+            pass
+
+    for fname in ("insert_bolt", "tray_place"):
+        orig = getattr(ex, fname)
+
+        def wrapped(ctl, sc, name, *a, _o=orig, **k):
+            shift_in(ctl)
+            return _o(ctl, sc, name, *a, **k)
+        setattr(ex, fname, wrapped)

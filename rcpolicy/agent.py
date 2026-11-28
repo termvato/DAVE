@@ -20,6 +20,31 @@ OBS = "__obs__"
 MAX_CHUNK = 16
 
 
+def _pid(name: str) -> str:
+    """Part type of a world part name ('nut_m24#2' / 'washer_m33@last' -> 'nut_m24' / 'washer_m33')."""
+    import re
+    return re.split(r"[@#]", name)[0]
+
+
+def _done_before(plan: dict, s0: int, i_div: int) -> list:
+    """Goals of `plan` whose release phase ended before plan step i_div (and that were not retried after it)."""
+    from .twin import safe_name
+    ph = list(plan.get("phases") or [])
+    out = []
+    for n_, sg in plan.get("goals") or []:
+        sn = safe_name(n_)
+        rel = [k for k, (_ps, nm) in enumerate(ph) if nm == f"release {sn}"]
+        if not rel:
+            continue
+        k = rel[-1]
+        if k + 1 >= len(ph) or ph[k + 1][0] - s0 > i_div:
+            continue  # the release had not finished
+        if any(nm.startswith(f"retry {sn}") and ps - s0 <= i_div for ps, nm in ph[k + 1:]):
+            continue
+        out.append((n_, sg))
+    return out
+
+
 class Agent:
     def __init__(self, robot: Robot, perceiver, log=print) -> None:
         self.robot = robot
@@ -86,7 +111,7 @@ class Agent:
 
     def budget_left(self) -> float:
         """Seconds of the 90 s /act budget we allow ourselves (target <= 50 s of compute, transport aside)."""
-        return 50.0 - self.act_time
+        return float(os.environ.get("RCP_ACT_BUDGET", "50")) - self.act_time
 
     def _act(self, obs: dict) -> list:
         ep = obs.get("episode_id")
@@ -507,6 +532,13 @@ class Agent:
         (0.52, dict()),
     ]
 
+    # lever (a): shorter waits in close / open / servo-settle phases (contact speeds unchanged), gated like the rest
+    IDLE_PROFILES = [
+        (0.52, dict(close_steps=5, open_steps=3, servo_max_high=6, servo_max_pre=20, servo_max_ins=15,
+                    corner_tol=0.05)),
+        (0.52, dict(close_steps=6, open_steps=3, servo_max_high=8, servo_max_pre=30, servo_max_ins=20)),
+    ]
+
     def _speed_search(self, plan, world, pr, step, ordered, expert, score, k):
         """Lever 5: re-plan with faster transit/approach profiles; keep the first that succeeds in the nominal twin
         AND in all k perturbed twins, is shorter, keeps the predicted flange speed < 0.55 m/s and the twin's
@@ -516,8 +548,11 @@ class Agent:
         t0 = _t.time()
         P = self.twin.ex.P
         cap0 = T.FLANGE_CAP
-        for cap, knobs in self.SPEED_PROFILES:
-            if _t.time() - t0 > 6.0 or self.budget_left() < 25.0:
+        profiles = list(self.SPEED_PROFILES)
+        if os.environ.get("RCP_IDLETRIM", "0") == "1":
+            profiles = self.IDLE_PROFILES + profiles
+        for cap, knobs in profiles:
+            if _t.time() - t0 > 8.0 or self.budget_left() < 25.0:
                 break
             old = {k_: getattr(P, k_) for k_ in knobs}
             try:
@@ -604,8 +639,13 @@ class Agent:
             ep = obs.get("episode_id") if isinstance(obs, dict) else None
             if getattr(self, "_placed_ep", None) != ep:
                 self._placed_ep, self._placed = ep, set()
-            for n_, s_ in [g for g in world.goals if g[0].endswith("@last") and g[1] in self._placed
-                           and g[1] != "on"]:
+            if os.environ.get("RCP_F1", "0") == "1":
+                # F1: keyed by (seat, part type): one filled tray place must not count for every tray goal
+                done_ = [g for g in world.goals if g[0].endswith("@last") and g[1] != "on"
+                         and (g[1], _pid(g[0])) in self._placed]
+            else:
+                done_ = [g for g in world.goals if g[0].endswith("@last") and g[1] in self._placed and g[1] != "on"]
+            for n_, s_ in done_:
                 world.goals.remove((n_, s_))
                 world.parts.pop(n_, None)
                 self.log(f"[agent] {n_} unseen but {s_} was filled by a completed plan: goal done")
@@ -628,8 +668,15 @@ class Agent:
             for gi, (pname, seat) in enumerate(list(world.goals)):
                 if pname in world.parts and hasattr(self.perceiver, "refine"):
                     lay_div = getattr(self, "_lay_div", {}).get((getattr(self, "_placed_ep", None), seat), 0)
+                    kw_h = {"height": float(os.environ["RCP_REFINE_H"])} if os.environ.get("RCP_REFINE_H") else {}
                     st = yield from self.perceiver.refine(self, world.parts[pname],
-                                                          force="lying" if lay_div >= 2 else None)
+                                                          force="lying" if lay_div >= 2 else None, **kw_h)
+                    if (getattr(self, "_posealt", {}).get((getattr(self, "_placed_ep", None), seat))
+                            and st.part_id.startswith("bolt")):
+                        # the grasp twice closed narrower than planned: the bolt is probably in the other pose
+                        alt = "lying" if st.extra.get("pose") == "standing" else "standing"
+                        st = yield from self.perceiver.refine(self, st, force=alt)
+                        self.log(f"[agent] {pname} re-measured as {alt}")
                     world.parts[pname] = st
                     if st.extra.get("retyped_from") and seat in G.SEAT_PART:
                         world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
@@ -649,6 +696,13 @@ class Agent:
                     world.parts[b] = st
             obs = yield OBS
             step0 = obs.get("step", 0)
+            if os.environ.get("RCP_FORCEDBG") == "1":
+                self.log("[agent] yaws " + str([(n_, np.round(p_.pos[:2], 4).tolist(),
+                                                round(math.degrees(math.atan2(p_.rot[1][0], p_.rot[0][0])), 1))
+                                               for n_, p_ in world.parts.items()]))
+            from . import c2plan
+            c2plan.OBSTACLES = [np.asarray(p_.pos[:2], float) for n_, p_ in world.parts.items()
+                                if p_.part_id not in G.TARGET_PARTS]  # clutter the twin does not model
             plan = self._twin_plan(world, obs["proprio"], step0, tried)
             if plan is None and os.environ.get("RCP_RELOC", "1") == "1":
                 plan = self._relocate_plan(world, obs["proprio"], obs.get("step", 0))
@@ -730,13 +784,24 @@ class Agent:
                         fails[sg] = fails.get(sg, 0) + 1
                         if ds[(self._placed_ep, sig)] >= 2:
                             fails[sg] += 3  # the same plan diverged at the same step twice: never run it a third time
-                            self.log(f"[agent] same divergence twice ({sg} at step {i}): skip that goal this round")
+                            pa = self.__dict__.setdefault("_posealt", {})
+                            pa[(self._placed_ep, sg)] = not pa.get((self._placed_ep, sg), False)
+                            self.log(f"[agent] same divergence twice ({sg} at step {i}): skip that goal this round "
+                                     f"and measure the bolt with the other pose (standing <-> lying)")
                         if plan.get("checkpoint") == "bolt laid down":
                             # closed on nothing grasping a 'standing' bolt: after twice, re-measure it as lying
                             ld = self.__dict__.setdefault("_lay_div", {})
                             ld[(self._placed_ep, sg)] = ld.get((self._placed_ep, sg), 0) + 1
                     break
-            if not diverged and plan.get("success") and plan.get("goals"):
+            if os.environ.get("RCP_F1", "0") == "1":
+                if not diverged and plan.get("success") and plan.get("goals"):
+                    self._placed.update((sg, _pid(n_)) for n_, sg in plan["goals"])
+                elif diverged and plan.get("goals"):
+                    # goals the plan finished before it diverged (release phase over, no retry of that part after)
+                    for n_, sg in _done_before(plan, int(step0), i):
+                        self._placed.add((sg, _pid(n_)))
+                        self.log(f"[agent] {n_} -> {sg} finished before the divergence: counted as placed")
+            elif not diverged and plan.get("success") and plan.get("goals"):
                 self._placed.update(sg for _n, sg in plan["goals"])
             self.FLANGE_CAP = type(self).FLANGE_CAP
             if not diverged and not plan.get("checkpoint"):
