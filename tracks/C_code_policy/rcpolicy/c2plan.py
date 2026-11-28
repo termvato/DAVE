@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
 
@@ -112,3 +113,23 @@ def install(ex, el) -> None:
 
     lay_down_box_aware._c2_orig = orig
     ex.lay_down_leaning_bolt = lay_down_box_aware
+
+
+def install_tray_slow(ex) -> None:
+    """tray_place with a longer slow zone: the held part goes the last 6 cm into the tray at contact speed (a part
+    held a few mm off from where the twin has it can land on a tray wall: at 0.25 m/s that was a 275 N stop)."""
+    if getattr(ex, "_c2_tray_slow", False):
+        return
+    ex._c2_tray_slow = True
+    orig = ex.tray_place
+    P = ex.P
+
+    def tray_place(ctl, sc, name):
+        old = (P.slow_zone, P.v_contact)
+        P.slow_zone, P.v_contact = max(old[0], float(os.environ.get("RCP_TRAY_SLOWZ", "0.06"))), min(old[1], 0.06)
+        try:
+            return orig(ctl, sc, name)
+        finally:
+            P.slow_zone, P.v_contact = old
+
+    ex.tray_place = tray_place

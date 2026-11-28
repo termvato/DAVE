@@ -135,7 +135,11 @@ def run_episode(env, agent, seed: int, oracle: bool, frames: list | None = None,
         actions = agent.act(obs)
         t_act += time.time() - t0
         for delta, grip in actions:
+            _pk = env.safety_peaks.get("tcp_force_n", 0.0) if os.environ.get("RCP_FORCEDBG") == "1" else None
             res = env.step(JointDelta(list(delta), float(grip)))
+            if _pk is not None and env.safety_peaks.get("tcp_force_n", 0.0) > max(_pk, 60.0):
+                print(f"[forcedbg] step {step + 1} peak {env.safety_peaks['tcp_force_n']:.0f} N grip {grip:.2f} ee {np.round(res.obs.ee_pos, 3).tolist()} "
+                      f"parts {[(n, np.round(env.part_pose(n)[0], 3).tolist()) for n in env.part_body if not n.startswith('clutter') or n in env.active_clutter]}", flush=True)
             step += 1
             raw = res.obs
             if frames is not None and step % 2 == 0:

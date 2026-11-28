@@ -343,7 +343,7 @@ class Agent:
             plan["goals"] = goals
             self.log(f"[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, "
                      f"err {plan['err']}, {(_t.time() - t1):.1f}s, force {plan.get('force', 0):.0f} N")
-            if not plan["success"] and not plan.get("checkpoint"):
+            if (not plan["success"] and not plan.get("checkpoint")) or os.environ.get("RCP_FORCEDBG") == "1":
                 self.log(f"[agent] twin phases {str(plan.get('phases'))[-300:]}")
             if plan.get("checkpoint"):
                 self.log(f"[agent] twin checkpoint: {plan['checkpoint']}")
@@ -591,7 +591,8 @@ class Agent:
                     st.extra["pose"] = "standing"
                     world.parts[b] = st
             obs = yield OBS
-            plan = self._twin_plan(world, obs["proprio"], obs.get("step", 0), tried)
+            step0 = obs.get("step", 0)
+            plan = self._twin_plan(world, obs["proprio"], step0, tried)
             if plan is None and os.environ.get("RCP_RELOC", "1") == "1":
                 plan = self._relocate_plan(world, obs["proprio"], obs.get("step", 0))
             if plan is None:
@@ -617,6 +618,20 @@ class Agent:
                 self.world = world
                 continue
             acts, pred = plan["actions"], plan["pred"]
+            # contact windows: descents, seating, releases and the end of each transit (where a held part goes
+            # down into the tray or a seat): short chunks and a tight tracking check, so an unexpected contact
+            # (the real part sits a few mm off in the hand) stops the plan before the push builds to 150 N
+            guard = np.zeros(len(acts), bool)
+            if os.environ.get("RCP_GUARD", "1") == "1":
+                ph = list(plan.get("phases") or [])
+                s0 = int(step0)
+                for k_, (ps, name) in enumerate(ph):
+                    pe = ph[k_ + 1][0] if k_ + 1 < len(ph) else s0 + len(acts)
+                    a_, b_ = ps - s0, pe - s0
+                    if name.startswith(("descend", "seat", "release", "insert", "place", "laydown", "topple")):
+                        guard[max(0, a_):max(0, b_)] = True
+                    elif name.startswith("transit"):
+                        guard[max(0, b_ - 20):max(0, b_)] = True
             # check points: 8 steps after every gripper close command (grasp check from proprio)
             checks = set()
             for k in range(1, len(acts)):
@@ -626,6 +641,8 @@ class Agent:
             diverged = False
             while i < len(acts):
                 n = min(16, len(acts) - i)
+                if guard[i:i + n].any():
+                    n = min(n, 4)
                 nxt = [c for c in checks if i < c <= i + n]
                 if nxt:
                     n = min(nxt) - i
@@ -640,14 +657,21 @@ class Agent:
                 g = obs["proprio"]["gripper"]
                 qp, gp, _t = pred[i - 1]
                 tol_g = 0.06 if i in checks else 0.1
-                if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > 0.08:
+                tol_q = 0.025 if guard[i - 1] else 0.08
+                if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > tol_q:
                     self.log(f"[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}")
                     diverged = True
                     # the same plan diverging again and again (e.g. a grasp on a part that is not there) must not
                     # use the episode up: count it like a failed attempt (twice: goes last; three times: skipped)
+                    sig = (tuple(plan.get("goals") or ()), i, plan.get("checkpoint"))
+                    ds = self.__dict__.setdefault("_divsig", {})
+                    ds[(self._placed_ep, sig)] = ds.get((self._placed_ep, sig), 0) + 1
                     for _n, sg in (plan.get("goals") or [])[:1]:
                         fails[sg] = fails.get(sg, 0) + 1
-                        if plan.get("checkpoint") == "bolt laid down" and g < 0.12:
+                        if ds[(self._placed_ep, sig)] >= 2:
+                            fails[sg] += 3  # the same plan diverged at the same step twice: never run it a third time
+                            self.log(f"[agent] same divergence twice ({sg} at step {i}): skip that goal this round")
+                        if plan.get("checkpoint") == "bolt laid down":
                             # closed on nothing grasping a 'standing' bolt: after twice, re-measure it as lying
                             ld = self.__dict__.setdefault("_lay_div", {})
                             ld[(self._placed_ep, sg)] = ld.get((self._placed_ep, sg), 0) + 1

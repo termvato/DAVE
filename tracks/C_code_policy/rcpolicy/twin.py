@@ -47,6 +47,9 @@ class Twin:
         if os.environ.get("RCP_C2LAY", "1") == "1":
             from . import c2plan
             c2plan.install(self.ex, self.el)
+        if os.environ.get("RCP_TRAY_SLOW", "1") == "1":
+            from . import c2plan
+            c2plan.install_tray_slow(self.ex)
         self.log = log
         self._cache = {}
 
