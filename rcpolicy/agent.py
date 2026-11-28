@@ -143,7 +143,7 @@ class Agent:
 
     # Per-task feature switches, applied at each episode start; every other task keeps the flags it had at load time.
     # RCP_TASKFLAGS="3:RCP_SIDECAM=1+RCP_EPMEM=1;4:..." overrides the default.
-    TASK_FLAGS_DEFAULT = ""
+    TASK_FLAGS_DEFAULT = "3:RCP_VERIFY=1+RCP_PUSH=1+RCP_SPEEDSEARCH=0+RCP_IDLETRIM=0"
 
     def _apply_task_flags(self, task_id) -> None:
         for k, v in getattr(self, "_flag_undo", {}).items():  # undo the previous task's switches
