@@ -159,7 +159,7 @@ def _record_jobs(jobs: list[dict], procs: int, name: str, cidx: int) -> dict:
             "part": f"c{cidx}" if roots else None}
 
 
-@app.function(image=rec_image, gpu="L4", cpu=8.0, memory=32768, volumes={"/vol": vol}, timeout=4 * 3600)
+@app.function(image=rec_image, gpu=["L4", "A10G", "L40S", "T4"], cpu=8.0, memory=32768, volumes={"/vol": vol}, timeout=4 * 3600)
 def record_jobs(jobs: list[dict], procs: int, name: str, cidx: int) -> dict:
     return _record_jobs(jobs, procs, name, cidx)
 
