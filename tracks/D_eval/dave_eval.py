@@ -68,7 +68,8 @@ VOL = modal.Volume.from_name("rc-track-d", create_if_missing=True)
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 GROUPS = ("H1", "H2", "H3", "H4")
 # dev set: group -> task ids in packs_dev (B's tasks_gen + C's packs, 28 Nov)
-# noise.json: per key, the standard deviation at --noise 1, where it is applied ("wire" = frame_tap.py, "engine" =
+# noise.json: per key, the standard deviation at --noise 1 (a realistic amount for the real cell: "basis" says whether
+# it was measured on the organisers' real episodes or is an estimate), where it is applied ("wire" = frame_tap.py, "engine" =
 # noisy_engine.py) and whether the level scales it (jpeg and delay are settings). The viewer's sliders read it too.
 _NOISE = json.loads((HERE / "noise.json").read_text())
 NOISE = {k: v["sd"] for k, v in _NOISE.items()}

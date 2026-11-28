@@ -330,7 +330,7 @@ async function openEpisode(frames, e, replay) {
   noise = Object.fromEntries(Object.keys(spec).map(k => [k, used[k] ?? offValue(k)]));
   $("noiseHelp").textContent = (Object.keys(used).length ? `This episode ran with: ${noiseText(used)}. ` : "This episode ran with no noise. ") +
     "The seed sets the scene (part positions, start poses, lighting, room, fixture and camera placement), not these sliders: " +
-    "they set how much noise to add in a new replay of the same seed.";
+    "they set how much noise to add in a new replay of the same seed. 1x is a realistic amount for the real cell (hover a label for its source).";
   renderSliders();
   if (!replay) refreshReplays();
   if (!frames) return;
@@ -356,7 +356,7 @@ function noiseText(cfg) {
 function renderSliders() {
   const rows = where => Object.entries(spec).filter(([, s]) => s.where === where).map(([k, s]) => {
     const v = noise[k] ?? offValue(k);
-    return `<div class="sl${v === offValue(k) ? "" : " set"}"><label for="n-${k}"><span>${esc(s.label)}</span><b data-v="${k}">${fmt(k, v)}</b></label>
+    return `<div class="sl${v === offValue(k) ? "" : " set"}"><label for="n-${k}" title="1x = ${s.sd}. ${esc(s.basis)}"><span>${esc(s.label)}</span><b data-v="${k}">${fmt(k, v)}</b></label>
       <input type="range" id="n-${k}" data-k="${k}" min="${s.min ?? 0}" max="${s.max}" step="${s.scaled ? s.max / 100 : 1}" value="${v}"></div>`; }).join("");
   $("sliders").innerHTML = `<h4>On the wire (what the policy reads and sends)</h4>${rows("wire")}<h4>In the simulator</h4>${rows("engine")}`;
 }
