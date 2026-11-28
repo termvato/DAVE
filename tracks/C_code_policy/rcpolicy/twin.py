@@ -181,7 +181,30 @@ class Checkpoint(Exception):
 
 
 def generic_expert(ex, el, checkpoints: bool = True, ordered: bool = False):
-    """Dispatch Track B's primitives over the twin task's goals (tray, holes, pockets)."""
+    """Track B's goal-driven expert (expert_generic) when available, with a checkpoint (stop and re-perceive)
+    right after a part is disturbed on purpose (nut toppled, leaning bolt laid down)."""
+    if hasattr(ex, "expert_generic"):
+        if checkpoints and not getattr(ex, "_c_wrapped", False):
+            for fname, why in (("topple_nut", "nut toppled"), ("lay_down_leaning_bolt", "bolt laid down")):
+                orig = getattr(ex, fname)
+
+                def wrapped(*a, _orig=orig, _why=why, **k):
+                    _orig(*a, **k)
+                    if getattr(ex, "_c_checkpoints", True):
+                        raise Checkpoint(_why)
+                setattr(ex, fname, wrapped)
+            ex._c_wrapped = True
+
+        def run_b(ctl):
+            ex._c_checkpoints = checkpoints
+            ex.expert_generic(ctl, ordered=ordered)
+            ctl.hold(12)
+        return run_b
+    return _generic_expert_c(ex, el, checkpoints, ordered)
+
+
+def _generic_expert_c(ex, el, checkpoints: bool = True, ordered: bool = False):
+    """Fallback: our own dispatch over Track B's primitives (tray, holes, pockets, washers)."""
 
     def run(ctl):
         env = ctl.env

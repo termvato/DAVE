@@ -26,8 +26,8 @@ image = (
     .add_local_dir(HERE / "rcpolicy", "/c/rcpolicy", ignore=["**/__pycache__"])
     .add_local_dir(HERE / "dev", "/c/dev", ignore=["**/__pycache__"])
     .add_local_dir(HERE / "packs", "/c/packs")
-    .add_local_dir("/home/termvato/VatoLabs/reality-check-hack/tracks/B_data", "/bdata",
-                   ignore=["logs", "referee_runs", "**/__pycache__", "*.log"])
+    .add_local_dir("/tmp/claude-1000/bsnap", "/bdata")
+    .add_local_dir("/home/termvato/VatoLabs/reality-check-hack/tracks/B_data/tasks_gen", "/c/packs_b")
 )
 app = modal.App("rc-track-c", image=image)
 vol = modal.Volume.from_name("rc-trackc", create_if_missing=True)
@@ -81,29 +81,37 @@ def eval_one(task: str, seeds: str, segnet: str, twin: bool = True) -> list:
     import subprocess
     os.chdir("/c")
     vol.reload()
+    os.environ["RC_EXTRA_PACKS"] = "/c/packs_b"
     args = ["python", "dev/run.py", "--task", task, "--seeds", seeds, "--segnet", f"/vol/{segnet}", "--quiet",
             "--bdata", "/bdata"]
     if twin:
         args.append("--twin")
-    r = subprocess.run(args, capture_output=True, text=True)
-    out = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
+    t0 = time.time()
+    r = subprocess.run(args, capture_output=True, text=True, timeout=1500)
+    out = [dict(json.loads(l), task=task) for l in r.stdout.splitlines() if l.startswith("{")]
+    print(task, seeds, "s", round(time.time() - t0), "n", len(out))
     if not out:
         print(r.stdout[-2000:], r.stderr[-3000:])
     return out
 
 
 @app.local_entrypoint()
-def evaluate(task: str = "bolt_and_nut_to_fixture", seeds: str = "1000-1047", segnet: str = "segv1.safetensors",
-             per: int = 4, twin: bool = True, tag: str = ""):
+def evaluate(tasks: str = "bolt_and_nut_to_fixture", seeds: str = "0-3", segnet: str = "segv1.safetensors",
+             per: int = 2, twin: bool = True, tag: str = ""):
     import json
     import numpy as np
     a, b = (int(x) for x in seeds.split("-"))
-    chunks = [f"{i}-{min(b, i + per - 1)}" for i in range(a, b + 1, per)]
-    t = time.time()
-    res = [r for rs in eval_one.map([task] * len(chunks), chunks, [segnet] * len(chunks), [twin] * len(chunks))
-           for r in rs]
+    jobs = [(t, f"{i}-{min(b, i + per - 1)}") for t in tasks.split(",") for i in range(a, b + 1, per)]
+    t0 = time.time()
+    res = [r for rs in eval_one.starmap([(t, s, segnet, twin) for t, s in jobs]) for r in rs]
+    by = {}
+    for r in res:
+        by.setdefault(r["task"], []).append(r)
+    for t, rs in sorted(by.items()):
+        sc = [r["score"] for r in rs]
+        print(f"TASK {t} n={len(sc)} success={sum(r['success'] for r in rs)}/{len(sc)} mean_score={np.mean(sc):.2f}")
     sc = [r["score"] for r in res]
-    succ = sum(r["success"] for r in res)
-    print(json.dumps(res))
-    print(f"EVAL {tag} {task} n={len(sc)} success={succ}/{len(sc)} mean={np.mean(sc):.2f} "
-          f"sem={np.std(sc) / max(1, len(sc)) ** 0.5:.2f} minutes={(time.time() - t) / 60:.1f}")
+    print(f"EVAL {tag} n={len(sc)} success={sum(r['success'] for r in res)}/{len(sc)} mean={np.mean(sc):.2f} "
+          f"minutes={(time.time() - t0) / 60:.1f}")
+    with open(f"data/eval_{tag or 'x'}.json", "w") as f:
+        json.dump(res, f)

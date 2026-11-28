@@ -59,7 +59,8 @@ class Segmenter:
 
     def __init__(self, weights_path: str, device: str | None = None):
         from safetensors.torch import load_file
-        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        import os
+        self.device = device or os.environ.get("RCP_SEG_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
         self.net = SegNet().to(self.device).eval()
         self.net.load_state_dict(load_file(weights_path))
         if self.device == "cuda":

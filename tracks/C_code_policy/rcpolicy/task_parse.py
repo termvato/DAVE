@@ -6,6 +6,7 @@ seat that matches the part's size (one seat per bolt / nut size).
 """
 from __future__ import annotations
 
+import os
 import re
 
 import numpy as np
@@ -36,7 +37,43 @@ def _size(pid: str) -> float:
 
 
 def parse(instruction: str) -> list[dict]:
-    """Ordered list of {kind, mod, dest, raw} mentions."""
+    """Mentions from the team's rule normaliser (C_llm_parse, rules mode: 93.9 % on 312 held-out paraphrases);
+    our own keyword parser when it finds more goals (e.g. washer on / bolt through)."""
+    mine = parse_kw(instruction)
+    try:
+        os.environ.setdefault("RC_LLM_MODE", "rules")
+        from .normalise import parse as nparse
+        out = nparse(instruction)
+    except Exception:  # noqa: BLE001
+        return mine
+    conv = []
+    for i, g in enumerate(out.get("goals", [])):
+        size = g.get("size")
+        mod = {"smallest": "small", "largest": "large", "middle": "mid"}.get(size)
+        if mod is None and isinstance(size, str) and size.upper().startswith("M"):
+            mod = int(size[1:])
+        sel = g.get("selector")
+        count = 1
+        if sel == "all":
+            count = 9
+        elif sel and sel.split()[0] in ("nearest", "farthest"):
+            mod = ("near_" if sel.startswith("nearest") else "far_") + sel.split()[1]
+        dest = {"tray": "tray", "hole": "hole", "pocket": "pocket", "on_bolt": "on"}.get(g.get("seat"))
+        m = dict(kind=g["part_kind"], mod=mod, dest=dest, idx=i, count=count, ordered=bool(out.get("ordered")))
+        ss = g.get("seat_size")
+        if ss:
+            m["hole_mod"] = {"smallest": "small", "largest": "large", "middle": "mid"}.get(ss) or \
+                (int(ss[1:]) if ss.upper().startswith("M") else None)
+        if dest == "on":
+            m["on_kind"] = "bolt"
+        conv.append(m)
+    if len(mine) > len(conv) or any(m.get("dest") == "through" for m in mine):
+        return mine
+    return conv
+
+
+def parse_kw(instruction: str) -> list[dict]:
+    """Ordered list of {kind, mod, dest, raw} mentions (keyword parser)."""
     text = instruction.lower().replace(",", " ,").replace("-", " ")
     text = re.sub(r"\bm(\d+)\s*x\s*\d+", r"m\1", text)  # M24x70 -> m24
     text = re.sub(r"(\d+)\s*mm\b", r"\1", text)
