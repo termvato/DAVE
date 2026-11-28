@@ -493,6 +493,8 @@ class Agent:
             t1 = _t.time()
             plan = self.twin.plan(env, expert)
             plan["goals"] = goals
+            plan["ctx"] = (w, dict(joint_pos=list(pr["joint_pos"]), gripper=float(pr["gripper"])),
+                           self.motion.target.copy(), int(step), ordered)
             self.log(f"[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, "
                      f"err {plan['err']}, {(_t.time() - t1):.1f}s, force {plan.get('force', 0):.0f} N")
             if (not plan["success"] and not plan.get("checkpoint")) or os.environ.get("RCP_FORCEDBG") == "1":
@@ -716,6 +718,51 @@ class Agent:
             return alt
         return plan
 
+    def _f3_retype(self, plan, i, g):
+        """F3: a nut grasp closed wider or narrower than the twin predicted: the nut is another size. Engine
+        readings after a nut grasp (C2 eval logs): M24 0.29, M30 0.36 (flats) / 0.41 (corners), M36 0.42 / 0.50;
+        the twin's own replay does not reproduce the corner readings, so the rule is by order: wider -> the next
+        size up (0.47 or more -> M36), narrower (but not empty) -> the next size down. The real size goes to the
+        perceiver's identity registry, so the next goal assignment uses it."""
+        from .twin import safe_name
+        w0 = plan["ctx"][0]
+        s0 = plan["ctx"][3]
+        ph = list(plan.get("phases") or [])
+        close = [nm[len("close "):] for ps, nm in ph if nm.startswith("close ") and ps - s0 < i]
+        if not close:
+            return
+        hits = [n for n in w0.parts if safe_name(n) == close[-1]]
+        if not hits or w0.parts[hits[0]].part_id not in ("nut_m24", "nut_m30", "nut_m36"):
+            return
+        name = hits[0]
+        sizes = ["nut_m24", "nut_m30", "nut_m36"]
+        cur = w0.parts[name].part_id
+        k = sizes.index(cur)
+        gp = plan["pred"][i - 1][1]
+        if g > gp:
+            best = "nut_m36" if g >= 0.47 else sizes[min(2, k + 1)]
+        else:
+            best = sizes[max(0, k - 1)]
+        if best == cur:
+            return
+        pos = w0.parts[name].pos
+        perc = self.perceiver
+        reg = getattr(perc, "registry", {}) or {}
+        for rp in reg.values():
+            if np.linalg.norm(rp.pos[:2] - pos[:2]) < 0.03:
+                rp.part_id = best
+        others = [rp for rp in reg.values() if rp.part_id == cur and np.linalg.norm(rp.pos[:2] - pos[:2]) >= 0.03]
+        spec = getattr(perc, "goal_spec", None)
+        seat = next((sg for n_, sg in plan.get("goals") or [] if n_ == name), None)
+        if spec and not others:
+            # no other part of the assumed size: this part's goal follows its real size
+            for k_, (st_, pid) in enumerate(spec):
+                if pid == cur and (seat is None or st_ == seat):
+                    spec[k_] = ((G.PART_SEAT[best] if st_ in G.SEAT_PART else st_), best)
+                    break
+        self.log(f"[agent] {name} is {best}, not {cur} (grip {g:.2f} vs {gp:.2f}): retyped"
+                 + ("" if others else ", its goal follows"))
+
     def press_seats(self, world):
         """Closed fingers straight down onto each seated part (bolt head, nut face), slowly, then back up."""
         spec = getattr(self.perceiver, "goal_spec", None) or []
@@ -766,7 +813,7 @@ class Agent:
             ep = obs.get("episode_id") if isinstance(obs, dict) else None
             if getattr(self, "_placed_ep", None) != ep:
                 self._placed_ep, self._placed = ep, set()
-            if os.environ.get("RCP_F1", "0") == "1":
+            if os.environ.get("RCP_F1", "1") == "1":
                 # F1: keyed by (seat, part type): one filled tray place must not count for every tray goal
                 done_ = [g for g in world.goals if g[0].endswith("@last") and g[1] != "on"
                          and (g[1], _pid(g[0])) in self._placed]
@@ -792,6 +839,7 @@ class Agent:
                 world = yield from self._init_world((yield OBS))
                 self.world = world
                 continue
+            lost_ = []
             for gi, (pname, seat) in enumerate(list(world.goals)):
                 if pname in world.parts and hasattr(self.perceiver, "refine"):
                     lay_div = getattr(self, "_lay_div", {}).get((getattr(self, "_placed_ep", None), seat), 0)
@@ -810,9 +858,26 @@ class Agent:
                         st = yield from self.perceiver.refine(self, st, force=alt)
                         self.log(f"[agent] {pname} re-measured as {alt}")
                     world.parts[pname] = st
+                    if st.extra.get("lost") and os.environ.get("RCP_F2", "1") == "1":
+                        lost_.append((pname, seat))
                     if st.extra.get("retyped_from") and seat in G.SEAT_PART:
                         world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
                         self.log(f"[agent] goal re-targeted: {pname} is {st.part_id} -> {G.PART_SEAT[st.part_id]}")
+            for g_ in lost_:
+                # F2: not on the table where it was last seen, even from a close look: do not grasp at a stale pose
+                # while other goals remain; alone, it is set aside twice, then the stale pose is tried again
+                la = self.__dict__.setdefault("_lost_n", {})
+                key_ = (self._placed_ep, g_)
+                if g_ in world.goals and (len(world.goals) > 1 or la.get(key_, 0) < 2):
+                    if len(world.goals) == 1:
+                        la[key_] = la.get(key_, 0) + 1
+                    world.goals.remove(g_)
+                    self.log(f"[agent] {g_[0]} not found near its last place: goal set aside this round")
+            if lost_ and not world.goals:
+                yield self.motion.hold(16 * 4, grip=1.0)
+                world = yield from self._init_world((yield OBS))
+                self.world = world
+                continue
             # a washer goes 'on' a bolt standing on its head: refine that bolt (top-down view fixes its xy)
             if any(seat == "on" for _n, seat in world.goals):
                 bolts = [n for n, p in world.parts.items() if p.part_id.startswith("bolt") and not p.extra.get("on_fixture")]
@@ -926,6 +991,12 @@ class Agent:
                     diverged = True
                     if hasattr(self.perceiver, "_rcache"):
                         self.perceiver._rcache = None  # close-up estimates may be stale after a surprise
+                    if (os.environ.get("RCP_F3", "1") == "1" and i in checks and g >= 0.12
+                            and abs(g - gp) > tol_g and plan.get("ctx")):
+                        try:
+                            self._f3_retype(plan, i, g)
+                        except Exception as exc:  # noqa: BLE001
+                            self.log(f"[agent] grip size check failed: {exc!r}")
                     # the same plan diverging again and again (e.g. a grasp on a part that is not there) must not
                     # use the episode up: count it like a failed attempt (twice: goes last; three times: skipped)
                     sig = (tuple(plan.get("goals") or ()), i, plan.get("checkpoint"))
@@ -944,7 +1015,7 @@ class Agent:
                             ld = self.__dict__.setdefault("_lay_div", {})
                             ld[(self._placed_ep, sg)] = ld.get((self._placed_ep, sg), 0) + 1
                     break
-            if os.environ.get("RCP_F1", "0") == "1":
+            if os.environ.get("RCP_F1", "1") == "1":
                 if not diverged and plan.get("success") and plan.get("goals"):
                     self._placed.update((sg, _pid(n_)) for n_, sg in plan["goals"])
                 elif diverged and plan.get("goals"):
