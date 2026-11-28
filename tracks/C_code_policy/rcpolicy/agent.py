@@ -378,6 +378,35 @@ class Agent:
         self.log(f"[agent] in-hand shift applied to plan steps {i}-{end}")
         return out_a, out_p
 
+    def seatdbg(self, te):
+        """Dev: decompose the last plan's seat errors against the true env (seat, twin placement, real vs twin)."""
+        from .twin import safe_name
+        if not getattr(self, "_last_plan", None):
+            return
+        plan, pids = self._last_plan
+        if not plan.get("final"):
+            return
+        for gp_, sg_ in plan.get("goals") or []:
+            sid = sg_.split("+")[0]
+            if sid not in te.seats or sid == "tray":
+                continue
+            tn = safe_name(gp_)
+            pid = pids.get(gp_)
+            if tn not in plan["final"] or pid is None:
+                continue
+            reals = [te.part_pose(n)[0] - np.array([0, 0, 0.187]) for n in te.part_body
+                     if te._parts[n].part.part_id == pid]
+            if not reals:
+                continue
+            tf = plan["final"][tn]
+            rf = min(reals, key=lambda v: np.linalg.norm(v[:2] - tf[:2]))
+            ps = plan["final"]["_seats"][sid]
+            ts = np.array(te.seats[sid].xy, float)
+            print(f"SEATDBG {pid} {sid}: seat_err {np.round((ps - ts) * 1000, 1).tolist()} "
+                  f"twin_place {np.round((tf[:2] - ps) * 1000, 1).tolist()} "
+                  f"real_vs_twin {np.round((rf[:2] - tf[:2]) * 1000, 1).tolist()} "
+                  f"total {np.round((rf[:2] - ts) * 1000, 1).tolist()} mm", flush=True)
+
     FORCE_SOFT = 135.0  # N: twin peak above this -> try the gentle expert (protective stop at 150 N)
 
     def _twin_plan(self, world, pr, step, tried):
@@ -735,6 +764,7 @@ class Agent:
                 self.world = world
                 continue
             acts, pred = plan["actions"], plan["pred"]
+            self._last_plan = (plan, {n_: p_.part_id for n_, p_ in world.parts.items()})
             # contact windows: descents, seating, releases and the end of each transit (where a held part goes
             # down into the tray or a seat): short chunks and a tight tracking check, so an unexpected contact
             # (the real part sits a few mm off in the hand) stops the plan before the push builds to 150 N

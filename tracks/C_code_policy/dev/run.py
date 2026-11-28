@@ -193,6 +193,8 @@ def main():
                  violations=ev.violations if ev else None,
                  stop=(res.limits or {}).get("protective_stop") if res is not None else None)
         if os.environ.get("RCP_FORCEDBG") == "1":
+            agent.seatdbg(env)
+            agent._last_plan = None
             print("[truth]", [(n, np.round(env.part_pose(n)[0], 3).tolist(), np.round(env.part_pose(n)[1][:, 0], 2).tolist())
                               for n in env.part_body if not n.startswith("clutter") or n in env.active_clutter], flush=True)
         print(json.dumps(r), flush=True)

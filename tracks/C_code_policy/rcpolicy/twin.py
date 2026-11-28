@@ -230,7 +230,16 @@ class Twin:
         stop = (getattr(ctl.last, "limits", None) or {}).get("protective_stop") if ctl.last is not None else None
         if stop and err is None:
             err = f"protective_stop {stop}"
+        final = {}
+        if os.environ.get("RCP_FORCEDBG") == "1":
+            try:
+                final = {n: env.part_pose(n)[0] - np.array([0, 0, BASE_Z]) for n in env.part_body
+                         if not n.startswith("clutter")}
+                final["_seats"] = {k: np.array(v.xy, float) for k, v in env.seats.items()}
+            except Exception:  # noqa: BLE001
+                final = {}
         return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=ctl.log.phases, inhand=inhand,
+                    final=final,
                     force=float(getattr(env, "safety_peaks", {}).get("tcp_force_n", 0.0)))
 
 
