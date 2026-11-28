@@ -79,3 +79,12 @@ Appended by watch_rivals.py. Times UTC.
 - NEW HF model (organiser) https://huggingface.co/lucaslim/policy-b-weights created 2026-11-22T16:54
 - NEW HF model (organiser) https://huggingface.co/lucaslim/policy-c-weights created 2026-11-22T17:06
 - NEW HF dataset (team) https://huggingface.co/datasets/w3joe/OmniSRE-v2-data created 2026-11-24T09:32
+
+## 2026-11-28T12:03:26Z
+- NEW GitHub repo (team) https://github.com/AshuMaths1729/RealityCheck : RealityCheck hackathon | last: 2026-11-28T12:01:42Z add starter trpo
+
+## 2026-11-28T12:20:08Z
+- NEW commit https://github.com/AshuMaths1729/RealityCheck : 2026-11-28T12:09:51Z update notes and README with initial instructions (+1 more)
+- NEW commit https://github.com/FHL-08/reality_check_learn : 2026-11-28T12:10:23Z Merge pull request #1 from FHL-08/zeus/rc-entry (+1 more)
+- NEW GitHub repo (team) https://github.com/krishnanefx/reality-check-hack-2026 : Reality Check robotics hackathon, London, Nov 2026 | last: 2026-11-28T12:07:04Z Add Hub upload + reload check for expert datasets
+- NEW HF model (team) https://huggingface.co/tomandethan-rc/rc-policy created 2026-11-28T12:13

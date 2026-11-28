@@ -97,7 +97,7 @@ Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py,
 
 ## Order of experiments (rewritten 27 Nov after the research pass; evidence in research_training_20261127.md)
 1. Data: scripted privileged-state expert in the event sim, every part-to-slot pairing, 15-20 % recovery starts,
-   randomisation at least as wide as the evaluator (camera pose first), ~1000 successes per task, tele-op 10-30 % of
+   randomisation at least as wide as the evaluator (camera pose first), ~1000 successes per task, tele-op 1-10 % of
    frames. Hidden tasks need coverage in data: pi0.5 drops to 0 % when only the target changes (LangGap).
 2. Model: pi0.5 FULL fine-tune (not LoRA, not expert-only), fp32 weights (do not pass the documented bf16 flag),
    batch 32/H100, lr 2.5e-5 cosine over the real step count, 8-12k steps. SmolVLA with the fixed recipe is the fast
