@@ -116,3 +116,4 @@ Real frames: v1 segnet finds median 36 parts per real frame (tape, reflections, 
 - 17:43 CET: Vato submitted sub-10.
 - sub-10 judged 79.89: tray 102.76, bolt+nut 64.31 (rep 3 miss: leaning M16, grasp closes on nothing 7x, grip 0.14 vs 0.22; reps 2,4 nut_m30 precision 92.6/79.6), hidden 81.34 / 94.00 / 61.24 / 78.10. #1.
 - 19:40: sub-12 public (8f1349a, HF rev sub-10). sub-13 staged = build 10 edf092e (5f53727), gate dev 90.5 hard 77.3 blind 87.0. Build 11 = speed/C 1067001 (C3 fixes) measuring.
+- sub-12 judged 81.07 (scored 17:57 London): tray 102.32, bolt+nut 64.11 (rep3 MISS again, same leaning-M16 scene: judged seeds look fixed across subs), hidden 84.30 / 95.21 / 64.13 / 77.76. Rep3 end: two empty closes (grip 0.07 vs 0.22) after toggling to lying, then FALSE DONE: "bore_m16 verified occupied and no bolt_m16x50 on the table" while a leaning M16 is perceived at (0.62,-0.106); policy idles to 1200.
