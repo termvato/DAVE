@@ -21,7 +21,7 @@ Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py,
 ## Decisions (Vato, 27 Nov evening)
 - Rules: follow the public FAQ. Tools may be pre-built; no private data, no policy trained before the event;
   synthetic data generated during the event is welcome. So tonight = tools, pilots and rehearsal only.
-- Simulator: assume Isaac Sim / Isaac Lab until told otherwise (Vato's read; the only sim the event names).
+- Simulator: MuJoCo (organisers, Sat 28 Nov). Earlier assumption of Isaac Sim / Isaac Lab is superseded.
 - Order: sim score first, because only the top 3 reach the real arm. A twin fitted from part of the provided
   tele-op data (to make better synthetic data, with the rest kept for a hybrid real + sim mix) is a later pivot for
   the sim-to-real gap, and only if the provided data comes from a real arm and we are in reach of the top 3.
@@ -62,6 +62,11 @@ Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py,
   Key fix: 2F-140 inner fingers must mirror the finger angle (pads parallel). The organisers' ur12e.urdf has the
   same joint geometry as the UR10e (d1 0.1807, a2 0.6127, a3 0.57155, d4 0.17415, d5 0.11985, d6 0.11655).
   Missing: episode recording to LeRobot, bolt placing, nut onto bolt.
+- SCORING SIM IS MUJOCO (Vato, Sat 28 Nov, ~12:35 CET), not Isaac. Our Isaac work transfers as logic (expert
+  phases, parallel 2F-140 pads, latched holds, 3-camera bank, referee stats), not as code. MuJoCo 4.0.1 is now in
+  the project .venv; mujoco_menagerie (local, ~/VatoLabs/mujoco_menagerie) has the UR10e (same geometry as UR12e)
+  and a 2F-85 but no 2F-140. The asset pack ships MuJoCo physics variants. [inference] MuJoCo renders with EGL on
+  any GPU (our LIBERO evals ran on Modal A10G), so referee and data generation can scale on Modal.
 - Still open: Isaac version + render GPU, does the sim pause, Modal credit,
   episode length, precision definition, demo data.
 

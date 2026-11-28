@@ -34,7 +34,7 @@ and seat bolts, nuts and washers into a fixture. Each step the policy gets an in
 (wrist, left, right) and joint state, and returns joint moves + gripper at 20 Hz. Public and hidden tasks (hidden
 count 1.5x). Finished run = 70 + precision x (5 + 10 x log2(60 s / time)); unfinished < 15. One submission per team
 per hour, scored on H100s on Modal; weights from one public Hugging Face repo, loaded offline from /weights. Top 3 by
-sim score run once on the real arm. Assume Isaac Sim / Isaac Lab until told otherwise.
+sim score run once on the real arm. The scoring sim is MuJoCo (organisers, Sat 28 Nov); earlier Isaac work is pre-event tooling.
 
 ## Rules we follow (Vato, 27 Nov)
 - Public FAQ rules: tools may be built before the event. NO private data and NO policy trained before the event goes
