@@ -1,0 +1,76 @@
+[3gH    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H   [INFO] Using python from: /home/termvato/IsaacLab/_isaac_sim/python.sh
+[INFO][AppLauncher]: Using device: cuda:0
+[INFO][AppLauncher]: Loading experience file: /home/termvato/IsaacLab/apps/isaaclab.python.headless.rendering.kit
+Loading user config located at: '/home/termvato/isaacsim/kit/data/Kit/Isaac-Sim/5.1/user.config.json'
+[Info] [carb] Logging to file: /home/termvato/isaacsim/kit/logs/Kit/Isaac-Sim/5.1/kit_20261128_122652.log
+2026-11-28T11:26:52Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] preventing upload of minidump due to user opt-out: '/home/termvato/isaacsim/kit/data/Kit/Isaac-Sim/5.1/db8ef53f-0a1f-4591-3b4f1b9d-890de42c.dmp'
+2026-11-28T11:26:52Z [454ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: Intel(R) Graphics (RPL-S)
+2026-11-28T11:26:52Z [454ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: Intel(R) Graphics (RPL-S)
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 580.173.02    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 4070 Laptop.. | Yes: 0 |     | 8188    MB | 10de      | 0          |
+|     |                                  |        |     |            | 2820      | f5dea723.. |
+|     |                                  |        |     |            | 1         |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | Intel(R) Graphics (RPL-S)        |        |     | 47993   MB | 8086      | 0          |
+|     |                                  |        |     |            | a788      | 868088a7.. |
+|     |                                  |        |     |            | 0         |            |
+|=============================================================================================|
+| OS: 24.04.4 LTS (Noble Numbat) ubuntu, Version: 24.04.4, Kernel: 7.0.0-43-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12302006 (1.23.2.6)
+| Processor: 13th Gen Intel(R) Core(TM) i9-13980HX
+| Bare Metal Cores: 24 | Bare Metal Logical Cores: 48
+| Available Cores:  32 
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 63991 | Free Memory: 59420
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 7622
+|---------------------------------------------------------------------------------------------|
+2026-11-28T11:26:52Z [651ms] [Warning] [gpu.foundation.plugin] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-11-28T11:26:52Z [659ms] [Warning] [gpu.foundation.plugin] IOMMU is enabled.
+2026-11-28T11:26:52Z [659ms] [Warning] [gpu.foundation.plugin] Detected IOMMU is enabled. Running CUDA peer-to-peer bandwidth and latency validation.
+Unidirectional P2P=Enabled Bandwidth (P2P Writes) Matrix (GB/s)
+   D\D     0 
+     0 225.03 
+P2P=Enabled Latency (P2P Writes) Matrix (us)
+   GPU     0 
+     0   1.40 
+
+   CPU     0 
+     0   2.26 
+2026-11-28T11:26:53Z [1,248ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+2026-11-28T11:26:53Z [1,443ms] [Warning] [carb] Acquiring non optional plugin interface which is not listed as dependency: [omni::physx::IPhysxBenchmarks v1.0] (plugin: <default plugin>), by client: omni.physics.physx.plugin. Add it to CARB_PLUGIN_IMPL_DEPS() macro of a client.
+2026-11-28T11:26:53Z [1,447ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+2026-11-28T11:26:55Z [3,298ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-11-28T11:26:55Z [3,366ms] [Warning] [omni.graph.core.plugin] Found duplicate of category 'Replicator' - was 'Annotators', adding 'Fabric Reader'
+2026-11-28T11:26:55Z [3,366ms] [Warning] [omni.graph.core.plugin] Category 'Replicator' not accepted on node type 'omni.replicator.core.FabricReader' in extension 'omni.replicator.core'
+2026-11-28T11:26:55Z [3,367ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+2026-11-28T11:26:58Z [5,742ms] [Warning] [omni.fabric.plugin] Warning: attribute viewportHandle not found for bucket id 7
+
+
+[36m======================================================================================[0m
+[36m[1m[INFO][IsaacLab]: Logging to file: /tmp/isaaclab/logs/isaaclab_2026-11-28_12-26-58.log[0m
+[36m======================================================================================[0m
+
+[33m12:26:58 [simulation_context.py] WARNING: The `enable_external_forces_every_iteration` parameter in the PhysxCfg is set to False. If you are experiencing noisy velocities, consider enabling this flag. You may need to slightly increase the number of velocity iterations (setting it to 1 or 2 rather than 0), together with this flag, to improve the accuracy of velocity updates.[0m
+[33m12:27:00 [prims.py] WARNING: Could not perform 'modify_collision_properties' on any prims under: '/World/envs/env_0/Robot'. This might be because of the following reasons:
+	(1) The desired attribute does not exist on any of the prims.
+	(2) The desired attribute exists on an instanced prim.
+		Discovered list of instanced prim paths: ['/World/envs/env_0/Robot/ee_link/left_outer_knuckle', '/World/envs/env_0/Robot/ee_link/left_outer_finger', '/World/envs/env_0/Robot/ee_link/left_inner_knuckle', '/World/envs/env_0/Robot/ee_link/right_outer_knuckle', '/World/envs/env_0/Robot/ee_link/right_outer_finger', '/World/envs/env_0/Robot/ee_link/right_inner_knuckle', '/World/envs/env_0/Robot/base_link/visuals', '/World/envs/env_0/Robot/base_link/collisions', '/World/envs/env_0/Robot/shoulder_link/visuals', '/World/envs/env_0/Robot/shoulder_link/collisions', '/World/envs/env_0/Robot/upper_arm_link/visuals', '/World/envs/env_0/Robot/upper_arm_link/collisions', '/World/envs/env_0/Robot/forearm_link/visuals', '/World/envs/env_0/Robot/forearm_link/collisions', '/World/envs/env_0/Robot/wrist_1_link/visuals', '/World/envs/env_0/Robot/wrist_1_link/collisions', '/World/envs/env_0/Robot/wrist_2_link/visuals', '/World/envs/env_0/Robot/wrist_2_link/collisions', '/World/envs/env_0/Robot/wrist_3_link/visuals', '/World/envs/env_0/Robot/wrist_3_link/collisions', '/World/envs/env_0/Robot/ee_link/left_inner_finger/Fingertip_01', '/World/envs/env_0/Robot/ee_link/left_inner_finger/Finger4_01', '/World/envs/env_0/Robot/ee_link/right_inner_finger/Finger4_01', '/World/envs/env_0/Robot/ee_link/right_inner_finger/Fingertip_01', '/World/envs/env_0/Robot/ee_link/robotiq_base_link/_F_Body_01'][0m
+2026-11-28T11:27:04Z [12,099ms] [Warning] [omni.fabric.plugin] getAttributeCount called on non-existent path /World/envs/env_9/Robot/wrist_3_link/visuals/wrist3
+2026-11-28T11:27:04Z [12,099ms] [Warning] [omni.fabric.plugin] getTypes called on non-existent path /World/envs/env_9/Robot/wrist_3_link/visuals/wrist3
+2026-11-28T11:27:04Z [12,695ms] [Warning] [omni.log] Source: omni.materialx was already registered.
+2026-11-28T11:27:05Z [12,887ms] [Warning] [rtx.neuraylib.plugin] [MDLC:COMPILER]   1.0   MDLC   comp warn : file:/tmp/carb.NvNSEZ/13286407608593760717/materialx.mdl(62,11): C183 unused parameter 'transmission_dispersion_scale'
+2026-11-28T11:27:05Z [12,887ms] [Warning] [rtx.neuraylib.plugin] [MDLC:COMPILER]   1.0   MDLC   comp warn : file:/tmp/carb.NvNSEZ/13286407608593760717/materialx.mdl(63,11): C183 unused parameter 'transmission_dispersion_abbe_number'
+2026-11-28T11:27:05Z [12,909ms] [Warning] [rtx.mdltranslator.plugin] invalid semantic 1578 in material mat_8c28458e
+[event] scene built + reset in 9.2s
+[event] masses g [5.5, 12.9, 40.7, 37.8, 10.4, 24.6, 77.3, 71.8, 17.8, 42.2, 133.0, 123.6] parts ['nut_iso4032_m16x2_nylon', 'nut_iso4032_m16x2_aluminum', 'nut_iso4032_m16x2_brass', 'nut_iso4032_m16x2_stainless_steel', 'nut_iso4032_m20x2p5_nylon', 'nut_iso4032_m20x2p5_aluminum', 'nut_iso4032_m20x2p5_brass', 'nut_iso4032_m20x2p5_stainless_steel', 'nut_iso4032_m24x3_nylon', 'nut_iso4032_m24x3_aluminum', 'nut_iso4032_m24x3_brass', 'nut_iso4032_m24x3_stainless_steel']
+[event] pad gap calibration (finger_joint rad, gap at fingertip end mm, gap at pad root mm, tip end along w3 z mm): [(0.002, 144.1, 144.1, 207.7), (0.051, 136.6, 136.7, 210.9), (0.1, 128.9, 128.9, 213.8), (0.149, 120.9, 120.9, 216.6), (0.197, 112.6, 112.6, 219.2), (0.246, 104.0, 104.0, 221.6), (0.295, 95.3, 95.3, 223.8), (0.344, 86.3, 86.3, 225.8), (0.393, 77.2, 77.2, 227.5), (0.442, 67.9, 67.9, 229.0), (0.491, 58.4, 58.4, 230.3), (0.54, 48.9, 48.9, 231.3), (0.589, 39.2, 39.2, 232.2), (0.638, 29.5, 29.5, 232.7), (0.687, 19.7, 19.7, 233.1), (0.736, 10.0, 10.0, 233.2), (0.785, 0.2, 0.2, 233.0)]
+2026-11-28T11:27:39Z [47,539ms] [Warning] [carb] Client gpu.foundation.plugin has acquired [gpu::unstable::IMemoryBudgetManagerFactory v0.1] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+[batch 0] wall 27.1s steps 206 success 32/32 grasped 32 gpu 5121 MB 59 C
+[event] SUMMARY {"episodes": 32, "success": 32, "success_first_try": 32, "grasped": 32, "empty_closes": 0, "drops": 0, "insert_blocked": 0, "regrasps": 0, "fails": {}, "by_scenario": {"nut_flat": {"n": 32, "success": 32}}, "by_size": {"M16": {"n": 12, "success": 12}, "M20": {"n": 12, "success": 12}, "M24": {"n": 8, "success": 8}}, "by_material": {"nylon": {"n": 8, "success": 8}, "aluminum": {"n": 8, "success": 8}, "brass": {"n": 8, "success": 8}, "stainless_steel": {"n": 8, "success": 8}}, "batch_wall_s": [27.15], "close_q_vs_width": [[24.0, 0.6835], [24.0, 0.6821], [24.0, 0.6819], [24.0, 0.6821], [30.0, 0.6579], [30.0, 0.6557], [30.0, 0.6553], [30.0, 0.6547], [36.0, 0.6291], [36.0, 0.6288], [36.0, 0.6292], [36.0, 0.6293], [24.0, 0.6834], [24.0, 0.6818], [24.0, 0.6817], [24.0, 0.6817], [30.0, 0.6561], [30.0, 0.6551], [30.0, 0.6557], [30.0, 0.6557], [36.0, 0.6291], [36.0, 0.6289], [36.0, 0.6289], [36.0, 0.6288], [24.0, 0.6828], [24.0, 0.6816], [24.0, 0.6818], [24.0, 0.6812], [30.0, 0.6561], [30.0, 0.6556], [30.0, 0.6557], [30.0, 0.6556]], "total_wall_s": 27.9, "episodes_per_hour": 4122.4, "policy_steps": 206, "policy_steps_per_s_wall": 7.6, "env_steps_x_realtime": 12.1, "t_success_s_median": 8.4, "t_success_s_p90": 9.1, "t_grasp_s_median": 2.77, "t_grasp_s_p90": 3.75, "xy_err_mm_median": 1.43, "xy_err_mm_p90": 1.5, "gpu_mem_mb_end": 5121, "gpu_temp_end": 59, "parts": ["nut_iso4032_m16x2_nylon", "nut_iso4032_m16x2_aluminum", "nut_iso4032_m16x2_brass", "nut_iso4032_m16x2_stainless_steel", "nut_iso4032_m20x2p5_nylon", "nut_iso4032_m20x2p5_aluminum", "nut_iso4032_m20x2p5_brass", "nut_iso4032_m20x2p5_stainless_steel", "nut_iso4032_m24x3_nylon", "nut_iso4032_m24x3_aluminum", "nut_iso4032_m24x3_brass", "nut_iso4032_m24x3_stainless_steel"]}

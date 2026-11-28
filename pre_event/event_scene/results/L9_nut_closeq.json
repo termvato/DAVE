@@ -1,0 +1,372 @@
+{
+ "episodes": 32,
+ "success": 27,
+ "success_first_try": 27,
+ "grasped": 32,
+ "empty_closes": 0,
+ "drops": 5,
+ "insert_blocked": 0,
+ "regrasps": 0,
+ "fails": {
+  "lift_low": 4,
+  "fail_after_retries": 1
+ },
+ "t_success_s": [
+  4.3,
+  4.3,
+  5.1,
+  4.15,
+  4.2,
+  4.45,
+  4.95,
+  4.15,
+  6.1,
+  5.2,
+  5.4,
+  4.4,
+  5.85,
+  4.15,
+  4.2,
+  4.45,
+  4.25,
+  5.4,
+  5.05,
+  5.35,
+  5.25,
+  5.65,
+  5.4,
+  5.25,
+  5.25,
+  5.4,
+  5.55
+ ],
+ "t_grasp_s": [
+  2.65,
+  2.75,
+  3.6,
+  2.6,
+  2.6,
+  2.85,
+  3.4,
+  2.6,
+  4.55,
+  3.55,
+  2.8,
+  3.85,
+  2.85,
+  3.2,
+  4.25,
+  2.6,
+  2.6,
+  2.65,
+  2.9,
+  2.7,
+  3.85,
+  3.5,
+  3.75,
+  3.7,
+  4.15,
+  3.85,
+  3.7,
+  3.75,
+  3.75,
+  3.95,
+  4.2,
+  2.8
+ ],
+ "xy_err_mm": [],
+ "by_scenario": {
+  "nut_flat": {
+   "n": 15,
+   "success": 15
+  },
+  "nut_side": {
+   "n": 17,
+   "success": 12
+  }
+ },
+ "by_size": {
+  "M16": {
+   "n": 8,
+   "success": 8
+  },
+  "M24": {
+   "n": 8,
+   "success": 8
+  },
+  "M36": {
+   "n": 8,
+   "success": 7
+  },
+  "M48": {
+   "n": 8,
+   "success": 4
+  }
+ },
+ "by_material": {
+  "nylon": {
+   "n": 8,
+   "success": 8
+  },
+  "aluminum": {
+   "n": 8,
+   "success": 7
+  },
+  "brass": {
+   "n": 8,
+   "success": 6
+  },
+  "stainless_steel": {
+   "n": 8,
+   "success": 6
+  }
+ },
+ "batch_wall_s": [
+  17.31
+ ],
+ "lift_rise_mm": [
+  107.3,
+  110.2,
+  110.1,
+  109.9,
+  110.3,
+  113.0,
+  108.4,
+  105.3,
+  109.7,
+  107.3,
+  70.0,
+  106.1,
+  108.0,
+  85.6,
+  92.1,
+  57.1,
+  110.1,
+  110.7,
+  107.2,
+  109.1,
+  112.3,
+  108.5,
+  110.6,
+  112.4,
+  111.6,
+  109.5,
+  103.3,
+  90.4,
+  111.4,
+  110.6,
+  58.0
+ ],
+ "close_q_vs_width": [
+  [
+   24.0,
+   0.6839
+  ],
+  [
+   24.0,
+   0.682
+  ],
+  [
+   14.8,
+   0.7212
+  ],
+  [
+   24.0,
+   0.682
+  ],
+  [
+   36.0,
+   0.6311
+  ],
+  [
+   36.0,
+   0.6292
+  ],
+  [
+   21.5,
+   0.6912
+  ],
+  [
+   21.5,
+   0.6911
+  ],
+  [
+   31.0,
+   0.6487
+  ],
+  [
+   31.0,
+   0.6474
+  ],
+  [
+   31.0,
+   0.6515
+  ],
+  [
+   55.0,
+   0.5458
+  ],
+  [
+   38.0,
+   0.6175
+  ],
+  [
+   38.0,
+   0.6188
+  ],
+  [
+   75.0,
+   0.4337
+  ],
+  [
+   38.0,
+   0.6212
+  ],
+  [
+   14.8,
+   0.7246
+  ],
+  [
+   24.0,
+   0.6817
+  ],
+  [
+   14.8,
+   0.7207
+  ],
+  [
+   14.8,
+   0.7208
+  ],
+  [
+   36.0,
+   0.6291
+  ],
+  [
+   21.5,
+   0.6907
+  ],
+  [
+   36.0,
+   0.629
+  ],
+  [
+   36.0,
+   0.6288
+  ],
+  [
+   31.0,
+   0.6486
+  ],
+  [
+   55.0,
+   0.5447
+  ],
+  [
+   55.0,
+   0.5453
+  ],
+  [
+   31.0,
+   0.6465
+  ],
+  [
+   75.0,
+   0.4388
+  ],
+  [
+   75.0,
+   0.4354
+  ],
+  [
+   38.0,
+   0.6124
+  ],
+  [
+   38.0,
+   0.6101
+  ]
+ ],
+ "total_wall_s": 17.8,
+ "episodes_per_hour": 6458.6,
+ "policy_steps": 295,
+ "policy_steps_per_s_wall": 17.0,
+ "env_steps_x_realtime": 27.3,
+ "t_success_s_median": 5.1,
+ "t_success_s_p90": 5.59,
+ "t_grasp_s_median": 3.45,
+ "t_grasp_s_p90": 4.13,
+ "lift_rise_mm_median": 109.1,
+ "lift_rise_mm_p90": 111.6,
+ "gpu_mem_mb_end": 1778,
+ "gpu_temp_end": 50,
+ "args": {
+  "num_envs": 32,
+  "num_batches": 1,
+  "max_steps": 500,
+  "physics_hz": 120,
+  "part_iters": 16,
+  "robot_iters": 16,
+  "pad_friction": 1.0,
+  "kind": "nut",
+  "sizes": "M16,M24,M36,M48",
+  "materials": "nylon,aluminum,brass,stainless_steel",
+  "washer_std": "ISO7089",
+  "scenarios": "nut_flat,nut_side",
+  "task": "lift",
+  "fixture": "peg",
+  "clearance": 0.0015,
+  "wall_h": 0.006,
+  "peg_h": 0.025,
+  "tip_clear": 0.004,
+  "washer_tip": 0.0015,
+  "descend_tol": 0.004,
+  "preshape_margin": 0.03,
+  "inner_mimic": -1.0,
+  "finger_stiffness": null,
+  "noise": 0.003,
+  "noise_fine": 0.0005,
+  "cameras": false,
+  "img": 224,
+  "rooms": "none",
+  "sheet": null,
+  "sheet_envs": 6,
+  "seed": 0,
+  "stats_json": "event_scene/results/L9_nut_closeq.json",
+  "debug_env": -1,
+  "enable_cameras": false,
+  "xr": false,
+  "device": "cuda:0",
+  "cpu": false,
+  "verbose": false,
+  "info": false,
+  "rendering_mode": null,
+  "kit_args": "",
+  "anim_recording_enabled": false,
+  "anim_recording_start_time": 0,
+  "anim_recording_stop_time": 10,
+  "headless": true,
+  "hide_ui": true,
+  "create_new_stage": false,
+  "physics_gpu": 0,
+  "active_gpu": 0
+ },
+ "parts": [
+  "nut_iso4032_m16x2_nylon",
+  "nut_iso4032_m16x2_aluminum",
+  "nut_iso4032_m16x2_brass",
+  "nut_iso4032_m16x2_stainless_steel",
+  "nut_iso4032_m24x3_nylon",
+  "nut_iso4032_m24x3_aluminum",
+  "nut_iso4032_m24x3_brass",
+  "nut_iso4032_m24x3_stainless_steel",
+  "nut_iso4032_m36x4_nylon",
+  "nut_iso4032_m36x4_aluminum",
+  "nut_iso4032_m36x4_brass",
+  "nut_iso4032_m36x4_stainless_steel",
+  "nut_iso4032_m48x5_nylon",
+  "nut_iso4032_m48x5_aluminum",
+  "nut_iso4032_m48x5_brass",
+  "nut_iso4032_m48x5_stainless_steel"
+ ]
+}

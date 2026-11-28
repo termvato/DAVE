@@ -7,3 +7,4 @@ outputs/
 runs/feed.log
 RUNS.md
 *.json.tmp
+pre_event/event_scene/assets/

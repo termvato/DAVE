@@ -1,0 +1,389 @@
+{
+ "episodes": 64,
+ "success": 0,
+ "success_first_try": 0,
+ "grasped": 0,
+ "empty_closes": 11,
+ "drops": 0,
+ "insert_blocked": 0,
+ "regrasps": 0,
+ "fails": {
+  "fail_after_retries": 64
+ },
+ "t_success_s": [],
+ "t_grasp_s": [],
+ "xy_err_mm": [],
+ "by_scenario": {
+  "washer_flat": {
+   "n": 64,
+   "success": 0
+  }
+ },
+ "by_size": {
+  "M30": {
+   "n": 24,
+   "success": 0
+  },
+  "M36": {
+   "n": 24,
+   "success": 0
+  },
+  "M42": {
+   "n": 16,
+   "success": 0
+  }
+ },
+ "by_material": {
+  "nylon": {
+   "n": 16,
+   "success": 0
+  },
+  "aluminum": {
+   "n": 16,
+   "success": 0
+  },
+  "brass": {
+   "n": 16,
+   "success": 0
+  },
+  "stainless_steel": {
+   "n": 16,
+   "success": 0
+  }
+ },
+ "batch_wall_s": [
+  12.81,
+  12.27
+ ],
+ "lift_rise_mm": [],
+ "close_q_vs_width": [
+  [
+   56.0,
+   0.5471
+  ],
+  [
+   56.0,
+   0.5544
+  ],
+  [
+   56.0,
+   0.5465
+  ],
+  [
+   56.0,
+   0.5464
+  ],
+  [
+   66.0,
+   0.5546
+  ],
+  [
+   66.0,
+   0.5043
+  ],
+  [
+   66.0,
+   0.5045
+  ],
+  [
+   66.0,
+   0.5049
+  ],
+  [
+   78.0,
+   0.4551
+  ],
+  [
+   78.0,
+   0.4546
+  ],
+  [
+   78.0,
+   0.4541
+  ],
+  [
+   78.0,
+   0.4534
+  ],
+  [
+   56.0,
+   0.5473
+  ],
+  [
+   56.0,
+   0.5979
+  ],
+  [
+   56.0,
+   0.5478
+  ],
+  [
+   56.0,
+   0.5466
+  ],
+  [
+   66.0,
+   0.5967
+  ],
+  [
+   66.0,
+   0.5113
+  ],
+  [
+   66.0,
+   0.5059
+  ],
+  [
+   66.0,
+   0.5052
+  ],
+  [
+   78.0,
+   0.4595
+  ],
+  [
+   78.0,
+   0.4549
+  ],
+  [
+   78.0,
+   0.4539
+  ],
+  [
+   78.0,
+   0.4537
+  ],
+  [
+   56.0,
+   0.6134
+  ],
+  [
+   56.0,
+   0.5477
+  ],
+  [
+   56.0,
+   0.5461
+  ],
+  [
+   56.0,
+   0.5464
+  ],
+  [
+   66.0,
+   0.5578
+  ],
+  [
+   66.0,
+   0.5073
+  ],
+  [
+   66.0,
+   0.5051
+  ],
+  [
+   66.0,
+   0.5047
+  ],
+  [
+   56.0,
+   0.613
+  ],
+  [
+   56.0,
+   0.5484
+  ],
+  [
+   56.0,
+   0.5464
+  ],
+  [
+   56.0,
+   0.5455
+  ],
+  [
+   66.0,
+   0.5441
+  ],
+  [
+   66.0,
+   0.5111
+  ],
+  [
+   66.0,
+   0.5033
+  ],
+  [
+   66.0,
+   0.5042
+  ],
+  [
+   78.0,
+   0.4539
+  ],
+  [
+   78.0,
+   0.4543
+  ],
+  [
+   78.0,
+   0.4528
+  ],
+  [
+   78.0,
+   0.4528
+  ],
+  [
+   56.0,
+   0.5486
+  ],
+  [
+   56.0,
+   0.5469
+  ],
+  [
+   56.0,
+   0.5465
+  ],
+  [
+   56.0,
+   0.5467
+  ],
+  [
+   66.0,
+   0.5535
+  ],
+  [
+   66.0,
+   0.5085
+  ],
+  [
+   66.0,
+   0.5047
+  ],
+  [
+   66.0,
+   0.5048
+  ],
+  [
+   78.0,
+   0.4553
+  ],
+  [
+   78.0,
+   0.4545
+  ],
+  [
+   78.0,
+   0.4534
+  ],
+  [
+   78.0,
+   0.4535
+  ],
+  [
+   56.0,
+   0.556
+  ],
+  [
+   56.0,
+   0.5463
+  ],
+  [
+   56.0,
+   0.5465
+  ],
+  [
+   56.0,
+   0.5467
+  ],
+  [
+   66.0,
+   0.5256
+  ],
+  [
+   66.0,
+   0.5054
+  ],
+  [
+   66.0,
+   0.5044
+  ],
+  [
+   66.0,
+   0.5037
+  ]
+ ],
+ "total_wall_s": 26.3,
+ "episodes_per_hour": 8767.9,
+ "policy_steps": 437,
+ "policy_steps_per_s_wall": 17.4,
+ "env_steps_x_realtime": 27.9,
+ "gpu_mem_mb_end": 1778,
+ "gpu_temp_end": 51,
+ "args": {
+  "num_envs": 32,
+  "num_batches": 2,
+  "max_steps": 500,
+  "physics_hz": 120,
+  "part_iters": 16,
+  "robot_iters": 16,
+  "pad_friction": 1.0,
+  "kind": "washer",
+  "sizes": "M30,M36,M42",
+  "materials": "nylon,aluminum,brass,stainless_steel",
+  "washer_std": "ISO7089",
+  "scenarios": "washer_flat",
+  "task": "lift",
+  "fixture": "peg",
+  "clearance": 0.0015,
+  "wall_h": 0.006,
+  "peg_h": 0.025,
+  "tip_clear": 0.004,
+  "washer_tip": 0.0015,
+  "descend_tol": 0.0015,
+  "preshape_margin": 0.03,
+  "inner_mimic": -1.0,
+  "finger_stiffness": null,
+  "noise": 0.003,
+  "noise_fine": 0.0005,
+  "cameras": false,
+  "img": 224,
+  "rooms": "none",
+  "sheet": null,
+  "sheet_envs": 6,
+  "seed": 0,
+  "stats_json": "event_scene/results/L7b_large_washer_tol.json",
+  "debug_env": -1,
+  "enable_cameras": false,
+  "xr": false,
+  "device": "cuda:0",
+  "cpu": false,
+  "verbose": false,
+  "info": false,
+  "rendering_mode": null,
+  "kit_args": "",
+  "anim_recording_enabled": false,
+  "anim_recording_start_time": 0,
+  "anim_recording_stop_time": 10,
+  "headless": true,
+  "hide_ui": true,
+  "create_new_stage": false,
+  "physics_gpu": 0,
+  "active_gpu": 0
+ },
+ "parts": [
+  "washer_iso7089_m30_nylon",
+  "washer_iso7089_m30_aluminum",
+  "washer_iso7089_m30_brass",
+  "washer_iso7089_m30_stainless_steel",
+  "washer_iso7089_m36_nylon",
+  "washer_iso7089_m36_aluminum",
+  "washer_iso7089_m36_brass",
+  "washer_iso7089_m36_stainless_steel",
+  "washer_iso7089_m42_nylon",
+  "washer_iso7089_m42_aluminum",
+  "washer_iso7089_m42_brass",
+  "washer_iso7089_m42_stainless_steel"
+ ]
+}
