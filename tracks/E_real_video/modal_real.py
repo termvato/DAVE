@@ -774,11 +774,14 @@ def real_parts(fi: int, weights_rev: str = "sub-10", camera: str = "real") -> di
                 grey = float(P.part_mask(f, hsv)[pt].mean()) if pt.sum() > 100 else 1.0
                 gate = {"cyan": cyan, "grey": grey, "plain_chosen": bool(cyan > P.GATE_CYAN and grey > P.GATE_GREY)}
             insts = P.relabel_nuts(P.relabel_bolts(P.part_instances(lab), K, cp, cR), K, cp, cR)
-            plaus_ok = None  # Track C's own geometric blob filter (rcpolicy/plausible.py, in sub-11 and later)
+            plaus_ok, plaus_why = None, {}  # Track C's own geometric blob filter (rcpolicy/plausible.py, sub-11 on)
             try:
                 from rcpolicy import plausible
-                kept = plausible.filter_instances(list(insts), K, cp, cR, fixture, log=lambda *a, **k: None, lab=lab)
+                kept = plausible.filter_instances(list(insts), K, cp, cR, fx, log=lambda *a, **k: None, lab=lab)
                 plaus_ok = {id(d["mask"]) for d in kept}
+                near_robot = plausible.robot_near(lab)
+                for d_ in insts:  # the rule that rejects each blob (issue #6)
+                    plaus_why[id(d_["mask"])] = plausible.check(d_, K, cp, cR, fx, near_robot)[1]
             except ImportError:
                 pass
             parts = []
@@ -793,6 +796,8 @@ def real_parts(fi: int, weights_rev: str = "sub-10", camera: str = "real") -> di
                 keep = bool(P.real_arm_keep(inst, hsv, K, cp, st.pos)) if hasattr(P, "real_arm_keep") else None
                 parts.append({"cls": inst["cls"], "px": int(inst["px"]), "purity": float(inst["purity"]), "keep": keep,
                               "plausible": None if plaus_ok is None else bool(id(m) in plaus_ok),
+                              "plaus_why": plaus_why.get(id(m)),
+                              "bbox": [int(v) for v in (np.nonzero(m)[1].min(), np.nonzero(m)[0].min(), np.nonzero(m)[1].max(), np.nonzero(m)[0].max())],
                               "xy": [float(st.pos[0]), float(st.pos[1])], "sat": float(hsv[..., 1][m].mean()),
                               "val": float(hsv[..., 2][m].mean()), "uv": [float(inst["centroid"][0]), float(inst["centroid"][1])],
                               "area_m2": float(inst["px"] * (np.linalg.norm(cp - st.pos) / K[0, 0]) ** 2),

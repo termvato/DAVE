@@ -9,7 +9,7 @@
 | `runlog.py`, `notifier.py` | log runs and post updates to Discord |
 | `tracks/` | active tracks (`A_model`, `B_data`, `C_code_policy`, `D_eval`, `BRIEF_skills.md`) |
 | `reality-check-contestant-pack/` | organisers' simulator, starter, rules, runtime locks |
-| `dataset_check/` | real dataset vs simulator check (done) and Dan's plan for cleaning the real recordings and making variations |
+| `dataset_check/` | real recordings: checks against the simulator, real-arm camera and part-detection findings, and `TODO.md` (open real-arm items) |
 | `tools/sim_viewer.py` | drive the organisers' simulator by hand in a browser |
 | `tools/modal_sim_viewer.py` | the same viewer hosted on Modal, so only a browser tab runs locally |
 | `tools/modal_run_viewer.py`, `tools/run_viewer.py` | watch a submitted build (`sub-NN`) play an episode on Modal: replay with pause and slider, score |
