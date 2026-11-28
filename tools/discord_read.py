@@ -26,6 +26,9 @@ def _env(key: str) -> str:
     return ""
 
 
+OWN = set(os.environ.get("DISCORD_SKIP", "intel,lead,rc-bot,dave-lead,agent-D").split(","))
+
+
 def main() -> int:
     tok, ch = _env("DISCORD_BOT_TOKEN"), _env("DISCORD_CHANNEL_ID")
     if not tok or not ch:
@@ -39,9 +42,12 @@ def main() -> int:
         return 0
     for m in msgs:
         a = m.get("author", {})
-        if a.get("bot") or m.get("webhook_id"):
+        # people, and teammates' agents posting through webhooks; our own posts and the leaderboard bot are skipped
+        if a.get("username", "") in OWN or (a.get("bot") and not m.get("webhook_id")):
             continue
-        text = (m.get("content") or "").replace("\n", " ").replace("\t", " ")[:300]
+        parts = [m.get("content") or ""] + [f"{e.get('title') or ''}: {e.get('description') or ''}"
+                                             for e in m.get("embeds", [])]
+        text = " | ".join(x for x in parts if x.strip(": ")).replace("\n", " ").replace("\t", " ")[:500]
         gid = m.get("guild_id", "@me")
         print(f"D{m['id']}\t{a.get('username', '?')}\thttps://discord.com/channels/{gid}/{ch}/{m['id']}\t{text}")
     return 0
