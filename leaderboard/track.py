@@ -30,14 +30,19 @@ def append(rows: list[dict]) -> None:
 
 SLOTS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 OTHER = "#c4c4c4"
-COLORS = HERE / "colors.json"  # team -> slot, so a team keeps its color when ranks change
+COLORS = HERE / "colors.json"  # team -> slot, so a team keeps its color while it stays highlighted
 
 
 def team_colors(latest: dict[str, float]) -> dict[str, str]:
-    slots: dict[str, int] = json.loads(COLORS.read_text()) if COLORS.exists() else {"DAVE": 0}
-    for team in sorted(latest, key=lambda k: -latest[k])[:8]:
-        if team not in slots and len(slots) < len(SLOTS):
-            slots[team] = len(slots)
+    """Color DAVE plus the current top teams (8 in all); a team that leaves frees its slot for a newcomer."""
+    others = [t for t in sorted(latest, key=lambda k: -latest[k]) if t != "DAVE"]
+    keep = {"DAVE", *others[: len(SLOTS) - 1]}
+    old: dict[str, int] = json.loads(COLORS.read_text()) if COLORS.exists() else {}
+    slots = {t: i for t, i in old.items() if t in keep}
+    slots.setdefault("DAVE", 0)
+    free = [i for i in range(len(SLOTS)) if i not in slots.values()]
+    for team in sorted(keep - slots.keys(), key=lambda k: -latest[k]):
+        slots[team] = free.pop(0)
     COLORS.write_text(json.dumps(slots, indent=1))
     return {t: SLOTS[i] for t, i in slots.items()}
 
@@ -77,10 +82,10 @@ def plot() -> None:
         ax.plot(bx, by, ls="none", marker="o", ms=5, mfc="white", mec=colors["DAVE"], mew=1.5, zorder=4,
                 label="DAVE runs before tracking (times approximate)")
     # direct labels at line ends, nudged apart so they do not collide
-    labels.sort(key=lambda l: l[0])
+    labels.sort(key=lambda l: -l[0])  # stack downward from the top score, which stays on its line
     gap = 2.2
     for i in range(1, len(labels)):
-        labels[i][1] = max(labels[i][1], labels[i - 1][1] + gap)
+        labels[i][1] = min(labels[i][1], labels[i - 1][1] - gap)
     for y, ly, text, x in labels:
         ax.annotate(text, (x, ly), xytext=(8, 0), textcoords="offset points", va="center", fontsize=9,
                     color="#191919", annotation_clip=False)
@@ -91,7 +96,9 @@ def plot() -> None:
                  f"({len(snaps)} snapshots, last at {snaps[-1]['t'][11:16]} UTC)", loc="left", color="#191919")
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%a %H:%M"))
     ax.grid(axis="y", color="#ececec", lw=0.8)
-    ax.set_ylim(bottom=0)
+    ax.set_ylim(0, 102)
+    ax.set_yticks(range(0, 101, 20))
+    ax.axhline(100, color="#666666", lw=1, zorder=0)
     ax.legend(loc="upper left", fontsize=9, frameon=False)
     fig.tight_layout()
     fig.savefig(PLOT, dpi=130)
