@@ -701,17 +701,23 @@ class Perceiver:
             goals = self.merge_goal_view(obs, goals, table)
             goals = dedupe_seats(goals, table, self.log)
             self.goal_spec = [(seat, table[n].part_id) for n, seat in goals]
-            self.goal_last = {seat: table[n].pos.copy() for n, seat in goals}
+            if os.environ.get("RCP_F1", "0") == "1":
+                # F1: one last place per goal (several tray goals share the seat id 'tray')
+                self.goal_last = {k_: table[n].pos.copy() for k_, (n, seat) in enumerate(goals)}
+            else:
+                self.goal_last = {seat: table[n].pos.copy() for n, seat in goals}
             self.goal_episode = obs.get("episode_id")
         else:
             goals = []
             seats = G.seats(fixture)
             used = set()
-            for seat, pid in self.goal_spec:
+            f1 = os.environ.get("RCP_F1", "0") == "1"
+            for gk, (seat, pid) in enumerate(self.goal_spec):
+                lk = gk if f1 else seat
                 table = [n for n, p in parts.items() if not p.extra.get("on_fixture") and n not in used
                          and p.part_id in G.KIT and G.KIT[p.part_id]["shape"] == G.KIT[pid]["shape"]]
                 exact = [n for n in table if parts[n].part_id == pid]
-                last = self.goal_last.get(seat)
+                last = self.goal_last.get(lk)
                 if last is not None:
                     near = [n for n in table if np.linalg.norm(parts[n].pos[:2] - last[:2]) < 0.03]
                     if near and not exact:
@@ -751,7 +757,7 @@ class Perceiver:
                     continue
                 n = exact[0]
                 parts[n].part_id = pid
-                self.goal_last[seat] = parts[n].pos.copy()
+                self.goal_last[lk] = parts[n].pos.copy()
                 used.add(n)
                 goals.append((n, seat))
         self.log(f"[perc] goals {goals}")
@@ -897,6 +903,9 @@ class Perceiver:
         for inst in part_instances(lab):
             if inst["cls"] == "clutter" and part.part_id != "clutter":
                 continue
+            if (part.extra.get("unseen") and os.environ.get("RCP_F1", "0") == "1"
+                    and G.KIT.get(inst["cls"], {}).get("shape") != G.KIT.get(part.part_id, {}).get("shape")):
+                continue  # F1: a part searched at its last place never takes over another kind's blob
             d = np.linalg.norm(inst["centroid"] - expect)
             if inst["cls"] != part.part_id:
                 d += 80

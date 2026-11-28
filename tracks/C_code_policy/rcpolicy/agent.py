@@ -20,6 +20,31 @@ OBS = "__obs__"
 MAX_CHUNK = 16
 
 
+def _pid(name: str) -> str:
+    """Part type of a world part name ('nut_m24#2' / 'washer_m33@last' -> 'nut_m24' / 'washer_m33')."""
+    import re
+    return re.split(r"[@#]", name)[0]
+
+
+def _done_before(plan: dict, s0: int, i_div: int) -> list:
+    """Goals of `plan` whose release phase ended before plan step i_div (and that were not retried after it)."""
+    from .twin import safe_name
+    ph = list(plan.get("phases") or [])
+    out = []
+    for n_, sg in plan.get("goals") or []:
+        sn = safe_name(n_)
+        rel = [k for k, (_ps, nm) in enumerate(ph) if nm == f"release {sn}"]
+        if not rel:
+            continue
+        k = rel[-1]
+        if k + 1 >= len(ph) or ph[k + 1][0] - s0 > i_div:
+            continue  # the release had not finished
+        if any(nm.startswith(f"retry {sn}") and ps - s0 <= i_div for ps, nm in ph[k + 1:]):
+            continue
+        out.append((n_, sg))
+    return out
+
+
 class Agent:
     def __init__(self, robot: Robot, perceiver, log=print) -> None:
         self.robot = robot
@@ -547,8 +572,13 @@ class Agent:
             ep = obs.get("episode_id") if isinstance(obs, dict) else None
             if getattr(self, "_placed_ep", None) != ep:
                 self._placed_ep, self._placed = ep, set()
-            for n_, s_ in [g for g in world.goals if g[0].endswith("@last") and g[1] in self._placed
-                           and g[1] != "on"]:
+            if os.environ.get("RCP_F1", "0") == "1":
+                # F1: keyed by (seat, part type): one filled tray place must not count for every tray goal
+                done_ = [g for g in world.goals if g[0].endswith("@last") and g[1] != "on"
+                         and (g[1], _pid(g[0])) in self._placed]
+            else:
+                done_ = [g for g in world.goals if g[0].endswith("@last") and g[1] in self._placed and g[1] != "on"]
+            for n_, s_ in done_:
                 world.goals.remove((n_, s_))
                 world.parts.pop(n_, None)
                 self.log(f"[agent] {n_} unseen but {s_} was filled by a completed plan: goal done")
@@ -688,7 +718,15 @@ class Agent:
                             ld = self.__dict__.setdefault("_lay_div", {})
                             ld[(self._placed_ep, sg)] = ld.get((self._placed_ep, sg), 0) + 1
                     break
-            if not diverged and plan.get("success") and plan.get("goals"):
+            if os.environ.get("RCP_F1", "0") == "1":
+                if not diverged and plan.get("success") and plan.get("goals"):
+                    self._placed.update((sg, _pid(n_)) for n_, sg in plan["goals"])
+                elif diverged and plan.get("goals"):
+                    # goals the plan finished before it diverged (release phase over, no retry of that part after)
+                    for n_, sg in _done_before(plan, int(step0), i):
+                        self._placed.add((sg, _pid(n_)))
+                        self.log(f"[agent] {n_} -> {sg} finished before the divergence: counted as placed")
+            elif not diverged and plan.get("success") and plan.get("goals"):
                 self._placed.update(sg for _n, sg in plan["goals"])
             if not diverged and not plan.get("checkpoint"):
                 self.log("[agent] plan finished but episode continues: re-survey")
