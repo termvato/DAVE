@@ -48,12 +48,12 @@ Measured on sub-20, 288 scenes (proxy, finishes of 144):
 | 04 | Real arm only, behind `robot.real_cam`: blob filter for tape, glare and gripper fingers (PR #4); fitted wrist camera v2 and nominal fixture (PR #11) | `perception.py`, `robot.py` | Real frames [measured by the real-video session, `dataset_check/WRIST_CAMERA.md`]: parts read within 2 mm instead of 16 mm. Simulator: neutral, as intended | in build 23 |
 
 | 05 | An instruction with no part word still gives a goal. "Move the object from the table into the tray." is the organisers' own sentence for `bolt_to_tray` in their real recordings; "Seat both parts in the fixture where they fit." (`hd_bn_var`) sends each part to its own seat unless a decoy makes it ambiguous | `task_parse.py` | 249 wordings from every task file: none that parses today changes. `hd_bn_var`, 8 gate scenes twice: 8/8 (plain 7/8, the other seven scores identical). Real recordings [Codex, issue #18]: tray goal in 4 of 4 first surveys, before 0 of 4 | PR #28, 23:15 |
-| 06 | Real arm only: always the colour-robust segmenter (`RCP_REAL_ROBUST=0` restores the colour gate) | `perception.py` | Real recordings, home frame, 24 episodes with a usable reference [Codex, issue #18]: first target within 6 cm of the demonstrated pick in 19 (robust) against 8 (plain); the plain net never wins. Simulator path unchanged | PR #28, 23:15 |
+| 06 | Withdrawn. Real arm only: always the colour-robust segmenter | (`perception.py`) | No gain over what ships: the colour gate already picks the robust net in 86 of 90 real home frames and scores the same 19 of 24 as forced robust [Codex, issue #18]. The 19 against 8 was against a forced plain net | - |
 
 **Since sub-22 the public builds are published without comments, so these patches no longer apply to a public tag.**
 They apply to the lead's source branches, inside `tracks/C_code_policy/` (01 targets `tracks/B_data/skills.py`
 there). Check with `tracks/incoming/check.sh DIR`, where DIR is an export of that folder:
-`git archive origin/explore/S22:tracks/C_code_policy | tar -x -C DIR`. 05 and 06 are also PR #28 against `explore/S22`.
+`git archive origin/explore/S22:tracks/C_code_policy | tar -x -C DIR`. 05 is also PR #28 against `explore/S22`.
 
 The tree with every patch passes the policy's own self-test (ALL PASS, CPU). Result files:
 `tracks/D_eval/results/exp-s20*_r8_safe_*.json` (`s20` plain, `s20r` = turn line, `s20v` = turn line + `v_free`,
