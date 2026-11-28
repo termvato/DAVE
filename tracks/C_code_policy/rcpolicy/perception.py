@@ -569,6 +569,23 @@ class Perceiver:
         SEG_ACTIVE[0] = seg.active
         self.log(f"[perc] colour gate: fixture cyan {cyan:.2f} parts grey {grey:.2f} -> {seg.active} segmenter")
 
+    def _first_view_enough(self, mentions, parts) -> bool:
+        """Speed: skip the second survey when the text names exactly one part per mention (no size / position
+        choice, no 'all' / 'both') and the first view already has exactly one table part of each named kind."""
+        if not mentions or getattr(self, "_want_survey2", False):
+            return False
+        kinds = {}
+        for n, p in parts.items():
+            if p.part_id in G.TARGET_PARTS:
+                k = G.KIT[p.part_id]["shape"]
+                kinds[k] = kinds.get(k, 0) + 1
+        for m in mentions:
+            if m["kind"] == "any" or m.get("mod") is not None or m.get("count", 1) > 1 or m.get("exclude") \
+                    or m.get("not_mod") or kinds.get(m["kind"], 0) != 1:
+                return False
+        self.log("[perc] first survey sees every named part: second survey skipped")
+        return True
+
     def initial(self, agent, obs):
         from . import task_parse, views
         mentions = task_parse.parse(obs.get("instruction", ""))
@@ -622,7 +639,8 @@ class Perceiver:
         # second survey (mapping pass): the near strip of the table (x 0.30-0.50, incl. the +y side by the robot)
         # is outside the first view; fuse its detections into the map (same place = same part)
         if os.environ.get("RCP_SURVEY2", "1") == "1" and (self.goal_episode != obs.get("episode_id")
-                                                           or getattr(self, "_want_survey2", False)):
+                                                           or getattr(self, "_want_survey2", False)) \
+                and not (os.environ.get("RCP_S2SKIP", "0") == "1" and self._first_view_enough(mentions, parts)):
             self._want_survey2 = False
             q2 = views.survey_q(self.robot, views.SURVEY2_TCP)
             yield agent.motion.joint_move(q2, grip=1.0)
