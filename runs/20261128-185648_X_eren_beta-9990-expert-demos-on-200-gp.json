@@ -4,7 +4,7 @@
  "kind": "datagen",
  "owner": "eren",
  "what": "beta: 9990 expert demos on ~200 GPUs (mix + clutter + wide 70%)",
- "status": "running",
+ "status": "done",
  "device": "~200x L4/A10G/L40S/T4",
  "data": "eren_beta_10k",
  "config": {
@@ -15,13 +15,23 @@
  },
  "parent": null,
  "started": "2026-11-28T18:56:48+00:00",
- "ended": null,
- "gpu_hours": null,
- "cost_usd": null,
+ "ended": "2026-11-28T20:41:51+00:00",
+ "gpu_hours": 17.0,
+ "cost_usd": 18.0,
  "checkpoint": null,
- "metrics": {},
+ "metrics": {
+  "saved": {
+   "k": 9903,
+   "n": 11000,
+   "rate": 0.9003,
+   "wilson95": [
+    0.8945,
+    0.9057
+   ]
+  }
+ },
  "leaderboard": null,
- "summary": null,
+ "summary": "9903 demos on beta-data/eren_beta_10k_parts (1820 before the laptop disconnect + 8083 of 9337 tried after the detached resume, 10 min); weakest: t_tray_b24n30n12 34/118, t_tray_b30n36w20n16 40/117",
  "notes": [
   "2026-11-28T20:13:14+00:00 first launch died at 19:11 when the laptop logged off (1820 demos in 38 parts kept); resumed 20:12 detached on Modal (record_orchestrate)"
  ],
