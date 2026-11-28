@@ -666,6 +666,7 @@ def install(names=None) -> None:
     for n in names:
         if n and n != "none":
             setattr(X, n, SWAPS.get(n) or OPTIONAL[n])
+    __import__("skills_washer").install()  # washer pinch and placing (tracks/beta/skills_washer.py)
 
 
 # ----------------------------------------------------------------------------- estimate-error injection (bench only)
