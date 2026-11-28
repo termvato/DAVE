@@ -89,7 +89,10 @@ def summarize(rows: list[dict]) -> dict:
         lo, hi = wilson(k, n)
         pts = [float(r["score"] or 0.0) for r in rs]
         m, mlo, mhi = mean_ci(pts)
+        lim = {"tcp_force_n": 150.0, "momentum_kg_m_s": 25.0, "power_w": 300.0}
+        over = {k: sum(1 for r in rs if (r.get("safety_peaks") or {}).get(k, 0) > v) for k, v in lim.items()}
         out["tasks"][task] = {
+            "safety_over": over,
             "n": n, "success": k, "rate": k / n if n else 0.0, "wilson95": [round(lo, 3), round(hi, 3)],
             "points_mean": round(m, 2), "points_ci95": [round(mlo, 2), round(mhi, 2)],
             "steps_success_mean": round(statistics.fmean([r["steps"] for r in ok]), 1) if ok else None,
@@ -104,13 +107,14 @@ def summarize(rows: list[dict]) -> dict:
 
 
 def table(summary: dict) -> str:
-    lines = ["| task | success | Wilson 95 % | points (95 % CI) | steps (succ.) | Q (succ.) | Q limited by |",
-             "|---|---|---|---|---|---|---|"]
+    lines = ["| task | success | Wilson 95 % | points (95 % CI) | steps (succ.) | Q (succ.) | Q limited by | reps >150 N |",
+             "|---|---|---|---|---|---|---|---|"]
     for task, t in summary["tasks"].items():
         lim = ", ".join(f"{k} {v}" for k, v in t["q_limits"].items())
         lines.append(f"| {task} | {t['success']}/{t['n']} | {t['wilson95'][0]:.2f}-{t['wilson95'][1]:.2f} | "
                      f"{t['points_mean']:.2f} ({t['points_ci95'][0]:.2f}-{t['points_ci95'][1]:.2f}) | "
-                     f"{t['steps_success_mean']} | {t['q_success_mean']} | {lim} |")
+                     f"{t['steps_success_mean']} | {t['q_success_mean']} | {lim} | "
+                     f"{t.get('safety_over', {}).get('tcp_force_n', '?')} |")
     lines.append(f"\nest. public total (mean of task means): {summary['est_total']}")
     return "\n".join(lines)
 
@@ -168,7 +172,8 @@ def _expert_worker(args: tuple) -> list[dict]:
         rows.append({"task": task, "seed": seed, "success": r["success"], "score": r["score"], "steps": r["steps"],
                      "quality": r["quality"], "quality_limit": r["quality_limit"],
                      "end_reason": "done" if r["success"] else ("expert_error" if r["error"] else "step_limit"),
-                     "error": r["error"], "wall_s": round(time.time() - t0, 2)})
+                     "error": r["error"], "wall_s": round(time.time() - t0, 2),
+                     "safety_peaks": {k: round(float(v), 1) for k, v in env.safety_peaks.items()}})
     return rows
 
 
@@ -232,7 +237,8 @@ def run_http(policy: str, engine: str, tasks: list[str], seeds: list[int], room:
         raise RuntimeError(f"rc_runner.practice exited {proc.returncode}")
     out = json.loads(proc.stdout.strip().splitlines()[-1])
     rows = [{k: e.get(k) for k in ("task", "seed", "success", "score", "steps", "quality", "quality_limit",
-                                   "end_reason", "failure_code")} | {"act": e.get("act"), "clamps": e.get("clamps")}
+                                   "end_reason", "failure_code")} | {"act": e.get("act"), "clamps": e.get("clamps"),
+                                                                     "safety_peaks": e.get("safety_peaks")}
             for e in out["episodes"]]
     return rows, {"runner_total": out.get("total"), "runner_breakdown": out.get("breakdown"),
                   "startup": out.get("startup")}

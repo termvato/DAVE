@@ -1,0 +1,111 @@
+{
+ "kind": "policy-modal",
+ "label": "starter_example",
+ "bank": "smoke",
+ "scorer": "engine-v2",
+ "summary": {
+  "tasks": {
+   "bolt_to_tray": {
+    "n": 4,
+    "success": 0,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.49
+    ],
+    "points_mean": 0.0,
+    "points_ci95": [
+     0.0,
+     0.0
+    ],
+    "steps_success_mean": null,
+    "q_success_mean": null,
+    "q_limits": {},
+    "end_reasons": {
+     "?": 4
+    },
+    "failed_seeds": [
+     1000,
+     1001,
+     1002,
+     1003
+    ]
+   }
+  },
+  "est_total": 0.0
+ },
+ "episodes": [
+  {
+   "task": "bolt_to_tray",
+   "seed": 1000,
+   "success": false,
+   "score": 0.0,
+   "steps": 40,
+   "quality": 0.0,
+   "quality_limit": null,
+   "end_reason": null,
+   "failure_code": null,
+   "act": {
+    "calls": 40,
+    "total_s": 0.119,
+    "p50_ms": 2.8,
+    "p95_ms": 3.8
+   }
+  },
+  {
+   "task": "bolt_to_tray",
+   "seed": 1001,
+   "success": false,
+   "score": 0.0,
+   "steps": 40,
+   "quality": 0.0,
+   "quality_limit": null,
+   "end_reason": null,
+   "failure_code": null,
+   "act": {
+    "calls": 40,
+    "total_s": 0.118,
+    "p50_ms": 2.9,
+    "p95_ms": 3.6
+   }
+  },
+  {
+   "task": "bolt_to_tray",
+   "seed": 1002,
+   "success": false,
+   "score": 0.0,
+   "steps": 40,
+   "quality": 0.0,
+   "quality_limit": null,
+   "end_reason": null,
+   "failure_code": null,
+   "act": {
+    "calls": 40,
+    "total_s": 0.113,
+    "p50_ms": 2.8,
+    "p95_ms": 3.6
+   }
+  },
+  {
+   "task": "bolt_to_tray",
+   "seed": 1003,
+   "success": false,
+   "score": 0.0,
+   "steps": 40,
+   "quality": 0.0,
+   "quality_limit": null,
+   "end_reason": null,
+   "failure_code": null,
+   "act": {
+    "calls": 40,
+    "total_s": 0.116,
+    "p50_ms": 2.9,
+    "p95_ms": 3.3
+   }
+  }
+ ],
+ "wall_s": 13.0,
+ "repo": "/vol/repo/b_starter_example",
+ "weights": "/vol/package/b_example_weights",
+ "errors": []
+}

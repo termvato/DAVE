@@ -128,7 +128,7 @@ def record_jobs_a10g(jobs: list[dict], procs: int, name: str, cidx: int) -> dict
     return _record_jobs(jobs, procs, name, cidx)
 
 
-@app.function(cpu=8.0, memory=32768, volumes={VOL: vol}, timeout=3 * 3600, ephemeral_disk=200 * 1024)
+@app.function(cpu=8.0, memory=32768, volumes={VOL: vol}, timeout=3 * 3600, ephemeral_disk=524288)
 def merge_parts(name: str, parts: list[str]) -> dict:
     _setup()
     import shutil
@@ -249,7 +249,7 @@ def record_t4_big(*a) -> dict:
 RECORDERS = {"L4": record_l4, "T4": record_t4, "A10G": record_a10g, "T4big": record_t4_big}
 
 
-@app.function(cpu=8.0, memory=32768, volumes={VOL: vol}, timeout=3 * 3600, ephemeral_disk=300 * 1024)
+@app.function(cpu=8.0, memory=32768, volumes={VOL: vol}, timeout=3 * 3600, ephemeral_disk=524288)
 def aggregate(name: str, shards: list[str], out_name: str = "") -> dict:
     _setup()
     import shutil
@@ -325,7 +325,7 @@ def _wait_http(url: str, key: str | None, timeout: float) -> bool:
     return False
 
 
-def _referee_policy(repo: str, weights: str, tasks: str, seeds: str, max_steps: int = 0) -> dict:
+def _referee_policy(repo: str, weights: str, tasks: str, seeds: str, max_steps: int = 0, safety: str = "") -> dict:
     """Engine + the policy (served by the judged image's own rc_runtime, offline, read-only /weights) +
     the organisers' rc_runner.practice loop, inside one container. repo / weights: paths on the rc-rehearsal
     volume (mounted at /vol), e.g. repo=/vol/repo/<name> (manifest.json + code), weights=/vol/package/<name>."""
@@ -341,6 +341,8 @@ def _referee_policy(repo: str, weights: str, tasks: str, seeds: str, max_steps: 
     os.makedirs("/scratch/tmp", exist_ok=True)
     base = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     eng_env = {**base, "PYTHONPATH": "/rcpack/engine", "MUJOCO_GL": "egl"}
+    if safety:
+        eng_env["RC_SAFETY_STOP"] = safety  # "enforce": first step over a UR12e limit ends the repetition
     pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
                "TMPDIR": "/scratch/tmp", "PYTHONPATH": ""}
     packs = ["--task-packs", "/rcpack/tasks_gen"] if any(t.startswith("g_") for t in tasks.split(",")) else []
@@ -380,18 +382,21 @@ def _referee_policy(repo: str, weights: str, tasks: str, seeds: str, max_steps: 
 
 
 @app.function(image=judged_ref, gpu="L40S", cpu=8.0, memory=65536, volumes={"/vol": POLVOL}, timeout=3 * 3600)
-def referee_policy_l40s(repo: str, weights: str, tasks: str, seeds: str, max_steps: int = 0) -> dict:
-    return _referee_policy(repo, weights, tasks, seeds, max_steps)
+def referee_policy_l40s(repo: str, weights: str, tasks: str, seeds: str, max_steps: int = 0,
+                        safety: str = "") -> dict:
+    return _referee_policy(repo, weights, tasks, seeds, max_steps, safety)
 
 
 @app.function(image=judged_ref, gpu="H100", cpu=8.0, memory=65536, volumes={"/vol": POLVOL}, timeout=3 * 3600)
-def referee_policy_h100(repo: str, weights: str, tasks: str, seeds: str, max_steps: int = 0) -> dict:
-    return _referee_policy(repo, weights, tasks, seeds, max_steps)
+def referee_policy_h100(repo: str, weights: str, tasks: str, seeds: str, max_steps: int = 0,
+                        safety: str = "") -> dict:
+    return _referee_policy(repo, weights, tasks, seeds, max_steps, safety)
 
 
 @app.local_entrypoint()
 def referee_policy_main(repo: str, weights: str, bank: str = "dev", tasks: str = "bolt_to_tray,bolt_and_nut_to_fixture",
-                        containers: int = 10, gpu: str = "L40S", label: str = "policy", max_steps: int = 0):
+                        containers: int = 10, gpu: str = "L40S", label: str = "policy", max_steps: int = 0,
+                        safety: str = ""):
     """Score a policy on a seed bank, seeds split across containers (each: engine + policy + runner)."""
     import sys
     sys.path.insert(0, str(HERE))
@@ -401,7 +406,7 @@ def referee_policy_main(repo: str, weights: str, bank: str = "dev", tasks: str =
     fn = referee_policy_l40s if gpu == "L40S" else referee_policy_h100
     chunks = [seeds[i::containers] for i in range(containers) if seeds[i::containers]]
     t0 = time.time()
-    outs = list(fn.starmap([(repo, weights, tasks, ",".join(map(str, c)), max_steps) for c in chunks],
+    outs = list(fn.starmap([(repo, weights, tasks, ",".join(map(str, c)), max_steps, safety) for c in chunks],
                            return_exceptions=True))
     rows, errors = [], []
     for o in outs:
@@ -411,12 +416,17 @@ def referee_policy_main(repo: str, weights: str, bank: str = "dev", tasks: str =
             continue
         for e in o["episodes"]:
             rows.append({k: e.get(k) for k in ("task", "seed", "success", "score", "steps", "quality",
-                                               "quality_limit", "end_reason", "failure_code")} | {"act": e.get("act")})
+                                               "quality_limit", "end_reason", "failure_code")}
+                        | {"act": e.get("act"), "safety_peaks": e.get("safety_peaks"), "clamps": e.get("clamps")})
     wall = time.time() - t0
     path = referee.save("policy-modal", label, bank, rows, {"wall_s": round(wall, 1), "repo": repo,
                                                             "weights": weights, "errors": [str(e)[:2000] for e in errors]})
     if rows:
         print(referee.table(referee.summarize(rows)))
+        lim = {"tcp_force_n": 150.0, "momentum_kg_m_s": 25.0, "power_w": 300.0}
+        over = {k: sum(1 for r in rows if (r.get("safety_peaks") or {}).get(k, 0) > v) for k, v in lim.items()}
+        print(f"reps over UR12e limits (of {len(rows)}): {over}; protective stops: "
+              f"{sum(1 for r in rows if r.get('end_reason') == 'protective_stop')}")
     if errors:
         print("ERRORS:", json.dumps([str(e)[:1500] for e in errors], indent=1))
     print(f"report: {path}  wall {wall:.0f} s, containers {len(chunks)} x {gpu}")
