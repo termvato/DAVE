@@ -332,6 +332,8 @@ def _engine_lean(cls: str, fixture, c_xy):
     loc = fp.to_local(c_xy)
     u = float(loc[1] if LEAN_FACE % 2 == 0 else loc[0])
     theta = T.tip_over_angle(part) + math.radians(T.LEAN_OVER_DEG[1])
+    if os.environ.get("RCP_TEST_LEANMID") == "1":  # test hook: the old mid-range tilt (under-estimates)
+        theta = T.tip_over_angle(part) + math.radians(0.5 * sum(T.LEAN_OVER_DEG))
     pos, quat = T.lean_pose(part, fp, FIXTURE_SPEC, u, theta)
     R = np.zeros(9)
     import mujoco
@@ -848,6 +850,17 @@ class Perceiver:
                         exact = [n_]
                         self.log(f"[perc] {seat} looks occupied but {n_} ({parts[n_].extra.get('pose')}) is on the "
                                  f"fixture off any seat: it is the {pid} still to place")
+                if occupied and not exact and table and os.environ.get("RCP_SEATC", "1") == "1":
+                    # (C) a same-kind part is still on the table (any pose, any size reading) and no other goal of
+                    # that kind is left to claim it: it is this goal's part, the seat reading is not proof
+                    others = sum(1 for k2, (s2, p2) in enumerate(self.goal_spec)
+                                 if k2 != gk and p2 in G.KIT and G.KIT[p2]["shape"] == G.KIT[pid]["shape"])
+                    if len(table) > others:
+                        ref = last[:2] if last is not None else seats[seat].xy[:2] if seat in seats else np.zeros(2)
+                        n_ = min(table, key=lambda m: np.linalg.norm(parts[m].pos[:2] - ref))
+                        exact = [n_]
+                        self.log(f"[perc] {seat} looks occupied but {n_} ({parts[n_].part_id}, "
+                                 f"{parts[n_].extra.get('pose')}) is still on the table: not done")
                 if occupied and not exact:
                     ok = yield from self.verify_seat(agent, seats[seat], pid=pid)
                     if ok:
