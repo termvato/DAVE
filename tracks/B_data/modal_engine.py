@@ -45,7 +45,8 @@ image = (
 app = modal.App("rc-track-b-engine", image=image)
 vol = modal.Volume.from_name("rc-sim-data", create_if_missing=True)
 VOL = "/vol"
-GPU_PRICE = {"T4": 0.59, "L4": 0.80, "A10G": 1.10, "L40S": 1.95}  # $/h, Modal list prices (unverified, Nov 2026)
+GPU_PRICE = {"T4": 0.59, "L4": 0.80, "A10G": 1.10, "L40S": 1.95, "T4big": 0.59}
+CORES = {"T4big": 16}  # $/h, Modal list prices (unverified, Nov 2026)
 CPU_PRICE_CORE_H = 0.047  # $/physical core-h (unverified)
 
 
@@ -99,11 +100,17 @@ def record_a10g(*a) -> dict:
     return _record_container(*a)
 
 
-RECORDERS = {"L4": record_l4, "T4": record_t4, "A10G": record_a10g}
+@app.function(gpu="T4", cpu=16.0, memory=32768, volumes={VOL: vol}, timeout=3 * 3600)
+def record_t4_big(*a) -> dict:
+    """16 CPUs on one GPU: use with --procs 12-14 when GPU count, not CPU, is the limit."""
+    return _record_container(*a)
+
+
+RECORDERS = {"L4": record_l4, "T4": record_t4, "A10G": record_a10g, "T4big": record_t4_big}
 
 
 @app.function(cpu=8.0, memory=32768, volumes={VOL: vol}, timeout=3 * 3600)
-def aggregate(name: str, shards: list[str]) -> dict:
+def aggregate(name: str, shards: list[str], out_name: str = "") -> dict:
     _setup()
     import shutil
 
@@ -127,7 +134,7 @@ def aggregate(name: str, shards: list[str]) -> dict:
         if (local / f"tmp_{i}").exists():
             (local / f"tmp_{i}").rename(local / f"s{i}")
     out = recorder.merge(name, len(present))
-    dst = Path(VOL) / name
+    dst = Path(VOL) / (out_name or name)
     if dst.exists():
         shutil.rmtree(dst)
     shutil.copytree(out, dst)
@@ -293,7 +300,7 @@ def record_main(task: str = "bolt_to_tray", episodes: int = 500, containers: int
     gpu_s = sum(r["wall_s"] for r in ok)
     agg = aggregate.remote(name, shards)
     wall = time.time() - t0
-    cost = gpu_s / 3600 * (GPU_PRICE[gpu] + 8 * CPU_PRICE_CORE_H)
+    cost = gpu_s / 3600 * (GPU_PRICE[gpu] + CORES.get(gpu, 8) * CPU_PRICE_CORE_H)
     summary = {"name": name, "task": task, "saved": sum(r["saved"] for r in ok), "tried": sum(r["tried"] for r in ok),
                "frames": sum(r["frames"] for r in ok), "containers_ok": len(ok), "errors": bad, "aggregate": agg,
                "wall_s": round(wall, 1), "container_s": round(gpu_s, 1), "est_cost_usd": round(cost, 2),
@@ -318,3 +325,12 @@ def referee_main(task: str = "bolt_and_nut_to_fixture", bank: str = "full", chun
     path = referee.save("expert-modal", label, bank, rows, {"wall_s": round(time.time() - t0, 1)})
     print(referee.table(referee.summarize(rows)))
     print(f"report: {path}")
+
+
+@app.local_entrypoint()
+def aggregate_main(name: str = "rc_sim_tray_v1", out_name: str = ""):
+    """Merge every finalized shard of `name` already on the volume (into `out_name`, default `name`)."""
+    entries = [e.path.split("/")[-1] for e in vol.listdir(f"{name}_shards")]
+    shards = sorted([e for e in entries if e.startswith("s")], key=lambda x: int(x[1:]))
+    print(f"{len(shards)} shards on the volume")
+    print(aggregate.remote(name, shards, out_name or name))
