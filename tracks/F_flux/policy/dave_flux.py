@@ -42,7 +42,8 @@ KEYS = {"wrist": "observation.images.wrist_image_left", "left": "observation.ima
         "right": "observation.images.exterior_image_2_left"}
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 DEFAULTS = {"steps": 2, "guidance": 4.0, "guidance_action": 1.0, "n_exec": 16, "grip_thresh": 0.5,
-            "vae_single": True, "merge": True, "smooth_deg": 3, "max_step_norm": 0.02}
+            "vae_single": True, "merge": True, "smooth_deg": 3, "max_step_norm": 0.02,
+            "n_seeds": 1, "temporal_w": 0.0}
 
 
 def _p(*a: Any) -> None:
@@ -84,9 +85,19 @@ def build_policy(w: Path, st: dict, device: str = "cuda"):
     policy.config.num_inference_steps = int(st["steps"])
     policy.config.guidance_scale = float(st["guidance"])
     policy.config.guidance_scale_action = float(st["guidance_action"])
-    if st.get("vae_single", True):
-        vae = policy.frozen.video_vae
-        vae.encode = vae.encode_task
+    vae = policy.frozen.video_vae
+    enc = vae.encode_task if st.get("vae_single", True) else vae.encode
+    cache: dict = {}
+
+    def encode_cached(video, *a, **k):
+        """Same frames -> same latents: with several sampler seeds per call (n_seeds) the video VAE, the slowest
+        part on the judged GPU, runs once."""
+        key = (tuple(video.shape), float(video.float().sum()), float(video.float().abs().max()))
+        if cache.get("key") != key:
+            cache["key"], cache["val"] = key, enc(video, *a, **k)
+        return cache["val"]
+
+    vae.encode = encode_cached
     torch.cuda.empty_cache() if device == "cuda" else None
     return policy
 
@@ -134,6 +145,7 @@ class _Episode:
     def __init__(self) -> None:
         self.deltas: dict[int, np.ndarray] = {}
         self.memo: dict[int, dict[str, Any]] = {}
+        self.last: tuple[int, np.ndarray] | None = None  # (step, chunk) of the previous call
 
     def target_at(self, step: int) -> np.ndarray:
         t = HOME_Q.copy()
@@ -187,8 +199,19 @@ class DaveFlux(Policy):
                     im = im.resize((640, 360))
                 images[v] = np.asarray(im)
         pr = obs["proprio"]
-        a = predict(self.policy, images, pr["joint_pos"], float(pr["gripper"]), str(obs.get("instruction") or ""),
-                    rel_k=self.st.get("rel_k"))
+        # ensemble 1: average several sampler seeds (cuts the step-to-step jitter; the VAE encode is cached)
+        a = np.mean([predict(self.policy, images, pr["joint_pos"], float(pr["gripper"]),
+                             str(obs.get("instruction") or ""), seed=k, rel_k=self.st.get("rel_k"))
+                     for k in range(max(1, int(self.st.get("n_seeds", 1))))], axis=0)
+        # ensemble 2: blend with what the previous chunk predicted for these same steps (temporal ensembling)
+        w = float(self.st.get("temporal_w", 0.0))
+        if w > 0 and ep.last is not None:
+            s0, prev = ep.last
+            off = step - s0
+            if 0 < off < len(prev):
+                n = len(prev) - off
+                a[:n, :6] = (1 - w) * a[:n, :6] + w * prev[off:, :6]
+        ep.last = (step, a.copy())
         tgt = ep.target_at(step)
         if int(self.st.get("smooth_deg", 3)) > 0:
             a = smooth_chunk(a, tgt, int(self.st.get("smooth_deg", 3)))

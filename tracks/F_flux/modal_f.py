@@ -273,8 +273,8 @@ def package_remote(run: str, step: str, build: str, ema: bool, settings: dict) -
 @app.local_entrypoint()
 def package(build: str, run: str = "", step: str = "last", ema: bool = True, steps: int = 2, guidance: float = 4.0,
             n_exec: int = 16, grip_thresh: float = 0.5, smooth_deg: int = 3, max_step_norm: float = 0.02,
-            rel_k: str = ""):
-    st = {"steps": steps, "guidance": guidance, "guidance_action": 1.0, "n_exec": n_exec,
+            rel_k: str = "", n_seeds: int = 1, temporal_w: float = 0.0):
+    st = {"n_seeds": n_seeds, "temporal_w": temporal_w, "steps": steps, "guidance": guidance, "guidance_action": 1.0, "n_exec": n_exec,
           "grip_thresh": grip_thresh, "vae_single": True, "merge": True, "smooth_deg": smooth_deg,
           "max_step_norm": max_step_norm, "rel_k": [float(x) for x in rel_k.split(",") if x] or None}
     print(json.dumps(package_remote.remote(run, step, build, ema, st), indent=1))
@@ -315,7 +315,7 @@ def infer_test_remote(build: str, data: str, n: int, seed: int) -> dict:
         s = it["observation.state"].float().numpy().reshape(-1)
         samples.append((imgs, s, it["action"].float().numpy(), it["task"]))
     vae = policy.frozen.video_vae
-    enc_ref, enc_one = vae.encode, vae.encode_task
+    enc_ref, enc_one = type(vae).encode.__get__(vae), vae.encode_task  # uncached originals
     variants = [("ref_4step_cfg4", enc_ref, 4, 4.0), ("single_4step_cfg4", enc_one, 4, 4.0),
                 ("single_2step_cfg4", enc_one, 2, 4.0), ("single_4step_nocfg", enc_one, 4, 1.0),
                 ("single_1step_nocfg", enc_one, 1, 1.0)]
