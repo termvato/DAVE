@@ -2,14 +2,12 @@ import * as THREE from 'three/webgpu';
 import { ROOM, cyl, placed, mulberry } from './common.js';
 
 // Plants built from real imagery (sources in assets/venue/real/plants/README.md; cut-out tool
-// tmp/plants/scripts/cutout.py, tree textures tmp/plants/scripts/tree_tex.py):
+// tmp/plants/scripts/cutout.py, tree cards and decorations tmp/plants/scripts/tree_decor.py):
 // - kentia palm and bird of paradise: leaf cards (RGBA cut-outs of real fronds and blades from capture 1 frame 630
 //   and capture 2 frame 216, alpha from the foliage mask against the wall and windows) on curved stems, real pot
 //   and soil textures;
-// - Christmas tree: a jagged cone envelope textured by projecting the sharpest real view, capture 2 frame 1137 (the
-//   people in front of its lower part replaced by quilted patches of the frame's own clean lower foliage) through
-//   its recorded camera, alpha from the tree mask, the fairy lights as an emissive map;
-//   baubles and lights are therefore the real ones; a dark core stops LiDAR rays like the dense real foliage.
+// - Christmas tree: whorls of real fir-foliage cards, baubles and fairy lights at the positions detected in two real
+//   frames and projected onto the measured envelope; a dark core stops LiDAR rays like the dense real foliage.
 // Positions and sizes: LiDAR depth picked at capture-frame pixels (capture 1 frame 615, capture 2 frames 180, 216,
 // 495, 528, 582, 1122, 1137) and leaf tips intersected with the vertical plane through each pot.
 const DIR = './assets/venue/real/plants/';
@@ -23,17 +21,16 @@ export async function build({ group }) {
     t.anisotropy = 8;
     return t;
   };
-  const views = await (await fetch(DIR + 'tree_views.json')).json();
   group.add(await kentia(-1.27, 1.84, F, tex));
   group.add(await birdOfParadise(-1.15, 2.83, F, tex));
-  const tree = await christmasTree(-0.2, -4.2, F, tex, views);
+  const tree = await christmasTree(-0.2, -4.2, F, tex);
   group.add(tree.group);
   group.add(giftBox(-0.45, -4.0, F));
   // Wreaths at the foot of the windows, against the glass (capture 2 frames 495 and 582: needles and berries at
   // x -1.75..-1.83, y -2.04..-2.33, z -0.32..0.0; frame 216: second wreath in the window at y 0.28..1.39).
   group.add(wreath(-1.78, -2.2, F + ROOM.sill + 0.19));
   group.add(wreath(-1.78, 0.68, F + ROOM.sill + 0.19));
-  return { setParams() { tree.lights.emissiveIntensity = 2.5; } };
+  return { setParams() { tree.lights.emissiveIntensity = 1.6; } };
 }
 
 const mat = (color, o = {}) => new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6, ...o });
@@ -135,7 +132,7 @@ async function kentia(x, y, F, tex) {
     const inner = i % 4 === 0;  // younger, more upright fronds in the centre
     // Bare petiole (straight, steep), then the arching rachis that carries the leaflets (frame 630).
     const pLen = inner ? 0.8 + 0.15 * r() : 0.55 + 0.3 * r(), rLen = inner ? 0.55 + 0.1 * r() : 0.6 + 0.15 * r();
-    const e0 = inner ? 1.47 : 1.2 + 0.25 * r(), e1 = inner ? 0.95 : -0.1 + 0.5 * r();
+    const e0 = inner ? 1.42 : 1.05 + 0.3 * r(), e1 = inner ? 0.9 : -0.2 + 0.5 * r();
     const b0 = new THREE.Vector3(0.09 * (r() - 0.5), 0.09 * (r() - 0.5), soilH);
     const pts = [b0.clone()];
     const steps = 20;
@@ -200,8 +197,8 @@ async function birdOfParadise(x, y, F, tex) {
   soil.position.z = soilH;
   g.add(soil);
   const blades = await Promise.all([
-    ['bop_blade_a.png', 0.77, 0.85 * 140 / 307], ['bop_blade_a.png', 0.77, 0.85 * 140 / 307], ['bop_blade_b.png', 0.76, 0.85 * 132 / 300]
-  ].map(async ([f, L, a]) => ({ m: cardMat(await tex(f), { roughness: 0.95 }), L, a })));
+    ['bop_blade_a.png', 0.77, 0.85 * 140 / 307], ['bop_blade_torn.png', 0.77, 0.85 * 140 / 307], ['bop_blade_b.png', 0.76, 0.85 * 132 / 300]
+  ].map(async ([f, L, a]) => ({ m: cardMat(await tex(f), { roughness: 0.95, alphaTest: 0.4 }), L, a })));
   const stemMat = mat(0x424a35, { roughness: 0.7 });  // capture 2 frame 216 petiole median
   // Leaves as seen in capture 2 frames 180 and 216 and capture 1 frame 630 (y along the wall, + towards the window
   // beyond the plant): [petiole length, lean towards +y, lean towards the room (+x), blade length, blade pitch from
@@ -213,6 +210,9 @@ async function birdOfParadise(x, y, F, tex) {
     [0.9, 0.1, 0.4, 0.9, 1.7, 1], [0.7, 0.3, -0.25, 0.8, 1.2, 1],
     // lower cluster spreading towards the window (+y) and the room at table height (capture 1 frame 630, capture 2 frame 180)
     [0.5, 0.45, 0.35, 0.85, 1.7, 1],
+    // mid-height leaves (z about 0.3..0.9 above the soil; frames 180, 216 and 630 show a dense band of blades there,
+    // several of them torn along the veins)
+    [0.75, -0.15, 0.25, 0.85, 1.0, -1], [0.65, 0.2, 0.3, 0.8, 1.3, 1], [0.8, 0.35, 0.05, 0.85, 0.9, 1], [0.6, -0.35, -0.1, 0.75, 1.4, -1],
   ];
   leaves.forEach(([len, ly, lx, bl, pitch, side], i) => {
     const d = new THREE.Vector3(Math.sin(lx), Math.sin(ly), 1).normalize();
@@ -233,64 +233,102 @@ async function birdOfParadise(x, y, F, tex) {
   return placed(g, x, y, F);
 }
 
-// Christmas tree (Nordmann fir). Centre (-0.2, -4.2): LiDAR foliage in top-down slices of both captures (x
-// -0.75..0.4, y -4.7..-3.65) and the vertical plane through the trunk in capture 2 frames 1122 and 1137. Tip at z
-// 2.05 (frame 1137: 2.10; frame 1122: 1.93), lowest branches near z -0.45, reach 0.8 m at the bottom (frame 1137:
-// 1.5 m wide at z 0.35). The envelope is a cone made a little wider than the real reach so the real outline (the
-// texture's alpha) lies inside it, with radial jitter so the surface is not smooth in depth.
-async function christmasTree(x, y, F, tex, views) {
+// Christmas tree (Nordmann fir), in 3D. Centre (-0.2, -4.2): LiDAR foliage in top-down slices of both captures and
+// the vertical plane through the trunk in capture 2 frames 1122 and 1137. Tip at z 2.1 (frame 1137), lowest
+// branches near z -0.45; reach 0.85 m at z 0.35 (frame 1137 plane intersections: 1.04 left flank, 0.65 right), growing
+// linearly downwards to at most 1.05 m. Branches: whorls of instanced cards of real fir foliage (fir_card_a/b.png, cut from
+// frame 1137, baubles and lights inpainted, dark gaps transparent, branch-shaped ragged alpha) drooping out from the
+// trunk, a sparse leader at the tip. Baubles and fairy lights: detected in frames 1137 and 528 and projected through
+// each frame's camera onto this envelope (tree_decor.json, tmp/plants/scripts/tree_decor.py); the side of the tree no
+// capture frame sees gets the same decorations turned by 180 degrees about the trunk (inference, not measured).
+async function christmasTree(x, y, F, tex) {
   const g = new THREE.Group();
   g.name = 'christmasTree';
   const r = mulberry(11);
-  const zLow = -0.45, top = 2.1;  // world z
-  const reach = (z) => 1.1 * Math.pow(Math.max(0, (top - z) / (top - zLow)), 0.95) + 0.03;  // wider than the real reach: the alpha is the outline
-  const make = async (k, z0, z1) => {
-    const v = views[k];
-    const rows = Math.ceil((z1 - z0) / 0.06), cols = 64;
-    const pos = [], uvs = [], idx = [];
-    const M = new THREE.Matrix4().fromArray(v.cam_to_world_opencv.flat()).transpose();  // row-major in the JSON
-    const W2C = M.clone().invert();
-    const [bx0, by0, bx1, by1] = v.box;
-    for (let i = 0; i <= rows; i++) {
-      const z = z0 + (z1 - z0) * i / rows;
-      for (let j = 0; j <= cols; j++) {
-        const a = 2 * Math.PI * j / cols, rad = reach(z) * (0.95 + 0.1 * r());
-        const p = new THREE.Vector3(x + rad * Math.cos(a), y + rad * Math.sin(a), z);
-        pos.push(p.x - x, p.y - y, z - F);
-        const c = p.clone().applyMatrix4(W2C);
-        const u = v.fx * c.x / c.z + v.cx, w = v.fy * c.y / c.z + v.cy;   // landscape pixel
-        const ux = v.height - 1 - w, uy = u;                              // upright (rotated clockwise) pixel
-        uvs.push((ux - bx0) / (bx1 - bx0), 1 - (uy - by0) / (by1 - by0));
-      }
+  const TOP = 2.1, LOW = -0.45;                         // world z
+  const reach = (z) => Math.min(0.85 * (TOP - z) / (TOP - 0.35), 1.05);
+  const cards = await Promise.all(['fir_card_a.png', 'fir_card_b.png'].map(async (f) => {
+    const m = await tex(f);
+    return new THREE.MeshStandardNodeMaterial({ map: m, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8 });
+  }));
+  const geo = cardGeometry(0.75, 0.25, 0.08);           // card aspect about the cut-outs' (W / H 0.7..0.8)
+  const M = [[], []];
+  const up = new THREE.Vector3(0, 0, 1);
+  for (let z = LOW; z < TOP - 0.12; z += 0.13) {        // whorls about 13 cm apart (frame 1137)
+    const R = reach(z), n = Math.max(4, Math.round(6 + 11 * R));
+    for (let k = 0; k < n; k++) {
+      const az = 2 * Math.PI * (k + 0.6 * r()) / n;
+      const out = new THREE.Vector3(Math.cos(az), Math.sin(az), 0);
+      const L = R * (0.85 + 0.3 * r()) + 0.08;
+      // Branch direction: outward, rising slightly near the top, drooping lower down; face tilted up and out so
+      // the flat sprays are seen from the side and from above.
+      const elev = 0.15 - 0.35 * (1 - (z - LOW) / (TOP - LOW)) + 0.15 * (r() - 0.5);
+      const dir = out.clone().multiplyScalar(Math.cos(elev)).addScaledVector(up, Math.sin(elev)).normalize();
+      const side = new THREE.Vector3().crossVectors(up, out).normalize();
+      const face = up.clone().applyAxisAngle(side, -(0.7 + 0.5 * r())).applyAxisAngle(dir, 0.5 * (r() - 0.5));
+      const Z = face.clone().addScaledVector(dir, -face.dot(dir)).normalize();
+      const X = new THREE.Vector3().crossVectors(dir, Z);
+      const m = new THREE.Matrix4().makeBasis(X, dir, Z).scale(new THREE.Vector3(L, L, L));
+      m.setPosition(new THREE.Vector3(0, 0, z - F).addScaledVector(out, 0.03));
+      M[Math.floor(r() * 2)].push(m);
     }
-    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
-      const a = i * (cols + 1) + j;
-      idx.push(a, a + 1, a + cols + 1, a + 1, a + cols + 2, a + cols + 1);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    const map = await tex(`tree_${k}.png`);
-    map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
-    const lightsMap = await tex(`tree_${k}_lights.jpg`);
-    const m = cardMat(map, { emissiveMap: lightsMap, emissive: 0xffffff, emissiveIntensity: 2.5, roughness: 0.7 });
-    const mesh = new THREE.Mesh(geo, m);
-    mesh.name = 'firFoliage';
-    return mesh;
-  };
-  const foliage = await make('1137', zLow, top);
-  g.add(foliage);
-  // Dark inner foliage (frame 1122 needle p15): the real tree stops LiDAR rays at its outer branches.
-  const coreH = top - zLow - 0.5;
-  const core = new THREE.Mesh(new THREE.ConeGeometry(0.62, coreH, 20, 1).rotateX(Math.PI / 2), mat(0x202a11, { roughness: 0.95 }));
-  core.position.z = zLow - F + coreH / 2;
+  }
+  // Leader: a few short upright sprays at the tip (frame 1137: thin sparse spire).
+  for (let k = 0; k < 4; k++) {
+    const az = 2 * Math.PI * k / 4 + r(), L = 0.25 + 0.1 * r();
+    const dir = new THREE.Vector3(0.15 * Math.cos(az), 0.15 * Math.sin(az), 1).normalize();
+    const Z = new THREE.Vector3(Math.cos(az + 1.57), Math.sin(az + 1.57), 0);
+    const X = new THREE.Vector3().crossVectors(dir, Z);
+    M[k % 2].push(new THREE.Matrix4().makeBasis(X, dir, Z).scale(new THREE.Vector3(L * 0.6, L, L)).setPosition(new THREE.Vector3(0, 0, TOP - 0.3 - F)));
+  }
+  M.forEach((list, k) => {
+    const im = new THREE.InstancedMesh(geo, cards[k], list.length);
+    list.forEach((m, i) => im.setMatrixAt(i, m));
+    im.name = 'firBranches';
+    g.add(im);
+  });
+  // Inner foliage (frame 1122 needle median) at 60 % of the reach: the real interior is dense and dark, and it
+  // stops the LiDAR rays.
+  const coreH = TOP - 0.3 - LOW;
+  const core = new THREE.Mesh(new THREE.ConeGeometry(0.6 * reach(LOW), coreH, 20, 1).rotateX(Math.PI / 2), mat(0x424f27, { roughness: 0.95 }));  // frame 1122 needle median
+  core.position.z = LOW - F + coreH / 2;
+  core.name = 'firCore';
   g.add(core);
-  const trunk = cyl(0.05, 0.03, top - 0.6 - F, mat(0x3b2a1c, { roughness: 0.9 }));
-  trunk.position.z = (top - 0.6 - F) / 2;
+  const trunk = cyl(0.05, 0.02, TOP - F, mat(0x3b2a1c, { roughness: 0.9 }));
+  trunk.position.z = (TOP - F) / 2;
   g.add(trunk);
-  return { group: placed(g, x, y, F), lights: foliage.material };
+  const decor = await (await fetch(DIR + 'tree_decor.json')).json();
+  const local = (p, turn) => {
+    const dx = p[0] - x, dy = p[1] - y;
+    return turn ? new THREE.Vector3(-dx, -dy, p[2] - F) : new THREE.Vector3(dx, dy, p[2] - F);
+  };
+  // Baubles: glass, colour = median of the detected blob; radius from the blob, at least 3.5 cm (frame 1137:
+  // 7..11 cm across).
+  const ball = new THREE.SphereGeometry(1, 18, 12);
+  const byColor = new Map();
+  for (const b of decor.baubles) for (const turn of [false, true]) {
+    const key = b.color;
+    if (!byColor.has(key)) byColor.set(key, []);
+    const s = Math.max(b.r, 0.035);
+    byColor.get(key).push(new THREE.Matrix4().compose(local(b.p, turn), new THREE.Quaternion(), new THREE.Vector3(s, s, s)));
+  }
+  for (const [color, list] of byColor) {
+    const im = new THREE.InstancedMesh(ball, new THREE.MeshPhysicalNodeMaterial({ color: Number(color), metalness: 0.6, roughness: 0.25, clearcoat: 1 }), list.length);
+    list.forEach((m, i) => im.setMatrixAt(i, m));
+    im.name = 'baubles';
+    g.add(im);
+  }
+  // Fairy lights: warm white LEDs at the detected positions (frame 1137 / 528 pixels brighter than 225, saturation
+  // under 0.35).
+  const lights = mat(0x221100, { emissive: 0xffe2b0, emissiveIntensity: 2.5 });
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0045, 6, 4), lights, 2 * decor.lights.length);
+  decor.lights.forEach((p, i) => {
+    bulbs.setMatrixAt(2 * i, new THREE.Matrix4().makeTranslation(local(p, false)));
+    bulbs.setMatrixAt(2 * i + 1, new THREE.Matrix4().makeTranslation(local(p, true)));
+  });
+  bulbs.name = 'fairyLights';
+  g.add(bulbs);
+  return { group: placed(g, x, y, F), lights };
 }
 
 // Red wrapped gift under the tree (capture 2 frame 528: front face at (-0.43, -3.85), 0.3 m tall; colour p85 of the

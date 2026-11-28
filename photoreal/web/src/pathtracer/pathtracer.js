@@ -269,7 +269,7 @@ export class PathTracer {
         const e = m.map.matrix.elements;
         mapT = [e[0], e[3], e[6], e[1], e[4], e[7]];
         if (m.map.wrapS === THREE.ClampToEdgeWrapping) flags |= F.CLAMP;
-        if (m.transparent || m.alphaTest > 0) flags |= F.ALPHAMAP;
+        if (m.transparent || m.alphaTest > 0 || m.alphaHash) flags |= F.ALPHAMAP;  // hashed alpha cut-outs (leaf cards) too
       }
       let emis = m.emissive ? [0, 1, 2].map((k) => [m.emissive.r, m.emissive.g, m.emissive.b][k] * (m.emissiveIntensity ?? 1)) : [0, 0, 0];
       if (m.emissiveNode) {
