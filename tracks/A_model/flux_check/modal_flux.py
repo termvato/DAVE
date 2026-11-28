@@ -98,7 +98,8 @@ def _droid_kwargs():
 
 @app.function(image=image, volumes={"/vol": VOL}, gpu=["RTX-PRO-6000", "H100", "A100-80GB"], cpu=8,
               memory=98304, timeout=3600)
-def run(compile: bool = False, n_calls: int = 10, state_dim: int = 8, flex_compile: bool = True):
+def run(compile: bool = False, n_calls: int = 10, state_dim: int = 8, flex_compile: bool = True,
+        vae_mode: str = "reference"):
     import logging
     import os
     import threading
@@ -189,6 +190,12 @@ def run(compile: bool = False, n_calls: int = 10, state_dim: int = 8, flex_compi
 
     # VAE encode alone (one 544x736 canvas, T=1)
     from lerobot.policies.flux3.f3 import packing
+    res["vae_mode"] = vae_mode
+    if vae_mode == "single":
+        # Reference DROID inference repeats the frame to a 45-frame chunk (1.13M VAE tokens at 544x736) and keeps
+        # the first latent; encode_task encodes the single frame (T=1, the na2d path, as SO-101 snapshots do).
+        policy.frozen.video_vae.encode = policy.frozen.video_vae.encode_task
+    torch.cuda.reset_peak_memory_stats()
     cams = policy._cameras(batch)[:, :, :1]
     canvas = packing.materialize_video(cams[0], None, "cuda", layout=cfg.camera_layout, canvas_hw=cfg.canvas_hw)
     enc = []
@@ -270,12 +277,43 @@ def run(compile: bool = False, n_calls: int = 10, state_dim: int = 8, flex_compi
 
 
 @app.local_entrypoint()
-def bench(compile: bool = False, n_calls: int = 10, state_dim: int = 8, flex_compile: bool = True):
+def bench(compile: bool = False, n_calls: int = 10, state_dim: int = 8, flex_compile: bool = True,
+          vae_mode: str = "reference"):
     from pathlib import Path
 
     t0 = time.time()
-    res = run.remote(compile=compile, n_calls=n_calls, state_dim=state_dim, flex_compile=flex_compile)
+    res = run.remote(compile=compile, n_calls=n_calls, state_dim=state_dim, flex_compile=flex_compile,
+                     vae_mode=vae_mode)
     res["wall_s_local"] = round(time.time() - t0, 1)
-    out = Path(__file__).parent / f"result_{'compile' if compile else 'eager'}_dim{state_dim}_flexc{int(flex_compile)}.json"
+    out = Path(__file__).parent / f"result_{'compile' if compile else 'eager'}_dim{state_dim}_flexc{int(flex_compile)}_{vae_mode}.json"
     out.write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
+
+
+@app.function(image=image, gpu=["RTX-PRO-6000", "H100", "A100-80GB"], cpu=8, memory=65536, timeout=1800)
+def vae_equiv(h: int = 64, w: int = 96):
+    """Random-init VAE, flex-fna eager: is encode(frame repeated to 45)[first latent] == encode_task(frame, T=1)?
+
+    Small canvas so the eager 45-frame path fits. The encoder is causal in time, so they should match if the
+    single-frame path is a faithful substitute for the reference conditioning encode.
+    """
+    import torch
+
+    from lerobot.policies.flux3.f3.video_vae import load_video_vae
+
+    torch.manual_seed(0)
+    vae = load_video_vae(None, device="cuda")
+    frame = torch.rand(1, 3, 1, h, w, device="cuda").to(torch.bfloat16)
+    ref = vae.encode(frame)[:, :, :1].float()          # wrapper: repeats to the 45-frame chunk, keeps first latent
+    one = vae.encode_task(frame)[:, :, :1].float()     # T=1, no chunking
+    d = (ref - one).abs()
+    res = {"gpu": torch.cuda.get_device_name(0), "shape_ref": list(ref.shape), "shape_one": list(one.shape),
+           "max_abs_diff": d.max().item(), "mean_abs_diff": d.mean().item(), "ref_abs_mean": ref.abs().mean().item(),
+           "rel_diff": (d.norm() / ref.norm()).item(), "finite": bool(torch.isfinite(ref).all() and torch.isfinite(one).all())}
+    print("RESULT " + json.dumps(res), flush=True)
+    return res
+
+
+@app.local_entrypoint()
+def equiv(h: int = 64, w: int = 96):
+    print(json.dumps(vae_equiv.remote(h=h, w=w), indent=1))

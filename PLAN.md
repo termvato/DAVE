@@ -46,6 +46,7 @@ Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py,
   DIN 125-A washers, each in nylon, stainless, brass, aluminium; PhysX and MuJoCo physics variants; sidecar JSON
   with dimensions, mass, friction; 3 Isaac scenes (workshop, office, industrial bay). Threads are cosmetic.
   [inference] These are the sim's parts and rooms: build our local scene from them now.
+- Submission code repo (public): https://github.com/termvato/dave-policy (branch main = our submit branch; tags sub-NN). termvato/DAVE is PRIVATE since Sat 14:15.
 - Hugging Face org for submissions: https://huggingface.co/DAVE-realityhack (made Sat 28 Nov); submission repo https://huggingface.co/DAVE-realityhack/DAVE (public, empty).
 - Local eval hardware on site: Dell GB10 units. Organisers' repo: https://github.com/whistlerobotics/ai-engine-hackathon-2026
   (real-arm code only; its wrist bracket holds an Orbbec Gemini 336, so the real "top" camera is likely on the wrist).
