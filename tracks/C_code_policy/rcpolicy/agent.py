@@ -571,8 +571,9 @@ class Agent:
             for gi, (pname, seat) in enumerate(list(world.goals)):
                 if pname in world.parts and hasattr(self.perceiver, "refine"):
                     lay_div = getattr(self, "_lay_div", {}).get((getattr(self, "_placed_ep", None), seat), 0)
+                    kw_h = {"height": float(os.environ["RCP_REFINE_H"])} if os.environ.get("RCP_REFINE_H") else {}
                     st = yield from self.perceiver.refine(self, world.parts[pname],
-                                                          force="lying" if lay_div >= 2 else None)
+                                                          force="lying" if lay_div >= 2 else None, **kw_h)
                     if (getattr(self, "_posealt", {}).get((getattr(self, "_placed_ep", None), seat))
                             and st.part_id.startswith("bolt")):
                         # the grasp twice closed narrower than planned: the bolt is probably in the other pose
@@ -598,6 +599,10 @@ class Agent:
                     world.parts[b] = st
             obs = yield OBS
             step0 = obs.get("step", 0)
+            if os.environ.get("RCP_FORCEDBG") == "1":
+                self.log("[agent] yaws " + str([(n_, np.round(p_.pos[:2], 4).tolist(),
+                                                round(math.degrees(math.atan2(p_.rot[1][0], p_.rot[0][0])), 1))
+                                               for n_, p_ in world.parts.items()]))
             from . import c2plan
             c2plan.OBSTACLES = [np.asarray(p_.pos[:2], float) for n_, p_ in world.parts.items()
                                 if p_.part_id not in G.TARGET_PARTS]  # clutter the twin does not model
