@@ -492,10 +492,17 @@ def train_full_2(data: str, run: str, steps: int, batch: int, accum: int, worker
     return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 2, extra, rel_k, full=True)
 
 
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H200:4", "H100:4"], cpu=40,
+              memory=262144, timeout=24 * 3600)
+def train_full_4(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
+                 extra: str, rel_k: str) -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 4, extra, rel_k, full=True)
+
+
 @app.local_entrypoint()
 def train_full(data: str, run: str, steps: int = 24, batch: int = 4, accum: int = 1, workers: int = 6,
                save_freq: int = 1000, gpus: int = 1, extra: str = "", rel_k: str = ""):
-    fn = {8: train_full_8, 2: train_full_2}.get(gpus, train_full_1)
+    fn = {8: train_full_8, 4: train_full_4, 2: train_full_2}.get(gpus, train_full_1)
     res = fn.remote(data, run, steps, batch, accum, workers, save_freq, extra, rel_k)
     (HERE / "outputs").mkdir(exist_ok=True)
     (HERE / "outputs" / f"train_{run}.json").write_text(json.dumps(res, indent=1))
