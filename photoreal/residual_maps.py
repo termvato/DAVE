@@ -41,7 +41,7 @@ def main() -> None:
     a = ap.parse_args()
     m = trimesh.load(MESH, force="mesh")
     lid = raster(np.asarray(m.vertices), np.asarray(m.visual.vertex_colors)[:, :3])
-    miss = np.load(a.prefix + "_missing.npy")
+    miss = np.load(a.prefix + "_missing.npy")[:, :3]
     extra = np.load(a.prefix + "_extra.npy")[:, :3]
     panels = [lid, raster(miss, heat(miss[:, 2])), raster(extra, heat(extra[:, 2]))]
     im = Image.fromarray(np.concatenate(panels, 1))

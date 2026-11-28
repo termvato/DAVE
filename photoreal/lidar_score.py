@@ -47,7 +47,7 @@ def main() -> None:
     scene = o3d.t.geometry.RaycastingScene()
     scene.add_triangles(o3d.core.Tensor(tri), o3d.core.Tensor(np.arange(len(tri), dtype=np.uint32).reshape(-1, 3)))
 
-    errs, pts, hit_lab, misses, total, signed, model_pts = [], [], [], 0, 0, [], []
+    errs, pts, hit_lab, misses, total, signed, model_pts, frame_ids = [], [], [], 0, 0, [], [], []
     for k in range(0, len(cams["frames"]) - 1, a.every):
         f = cams["frames"][k]
         d = cv2.imread(str(a.capture / "depth" / f"{k:06d}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) / 1000.0
@@ -72,16 +72,17 @@ def main() -> None:
         misses += int((~ok).sum())
         e = np.abs(t_model[ok] - t_lidar[keep][ok]) / t_lidar[keep][ok]
         signed.append(t_model[ok] - t_lidar[keep][ok])
+        frame_ids.append(np.full(int(ok.sum()), k, np.int32))
         model_pts.append((o[keep][ok] + dirs[keep][ok] * t_model[ok][:, None]))
         errs.append(e)
         pts.append(p[keep][ok])
         hit_lab.append(tri_label[hit["primitive_ids"].numpy()[ok]])
     e, P, L = np.concatenate(errs), np.concatenate(pts), np.concatenate(hit_lab)
-    S, Q = np.concatenate(signed), np.concatenate(model_pts)
+    S, Q, FR = np.concatenate(signed), np.concatenate(model_pts), np.concatenate(frame_ids)
     # Residuals: LiDAR surface in front of the model (missing geometry) and model surface in front of the
     # LiDAR (extra or misplaced geometry), both beyond 5 % and 5 cm.
     big = (e > 0.05) & (np.abs(S) > 0.05)
-    np.save(a.out + '_missing.npy', P[big & (S > 0)].astype(np.float32))
+    np.save(a.out + '_missing.npy', np.concatenate([P[big & (S > 0)], FR[big & (S > 0)][:, None]], 1).astype(np.float32))
     np.save(a.out + '_extra.npy', np.concatenate([Q[big & (S < 0)], L[big & (S < 0)][:, None]], 1).astype(np.float32))
 
     summary = {

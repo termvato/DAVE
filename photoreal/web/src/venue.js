@@ -141,7 +141,8 @@ export async function buildVenue(sim) {
   // Table legs: square posts flush with the corners (video), replacing the organisers' thin inset legs.
   const t = sim.meta.cell.table;
   // Table at its LiDAR size (metric): near edge x 0.065, far edge 1.07, 2.33 m long (LiDAR fit), centred like the sim's.
-  const TOP = { x0: 0.065, x1: 1.07, len: 2.33, cy: t.centre_xy[1], thick: 0.05 };
+  // LiDAR top surface (normals up, metric): x 0.07..1.07, y -1.04..1.29 (2.33 m, as the LiDAR fit).
+  const TOP = { x0: 0.07, x1: 1.07, len: 2.33, cy: 0.125, thick: 0.05 };
   const simTable = sim.scene.getObjectByName('table');
   const top = new THREE.Mesh(new THREE.BoxGeometry(TOP.x1 - TOP.x0, TOP.len, TOP.thick), simTable.material);
   top.position.set((TOP.x0 + TOP.x1) / 2, TOP.cy, -TOP.thick / 2);
@@ -175,10 +176,16 @@ export async function buildVenue(sim) {
   }
   group.add(ceilingKit(F + FLOOR_TO_CEILING));
   group.add(panelledWall(F));
-  for (const [cx, cy] of [[-1.5, -1.65], [-1.55, 1.3]]) group.add(barStool(o(cx), o(cy), F));  // LiDAR: no stool at y -2.25 (bare wall)  // left frame u 300..325, right frame u 300..360
-  group.add(palm(-1.18, 1.95, F, 3, 1.15, 0.65));  // LiDAR: foliage from the pot rim to 1.15 m above the floor, radius 0.6..0.75
-  for (const [cx, cy, sd] of [[-1.45, 2.6, 9], [-1.4, 5.6, 4]]) group.add(palm(o(cx), o(cy), F, sd));  // right frame pot at u 400..440; the wall behind the robot is bare
-  for (const [cx, cy] of [[-1.55, 2.15]]) group.add(speaker(o(cx), o(cy), F));  // LiDAR: the wall at y -1.0 is bare                 // video
+  // Zone behind the robot (LiDAR layers at pot, seat and stool height + capture frames 560..700):
+  group.add(barStool(-1.5, -1.6, F));                 // left frame u 300..325; LiDAR leg cluster (-1.42, -1.70)
+  group.add(barStool(-1.40, 2.28, F));                // LiDAR: round seat r 0.14 at 0.75 m, (-1.40, 2.28)
+  group.add(palm(-1.24, 1.77, F, 3, 1.9, 0.75));      // LiDAR: beige pot r 0.2 at (-1.24, 1.77); frames: kentia about 1.9 m tall
+  group.add(palm(-1.45, 2.75, F, 9, 1.8, 0.7));       // frames: second kentia right of the speaker, by the window
+  group.add(birdOfParadise(-1.3, 3.15, F));           // frames: large banana-like leaves beyond the second palm
+  group.add(palm(o(-1.4), o(5.6), F, 4));             // org floor plan: plant near the far window
+  group.add(speaker(-0.98, 2.15, F, -0.91, 2.22));    // LiDAR: black box x -1.25..-0.79, y 2.03..2.33; column at (-0.91, 2.22)
+  group.add(chair(-1.03, -0.33, F, 0));               // LiDAR: oak seat 0.45 m high at x -1.12..-0.92, y -0.56..-0.10
+  group.add(sideTable(0.68, -1.33, F));               // LiDAR: laptop at table height at x 0.44..0.94, y -1.54..-1.27, beyond the main table's end
 
   // Instance ids (name#k in build order) and the per-object pose corrections fitted to the LiDAR score.
   const counts = {};
@@ -452,6 +459,60 @@ function panelledWall(F) {
   return g;
 }
 
+// Bird of paradise (Strelitzia): long stems with large paddle leaves (capture frames 640..700).
+function birdOfParadise(x, y, F) {
+  const g = new THREE.Group();
+  g.name = 'birdOfParadise';
+  const r = mulberry(17);
+  const pot = cyl(0.22, 0.27, 0.45, new THREE.MeshStandardNodeMaterial({ color: 0xcdbca5, roughness: 0.85 }), 32);
+  pot.position.z = 0.225;
+  g.add(pot);
+  const leafMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x3e6b34, roughness: 0.5, sheen: 0.2, side: THREE.DoubleSide });
+  const stemMat = new THREE.MeshStandardNodeMaterial({ color: 0x55703e, roughness: 0.7 });
+  for (let i = 0; i < 9; i++) {
+    const az = 2 * Math.PI * i / 9 + 0.4 * r(), h = 1.0 + 0.8 * r(), lean = 0.15 + 0.25 * r();
+    const tip = new THREE.Vector3(lean * Math.cos(az), lean * Math.sin(az), 0.45 + h);
+    const stem = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(0, 0, 0.45), tip), 2, 0.012, 6), stemMat);
+    g.add(stem);
+    // Paddle leaf: an ellipse blade, slightly folded along its midrib, hanging off the stem tip.
+    const L = 0.55 + 0.3 * r(), W = 0.16 + 0.06 * r();
+    const blade = new THREE.PlaneGeometry(W, L, 4, 10);
+    const bp = blade.attributes.position;
+    for (let k = 0; k < bp.count; k++) {
+      const u = bp.getX(k) / (W / 2), v = bp.getY(k) / L + 0.5;
+      const width = Math.sin(Math.PI * Math.min(Math.max(v, 0), 1));
+      bp.setXYZ(k, bp.getX(k) * width, bp.getY(k) + L / 2, 0.04 * Math.abs(u) * width - 0.12 * v * v);
+    }
+    blade.computeVertexNormals();
+    const leaf = new THREE.Mesh(blade, leafMat);
+    leaf.position.copy(tip);
+    leaf.rotation.set(0.3 + 0.5 * r(), 0, az - Math.PI / 2);
+    g.add(leaf);
+  }
+  return placed(g, x, y, F);
+}
+
+// Small table pushed against the robot table's near end, carrying the laptop (LiDAR + capture frame 0).
+function sideTable(x, y, F) {
+  const g = new THREE.Group();
+  g.name = 'sideTable';
+  const wood = new THREE.MeshPhysicalNodeMaterial({ color: 0x2a1f19, roughness: 0.45, clearcoat: 0.4 });
+  const h = -F;  // top flush with the robot table
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.04), wood);
+  top.position.z = h - 0.02;
+  g.add(top);
+  for (const [lx, ly] of [[-0.31, -0.24], [0.31, -0.24], [-0.31, 0.24], [0.31, 0.24]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, h - 0.04), wood);
+    leg.position.set(lx, ly, (h - 0.04) / 2);
+    g.add(leg);
+  }
+  g.add(laptop(0.0, 0.02, h, Math.PI / 2, mulberry(3)));
+  const cup = cyl(0.035, 0.042, 0.1, new THREE.MeshStandardNodeMaterial({ color: 0xf4f2ec, roughness: 0.6 }), 16);
+  cup.position.set(-0.22, 0.18, h + 0.05);
+  g.add(cup);
+  return placed(g, x, y, F);
+}
+
 // Bar stool: oak legs, round seat, black footring (video, in front of the windows).
 function barStool(x, y, F) {
   const g = new THREE.Group();
@@ -519,14 +580,15 @@ function palm(x, y, F, seed, top = 1.9, spread = 0.8) {  // top: canopy height a
 }
 
 // Black column speaker on a subwoofer base (video).
-function speaker(x, y, F) {
+function speaker(x, y, F, colX = x, colY = y) {
   const g = new THREE.Group();
   g.name = 'speaker';
   const mat = new THREE.MeshStandardNodeMaterial({ color: 0x151516, roughness: 0.6 });
   const sub = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.33, 0.6), mat);
+  sub.scale.set(1.35, 1.0, 1.0);  // LiDAR: 0.46 m across
   sub.position.z = 0.3;
-  const col = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 1.1), mat);
-  col.position.z = 1.15;
+  const col = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 1.3), mat);
+  col.position.set(colX - x, colY - y, 1.25);  // column to about 1.9 m (frames)
   g.add(sub, col);
   return placed(g, x, y, F);
 }
