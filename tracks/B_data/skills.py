@@ -519,7 +519,8 @@ def topple_nut(ctl: Ctl, sc, name: str) -> None:
         end = pos + n * (0.5 * part.thickness + _f("SK_TOPD", 0.03))
         ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=_f("SK_TOPV", 0.08), grip=0.0)
         X.lift(ctl, 0.05, v=X.P.v_free)
-        ctl.hold(6, grip=1.0)
+        if not X.NUT_QUICK:  # quick grasp: straight on to the pick, no rest wait after the drop
+            ctl.hold(6, grip=1.0)
 
 
 def hex_wiggle(ctl: Ctl, R: np.ndarray, lag0: np.ndarray, amp: float = 0.08, n: int = 8, grip=None) -> bool:

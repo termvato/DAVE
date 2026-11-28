@@ -1,0 +1,55 @@
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index 5007d99..e81d675 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -32,6 +32,9 @@ def tip_depth(g: float) -> float:
+ 
+ # ----------------------------------------------------------------------------- params (speed knobs)
+ 
++NUT_QUICK = os.environ.get("RC_NUTQUICK", "0") == "1"  # nut pocket release without settle; quick grasp after topple
++
++
+ class P:
+     v_free = 0.50     # m/s: just under the 0.52 flange cap (1.2 was split into three sub-steps of 0.40)
+     v_near = 0.25     # m/s for approach / descent near parts
+@@ -531,6 +534,16 @@ def pick_nut(ctl: Ctl, sc: Scene, name: str) -> None:
+         raise ExpertFailure(f"{name} dropped on lift")
+ 
+ 
++def nut_in_pocket(sc: Scene, name: str, seat) -> bool:
++    """The held nut is down in its hex pocket (within 1 mm of its release height), flat and centred within a
++    quarter of the pocket's clearance (the scorer's full-precision band)."""
++    pos, R = sc.pose(name)
++    part = sc.part(name)
++    clr = 0.5 * (seat.across_flats - part.across_flats) + 0.001
++    off = float(np.linalg.norm(pos[:2] - np.array(seat.xy)))
++    return pos[2] - seat.floor_z - 0.5 * part.thickness < 0.003 and abs(R[2, 2]) > 0.995 and off <= 0.25 * clr
++
++
+ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+     seat = sc.seat(seat_id)
+     part = sc.part(name)
+@@ -550,7 +563,8 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+     z_travel = max(pg[2] + 0.04, BLOCK_TOP + P.clear + (pg[2] - target_z) + 0.5 * part.thickness)
+     ctl.phase(f"transit {name}")
+     transit_to(ctl, pg, Rg, z_travel)
+-    ctl.settle(tol=0.002, max_n=8)
++    if not (NUT_QUICK and nut_in_pocket(sc, name, seat)):  # seated: the pocket's flats hold it, no settle
++        ctl.settle(tol=0.002, max_n=8)
+     ctl.phase(f"release {name}")
+     release(ctl, 0.75)
+     retreat(ctl, 0.05)
+diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
+index 5d4c8d6..5b3eb2b 100644
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -519,7 +519,8 @@ def topple_nut(ctl: Ctl, sc, name: str) -> None:
+         end = pos + n * (0.5 * part.thickness + _f("SK_TOPD", 0.03))
+         ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=_f("SK_TOPV", 0.08), grip=0.0)
+         X.lift(ctl, 0.05, v=X.P.v_free)
+-        ctl.hold(6, grip=1.0)
++        if not X.NUT_QUICK:  # quick grasp: straight on to the pick, no rest wait after the drop
++            ctl.hold(6, grip=1.0)
+ 
+ 
+ def hex_wiggle(ctl: Ctl, R: np.ndarray, lag0: np.ndarray, amp: float = 0.08, n: int = 8, grip=None) -> bool:
