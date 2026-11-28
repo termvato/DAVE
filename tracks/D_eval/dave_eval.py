@@ -20,6 +20,8 @@ Sets: "dev" = tracks/D_eval/packs_dev (built from Track B's and C's task packs, 
 Score: per task mean points (judged formula, engine-v2), successes with Wilson 95 %, precision, steps;
       group = mean of its tasks; PROXY = (public1 + public2 + 1.5 x (H1 + H2 + H3 + H4)) / 8.
       --safety also runs every episode with RC_SAFETY_STOP=enforce (a second proxy).
+      --frames also keeps small camera pictures of every episode on the volume (frames/<result file name>/), for the
+      local episode viewer: python tracks/D_eval/viewer.py
 
 Run from the repo root (prefix env -u PYTHONPATH .venv/bin/):
   modal run tracks/D_eval/dave_eval.py --tag sub-04 --hf termvato/DAVE-policy --revision sub-04
@@ -62,6 +64,7 @@ image = (
     .add_local_dir(PACK / "checks" / "rc_checks" / "rc_checks", "/pk/checks/rc_checks", copy=True,
                    ignore=["**/__pycache__"])
     .add_local_file(HERE / "d_runner.py", "/pk/runner/d_runner.py", copy=True)
+    .add_local_file(HERE / "frame_tap.py", "/pk/runner/frame_tap.py", copy=True)
 )
 dl_image = modal.Image.debian_slim(python_version="3.12").pip_install("huggingface_hub")
 app = modal.App("rc-track-d")
@@ -115,8 +118,8 @@ def _prep_build(build: str) -> None:
 @app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A10G", "L4", "A100-40GB"], cpu=8, memory=32768,
               timeout=5400)
 def run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval_seeds: list[int],
-             safety: bool, profile_json: dict) -> dict:
-    return _run_task(build, task, task_id, seeds, eval_seeds, safety, profile_json, 0)
+             safety: bool, profile_json: dict, frames: str = "") -> dict:
+    return _run_task(build, task, task_id, seeds, eval_seeds, safety, profile_json, frames, 0)
 
 
 @app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A100-40GB", "A10G"], cpu=24, memory=98304,
@@ -138,8 +141,9 @@ def run_batch(jobs: list) -> list:
 
 
 def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval_seeds: list[int],
-              safety: bool, profile_json: dict, slot: int) -> dict:
-    """One task, several seeds: engine (+ this task's pack) + the build + the organisers' runner, on slot ports."""
+              safety: bool, profile_json: dict, frames: str, slot: int) -> dict:
+    """One task, several seeds: engine (+ this task's pack) + the build + the organisers' runner, on slot ports.
+    frames: "" or a run name; then every episode's pictures go to /vol/frames/<frames>/ (frame_tap.py)."""
     import shutil
 
     t0 = time.time()
@@ -196,10 +200,23 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
             env["DAVE_EPISODE_OPTIONS"] = json.dumps(opts)
         for s in group:
             n0 = len(_plines())
-            r = subprocess.run([sys.executable, "/pk/runner/d_runner.py", "--engine", f"http://127.0.0.1:{ep}",
+            eport, tap = ep, None
+            if frames:  # the runner talks to the engine through the recording pass-through
+                eport = ep + 1
+                stem = f"/vol/frames/{frames}/{task_id}__{s}{'__safe' if safety else ''}"
+                tap = subprocess.Popen([sys.executable, "/pk/runner/frame_tap.py", "--engine-port", str(ep),
+                                        "--port", str(eport), "--out", stem])
+                while not _wait_ready(f"http://127.0.0.1:{eport}/tasks", "tasks"):
+                    if tap.poll() is not None:
+                        raise RuntimeError(f"frame_tap exited with {tap.returncode}")
+                    time.sleep(0.2)
+            r = subprocess.run([sys.executable, "/pk/runner/d_runner.py", "--engine", f"http://127.0.0.1:{eport}",
                                 "--policy", f"http://127.0.0.1:{pp}", "--tasks", task_id,
                                 "--seeds", str(s), "--judged"],
                                cwd="/pk/runner", env=env, capture_output=True, text=True)
+            if tap:
+                tap.terminate()
+                tap.wait()
             seg = _plines()[n0:]
             js = [ln for ln in r.stdout.splitlines() if ln.startswith("{")]
             if js:
@@ -210,6 +227,8 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
             else:
                 out.setdefault("runner_errors", []).append((r.stdout + r.stderr)[-2000:])
     pol.terminate(); eng.terminate()
+    if frames:
+        VOL.commit()
     out["episodes"] = eps
     out["wall_s"] = round(time.time() - t0, 1)
     lines = _plines()
@@ -335,7 +354,7 @@ def _summarise(eps: list[dict]) -> dict:
 def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = "", hf: str = "", revision: str = "",
          set: str = "dev", reps: int = 4, safety: bool = False, groups: str = "H1,H2,H3,H4", public: bool = True,
          post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = "",
-         practice_round: int = 0, per_group: int = 4, phrasing_arm: str = ""):
+         practice_round: int = 0, per_group: int = 4, phrasing_arm: str = "", frames: bool = False):
     build = build or tag or Path(code_dir).resolve().parent.name
     global ROUND, PER_GROUP
     ROUND, PER_GROUP = practice_round, per_group
@@ -359,12 +378,17 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
         if phrasing_arm != "base":
             profile["instructions"] = json.loads((HERE / "phrasing_test" / "phrasings.json").read_text())[phrasing_arm]
     tasks = _load_set(set)
+    jit = f"_cam{cam_jitter.replace(',', '-')}" if cam_jitter else ""
+    jit += f"_round{practice_round}" if set == "practice" else ""
+    jit += f"_phr-{phrasing_arm}" if phrasing_arm else ""
+    name = f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}"  # result file name
+    fr = name if frames else ""
     jobs, meta = [], []
     for safe in ([False, True] if safety else [False]):
         if public:
             for t in PUBLIC:
                 s, ev = _seeds(set, t, reps)
-                jobs.append((build, None, t, s, ev, safe, profile))
+                jobs.append((build, None, t, s, ev, safe, profile, fr))
                 meta.append(("public", t, safe))
         for gi, g in enumerate(GROUPS):
             if g not in groups.split(","):
@@ -372,14 +396,14 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
             for t, spec in tasks[g]:
                 spec = {**spec, "visibility": "hidden", "wire_id": str(gi + 1)}
                 s, ev = _seeds(set, t, reps)
-                jobs.append((build, spec, t, s, ev, safe, profile))
+                jobs.append((build, spec, t, s, ev, safe, profile, fr))
                 meta.append((g, t, safe))
     t0 = time.time()
     batches = [jobs[i:i + per_container] for i in range(0, len(jobs), per_container)]
     res = []
     for bj, b in zip(batches, run_batch.map(batches, return_exceptions=True)):
         res += b if isinstance(b, list) else [b] * len(bj)
-    report = {"build": build, "set": set, "reps": reps, "round": practice_round if set == "practice" else None, "wall_s": round(time.time() - t0), "variants": {}}
+    report = {"build": build, "set": set, "reps": reps, "round": practice_round if set == "practice" else None, "wall_s": round(time.time() - t0), "frames": fr or None, "variants": {}}
     for safe in ([False, True] if safety else [False]):
         key = "safety_enforce" if safe else "normal"
         per_task, errors = {}, []
@@ -403,10 +427,7 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
             proxy = f"INVALID ({len(errors)} tasks errored)"
         report["variants"][key] = {"proxy": proxy, "public": dict(zip(PUBLIC, p)), "groups": grp,
                                    "tasks": per_task, "errors": errors}
-    jit = f"_cam{cam_jitter.replace(',', '-')}" if cam_jitter else ""
-    jit += f"_round{practice_round}" if set == "practice" else ""
-    jit += f"_phr-{phrasing_arm}" if phrasing_arm else ""
-    out = HERE / "results" / f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}.json"
+    out = HERE / "results" / f"{name}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"report": report, "raw": [r if not isinstance(r, Exception) else repr(r)
                                                           for r in res]}, indent=1, default=str))
