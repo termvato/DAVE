@@ -1,0 +1,95 @@
+{
+ "format_version": 1,
+ "description": "Calibrated policy cameras in the world frame (MuJoCo world: z up, metres, table top z = 0, robot base at z 0.187). Camera axes as MuJoCo xyaxes (x right, y up, looks along -z). Read by web/src/sim.js.",
+ "cameras": {
+  "left": {
+   "pos": [
+    0.9866,
+    0.2975,
+    0.1904
+   ],
+   "xyaxes": [
+    -0.57521,
+    0.81772,
+    -0.02152,
+    -0.08255,
+    -0.03186,
+    0.99608
+   ],
+   "fovy": 54.9,
+   "width": 640,
+   "height": 360,
+   "distortion": "none measured (camera_model.json)",
+   "source": "photoreal/audit/calib_side.py: Nelder-Mead on the robot silhouette (moving foreground vs MuJoCo segmentation) over 87 train / 87 test frames of policy-rollout episodes 59-89, joint states lagged 1 frame",
+   "correction_from_cell_json": {
+    "rotation_deg": 1.62,
+    "translation_mm": 39.6,
+    "world_shift_mm": [
+     -39.2,
+     -5.2,
+     -0.9
+    ]
+   },
+   "residual": {
+    "robot_silhouette_soft_iou_test": [
+     0.184,
+     0.294
+    ]
+   }
+  },
+  "right": {
+   "pos": [
+    1.0616,
+    -0.1881,
+    0.5662
+   ],
+   "xyaxes": [
+    0.42357,
+    0.90466,
+    -0.0468,
+    -0.59954,
+    0.31868,
+    0.73416
+   ],
+   "fovy": 54.9,
+   "width": 640,
+   "height": 360,
+   "distortion": "none measured (camera_model.json)",
+   "source": "photoreal/audit/calib_side.py: Nelder-Mead on the robot silhouette (moving foreground vs MuJoCo segmentation) over 87 train / 87 test frames of policy-rollout episodes 59-89, joint states lagged 1 frame",
+   "correction_from_cell_json": {
+    "rotation_deg": 0.86,
+    "translation_mm": 60.7,
+    "world_shift_mm": [
+     -59.6,
+     9.5,
+     6.1
+    ]
+   },
+   "residual": {
+    "robot_silhouette_soft_iou_test": [
+     0.169,
+     0.399
+    ]
+   }
+  },
+  "wrist": {
+   "mount_body": "tool0 (MuJoCo body id 10 in the export)",
+   "pos": [
+    -0.06888,
+    -0.11256,
+    0.06864
+   ],
+   "quat_wxyz": [
+    -0.18411,
+    -0.96407,
+    0.18776,
+    0.03781
+   ],
+   "fovy": 61.1,
+   "width": 640,
+   "height": 360,
+   "source": "fit on real wrist frames, gripper outlines + scene features, cross-validated by episode (measured/camera_model.json)",
+   "uncertainty": "about 3 mm, 0.5 deg"
+  }
+ }
+}

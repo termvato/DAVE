@@ -169,8 +169,11 @@ function ballHead(cam, s) {
 function miniTripod(cam) {
   const g = new THREE.Group();
   g.name = 'miniTripod';
-  const hub = V(1.03, 0.318, 0.084);
-  const feet = [V(0.996, 0.375, 0.006), V(1.029, 0.257, 0.006), V(1.066, 0.335, 0.006)];
+  // LiDAR positions (above). The earlier placement went through the organisers' provisional right-camera pose and
+  // sat 3.5 cm too far out, with a foot on the edge tape (user, 28 Nov); the side cameras now use the refitted
+  // poses (measured/cameras.json), which agree with the LiDAR.
+  const hub = V(0.999, 0.334, 0.084);
+  const feet = [V(0.960, 0.395, 0.006), V(0.970, 0.252, 0.006), V(1.052, 0.328, 0.006)];
   const foam = mat('foam', { roughness: 1 });
   const m = mat('head', { roughness: 0.3, metalness: 0.5 });
   const hubMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.015, 0.03, 16), m);

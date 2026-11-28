@@ -276,7 +276,10 @@ export class CellSim {
     this.setFrame(0);
 
     this.cameras = {};
-    for (const [name, c] of Object.entries(scene.nominal_cameras)) {
+    // Side cameras at their calibrated poses (measured/cameras.json: refit on the robot silhouette, 40 mm and
+    // 61 mm from the organisers' provisional cell.json poses), not scene.nominal_cameras.
+    const calibrated = await fetch('./assets/cameras.json').then((r) => { if (!r.ok) throw new Error('assets/cameras.json missing'); return r.json(); });
+    for (const [name, c] of Object.entries(calibrated.cameras).filter(([n]) => n !== 'wrist')) {
       const cam = new THREE.PerspectiveCamera(c.fovy, 16 / 9, 0.02, 30);
       cam.userData.nominal = c;
       this.world.add(cam);
