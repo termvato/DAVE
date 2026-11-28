@@ -9,11 +9,14 @@ const WALL_X = -1.74;            // org scans: window wall plane behind the robo
 const WALL_T = 0.25;
 const SILL = 0.45, HEAD = 2.62;  // video: window from about bar-stool seat height to just under the ceiling
 // org scans (elevation renders): openings at y -2.86..-1.67 and 0.24..1.36, repeating every 3.1 m
-const WINDOWS = [[-5.96, -4.77], [-2.86, -1.67], [0.24, 1.36], [3.34, 4.46]];
-const ROOM = { x1: 7.0, y0: -8.0, y1: 8.0 };  // org scans: far wall near x = 5.7; side extents beyond the scans
+const WINDOWS = [[-4.8, -3.85], [-2.86, -1.67], [0.24, 1.36], [3.34, 4.46]];
+const ROOM = { x1: 5.85, y0: -5.3, y1: 6.6 };  // org floor plan (photoreal/floorplan.py): far wall x 5.8, room y -5.3..6.6
+// org floor plan: black-clothed work tables (centre x, centre y, length along x, depth along y)
+const WORK_TABLES = [[0.75, 3.05, 1.7, 0.75], [3.65, 3.0, 1.6, 0.8], [3.85, 0.75, 1.6, 0.85], [3.95, -1.1, 1.7, 0.9], [0.95, -3.0, 1.8, 0.8], [3.95, -3.0, 1.7, 0.8]];
 
-function box(w, d, h, mat, x, y, z) {
+function box(w, d, h, mat, x, y, z, name = 'wall') {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), mat);
+  m.name = name;
   m.position.set(x, y, z);
   m.castShadow = m.receiveShadow = true;
   return m;
@@ -47,6 +50,7 @@ export async function buildVenue(sim) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), floorMat);
   floor.position.set(2.5, 0, F);
   floor.receiveShadow = true;
+  floor.name = 'floor';
   group.add(floor);
   const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.03, 0.002),
     new THREE.MeshStandardNodeMaterial({ color: 0x4a4d52, roughness: 0.6 }), 420);
@@ -57,6 +61,7 @@ export async function buildVenue(sim) {
     ties.setMatrixAt(i, mtx);
   }
   ties.receiveShadow = true;
+  ties.name = 'floor';
   group.add(ties);
 
   // Walls: warm cream plaster (video), Poly Haven painted_plaster_wall tinted.
@@ -67,7 +72,7 @@ export async function buildVenue(sim) {
     normalMap: await load('painted_plaster_wall_nor_gl.jpg', false, wr), normalScale: new THREE.Vector2(0.3, 0.3),
     roughness: 0.9,
   });
-  wallMat.colorNode = texture(wallMat.map, uv().mul(vec2(4, 2))).rgb.mul(0.25).add(vec3(0.94, 0.89, 0.81).mul(0.78));
+  wallMat.colorNode = texture(wallMat.map, uv().mul(vec2(4, 2))).rgb.mul(0.18).add(vec3(0.92, 0.86, 0.76).mul(0.62));  // warm cream, not paper white
   const H = FLOOR_TO_CEILING, wx = WALL_X - WALL_T / 2;
   let y = ROOM.y0;
   for (const [a, b] of WINDOWS) {
@@ -89,6 +94,7 @@ export async function buildVenue(sim) {
   ceiling.rotation.x = Math.PI;  // faces down
   ceiling.position.set((ROOM.x1 + WALL_X) / 2, 0, C);
   ceiling.receiveShadow = true;
+  ceiling.name = 'ceiling';
   group.add(ceiling);
   const ductMat = new THREE.MeshStandardNodeMaterial({ color: 0x3a3b3e, roughness: 0.5, metalness: 0.6 });
   for (const dx of [0.4, 3.6]) {
@@ -99,6 +105,7 @@ export async function buildVenue(sim) {
   const ledMat = new THREE.MeshStandardNodeMaterial({ color: 0x111111, emissive: 0xffffff, emissiveIntensity: 6 });
   const housing = new THREE.MeshStandardNodeMaterial({ color: 0x1a1a1b, roughness: 0.4, metalness: 0.5 });
   const leds = [];
+  const roomLightSpots = [];
   for (let lx = -1.0; lx < ROOM.x1 - 0.5; lx += 1.6) {
     for (let ly = -7.2; ly < 7.5; ly += 1.8) {
       const g = new THREE.Group();
@@ -109,8 +116,18 @@ export async function buildVenue(sim) {
       g.position.set(lx, ly + ((Math.round(lx * 10) % 2) * 0.6), C - 0.9);
       group.add(g);
       leds.push(tube);
+      if (Math.abs(lx - 0.6) > 1.0 || Math.abs(g.position.y) > 2.0) roomLightSpots.push([lx, g.position.y]);
     }
   }
+  // Room LED rows as area lights (every other fitting), so the whole room is lit by its own fittings.
+  const roomLights = roomLightSpots.filter((_, i) => i % 3 === 0).map(([x, y]) => {
+    const l = new THREE.RectAreaLight(0xfff4e6, 10, 0.08, 1.36);
+    l.position.set(x, y, C - 0.93);
+    group.add(l);
+    group.updateMatrixWorld(true);
+    l.lookAt(new THREE.Vector3(x + 1e-4, y, F).applyMatrix4(group.matrixWorld));
+    return l;
+  });
 
   // The "dawn." sign: brushed gold disc on the wall behind the robot (video; position from org scans).
   group.add(sign(WALL_X, -0.68, 1.42));
@@ -132,12 +149,19 @@ export async function buildVenue(sim) {
   // Furniture, placed by ray-casting real left/right frame pixels onto the organisers' scans (photoreal/pick.py)
   // and from the venue video.
   group.add(tvOnEasel(-1.1, -3.27, F, -0.55));                                  // left frame u 90..230
-  const tree = christmasTree(-1.0, -5.3, F);                                    // left frame u 0..110
+  const tree = christmasTree(0.2, -4.6, F);                                     // org floor plan: green at x -0.2..0.6, y -4..-5
   group.add(tree.group);
-  for (const [cx, cy, yaw] of [[-0.25, -2.8, 2.6], [0.15, -3.35, 1.9], [-0.55, -3.6, 0.4], [1.9, -2.6, -2.2], [2.3, 2.7, 1.2]])
-    group.add(chair(cx, cy, F, yaw));                                           // left frame u 70..110, v 140..180
+  group.add(chair(-0.25, -2.8, F, 2.6));                                        // left frame u 70..110, v 140..180
+  const rw = mulberry(21);
+  for (const [tx, ty, tl, td] of WORK_TABLES) {
+    group.add(workTable(tx, ty, tl, td, F, rw));
+    for (const side of [-1, 1]) for (let k = 0; k < 2; k++)
+      group.add(darkChair(tx + (k - 0.5) * tl * 0.5 + 0.1 * (rw() - 0.5), ty + side * (td / 2 + 0.3 + 0.1 * rw()), F, side > 0 ? -Math.PI / 2 + 0.3 * (rw() - 0.5) : Math.PI / 2 + 0.3 * (rw() - 0.5)));
+  }
+  group.add(ceilingKit(F + FLOOR_TO_CEILING));
+  group.add(panelledWall(F));
   for (const [cx, cy] of [[-1.5, -1.65], [-1.55, 1.3], [-1.45, -2.25]]) group.add(barStool(cx, cy, F));  // left frame u 300..325, right frame u 300..360
-  for (const [cx, cy, sd] of [[-1.2, 1.85, 3], [-1.35, 4.9, 9]]) group.add(palm(cx, cy, F, sd));  // right frame pot at u 400..440; the wall behind the robot is bare
+  for (const [cx, cy, sd] of [[-1.2, 1.85, 3], [-1.45, 2.6, 9], [-1.4, 5.6, 4]]) group.add(palm(cx, cy, F, sd));  // right frame pot at u 400..440; the wall behind the robot is bare
   for (const [cx, cy] of [[-1.55, 2.15], [-1.55, -1.0]]) group.add(speaker(cx, cy, F));                 // video
 
   return {
@@ -147,6 +171,7 @@ export async function buildVenue(sim) {
       const on = p.background === 1;
       for (const l of organiserLegs) l.visible = !on;
       ledMat.emissiveIntensity = 6 * p.ceiling;
+      for (const l of roomLights) { l.intensity = 10 * p.ceiling; l.visible = on && p.ceiling > 0; }
     },
   };
 }
@@ -169,6 +194,7 @@ function cyl(r0, r1, h, mat, seg = 24) {
 // Black 65 inch display on a wooden easel stand (video frame at 16 s).
 function tvOnEasel(x, y, F, yaw) {
   const g = new THREE.Group();
+  g.name = 'tvOnEasel';
   const black = new THREE.MeshPhysicalNodeMaterial({ color: 0x08080a, roughness: 0.3, metalness: 0.2 });  // switched-off screen
   const wood = OAK();
   const screen = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.45, 0.84), black);
@@ -193,6 +219,7 @@ function tvOnEasel(x, y, F, yaw) {
 // Christmas tree: tiers of instanced branch cards, red and gold baubles, warm fairy lights (video).
 function christmasTree(x, y, F) {
   const g = new THREE.Group();
+  g.name = 'christmasTree';
   const r = mulberry(11);
   const needles = new THREE.MeshStandardNodeMaterial({ color: 0x1f3a22, roughness: 0.85, side: THREE.DoubleSide });
   const branchGeo = new THREE.ConeGeometry(0.06, 0.5, 5, 1, true).rotateZ(-Math.PI / 2).translate(0.25, 0, 0);
@@ -232,6 +259,7 @@ function christmasTree(x, y, F) {
 // Oak dining chair: tapered legs, rear legs continuing up as back posts, a curved top rail (video, left frame).
 function chair(x, y, F, yaw) {
   const g = new THREE.Group();
+  g.name = 'chair';
   const wood = OAK();
   const rod = (from, to, r) => {
     const d = new THREE.Vector3().subVectors(to, from);
@@ -252,9 +280,147 @@ function chair(x, y, F, yaw) {
   return placed(g, x, y, F, yaw);
 }
 
+// Work table with a black tablecloth to the floor; laptops, cups and cans on it (video).
+function workTable(x, y, l, d, F, r) {
+  const g = new THREE.Group();
+  g.name = 'workTable';
+  const cloth = new THREE.MeshPhysicalNodeMaterial({ color: 0x0c0c0d, roughness: 0.95, sheen: 0.6, sheenRoughness: 0.5, sheenColor: 0x444444 });
+  const h = 0.75;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(l + 0.04, d + 0.04, 0.02), cloth);
+  top.position.z = h;
+  g.add(top);
+  // Skirt: a slightly flared, gently wavy drape.
+  const skirt = new THREE.CylinderGeometry(1, 1.04, h - 0.01, 4, 6, true, Math.PI / 4).rotateX(Math.PI / 2);
+  const sp = skirt.attributes.position;
+  for (let i = 0; i < sp.count; i++) {
+    const a = Math.atan2(sp.getY(i), sp.getX(i)), z = sp.getZ(i);
+    const wave = 1 + 0.012 * Math.sin(a * 23) * (0.5 - z / h);
+    sp.setXYZ(i, sp.getX(i) * wave, sp.getY(i) * wave, z);
+  }
+  skirt.computeVertexNormals();
+  const sk = new THREE.Mesh(skirt, cloth);
+  sk.material.side = THREE.DoubleSide;
+  sk.scale.set((l + 0.04) / Math.SQRT2, (d + 0.04) / Math.SQRT2, 1);
+  sk.position.z = h / 2;
+  g.add(sk);
+  const n = 1 + Math.floor(3 * r());
+  for (let i = 0; i < n; i++) {
+    const lx = (i + 0.5) / n * l - l / 2, side = r() < 0.5 ? -1 : 1;
+    g.add(laptop(lx, side * d * 0.22, h + 0.01, side > 0 ? Math.PI : 0, r));
+    const cup = cyl(0.035, 0.04, 0.1, new THREE.MeshStandardNodeMaterial({ color: r() < 0.5 ? 0xf2f0ea : 0xc33b2b, roughness: 0.5 }), 16);
+    cup.position.set(lx + 0.3, side * d * 0.3, h + 0.06);
+    g.add(cup);
+  }
+  return placed(g, x, y, F);
+}
+
+function laptop(x, y, z, yaw, r) {
+  const g = new THREE.Group();
+  g.name = 'laptop';
+  const alu = new THREE.MeshPhysicalNodeMaterial({ color: r() < 0.6 ? 0xb9bcc1 : 0x3a3b3f, metalness: 0.9, roughness: 0.35 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.22, 0.012), alu);
+  base.position.z = 0.006;
+  const lid = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.008, 0.21), alu);
+  shell.position.set(0, 0, 0.105);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.18), new THREE.MeshStandardNodeMaterial({ color: 0x0a0a0a, emissive: [0x8fb4ff, 0xf3f3f3, 0x2a3140][Math.floor(3 * r())], emissiveIntensity: 0.6 }));
+  screen.rotation.x = Math.PI / 2;
+  screen.position.set(0, -0.0045, 0.105);
+  lid.add(shell, screen);
+  lid.position.y = 0.11;
+  lid.rotation.x = -0.25;
+  g.add(base, lid);
+  return placed(g, x, y, z, yaw);
+}
+
+// Walnut chair with a dark grey upholstered seat, at the work tables (video).
+function darkChair(x, y, F, yaw) {
+  const g = new THREE.Group();
+  g.name = 'darkChair';
+  const walnut = new THREE.MeshPhysicalNodeMaterial({ color: 0x3b2618, roughness: 0.5, clearcoat: 0.3 });
+  const fabric = new THREE.MeshPhysicalNodeMaterial({ color: 0x3d3e40, roughness: 0.95, sheen: 0.5, sheenColor: 0x777777 });
+  for (const [lx, ly] of [[0.19, -0.19], [0.19, 0.19]]) {
+    const leg = cyl(0.018, 0.014, 0.45, walnut, 10);
+    leg.position.set(lx, ly, 0.225);
+    g.add(leg);
+  }
+  for (const ly of [-0.19, 0.19]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.82, 10), walnut);
+    post.position.set(-0.2, ly, 0.41);
+    post.rotation.set(Math.PI / 2, 0, 0);
+    post.rotation.y = 0.12;
+    g.add(post);
+  }
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.05), fabric);
+  seat.position.z = 0.47;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.4, 0.16), walnut);
+  back.position.set(-0.24, 0, 0.74);
+  back.rotation.y = 0.12;
+  g.add(seat, back);
+  return placed(g, x, y, F, yaw);
+}
+
+// Exposed ceiling services: round black diffusers, grey cable trays, pale acoustic baffles (video).
+function ceilingKit(C) {
+  const g = new THREE.Group();
+  g.name = 'ceilingKit';
+  const black = new THREE.MeshStandardNodeMaterial({ color: 0x18191b, roughness: 0.6, metalness: 0.3 });
+  const grille = new THREE.MeshStandardNodeMaterial({ color: 0x0d0d0e, roughness: 0.8 });
+  for (const [x, y] of [[1.2, 1.9], [1.2, -1.9], [4.2, 1.9], [4.2, -1.9], [2.6, 4.6], [2.6, -4.3]]) {
+    const body = cyl(0.36, 0.36, 0.35, black, 40);
+    body.position.set(x, y, C - 0.25);
+    g.add(body);
+    for (let k = 1; k <= 6; k++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.055 * k, 0.008, 6, 40), grille);
+      ring.position.set(x, y, C - 0.43);
+      g.add(ring);
+    }
+  }
+  const tray = new THREE.MeshStandardNodeMaterial({ color: 0x8a8d90, roughness: 0.45, metalness: 0.7 });
+  for (const x of [-0.6, 2.1, 5.0]) g.add(box(0.3, ROOM.y1 - ROOM.y0, 0.06, tray, x, (ROOM.y0 + ROOM.y1) / 2, C - 0.6));
+  const baffle = new THREE.MeshStandardNodeMaterial({ color: 0xbdb6aa, roughness: 0.95 });
+  const r = mulberry(5);
+  for (let i = 0; i < 5; i++) {
+    const shape = new THREE.Shape();
+    const n = 9, R = 0.38 + 0.2 * r();
+    for (let k = 0; k <= n; k++) {
+      const a = 2 * Math.PI * k / n, rr = R * (0.75 + 0.35 * r());
+      k ? shape.lineTo(rr * Math.cos(a) * 1.6, rr * Math.sin(a)) : shape.moveTo(rr * 1.6, 0);
+    }
+    const b = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.03, curveSegments: 24 }), baffle);
+    b.position.set(1.5 + 3.5 * r(), ROOM.y0 + 1 + (ROOM.y1 - ROOM.y0 - 2) * r(), C - 0.35 - 0.1 * r());  // away from the cell
+    b.rotation.z = Math.PI * r();
+    g.add(b);
+  }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  return g;
+}
+
+// The far walls are lined with tall pale acoustic panels with dark joints (video).
+function panelledWall(F) {
+  const g = new THREE.Group();
+  g.name = 'panelledWall';
+  const panel = new THREE.MeshStandardNodeMaterial({ color: 0xb9ae9c, roughness: 0.9 });
+  const joint = new THREE.MeshStandardNodeMaterial({ color: 0x6e675d, roughness: 0.9 });
+  const H = FLOOR_TO_CEILING - 0.6;
+  for (let y = ROOM.y0 + 0.3; y < ROOM.y1 - 0.3; y += 0.6) {
+    g.add(box(0.03, 0.59, H, panel, ROOM.x1 - 0.115, y + 0.3, F + H / 2));
+    g.add(box(0.035, 0.012, H, joint, ROOM.x1 - 0.11, y, F + H / 2));
+  }
+  for (let x = WALL_X + 0.3; x < ROOM.x1 - 0.3; x += 0.6) {
+    for (const [sy, dir] of [[ROOM.y0 + 0.115, 1], [ROOM.y1 - 0.115, -1]]) {
+      g.add(box(0.59, 0.03, H, panel, x + 0.3, sy, F + H / 2));
+      g.add(box(0.012, 0.035, H, joint, x, sy + dir * 0.005, F + H / 2));
+    }
+  }
+  g.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
+  return g;
+}
+
 // Bar stool: oak legs, round seat, black footring (video, in front of the windows).
 function barStool(x, y, F) {
   const g = new THREE.Group();
+  g.name = 'barStool';
   const wood = OAK();
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + Math.PI / 4;
@@ -275,6 +441,7 @@ function barStool(x, y, F) {
 // Kentia palm in a round beige pot: arching fronds of instanced leaflets (video).
 function palm(x, y, F, seed) {
   const g = new THREE.Group();
+  g.name = 'palm';
   const r = mulberry(seed);
   const pot = cyl(0.2, 0.26, 0.42, new THREE.MeshStandardNodeMaterial({ color: 0xcdbca5, roughness: 0.85 }), 32);
   pot.position.z = 0.21;
@@ -319,6 +486,7 @@ function palm(x, y, F, seed) {
 // Black column speaker on a subwoofer base (video).
 function speaker(x, y, F) {
   const g = new THREE.Group();
+  g.name = 'speaker';
   const mat = new THREE.MeshStandardNodeMaterial({ color: 0x151516, roughness: 0.6 });
   const sub = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.33, 0.6), mat);
   sub.position.z = 0.3;
@@ -330,6 +498,7 @@ function speaker(x, y, F) {
 
 function windowUnit(a, b, F, sim) {
   const g = new THREE.Group();
+  g.name = 'windowUnit';
   const w = b - a, h = HEAD - SILL, yc = (a + b) / 2, zc = F + (SILL + HEAD) / 2;
   const frame = new THREE.MeshStandardNodeMaterial({ color: 0xe9e9e6, roughness: 0.4, metalness: 0.2 });
   const t = 0.045;
@@ -379,6 +548,7 @@ function sign(x, y, z) {
 // the table (capture frames); mini tripods stand on the table under the camera.
 function tripod(cam, baseZ, tableEdgeX) {
   const g = new THREE.Group();
+  g.name = 'tripod';
   const black = new THREE.MeshStandardNodeMaterial({ color: 0x141415, roughness: 0.45, metalness: 0.4 });
   const p = cam.position.clone();
   const tall = baseZ < -0.1;
@@ -391,15 +561,14 @@ function tripod(cam, baseZ, tableEdgeX) {
     return m;
   };
   const head = new THREE.Vector3(p.x, p.y, p.z - 0.035);  // ball head under the camera
-  const column = tall ? new THREE.Vector3(Math.max(p.x, tableEdgeX + 0.3), p.y, p.z - 0.035) : head.clone();
-  const apex = new THREE.Vector3(column.x, column.y, tall ? baseZ + 0.7 : baseZ + 0.06);
-  const spread = tall ? 0.38 : 0.08, rad = tall ? 0.011 : 0.005;
-  g.add(rod(apex, column, rad * 1.6));
-  if (tall) g.add(rod(column, head, 0.008));  // arm over the table edge
-  for (let i = 0; i < 3; i++) {
-    const a = i * 2 * Math.PI / 3 + 0.4;
-    g.add(rod(apex, new THREE.Vector3(apex.x + spread * Math.cos(a), apex.y + spread * Math.sin(a), baseZ), rad));
-  }
+  // Tall tripod: apex and feet triangulated in LiDAR capture frames 0 and 120 (3 to 4 mm ray agreement);
+  // the column rises from the apex to the camera head. Mini tripod: a small three-leg stand under the head.
+  const apex = tall ? new THREE.Vector3(1.225, -0.334, 0.07) : new THREE.Vector3(head.x, head.y, baseZ + 0.06);
+  const feet = tall ? [[1.566, -0.357], [1.072, -0.635], [1.062, -0.006]].map(([x, y]) => new THREE.Vector3(x, y, baseZ))
+    : [0, 1, 2].map((i) => new THREE.Vector3(head.x + 0.08 * Math.cos(i * 2.094 + 0.4), head.y + 0.08 * Math.sin(i * 2.094 + 0.4), baseZ));
+  const rad = tall ? 0.011 : 0.005;
+  g.add(rod(apex, head, rad * 1.6));
+  for (const f of feet) g.add(rod(apex, f, rad));
   // Orbbec Gemini 336 body: 124 x 29 x 26 mm bar, long axis along the camera x.
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.124, 0.029, 0.026), new THREE.MeshPhysicalNodeMaterial({ color: 0x2d2e31, roughness: 0.35, clearcoat: 0.5 }));
   body.position.copy(p).add(new THREE.Vector3(0, 0, 0.014).applyQuaternion(cam.quaternion));

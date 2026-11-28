@@ -52,3 +52,21 @@ real frames, so sim and real can be compared pixel for pixel.
 - Room scans carry baked lighting; time-of-day changes their brightness and window glow, not their shadows.
 - No people, hands, tripods, cables or masking-tape marks yet (all visible in real frames).
 - Robot offset (`robotDx`, `robotDy`, `robotYaw`) moves the robot visually only; physics must get the same offset.
+
+## Whole-room model and LiDAR score (28 Nov, afternoon)
+
+- `web/src/venue.js`: the whole room modelled by hand (`background=1`), every object with its source noted.
+  Layout from `floorplan.py` (top-down ray casts of the organisers' room scans), pixel picks (`pick.py`) and
+  triangulation in the LiDAR capture frames.
+- Score, kept at all times: `lidar_score.py` casts every confident LiDAR depth ray of the capture into the
+  model's static geometry (`web/export_static.mjs`) and reports the per-ray distance error in %, per object
+  hit, with a top-down error map. History: `measured/lidar_score_history.jsonl`.
+
+```
+(cd web && node export_static.mjs ../../capture/model/venue_static --set background=1)
+(cd lidar && uv run python ../lidar_score.py ../../capture/lidar/fe57344849 ../../capture/lidar/out/scan_cameras_world.json ../../capture/model/venue_static ../../tmp/score --every 5)
+```
+
+Limits of the score: the capture covers the cell and the floor by the window wall only; thin parts (tripod
+legs, chair legs) are below the depth resolution; the LiDAR registration carries a 1.0842 scale and a y offset
+(audit item 12), which the model inherits wherever it was placed from LiDAR.

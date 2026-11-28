@@ -25,6 +25,27 @@ from export_scene import ARM_JOINTS, GRIPPER_JOINT, ROOM, builtin_catalog, PUBLI
 CAMERAS = ("left", "right", "wrist")
 
 
+def gripper_linkage(m: mujoco.MjModel, d0: mujoco.MjData) -> tuple[list[int], np.ndarray]:
+    """2F-140 joint table: kinematics moves only the driver joint; the couplers, spring links and followers
+    follow it through equality constraints. Settle them with physics over the command range (arm held)."""
+    d = mujoco.MjData(m)
+    adr = [int(m.jnt_qposadr[j]) for j in range(m.njnt) if m.joint(j).name.startswith("gripper/")]
+    ga = m.actuator("gripper/fingers_actuator").id
+    rows = []
+    for c in np.linspace(*m.actuator_ctrlrange[ga], 26):
+        mujoco.mj_resetData(m, d)
+        d.qpos[:] = d0.qpos
+        d.qpos[adr] = 0
+        for a in range(m.nu):
+            if a != ga and m.actuator_trntype[a] == mujoco.mjtTrn.mjTRN_JOINT:
+                d.ctrl[a] = d.qpos[m.jnt_qposadr[m.actuator_trnid[a, 0]]]
+        d.ctrl[ga] = c
+        for _ in range(600):
+            mujoco.mj_step(m, d)
+        rows.append(d.qpos[adr].copy())
+    return adr, np.array(rows)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("dataset", type=Path)
@@ -45,6 +66,8 @@ def main() -> None:
     m, d = env.model, env.data
     qadr = [int(m.jnt_qposadr[m.joint(j).id]) for j in ARM_JOINTS]
     gadr = int(m.jnt_qposadr[m.joint(GRIPPER_JOINT).id])
+    grip_adr, grip_rows = gripper_linkage(m, d)
+    grip_rows = grip_rows[np.argsort(grip_rows[:, grip_adr.index(gadr)])]
     moving = json.loads((a.states.parent / "scene.json").read_text())["moving"]  # same bodies as the export
 
     a.frames_out.mkdir(parents=True, exist_ok=True)
@@ -62,7 +85,9 @@ def main() -> None:
         state = np.asarray(row["observation.state"].iloc[0], float)
         d.qpos[qadr] = state[:6] + np.radians([0, 0, 0, 0, 0, a.wrist3_offset])
         # gripper_opening: 0 closed, 1 open (RULES.md); the joint range runs open -> closed.
-        d.qpos[gadr] = env.grip_closed_q + (env.grip_open_q - env.grip_closed_q) * state[6]
+        q = env.grip_closed_q + (env.grip_open_q - env.grip_closed_q) * state[6]
+        drv = grip_rows[:, grip_adr.index(gadr)]
+        d.qpos[grip_adr] = [np.interp(q, drv, grip_rows[:, k]) for k in range(len(grip_adr))]
         mujoco.mj_kinematics(m, d)
         frames.append([round(v, 6) for b in moving for v in (*d.xpos[b], *d.xquat[b])])
         for cam in () if a.no_images else CAMERAS:

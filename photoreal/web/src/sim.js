@@ -9,6 +9,7 @@ import {
 } from 'three/tsl';
 import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { buildVenue } from './venue.js';
 import { loadSplat } from './splat.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
@@ -134,7 +135,7 @@ export class CellSim {
     renderer.setSize(this.size.width, this.size.height);
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = THREE.VSMShadowMap;  // smooth soft shadows; PCF's sampling left a dotted pattern
     this.parent.appendChild(renderer.domElement);
 
     const [scene, blob] = await Promise.all([
@@ -385,9 +386,10 @@ export class CellSim {
     scenePass.getTexture('normal').type = THREE.UnsignedByteType;
     const normal = sample((c) => unpackRGBToNormal(normalTex.sample(c)));
     const gi = ssgi(color, depth, normal, this.active);
-    gi.sliceCount.value = 2; gi.stepCount.value = 10; gi.radius.value = 4; gi.giIntensity.value = 4;
+    gi.sliceCount.value = 3; gi.stepCount.value = 12; gi.radius.value = 4; gi.giIntensity.value = 4;
     gi.thickness.value = 0.5; gi.useLinearThickness.value = true;
-    const composed = vec4(color.rgb.mul(gi.a).add(diffuse.rgb.mul(gi.rgb)), color.a);
+    const giClean = denoise(gi, depth, normal, this.active);  // edge-aware blur of the ray-marched GI and occlusion
+    const composed = vec4(color.rgb.mul(giClean.a).add(diffuse.rgb.mul(giClean.rgb)), color.a);
     const aa = traa(composed, depth, vel, this.active);
     // Sensor: white balance, tone map + sRGB, vignette, grain (Gemini 336 at 640 x 360).
     const balanced = vec4(aa.rgb.mul(u.wb), 1);
@@ -539,6 +541,38 @@ export class CellSim {
     cam.aspect = (width / height) * (fy / fx);
     cam.updateProjectionMatrix();
     cam.userData.fixedProjection = true;  // resize() keeps this camera's aspect
+  }
+
+  // Static geometry for the LiDAR score: every visible mesh except the robot and the loose parts (they move),
+  // as world-frame triangles (MuJoCo frame), with one label per mesh. Returns { positions (base64 float32
+  // xyz per vertex, 3 per triangle), labels: [[name, triangleCount], ...] }.
+  exportStatic() {
+    this.world.updateMatrixWorld(true);
+    const toWorld = new THREE.Matrix4().copy(this.world.matrixWorld).invert();
+    const dynamic = (o) => { for (let p = o; p; p = p.parent) if (p === this.robotRoot || p.name.startsWith('part_')) return true; return false; };
+    const visible = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+    const out = [], labels = [];
+    const m = new THREE.Matrix4(), mi = new THREE.Matrix4(), v = new THREE.Vector3();
+    this.world.traverse((o) => {
+      if (!o.isMesh || !visible(o) || dynamic(o)) return;
+      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+      const pos = geo.attributes.position;
+      const count = o.isInstancedMesh ? o.count : 1;
+      // Label: the nearest named object group below 'venue' (chair, workTable, ...), else the mesh's own name.
+      let label = o.name || 'unnamed';
+      const inVenue = (() => { for (let p = o.parent; p; p = p.parent) if (p.name === 'venue') return true; return false; })();
+      if (inVenue) for (let p = o.parent; p && p.name !== 'venue'; p = p.parent) if (p.name) { label = p.name; break; }
+      for (let k = 0; k < count; k++) {
+        m.multiplyMatrices(toWorld, o.matrixWorld);
+        if (o.isInstancedMesh) { o.getMatrixAt(k, mi); m.multiply(mi); }
+        for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(m); out.push(v.x, v.y, v.z); }
+      }
+      labels.push([label, (pos.count / 3) * count]);
+    });
+    const bytes = new Uint8Array(new Float32Array(out).buffer);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return { positions: btoa(bin), labels };
   }
 
   resize(width, height) {

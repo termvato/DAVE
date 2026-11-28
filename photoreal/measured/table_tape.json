@@ -1,5 +1,5 @@
 {
- "source": "layout: our LiDAR capture (metric, registered on the table, robot and fixture checked); layout_camera: right camera back-projection through the organisers' provisional pose, 15 cm off on one strip",
+ "source": "layout: tape back-projected through the right camera after refitting its pose on the robot outline (audit). layout_lidar carries the LiDAR registration's 1.0842 scale and a y offset, so it is not used; layout_camera used the organisers' unrefined camera pose.",
  "strips": [
   {
    "a": [
@@ -38,39 +38,39 @@
  "layout": [
   {
    "a": [
-    0.15,
-    0.45
+    0.235,
+    0.494
    ],
    "b": [
-    1.13,
-    0.45
+    1.036,
+    0.494
    ],
    "width": 0.05,
-   "note": "LiDAR top view (tmp/lidar_table.png), cross strip"
+   "note": "robot-calibrated right camera (research_sim_vs_real_20261128.md item 12)"
   },
   {
    "a": [
-    0.15,
-    -0.74
+    0.235,
+    -0.595
    ],
    "b": [
-    1.13,
-    -0.74
+    1.036,
+    -0.595
    ],
    "width": 0.05,
-   "note": "LiDAR top view, cross strip"
+   "note": "robot-calibrated right camera"
   },
   {
    "a": [
-    1.13,
-    -0.765
+    1.036,
+    -0.62
    ],
    "b": [
-    1.13,
-    0.475
+    1.036,
+    0.519
    ],
    "width": 0.05,
-   "note": "LiDAR top view, far strip"
+   "note": "robot-calibrated right camera; far strip"
   }
  ],
  "layout_camera": [
@@ -109,6 +109,44 @@
    ],
    "width": 0.05,
    "note": "far-edge strip, measured 0.18..0.35, extended between the cross strips (venue video)"
+  }
+ ],
+ "layout_lidar": [
+  {
+   "a": [
+    0.15,
+    0.45
+   ],
+   "b": [
+    1.13,
+    0.45
+   ],
+   "width": 0.05,
+   "note": "LiDAR top view (tmp/lidar_table.png), cross strip"
+  },
+  {
+   "a": [
+    0.15,
+    -0.74
+   ],
+   "b": [
+    1.13,
+    -0.74
+   ],
+   "width": 0.05,
+   "note": "LiDAR top view, cross strip"
+  },
+  {
+   "a": [
+    1.13,
+    -0.765
+   ],
+   "b": [
+    1.13,
+    0.475
+   ],
+   "width": 0.05,
+   "note": "LiDAR top view, far strip"
   }
  ]
 }

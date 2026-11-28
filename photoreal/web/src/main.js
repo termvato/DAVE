@@ -18,7 +18,7 @@ for (const k of Object.keys(DEFAULTS)) if (q.has(k)) params[k] = Number(q.get(k)
 sim.setParams(params);
 status.textContent = `${sim.backend} | ${sim.meta.task}`;
 
-const view = { camera: q.get('camera') || 'orbit', play: !headless && q.get('play') !== '0', frame: 0 };
+const view = { camera: q.get('camera') || 'orbit', play: !headless && q.get('play') === '1', frame: 0 };
 const controls = new OrbitControls(sim.cameras.orbit, sim.renderer.domElement);
 controls.target.set(0.6, 0.1, 0);  // three.js frame: table centre
 controls.update();
