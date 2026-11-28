@@ -26,6 +26,7 @@ import modal
 HERE = Path(__file__).resolve().parent
 VOL = modal.Volume.from_name("rc-flux", create_if_missing=True)
 HF = modal.Secret.from_name("hf-write", required_keys=["HF_TOKEN"])
+STARTER = HERE.parent.parent / "reality-check-contestant-pack" / "reality-check-practice" / "starter"
 ORG = "DAVE-realityhack"
 DROID = "black-forest-labs/flux-3-action-droid"
 BASE = "black-forest-labs/flux-3-action-base"
@@ -46,11 +47,15 @@ image = (
         "pip install 'natten==0.21.7+torch2130cu130' --find-links https://whl.natten.org",
     )
     .env({"HF_HOME": "/vol/hf", "TOKENIZERS_PARALLELISM": "false", "HF_HUB_ENABLE_HF_TRANSFER": "0",
-          "PYTHONPATH": "/root/f"})
+          "PYTHONPATH": "/root/f:/root/f/repo:/root/f/repo/rc_sdk"})
     .add_local_file(HERE / "flux_data.py", "/root/f/flux_data.py", copy=True)
     .add_local_file(HERE / "train_flux.py", "/root/f/train_flux.py", copy=True)
     .add_local_file(HERE / "lora.json", "/root/f/lora.json", copy=True)
+    .add_local_file(HERE / "manifest.json", "/root/f/repo/manifest.json", copy=True)
+    .add_local_dir(HERE / "policy", "/root/f/repo/policy", copy=True, ignore=["**/__pycache__"])
+    .add_local_dir(STARTER / "rc_sdk", "/root/f/repo/rc_sdk", copy=True, ignore=["**/__pycache__"])
 )
+VOL_D = modal.Volume.from_name("rc-track-d", create_if_missing=True)  # Track D evaluator's builds live here
 app = modal.App("rc-f-flux")
 
 
@@ -171,7 +176,8 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
         f"--dataset.repo_id=local/{data}", f"--dataset.root={root}", f"--dataset.eval_split={eval_split}",
         f"--rename_map={json.dumps(RENAME)}",
         f"--steps={steps}", f"--batch_size={batch}", f"--accelerator.gradient_accumulation.steps={accum}",
-        f"--num_workers={workers}", f"--save_freq={save_freq}", f"--eval_steps={save_freq}",
+        f"--num_workers={workers}", f"--save_freq={save_freq}",
+        f"--eval_steps={save_freq if eval_split > 0 else 0}", "--max_eval_samples=64",
         "--log_freq=" + ("4" if steps <= 200 else "20"),
         f"--output_dir={out}", f"--job_name={run}",
     ] + [x for x in extra.split() if x]
@@ -209,4 +215,136 @@ def train(data: str, run: str, steps: int = 40, batch: int = 2, accum: int = 4, 
     res = fn.remote(data, run, steps, batch, accum, workers, save_freq, eval_split, extra)
     (HERE / "outputs").mkdir(exist_ok=True)
     (HERE / "outputs" / f"train_{run}.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps(res, indent=1))
+
+
+# ---------------------------------------------------------------------------------------------- package + checks
+@app.function(image=image, volumes={"/vol": VOL, "/vold": VOL_D}, secrets=[HF], cpu=8, memory=32768, timeout=3600)
+def package_remote(run: str, step: str, build: str, ema: bool, settings: dict) -> dict:
+    """Checkpoint -> an evaluator build on the rc-track-d volume: builds/<build>/{repo,weights}.
+    weights/ is laid out as the public HF repo would be (see policy/dave_flux.py). run="" packages the plain DROID
+    checkpoint (no adapter)."""
+    import shutil
+
+    from huggingface_hub import snapshot_download
+
+    t0 = time.time()
+    dst = Path(f"/vold/builds/{build}")
+    shutil.rmtree(dst, ignore_errors=True)
+    w = dst / "weights"
+    (w / "base").mkdir(parents=True)
+    droid = Path(snapshot_download(DROID, allow_patterns=["*.json", "model.safetensors", "LICENSE.md", "README.md"]))
+    rev = json.loads((droid / "config.json").read_text())["video_vae_id"].split("@")[1]
+    base = Path(snapshot_download(BASE, revision=rev, allow_patterns=["video_vae.safetensors", "text_encoder/*",
+                                                                      "LICENSE.md"]))
+    (w / "droid").mkdir()
+    for f in ("config.json", "model.safetensors", "LICENSE.md", "README.md"):
+        shutil.copyfile(droid / f, w / "droid" / f)
+    shutil.copyfile(base / "video_vae.safetensors", w / "base" / "video_vae.safetensors")
+    shutil.copytree(base / "text_encoder", w / "base" / "text_encoder")
+    res: dict = {"build": build, "base_revision": rev}
+    if run:
+        ck = Path(f"/vol/runs/{run}/checkpoints")
+        steps = sorted(p.name for p in ck.iterdir() if p.is_dir())
+        res["checkpoints"] = steps
+        name = step if step in steps else next((x for x in steps if x.lstrip("0") == step.lstrip("0")), None)
+        if name is None:
+            raise FileNotFoundError(f"step {step} not among {steps}")
+        src = ck / name / ("pretrained_model_ema" if ema else "pretrained_model")
+        if not src.is_dir():
+            raise FileNotFoundError(f"{src} missing; have {[p.name for p in (ck / name).iterdir()]}")
+        shutil.copytree(src, w / "adapter")
+        res["adapter"] = {"from": str(src), "files": {p.name: round(p.stat().st_size / 1e6, 1)
+                                                      for p in (w / "adapter").iterdir() if p.is_file()}}
+    (w / "dave_flux.json").write_text(json.dumps(settings, indent=1))
+    shutil.copytree("/root/f/repo", dst / "repo")
+    VOL_D.commit()
+    res["GB"] = round(sum(p.stat().st_size for p in w.rglob("*") if p.is_file()) / 1e9, 1)
+    res["wall_s"] = round(time.time() - t0, 1)
+    print("RESULT " + json.dumps(res), flush=True)
+    return res
+
+
+@app.local_entrypoint()
+def package(build: str, run: str = "", step: str = "last", ema: bool = True, steps: int = 2, guidance: float = 4.0,
+            n_exec: int = 16, grip_thresh: float = 0.5):
+    st = {"steps": steps, "guidance": guidance, "guidance_action": 1.0, "n_exec": n_exec,
+          "grip_thresh": grip_thresh, "vae_single": True, "merge": True}
+    print(json.dumps(package_remote.remote(run, step, build, ema, st), indent=1))
+
+
+@app.function(image=image, volumes={"/vol": VOL, "/vold": VOL_D}, gpu=["H100", "H200"], cpu=8, memory=65536,
+              timeout=3600)
+def infer_test_remote(build: str, data: str, n: int, seed: int) -> dict:
+    """Open-loop check of a packaged build on dataset frames, through the same code the judged policy runs
+    (policy/dave_flux.py build_policy + predict). Reports, per sampler setting: joint error against the recorded
+    next 32 actions, the 'hold still' baseline, gripper agreement, time per call; and how far the single-frame VAE
+    shortcut moves the actions away from the reference encode (this GPU has the compiled backend, so both run)."""
+    import random
+
+    import numpy as np
+    import torch
+    from lerobot.datasets.lerobot_dataset import LeRobotDataset
+
+    from policy import dave_flux as df
+
+    w = Path(f"/vold/builds/{build}/weights")
+    st = {**df.DEFAULTS, **json.loads((w / "dave_flux.json").read_text()), "vae_single": False}
+    t0 = time.time()
+    policy = df.build_policy(w, st)
+    res: dict = {"build": build, "gpu": torch.cuda.get_device_name(0), "load_s": round(time.time() - t0, 1),
+                 "has_adapter": (w / "adapter").is_dir()}
+    root = f"/vol/data/{data}"
+    ds = LeRobotDataset(f"local/{data}", root=root, delta_timestamps={"action": [i / 20 for i in range(32)]})
+    ep = np.asarray(ds.hf_dataset["episode_index"])
+    ok = [i for i in range(len(ep) - 32) if ep[i] == ep[i + 31]]
+    random.seed(seed)
+    idx = random.sample(ok, n)
+    samples = []
+    for i in idx:
+        it = ds[i]
+        imgs = {v: (it[f"observation.images.{v}"].clamp(0, 1) * 255).round().byte().permute(1, 2, 0).numpy()
+                for v in df.CAMS}
+        s = it["observation.state"].float().numpy().reshape(-1)
+        samples.append((imgs, s, it["action"].float().numpy(), it["task"]))
+    vae = policy.frozen.video_vae
+    enc_ref, enc_one = vae.encode, vae.encode_task
+    variants = [("ref_4step_cfg4", enc_ref, 4, 4.0), ("single_4step_cfg4", enc_one, 4, 4.0),
+                ("single_2step_cfg4", enc_one, 2, 4.0), ("single_4step_nocfg", enc_one, 4, 1.0),
+                ("single_1step_nocfg", enc_one, 1, 1.0)]
+    preds = {}
+    for name, enc, steps, g in variants:
+        vae.encode = enc
+        policy.config.num_inference_steps, policy.config.guidance_scale = steps, g
+        out, ms = [], []
+        for imgs, s, gt, task in samples:
+            torch.cuda.synchronize(); a = time.time()
+            out.append(df.predict(policy, imgs, s[:6], float(s[6]), task))
+            torch.cuda.synchronize(); ms.append((time.time() - a) * 1000)
+        P = np.stack(out)
+        G = np.stack([x[2] for x in samples])
+        S = np.stack([x[1] for x in samples])
+        err = np.abs(P[:, :, :6] - G[:, :, :6])
+        hold = np.abs(S[:, None, :6] - G[:, :, :6])
+        preds[name] = P
+        res[name] = {
+            "joint_mae_rad": {f"h{h}": round(float(err[:, :h].mean()), 4) for h in (1, 8, 16, 32)},
+            "hold_mae_rad": {f"h{h}": round(float(hold[:, :h].mean()), 4) for h in (1, 8, 16, 32)},
+            "grip_agree": round(float(((P[:, :16, 6] > 0.5) == (G[:, :16, 6] > 0.5)).mean()), 3),
+            "grip_pred_range": [round(float(P[:, :, 6].min()), 2), round(float(P[:, :, 6].max()), 2)],
+            "ms_median": round(float(np.median(ms[1:])), 0), "finite": bool(np.isfinite(P).all()),
+        }
+        print(name, res[name], flush=True)
+    d = np.abs(preds["ref_4step_cfg4"][:, :16, :6] - preds["single_4step_cfg4"][:, :16, :6])
+    res["vae_single_vs_ref_joint_diff_rad"] = {"mean": round(float(d.mean()), 4), "max": round(float(d.max()), 4)}
+    res["peak_GiB"] = round(torch.cuda.max_memory_allocated() / 2**30, 1)
+    print("RESULT " + json.dumps(res), flush=True)
+    return res
+
+
+@app.local_entrypoint()
+def infer_test(build: str, data: str = "rc-real-clean-v1", n: int = 24, seed: int = 0):
+    res = infer_test_remote.remote(build, data, n, seed)
+    (HERE / "outputs").mkdir(exist_ok=True)
+    (HERE / "outputs" / f"infer_{build}.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))

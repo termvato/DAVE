@@ -119,7 +119,12 @@ def run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval
     return _run_task(build, task, task_id, seeds, eval_seeds, safety, profile_json, 0)
 
 
-@app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A100-40GB", "A10G"], cpu=24, memory=98304,
+# DAVE_EVAL_GPU=RTX-PRO-6000 (or H100,...) for policies too big for the default cards (FLUX 3 Action: ~55 GiB);
+# use it with --per-container 1.
+_BATCH_GPU = [g for g in os.environ.get("DAVE_EVAL_GPU", "").split(",") if g] or ["L40S", "A100-40GB", "A10G"]
+
+
+@app.function(image=image, volumes={"/vol": VOL}, gpu=_BATCH_GPU, cpu=24, memory=98304,
               timeout=7200)
 def run_batch(jobs: list) -> list:
     """Several task jobs at once in ONE GPU container (own ports, packs and logs per slot): the workspace's GPU

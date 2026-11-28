@@ -1,0 +1,184 @@
+"""DAVE: FLUX 3 Action (DROID checkpoint + our LoRA) behind the Reality Check Policy class (schema v3).
+
+/weights layout (everything local, nothing fetched):
+  droid/            black-forest-labs/flux-3-action-droid root package: config.json, model.safetensors
+  base/video_vae.safetensors, base/text_encoder/    from black-forest-labs/flux-3-action-base (pinned revision)
+  adapter/          our LoRA checkpoint folder (pretrained_model or pretrained_model_ema); optional: without it the
+                    plain DROID policy runs (zero-shot, for timing checks)
+  dave_flux.json    {"steps", "guidance", "guidance_action", "n_exec", "grip_thresh", "vae_single", "merge"}
+
+Channels: the model works in DROID's 8 channels = [q1..q6, 0 (unused seventh joint), gripper CLOSED fraction].
+In: six measured joints + 0 + (1 - gripper opening). Out: absolute joint targets + closed fraction, mapped back to
+six joints + gripper OPEN command. Trained at our native 20 Hz, so one predicted action = one control step.
+
+Joint deltas: as in the SmolVLA wrapper, the arm follows a commanded target the observation does not include, so we
+rebuild it from the clamped deltas we returned (target(k) = HOME_Q + sum of deltas before step k) and send
+delta_i = clip(a_i - target_i, +-0.05 rad).
+
+Video VAE: on GPUs without compiled NATTEN kernels (the judged RTX PRO 6000 with torch 2.14) the reference
+conditioning encode (frame repeated to a 45-frame chunk) needs thousands of GiB under the flex backend. With
+"vae_single" the single frame is encoded directly (T=1); tracks/F_flux/modal_f.py::infer_test measures how far the
+actions move because of that.
+"""
+from __future__ import annotations
+
+import base64
+import io
+import json
+import os
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from rc_sdk.policy import Policy
+
+HOME_Q = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307], dtype=np.float64)
+MAX_D = 0.05
+LIMITS = np.array([6.28319, 6.28319, 2.792526803190927, 6.28319, 6.28319, 6.28319])
+CAMS = ("wrist", "left", "right")
+KEYS = {"wrist": "observation.images.wrist_image_left", "left": "observation.images.exterior_image_1_left",
+        "right": "observation.images.exterior_image_2_left"}
+PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
+DEFAULTS = {"steps": 2, "guidance": 4.0, "guidance_action": 1.0, "n_exec": 16, "grip_thresh": 0.5,
+            "vae_single": True, "merge": True}
+
+
+def _p(*a: Any) -> None:
+    print("[dave-flux]", *a, flush=True)
+
+
+def weights_dir() -> Path:
+    return Path(os.environ.get("RC_WEIGHTS_DIR") or "/weights")
+
+
+def build_policy(w: Path, st: dict, device: str = "cuda"):
+    """Load DROID base (+ adapter) from local folders. Returns the plain Flux3Policy (adapter merged if asked)."""
+    import torch
+    from lerobot.configs.policies import PreTrainedConfig
+    from lerobot.policies.flux3 import Flux3Policy
+
+    cfg = PreTrainedConfig.from_pretrained(str(w / "droid"))
+    cfg.video_vae_id = str(w / "base" / "video_vae.safetensors")
+    cfg.text_encoder_id = str(w / "base" / "text_encoder")
+    cfg.device = device
+    cfg.compile_model = False
+    policy = Flux3Policy.from_pretrained(str(w / "droid"), config=cfg)
+    if (w / "adapter" / "adapter_config.json").is_file():
+        from peft import PeftModel
+
+        policy = PeftModel.from_pretrained(policy, str(w / "adapter"))
+        if st.get("merge", True):
+            try:
+                policy = policy.merge_and_unload()
+            except Exception as e:  # noqa: BLE001
+                _p("merge_and_unload failed, running unmerged:", repr(e)[:200])
+                policy = policy.get_base_model()
+        else:
+            policy = policy.get_base_model()
+        _p("adapter loaded from", w / "adapter")
+    else:
+        _p("NO adapter: plain DROID checkpoint")
+    policy = policy.to(device).eval()
+    policy.config.num_inference_steps = int(st["steps"])
+    policy.config.guidance_scale = float(st["guidance"])
+    policy.config.guidance_scale_action = float(st["guidance_action"])
+    if st.get("vae_single", True):
+        vae = policy.frozen.video_vae
+        vae.encode = vae.encode_task
+    torch.cuda.empty_cache() if device == "cuda" else None
+    return policy
+
+
+def predict(policy, images: dict[str, np.ndarray], joints, grip_open: float, task: str) -> np.ndarray:
+    """images: view -> HxWx3 uint8 (360x640). Returns (32, 7): six absolute joint targets + gripper OPEN fraction."""
+    import torch
+
+    dev = next(policy.dit.parameters()).device
+    batch: dict[str, Any] = {"task": [task]}
+    for v in CAMS:
+        arr = np.asarray(images[v], dtype=np.float32) / 255.0
+        batch[KEYS[v]] = torch.from_numpy(np.ascontiguousarray(arr.transpose(2, 0, 1)))[None].to(dev)
+    state = list(joints) + [0.0, 1.0 - float(grip_open)]
+    batch["observation.state"] = torch.tensor([state], dtype=torch.float32, device=dev)
+    with torch.inference_mode():
+        a = policy.predict_action_chunk(batch)[0].float().cpu().numpy()  # (32, 8)
+    return np.concatenate([a[:, :6], 1.0 - a[:, 7:8]], axis=1)
+
+
+class _Episode:
+    def __init__(self) -> None:
+        self.deltas: dict[int, np.ndarray] = {}
+        self.memo: dict[int, dict[str, Any]] = {}
+
+    def target_at(self, step: int) -> np.ndarray:
+        t = HOME_Q.copy()
+        for k in sorted(self.deltas):
+            if k >= step:
+                break
+            t = np.clip(t + self.deltas[k], -LIMITS, LIMITS)
+        return t
+
+
+class DaveFlux(Policy):
+    def load(self) -> None:
+        import torch
+
+        t0 = time.perf_counter()
+        w = weights_dir()
+        self.st = dict(DEFAULTS)
+        if (w / "dave_flux.json").is_file():
+            self.st.update(json.loads((w / "dave_flux.json").read_text()))
+        os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+        dev = "cuda" if torch.cuda.is_available() else "cpu"
+        _p("torch", torch.__version__, torch.cuda.get_device_name(0) if dev == "cuda" else "cpu", "settings", self.st)
+        self.policy = build_policy(w, self.st, dev)
+        self.episodes: dict[str, _Episode] = {}
+        _p(f"load {time.perf_counter() - t0:.1f} s")
+        blank = {v: np.zeros((360, 640, 3), np.uint8) for v in CAMS}
+        for i in range(2):  # warm the kernels and the text cache
+            t1 = time.perf_counter()
+            predict(self.policy, blank, HOME_Q, 1.0, "Move the object from the table into the tray.")
+            _p(f"warm call {i}: {(time.perf_counter() - t1) * 1000:.0f} ms"
+               + (f", gpu peak {torch.cuda.max_memory_allocated() / 2**30:.1f} GiB" if dev == "cuda" else ""))
+
+    def act(self, obs: dict[str, Any]) -> dict[str, Any]:
+        from PIL import Image
+
+        eid, step = str(obs.get("episode_id")), int(obs.get("step", 0))
+        ep = self.episodes.get(eid)
+        if ep is None:
+            if len(self.episodes) > 64:
+                self.episodes.clear()
+            ep = self.episodes[eid] = _Episode()
+        if step in ep.memo:
+            return ep.memo[step]
+        t = time.perf_counter()
+        images = {}
+        for v in CAMS:
+            with Image.open(io.BytesIO(base64.b64decode(obs["images"][v]))) as im:
+                im = im.convert("RGB")
+                if im.size != (640, 360):
+                    im = im.resize((640, 360))
+                images[v] = np.asarray(im)
+        pr = obs["proprio"]
+        a = predict(self.policy, images, pr["joint_pos"], float(pr["gripper"]), str(obs.get("instruction") or ""))
+        tgt = ep.target_at(step)
+        actions = []
+        thr = float(self.st["grip_thresh"])
+        for i in range(max(1, min(16, int(self.st["n_exec"]), len(a)))):
+            d = np.clip(a[i, :6] - tgt, -MAX_D, MAX_D)
+            d = np.clip(tgt + d, -LIMITS, LIMITS) - tgt
+            tgt = tgt + d
+            g = float(np.clip(a[i, 6], 0.0, 1.0))
+            if thr >= 0:
+                g = 0.0 if g < thr else 1.0
+            ep.deltas[step + i] = d
+            actions.append({"type": "joint_delta", "values": [float(x) for x in d], "gripper": g})
+        out = {"type": "action_chunk", "actions": actions}
+        ep.memo[step] = out
+        if obs.get("task_id") in PUBLIC and step % 160 == 0:  # never log hidden tasks
+            _p(f"{obs.get('task_id')} step {step} act {(time.perf_counter() - t) * 1000:.0f} ms "
+               f"grip {actions[0]['gripper']:.0f}")
+        return out
