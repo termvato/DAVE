@@ -27,24 +27,49 @@ JUDGED = {  # judged leaderboard results (STATUS.md / feed): total, public, hidd
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 
 
-def load(build: str, set_name: str, path: str = "") -> dict:
-    """task -> {"group", "scores": [episode scores]} from the newest result file with a valid normal variant."""
-    files = [Path(path)] if path else sorted((HERE / "results").glob(f"{build}_{set_name}_r*.json"),
-                                             key=lambda p: p.stat().st_mtime, reverse=True)
-    for f in files:
+def _valid(build: str, set_name: str) -> list[tuple[Path, dict]]:
+    out = []
+    for f in sorted((HERE / "results").glob(f"{build}_{set_name}_r*.json"), key=lambda p: p.stat().st_mtime,
+                    reverse=True):
         if "_cam" in f.name:
             continue
         d = json.loads(f.read_text())
         v = d["report"]["variants"].get("normal")
-        if not v or v["errors"]:
-            continue
-        groups = {t: x["group"] for t, x in v["tasks"].items()}
-        out = {}
-        for r in d["raw"]:
-            if isinstance(r, dict) and r.get("episodes") and not r.get("safety"):
-                out[r["task"]] = {"group": groups.get(r["task"]), "scores": [float(e["score"]) for e in r["episodes"]]}
-        return {"file": f.name, "tasks": out}
-    raise SystemExit(f"no valid normal results for {build} on set {set_name}")
+        if v and not v["errors"]:
+            out.append((f, d))
+    return out
+
+
+def _tasks(d: dict) -> dict:
+    v = d["report"]["variants"]["normal"]
+    groups = {t: x["group"] for t, x in v["tasks"].items()}
+    return {r["task"]: {"group": groups.get(r["task"]), "scores": [float(e["score"]) for e in r["episodes"]]}
+            for r in d["raw"] if isinstance(r, dict) and r.get("episodes") and not r.get("safety")}
+
+
+def load(build: str, set_name: str, pool_sets: tuple[str, ...] = ()) -> dict:
+    """task -> {"group", "scores"}: hidden-like tasks from the newest valid file of the set that has them; public
+    episodes pooled over every valid file of this set and of pool_sets (public tasks are the same in every set)."""
+    files = _valid(build, set_name)
+    hid = next(((f, d) for f, d in files if any(t not in PUBLIC for t in _tasks(d))), None)
+    if hid is None:
+        raise SystemExit(f"no valid normal results with hidden-like tasks for {build} on set {set_name}")
+    out = {t: x for t, x in _tasks(hid[1]).items() if t not in PUBLIC}
+    names = [hid[0].name]
+    pub = {t: [] for t in PUBLIC}
+    for sname in (set_name, *pool_sets):
+        for f, d in _valid(build, sname):
+            tk = _tasks(d)
+            if all(t in tk for t in PUBLIC):
+                for t in PUBLIC:
+                    pub[t] += tk[t]["scores"]
+                if f.name not in names:
+                    names.append(f.name)
+            if sname != set_name:
+                break  # newest file only from the pooled sets
+    for t in PUBLIC:
+        out[t] = {"group": "public", "scores": pub[t]}
+    return {"file": " + ".join(names), "tasks": out, "n_pub": len(pub[PUBLIC[1]])}
 
 
 def stats(tasks: dict, rng: random.Random | None = None) -> tuple[float, float, float]:
@@ -83,8 +108,10 @@ def main() -> int:
     ap.add_argument("--affine", action="store_true")
     ap.add_argument("--boot", type=int, default=2000)
     ap.add_argument("--bar", type=float, default=31.06, help="best judged total so far")
+    ap.add_argument("--pool", default="dev", help="other sets whose newest valid file adds public episodes ('' = none)")
     a = ap.parse_args()
-    cal = {b: load(b, a.set) for b in a.cal.split(",")}
+    pool = tuple(x for x in a.pool.split(",") if x)
+    cal = {b: load(b, a.set, pool) for b in a.cal.split(",")}
     lines = [f"Judged-score prediction, set '{a.set}', calibration {', '.join(f'{b} ({c['file']})' for b, c in cal.items())}"]
     xs, ys = [], []
     for b, c in cal.items():
@@ -104,7 +131,7 @@ def main() -> int:
                      f"hidden {ah * x + bh:.2f} vs {y:.2f}")
     rng = random.Random(7)
     for cand in a.cand.split(","):
-        cd = load(cand, a.set)
+        cd = load(cand, a.set, pool)
         p1, p2, h = stats(cd["tasks"])
         point = total(p1, p2, ah * h + bh)
         boots = []
@@ -117,7 +144,7 @@ def main() -> int:
         lo80, hi80 = boots[int(0.1 * len(boots))], boots[int(0.9 * len(boots))]
         lo95, hi95 = boots[int(0.025 * len(boots))], boots[int(0.975 * len(boots))]
         p_above = sum(1 for v in boots if v > a.bar) / len(boots)
-        lines.append(f"  PREDICT {cand} ({cd['file']}): local pub {p1:.1f} / {p2:.1f}, hidden-like {h:.2f} -> judged total "
+        lines.append(f"  PREDICT {cand} ({cd['file']}; {cd['n_pub']} public episodes per task): local pub {p1:.1f} / {p2:.1f}, hidden-like {h:.2f} -> judged total "
                      f"{point:.2f} [80 % {lo80:.1f}-{hi80:.1f}; 95 % {lo95:.1f}-{hi95:.1f}], P(> {a.bar}) {p_above:.0%}")
     lines.append("  [measured] local scores; [inference] the map. Judged numbers are 4 reps per task (not modelled).")
     print("\n".join(lines))

@@ -130,6 +130,7 @@ class Kin:
         self.jacp = np.zeros((3, m.nv))
         self.jacr = np.zeros((3, m.nv))
         self.held = None  # (part name, p_local, R_local) while carrying a part (see contacts)
+        self.held_ok: set = set()  # bodies the held part may touch (e.g. the washer a bolt goes through)
 
     def sync(self) -> None:
         self.d.qpos[:] = self.env.data.qpos
@@ -210,8 +211,8 @@ class Kin:
             if not (r1 or r2):
                 continue
             other = g2 if r1 else g1
-            if (h1 or h2) and not self.part_geom[other]:
-                continue  # the held part vs fixture/table is the task itself (insertion), not a collision
+            if (h1 or h2) and (not self.part_geom[other] or self.m.geom_bodyid[other] in self.held_ok):
+                continue  # held part vs fixture/table (or the washer it goes through) is the task itself
             if ignore_parts and self.part_geom[other] and held_body is None:
                 continue
             limit = FIXTURE_CLEARANCE - 0.002 if (clearance and self.fixture_geom[other]) else -0.001
