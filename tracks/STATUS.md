@@ -1,0 +1,33 @@
+# Shared status board (everyone reads this before starting work; update your own section when something changes)
+
+Updated: Sat 28 Nov 14:35 CET by lead.
+
+## Score
+Leaderboard (14:10 CET): #1 31.02, #2 15.34, DAVE #3 14.80 (sub-03: tray 104.6, bolt+nut 4.4, hidden 0 / 1.9 / 0 / 4.4).
+sub-04 (C build 2) ready / being submitted: local public 82.6; 50.2 with the safety stop enforced.
+
+## Focus (Vato): WIN. Main path = camera-only scripted policy (C) running B's expert in a twin. Hidden tasks = 75 %.
+Order: fixture seating for every part x seat -> hidden-task goal reading -> contact forces (real arm) -> speed.
+
+## Who owns what
+| track | owner | now | hands to |
+|---|---|---|---|
+| B expert + data | agent-B (Vato owns data) | skills for every part x seat, lower contact forces; data arms second | C pulls expert; A gets datasets + task packs |
+| B-skills | Aymeric's agent | tracks/BRIEF_skills.md | B / C |
+| C camera policy | agent-C (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy) | size classification, seated-part skip, goal reading, build 3 | lead packages build/ as sub-NN |
+| D evaluator | agent-A | tracks/D_eval/dave_eval.py: judged image, public + 16 hidden-like tasks, proxy total, safety-enforced score; sealed set only D runs | everyone: ask D to score a build |
+| A learned models | agent-A (background) | SmolVLA recipe check; pi0.5 ready for overnight | - |
+| real-video variations | Daniel | clean real recordings, variations | A |
+| intel | watcher (every 15 min) | tracks/D_eval/intel/rivals.md | all |
+| research | 2 agents | open-source data/models; independent review + plan | lead |
+
+## Interfaces
+- Submit repo (public): github.com/termvato/dave-policy (tags sub-NN). Weights: huggingface.co/termvato/DAVE-policy (same tags). Only the lead packages; only Vato submits.
+- Team repo termvato/DAVE is PRIVATE. Pull main often; branch per track.
+- Score a build: D's evaluator (proxy total) or B's referee. Always report normal AND RC_SAFETY_STOP=enforce.
+- Post milestones to Discord with notifier.py; log runs with runlog.py.
+
+## Open problems (take one, say so in Discord)
+1. Part size misclassification between surveys (C).  2. Contact forces up to ~760 N in the expert's descend phases (B).
+3. M30 bolt -> hole insertion fails even with true state (B).  4. Washer grasp (B / skills).
+5. Instruction phrasings outside the public pool; goal-image reading for unseen tasks (C).
