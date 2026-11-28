@@ -35,6 +35,11 @@ CAMS = ("wrist", "left", "right")
 # fully), else 1 (open). GRIP_THRESH < 0 passes the model's value through unchanged.
 GRIP_IN_SCALE = float(os.environ.get("DAVE_GRIP_IN_SCALE", "0.8"))
 GRIP_THRESH = float(os.environ.get("DAVE_GRIP_THRESH", "0.6"))
+# "real_map": public tasks get the real dataset's task strings (models trained on the organisers' data only);
+# "instruction": every task gets the instruction it comes with (models trained on sim episodes, whose task string is
+# the episode's instruction). Overridden by /weights/dave_policy.json {"task_text", "n_exec", "grip_in_scale",
+# "grip_thresh"} so each package carries its own settings.
+TASK_TEXT = os.environ.get("DAVE_TASK_TEXT", "real_map")
 # Training-set phrasings (organisers' dataset task strings). Public tasks are mapped onto them; hidden tasks get the
 # instruction they come with.
 TRAY = "Move the object from the table into the tray."
@@ -85,6 +90,15 @@ class DaveSmolVLA(Policy):
             raise RuntimeError(f"{w} has no config.json / model.safetensors")
         _p("python", sys.version.split()[0], platform.machine(), "cpus", os.cpu_count(),
            "| memory.max", _read("/sys/fs/cgroup/memory.max"))
+        global N_EXEC, GRIP_IN_SCALE, GRIP_THRESH, TASK_TEXT
+        if (w / "dave_policy.json").is_file():
+            import json
+
+            st = json.loads((w / "dave_policy.json").read_text())
+            N_EXEC = int(st.get("n_exec", N_EXEC))
+            GRIP_IN_SCALE = float(st.get("grip_in_scale", GRIP_IN_SCALE))
+            GRIP_THRESH = float(st.get("grip_thresh", GRIP_THRESH))
+            TASK_TEXT = str(st.get("task_text", TASK_TEXT))
         import torch
         from lerobot.configs.policies import PreTrainedConfig
         from lerobot.policies.factory import make_pre_post_processors
@@ -113,7 +127,7 @@ class DaveSmolVLA(Policy):
         self.has_vel = "observation.velocity" in self.policy.config.input_features
         self.episodes: dict[str, _Episode] = {}
         _p("inputs", list(self.policy.config.input_features), "chunk", self.policy.config.chunk_size,
-           "n_exec", N_EXEC, "grip", GRIP_IN_SCALE, GRIP_THRESH, f"load {time.perf_counter() - t0:.1f} s")
+           "n_exec", N_EXEC, "grip", GRIP_IN_SCALE, GRIP_THRESH, "text", TASK_TEXT, f"load {time.perf_counter() - t0:.1f} s")
         # warm the kernels once so the first judged call is not slow
         dummy = {"proprio": {"joint_pos": HOME_Q.tolist(), "joint_vel": [0.0] * 6, "gripper": 1.0},
                  "instruction": TRAY, "images": None}
@@ -130,10 +144,13 @@ class DaveSmolVLA(Policy):
         out = {}
         for key in self.img_keys:
             view = key.rsplit(".", 1)[-1]
+            group = "images"
+            if view.startswith("goal_"):  # goal views of the finished scene (Track B features goal_{wrist,left,right})
+                group, view = "goal", view[5:]
             if warm or view not in CAMS:
                 out[key] = torch.zeros(3, 360, 640)
                 continue
-            with Image.open(io.BytesIO(base64.b64decode(obs["images"][view]))) as im:
+            with Image.open(io.BytesIO(base64.b64decode(obs[group][view]))) as im:
                 arr = np.asarray(im.convert("RGB"), dtype=np.float32) / 255.0
             out[key] = torch.from_numpy(np.ascontiguousarray(arr.transpose(2, 0, 1)))
         return out
@@ -162,6 +179,8 @@ class DaveSmolVLA(Policy):
     # ------------------------------------------------------------------------------------------------ act
     def _task_text(self, obs: dict[str, Any], ep: _Episode, step: int) -> str:
         tid = obs.get("task_id")
+        if TASK_TEXT == "instruction":
+            return str(obs.get("instruction") or "")
         if tid == "bolt_to_tray":
             return TRAY
         if tid == "bolt_and_nut_to_fixture":

@@ -48,6 +48,133 @@ judged = (
     .add_local_file(HERE / "manifest.json", "/repo/manifest.json", copy=True)
     .add_local_dir(HERE / "policy", "/repo/policy", copy=True, ignore=["**/__pycache__"])
 )
+SIMVOL = modal.Volume.from_name("rc-sim-data", create_if_missing=True)  # Track B's datasets
+PALI_TOK = HERE.parent.parent / "pre_event" / "data" / "paligemma_tok"
+judged_train = (
+    modal.Image.from_registry(JUDGED).entrypoint([])
+    .env({"HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0", "HF_DATASETS_OFFLINE": "0",
+          "TOKENIZERS_PARALLELISM": "false"})
+    .add_local_dir(HERE / "train07", "/a/train07", copy=True, ignore=["**/__pycache__"])
+    .add_local_dir(PALI_TOK, "/paligemma_tok", copy=True, ignore=[".cache"])
+)
+BASES = {"smolvla": "lerobot/smolvla_base", "pi05": "lerobot/pi05_base"}
+DROP = "action.target,action.delta,observation.task_id"
+
+
+def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str,
+                  p_goal: float, p_text: float, aug: bool):
+    """lerobot-train 0.7.0 inside the judged image. data: a dataset folder under /vol or /simvol."""
+    import json
+    import os
+    import re
+    import shutil
+    import sys
+
+    from huggingface_hub import snapshot_download
+
+    t0 = time.time()
+    root = "/tmp/data"
+    shutil.copytree(data, root, dirs_exist_ok=True, ignore=shutil.ignore_patterns("tmp*"))
+    base = snapshot_download(BASES[policy], local_dir=f"/tmp/{policy}_base")
+    if policy == "pi05":  # saved preprocessor names the gated tokenizer repo: use the baked-in copy
+        pp = Path(base) / "policy_preprocessor.json"
+        cfg = json.loads(pp.read_text())
+        for s in cfg["steps"]:
+            if s.get("registry_name") == "tokenizer_processor":
+                s["config"]["tokenizer_name"] = "/paligemma_tok"
+        pp.write_text(json.dumps(cfg, indent=2))
+    prep_s = time.time() - t0
+    out = f"/vol/runs/{run}"
+    if Path(out).exists():
+        out += "_" + time.strftime("%H%M%S")
+    cmd = [sys.executable, "/a/train07/train07.py", f"--dave.p_goal={p_goal}", f"--dave.p_text={p_text}",
+           f"--dave.aug={str(aug).lower()}", f"--dave.drop_features={DROP}",
+           f"--dataset.repo_id=local/{Path(data).name}", f"--dataset.root={root}",
+           f"--policy.type={policy}", f"--policy.pretrained_path={base}", "--policy.push_to_hub=false",
+           "--policy.n_action_steps=10", f"--steps={steps}", f"--batch_size={batch}", f"--num_workers={workers}",
+           f"--output_dir={out}", f"--job_name={run}", "--log_freq=50", f"--save_freq={max(500, steps // 4)}",
+           "--seed=1000"]
+    if policy == "pi05":
+        cmd += ["--policy.dtype=float32", "--accelerator.mixed_precision=bf16", "--policy.gradient_checkpointing=true",
+                "--policy.compile_model=false", "--policy.text_tokenizer_name=/paligemma_tok"]
+    cmd += [x for x in extra.split() if x]
+    print("::", " ".join(cmd), flush=True)
+    t1 = time.time()
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    lines = []
+    for ln in p.stdout:
+        lines.append(ln.rstrip())
+        if "step:" in ln or "[dave]" in ln or "Error" in ln or "Traceback" in ln or "features" in ln:
+            print(ln, end="", flush=True)
+    p.wait()
+    rows = [m.groups() for ln in lines
+            if (m := re.search(r"step:(\S+) .*loss:(\S+) .*step_s:(\S+)", ln))]
+    summ = {"run": run, "out": out, "rc": p.returncode, "data": data, "policy": policy, "steps": steps,
+            "batch": batch, "prep_s": round(prep_s, 1), "train_wall_s": round(time.time() - t1, 1),
+            "loss_first": rows[0][1] if rows else None, "loss_last": rows[-1][1] if rows else None,
+            "step_s_last": rows[-1][2] if rows else None}
+    if p.returncode != 0:
+        summ["tail"] = lines[-40:]
+    Path(out).mkdir(parents=True, exist_ok=True)
+    Path(f"{out}/train.log").write_text("\n".join(lines))
+    Path(f"{out}/summary.json").write_text(json.dumps(summ, indent=1))
+    VOL.commit()
+    print(json.dumps(summ, indent=1))
+    return summ
+
+
+@app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu="H100!", cpu=16, memory=98304,
+              timeout=6 * 3600)
+def train07_h100(data: str, run: str, policy: str = "smolvla", steps: int = 200, batch: int = 64, workers: int = 12,
+                 extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True):
+    return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug)
+
+
+@app.local_entrypoint()
+def train07(data: str, run: str, policy: str = "smolvla", steps: int = 200, batch: int = 64, workers: int = 12,
+            extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True):
+    import json
+
+    r = train07_h100.remote(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug)
+    (HERE / "outputs").mkdir(exist_ok=True)
+    (HERE / "outputs" / f"{run}_summary.json").write_text(json.dumps(r, indent=1))
+
+
+@app.function(image=judged_train, volumes={"/vol": VOL}, cpu=4, timeout=1800)
+def package07(run: str, out: str, step: str = "last", task_text: str = "instruction", n_exec: int = 16,
+              grip_in_scale: float = 1.0, grip_thresh: float = 0.5):
+    """Checkpoint -> /vol/package/<out>, laid out as the public HF repo: model at the root, backbone config/tokenizer
+    in smolvlm2/ (SmolVLA) or paligemma_tok/ (pi0.5), dave_policy.json with the policy's settings."""
+    import json
+    import shutil
+
+    from huggingface_hub import snapshot_download
+
+    src = Path(f"/vol/runs/{run}/checkpoints/{step}/pretrained_model")
+    dst = Path(f"/vol/package/{out}")
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst)
+    (dst / "train_config.json").unlink(missing_ok=True)
+    cfg = json.loads((dst / "config.json").read_text())
+    if cfg["type"] == "smolvla":
+        snapshot_download(cfg["vlm_model_name"], local_dir=str(dst / "smolvlm2"),
+                          allow_patterns=["*.json", "*.txt", "*.jinja"], ignore_patterns=["onnx/*"])
+        cfg["vlm_model_name"], cfg["load_vlm_weights"] = "/weights/smolvlm2", False
+    if cfg["type"] == "pi05":
+        shutil.copytree("/paligemma_tok", dst / "paligemma_tok")
+        cfg["text_tokenizer_name"] = "/weights/paligemma_tok"
+    cfg["compile_model"] = False
+    (dst / "config.json").write_text(json.dumps(cfg, indent=4))
+    for d in (dst / ".cache", dst / "smolvlm2" / ".cache"):
+        shutil.rmtree(d, ignore_errors=True)
+    (dst / "dave_policy.json").write_text(json.dumps({"task_text": task_text, "n_exec": n_exec,
+                                                      "grip_in_scale": grip_in_scale, "grip_thresh": grip_thresh}))
+    VOL.commit()
+    files = {str(p.relative_to(dst)): p.stat().st_size for p in sorted(dst.rglob("*")) if p.is_file()}
+    res = {"package": str(dst), "total_MB": round(sum(files.values()) / 1e6, 1), "files": files}
+    print(json.dumps(res, indent=1))
+    return res
 
 
 def _judged_check(package: str, n_calls: int = 30):
