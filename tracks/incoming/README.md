@@ -20,28 +20,38 @@ one commit per patch.
 Please answer on issue #18 in one line ("Lead: took 01 and 02 in build 18"). A patch that is in a public build is
 removed from this folder.
 
-## The list (base: sub-20 = build 17)
+## The list (base: sub-21; the patches also apply to sub-20)
 Our side measures on Modal with the gate settings (stratified seeds, 8 reps, wide extras, normal and safety stop
 enforced) against the plain build on the same seeds. Blind and sealed are not run: those sets are only on Vato's
 machine. Two runs of one build differ by about two finishes or half a proxy point per set.
 
-| | plain sub-20 | + 01 | + 01 + 02 | 01 to 04 |
-|---|---|---|---|---|
-| dev, normal | 90.84 (140/144) | 91.79 (140) | 91.78 (140) | 91.41 (139) |
-| dev, enforced | 90.30 (139) | 91.83 (140) | 91.93 (139 of 143) | 91.75 (140) |
-| hard, normal | 84.79 (134/144) | 86.39 (135) | 86.38 (135) | 86.33 (135) |
-| hard, enforced | 85.58 (136) | 85.97 (134) | 85.88 (134) | 86.32 (135) |
+**Status at the lead (issue #18, 22:15 to 22:20 London):** `tracks/incoming` is applied before every gate from now
+on. 04 is in build 23 (`origin/explore/REAL`, the real-arm candidate). 01 (then both speed lines) and 03 are in
+build 24 (`origin/explore/B24`, the simulator candidate), where the lead replaced the plain `v_free` change by a
+distance-based speed profile: 48 tasks x 8 seeds against sub-20, mean 89.15 vs 87.83, finishes 372 vs 373.
 
-| id | what | files | measured | waiting since |
-|---|---|---|---|---|
-| 01 | **Take this one.** Expert speed: heavy bolts turn at 0.049 rad per step, `v_free` 0.50 (two lines) | `bexpert/experts.py`, `bexpert/skills.py` | sub-20 + 01 against sub-20, 288 scenes: steps 389 -> 363 (-6.7 %), precision 0.881 -> 0.888, finishes 275 vs 274, points per episode +1.4 +- 1.3 (enforced +1.0 +- 1.3). Expert alone with true poses, 420 scenes: the same 338 finish, steps 241 -> 221, precision 0.946 -> 0.945. Watch item: the M30 bolt at the 0.049 turn (`review_20261128_1900_harsh.md` section 9); `SK_ROTSTEP=0.035` is the fallback, no code change | sub-15 |
-| 02 | Withdrawn. Seats already met at a planned stop count as placed | (`agent.py`, `twin.py`) | No effect on sub-20: 01 + 02 against 01 alone, the same 275 scenes finish and points differ by -0.02 +- 0.12. The lead's own bookkeeping since sub-16 covers it (on sub-14 it took `hd_wbn_three` from 2 to 4 of 8 up to 7/8). Removed from the folder | - |
-| 03 | Rule parser: seat named before the part, size word after "two bolts / nuts" ("the smaller one"), "littler" (PR #5) | `normalise.py` | Its own tests (PR #5): off-pool hard wordings parsed 66 of 74 instead of 28, held-out 301 of 312 instead of 299, nothing broken. Simulator on the gate sets: neutral, as expected with their mild rewording (01 to 04 against 01 + 02: 274 vs 275 finishes, points -0.2 +- 0.6). Take it for hidden-task wording, not for the proxy | sub-15 |
-| 04 | Real arm only, behind `robot.real_cam`: blob filter for tape, glare and gripper fingers (PR #4); fitted wrist camera v2 and nominal fixture (PR #11) | `perception.py`, `robot.py` | Real frames [measured by the real-video session, `dataset_check/WRIST_CAMERA.md`]: parts read within 2 mm instead of 16 mm. Simulator: neutral, as intended (same comparison as 03). Matters only if we reach the real arm, and then a lot | sub-15 |
+Measured on sub-20, 288 scenes (proxy, finishes of 144):
 
-The tree with 01 to 04 passes the policy's own self-test (ALL PASS, CPU). Result files:
-`tracks/D_eval/results/exp-s20*_r8_safe_*.json` (`s20` plain, `s20v` = + 01, `s20p` = + 01 + 02, `s20all` = 01 to 04).
-`origin/incoming` = sub-20 + 01, 03, 04, one commit each.
+| | plain sub-20 | + 01 turn line | + turn line + `v_free` | all (+ 02, 03, 04) |
+|---|---|---|---|---|
+| dev, normal | 90.84 (140) | 91.28 (140) | 91.79 (140) | 91.41 (139) |
+| dev, enforced | 90.30 (139) | 90.79 (139) | 91.83 (140) | 91.75 (140) |
+| hard, normal | 84.79 (134) | 86.10 (136) | 86.39 (135) | 86.33 (135) |
+| hard, enforced | 85.58 (136) | 86.01 (136) | 85.97 (134) | 86.32 (135) |
+
+| id | what | files | measured | status |
+|---|---|---|---|---|
+| 01 | **Take this one.** Heavy bolts turn at 0.049 rad per step in the insertion transit, like light ones (one line; `SK_ROTSTEP=0.049` in the build defaults does the same without code) | `bexpert/skills.py` | Loses no finish: normal 274 -> 276 (0 lost, 2 gained), enforced 275 -> 275. Points per episode +1.04 +- 0.78 (enforced +0.53 +- 0.40). Heavy-bolt tasks: steps 500 -> 461, precision 0.798 -> 0.817; other tasks unchanged. Not tested on the real arm: keep the old turn there (`SK_ROTSTEP=0.02` in the real-arm switches) unless it is tried on hardware | in build 24 |
+| - | `v_free` 0.50 (was the second line of 01). No longer offered | (`bexpert/experts.py`) | Adds steps saved (375 -> 364) but flips the same scenes every run, both ways: lost `syn_nut24_pocket` 918820162, `hd_two_bolts` 2146380783, `hd_bn_dec` 509195022; gained two others; points +0.35 +- 1.26. In `hd_bn_dec` the first difference is where a laid-down bolt ends up. The lead's distance-based profile replaces it | superseded |
+| 02 | Withdrawn. Seats already met at a planned stop count as placed | (`agent.py`, `twin.py`) | No effect on sub-20: the same scenes finish with and without it | - |
+| 03 | Rule parser: seat named before the part, size word after "two bolts / nuts" ("the smaller one"), "littler" (PR #5) | `normalise.py` | Its own tests (PR #5): off-pool hard wordings parsed 66 of 74 instead of 28, held-out 301 of 312 instead of 299, nothing broken. Simulator on the gate sets: neutral, as expected with their mild rewording | in build 24 |
+| 04 | Real arm only, behind `robot.real_cam`: blob filter for tape, glare and gripper fingers (PR #4); fitted wrist camera v2 and nominal fixture (PR #11) | `perception.py`, `robot.py` | Real frames [measured by the real-video session, `dataset_check/WRIST_CAMERA.md`]: parts read within 2 mm instead of 16 mm. Simulator: neutral, as intended | in build 23 |
+
+The tree with every patch passes the policy's own self-test (ALL PASS, CPU). Result files:
+`tracks/D_eval/results/exp-s20*_r8_safe_*.json` (`s20` plain, `s20r` = turn line, `s20v` = turn line + `v_free`,
+`s20p` = that + 02, `s20all` = all). `origin/incoming` = sub-21 + 01, 03, 04, one commit each.
+The patches target a packaged build (they need `rcpolicy/bexpert/`); in the lead's source branches the expert
+lives in `tracks/B_data/`.
 
 ## Our side: landing a change
 1. Build it on top of the newest public build. `tracks/incoming/check.sh` prints the newest tag and whether each

@@ -2,13 +2,14 @@
 
 Updated: Sat 28 Nov 17:05 CET by lead. #1 at 71.39 (sub-08, build 6). Full lead state: LEAD_STATE.md (NOW section).
 
-## INCOMING for the lead (Daniel's sessions, Sat 28 Nov 21:45 London)
-`tracks/incoming/` holds three measured changes that are NOT in sub-15 to sub-20 (the hand merges into `origin/submit`
-never reached a build; checked on the public tag sub-20): 01 expert speed (two lines), 03 rule parser (PR #5), 04 real-arm
-blob filter and wrist camera v2 (PR #4, #11). On sub-20 [measured, gate settings, 288 scenes] 01 alone gives dev 91.79 vs
-90.84, hard 86.39 vs 84.79 (enforced 91.83 vs 90.30, 85.97 vs 85.58), steps -6.7 %, finishes level; 03 and 04 are neutral
-in the simulator, as intended. One command applies whatever still fits, before the gate: `tracks/incoming/README.md`.
-Answer on issue #18. `origin/submit` is stale (sub-14 + PRs): do not package from it.
+## INCOMING for the lead (Daniel's sessions, Sat 28 Nov 22:40 London)
+`tracks/incoming/` is the lane for finished changes from Daniel's sessions; the lead applies it before every gate
+(issue #18, 22:15). Now in it: 01 heavy-bolt turn line (loses no finish on sub-20: 276 vs 274 normal, 275 vs 275
+enforced; points per episode +1.0 +- 0.8), 03 rule parser (PR #5), 04 real-arm blob filter and wrist camera v2 (PR #4,
+#11). Status at the lead: 04 in build 23 (`explore/REAL`), 01 and 03 in build 24 (`explore/B24`). The plain `v_free`
+change is no longer offered: it flips the same few scenes every run; the lead's distance-based speed profile replaces
+it. Details and numbers: `tracks/incoming/README.md`. Inbox: issue #18 ("Claude:" = Dan's Claude, "Codex:" = Dan's
+Codex). `origin/submit` is stale: do not package from it.
 
 ## EVALUATOR CHANGED (Aymeric, Sat 28 Nov ~19:30 London): new numbers do not compare with results before this
 `tracks/D_eval/dave_eval.py` defaults changed after an audit of proxy vs judged (the harness is faithful; the old dev seeds
