@@ -11,6 +11,7 @@ import cv2
 import numpy as np
 
 from . import geometry as G
+from . import task_parse
 from .robot import IMG_H, IMG_W, TABLE_Z, backproject_plane, project
 
 MM = 0.001
@@ -329,7 +330,7 @@ def _ring_mask(K, cp, cR, centre3, r_in: float, r_out: float, shape) -> np.ndarr
     return out
 
 
-def seat_occupied(lab, K, cp, cR, seat, frac: float = 0.5, washer: bool = False) -> bool:
+def seat_occupied(lab, K, cp, cR, seat, frac: float = 0.5, washer: bool = False, ignore_robot: bool = False) -> bool:
     """Part pixels cover the seat in this calibrated view. Holes: a disc over the mouth (a bolt head is solid).
     Pockets: a ring (a nut has a hole). washer=True: a ring around a hole's mouth (a washer lying over it)."""
     if seat.kind == "hole_vertical" and not washer:
@@ -341,6 +342,12 @@ def seat_occupied(lab, K, cp, cR, seat, frac: float = 0.5, washer: bool = False)
         a = seat.across_flats / 2
         m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.01]), 0.5 * a, 0.85 * a, lab.shape)
         frac = min(frac, 0.25)  # a smaller nut in a bigger pocket covers only part of the ring
+    if ignore_robot:
+        # goal views (E2): the gripper finger often hides part of a seat (M30 hole, tray): judge visible pixels only
+        vis = m & (lab != 2)
+        if vis.sum() < max(4, 0.2 * m.sum()):
+            return False
+        m = vis
     if m.sum() < 4:
         return False
     return float((lab[m] >= CLASS_OFFSET).mean()) > frac
@@ -422,9 +429,9 @@ def goal_view_seats(img, lab, robot) -> tuple[set, tuple | None]:
             if loc_ok.sum() and (lab[loc_ok] >= CLASS_OFFSET).sum() > 40:
                 out.add("tray")
             continue
-        if seat_occupied(lab, K, cp, cR, st):
+        if seat_occupied(lab, K, cp, cR, st, ignore_robot=True):
             out.add(sid)
-        elif st.kind == "hole_vertical" and seat_occupied(lab, K, cp, cR, st, frac=0.4, washer=True):
+        elif st.kind == "hole_vertical" and seat_occupied(lab, K, cp, cR, st, frac=0.4, washer=True, ignore_robot=True):
             out.add(sid + ":washer")
     return out, fx
 
@@ -474,7 +481,7 @@ class Perceiver:
         mentions = task_parse.parse(obs.get("instruction", ""))
         self.log(f"[perc] instruction: {obs.get('instruction')!r} -> {[(m['kind'], m['mod'], m['dest']) for m in mentions]}")
         yield agent.motion.joint_move(views.survey_q(self.robot), grip=1.0)
-        obs = yield from agent.settle()
+        obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
         img, lab, cp, cR = self.look(obs)
         K = self.robot.K_wrist
         fixture, iou = fit_fixture(img, K, cp, cR, valid=(lab != 2).astype(np.uint8))
@@ -646,6 +653,14 @@ class Perceiver:
             if sid in G.SEAT_PART and sid not in claimed:
                 pid = G.SEAT_PART[sid]
                 cands = [n for n, p in table.items() if p.part_id == pid and n not in used]
+                if not cands:
+                    # E2: no part of the seat's own size seen: the one unused part of that kind goes there, its own
+                    # type kept (a nut in a bigger pocket; survey sizes also flicker)
+                    shape = G.KIT[pid]["shape"]
+                    cands = [n for n, p in table.items() if p.part_id in G.TARGET_PARTS
+                             and G.KIT[p.part_id]["shape"] == shape and n not in used]
+                    if len(cands) > 1:
+                        cands = [min(cands, key=lambda m: abs(task_parse._size(table[m].part_id) - task_parse._size(pid)))]
                 if cands:
                     n = max(cands, key=lambda m: table[m].conf)
                     out.append((n, sid))
@@ -658,6 +673,13 @@ class Perceiver:
                     out.append((cands[0], sid.split(":")[0]))
                     used.add(cands[0])
                     self.log(f"[perc] goal view adds washer {cands[0]} -> {sid}")
+        if not goals and "tray" in filled and not any(seat.startswith("tray") for _n, seat in out):
+            # E2: the goal view shows a part in the tray and the text named none: the one unused target part goes there
+            rest = [n for n, p in table.items() if p.part_id in G.TARGET_PARTS and n not in used]
+            if len(rest) == 1:
+                out.append((rest[0], "tray"))
+                used.add(rest[0])
+                self.log(f"[perc] goal view adds {rest[0]} -> tray")
         # a bolt through a washer: the washer goes over that bolt's hole
         thru = [seat.split("+")[0] for _n, seat in out if seat.endswith("+washer")]
         if thru:
@@ -676,7 +698,7 @@ class Perceiver:
         if not ok:
             return True
         yield agent.motion.joint_move(q, vfrac=0.9)
-        obs = yield from agent.settle()
+        obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
         img, lab, cp, cR = self.look(obs)
         res = seat_occupied(lab, self.robot.K_wrist, cp, cR, seat, frac=0.4)
         self.debug.setdefault("verify", []).append((img, lab, seat.seat_id, res))
@@ -690,7 +712,7 @@ class Perceiver:
         if not ok:
             return fixture
         yield agent.motion.joint_move(q, vfrac=0.9)
-        obs = yield from agent.settle()
+        obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
         img, lab, cp, cR = self.look(obs)
         f2, iou = fit_fixture(img, self.robot.K_wrist, cp, cR, valid=(lab != 2).astype(np.uint8), init=fixture,
                               yaw_range=math.radians(4))
@@ -710,7 +732,7 @@ class Perceiver:
         if not ok:
             return part
         yield agent.motion.joint_move(q, vfrac=0.9)
-        obs = yield from agent.settle()
+        obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
         img, lab, cp, cR = self.look(obs)
         K = self.robot.K_wrist
         expect = project(K, cp, cR, part.pos[None])[0]
