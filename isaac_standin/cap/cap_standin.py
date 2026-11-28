@@ -49,6 +49,11 @@ parser.add_argument("--inhand", choices=["nominal", "perceived"], default="perce
                     help="in-hand part offset: perceived (net; truth in gen/cap_priv) or nominal (centred under the TCP)")
 parser.add_argument("--pocket_refine", type=int, default=0, help="cap: also fuse pocket estimates while holding (PAUSE)")
 parser.add_argument("--max_retries", type=int, default=3)
+parser.add_argument("--z_prior", type=int, default=1,
+                    help="v2: use the known table plane: part on the table -> centre at PART_H/2, fixture floor at its "
+                         "known height (snap estimates within 12 / 8 mm); grasp never below the table clearance")
+parser.add_argument("--release_gap", type=float, default=0.007, help="v2: controller releases this high above the "
+                    "pocket floor (v1 and the expert: 0.004; fingers met the walls when the pocket z was 3 mm low)")
 parser.add_argument("--eval_json", default=None)
 parser.add_argument("--tag", default="")
 parser.add_argument("--debug_env", type=int, default=-1)
@@ -750,6 +755,11 @@ def ctrl_step(c: Ctrl):
     c.prev = st.clone()
 
     # ---- targets
+    if args.z_prior:
+        pz = c.part_est[:, 2] - origins[:, 2]
+        c.part_est[:, 2] = torch.where((pz - PART_H / 2).abs() < 0.012, origins[:, 2] + PART_H / 2, c.part_est[:, 2])
+        kz = c.pocket_est[:, 2] - origins[:, 2]
+        c.pocket_est[:, 2] = torch.where((kz - FLOOR_Z).abs() < 0.008, origins[:, 2] + FLOOR_Z, c.pocket_est[:, 2])
     part_yaw = torch.atan2(c.part_y4[:, 1], c.part_y4[:, 0]) / 4
     pocket_yaw = torch.atan2(c.pocket_y4[:, 1], c.pocket_y4[:, 0]) / 4
     if args.part == "square":
@@ -761,6 +771,8 @@ def ctrl_step(c: Ctrl):
     grasp_pt = c.part_est.clone()
     grasp_pt[:, 2] = torch.maximum(c.part_est[:, 2] + PART_H / 2 - GRASP_BELOW_TOP,
                                    c.part_est[:, 2] - PART_H / 2 + 0.011 + args.tip_clear)
+    if args.z_prior:
+        grasp_pt[:, 2] = torch.maximum(grasp_pt[:, 2], origins[:, 2] + 0.011 + args.tip_clear)
     if args.inhand == "perceived":
         use = c.inhand_n > 0
         off_w = rot_from_G(c.inhand_off, gy)
@@ -782,7 +794,7 @@ def ctrl_step(c: Ctrl):
     off_rot = torch.stack([cs * off_xy[:, 0] - sn * off_xy[:, 1], sn * off_xy[:, 0] + cs * off_xy[:, 1]], -1)
     place_tcp = torch.zeros_like(tcp_p)
     place_tcp[:, :2] = c.pocket_est[:, :2] + off_rot
-    place_tcp[:, 2] = c.pocket_est[:, 2] + RELEASE_GAP + off_z
+    place_tcp[:, 2] = c.pocket_est[:, 2] + args.release_gap + off_z
     above_place = place_tcp.clone()
     above_place[:, 2] += 0.10
     pocket_hover = c.pocket_est.clone()
@@ -904,7 +916,7 @@ def ctrl_step(c: Ctrl):
     c.set((st == C_TRANSIT) & ~gone & (reached | (t > 120)), C_PAUSE)
     c.set((st == C_PAUSE) & ~gone & (((t >= 6) & (pos_err < 0.003)) | (t >= 30)), C_INSERT)
     c.set((st == C_INSERT) & (((place_tcp - tcp_p).norm(dim=-1) < 0.003) | (t > 80)), C_RELEASE)
-    c.set((st == C_RELEASE) & (t >= 6) & (fj < 0.15), C_RETREAT)
+    c.set((st == C_RELEASE) & (((t >= 6) & (fj < 0.15)) | (t >= 25)), C_RETREAT)  # v2: timeout if blocked
     m_ = (st == C_RETREAT) & ((tcp_p[:, 2] > c.pocket_est[:, 2] + c.hover_pocket - 0.01) | (t > 60))
     c.part_n = torch.where(m_, torch.zeros_like(c.part_n), c.part_n)
     c.seat_acc = torch.where(m_, torch.zeros_like(c.seat_acc), c.seat_acc)
@@ -1018,6 +1030,7 @@ def run():
     out = dict(meta=dict(mode=args.mode, ctrl=args.ctrl, tag=args.tag, bank=args.bank_in, num_envs=N,
                          max_steps=args.max_steps, weights=args.weights, inhand=args.inhand,
                          pocket_refine=args.pocket_refine, cam_rot_jitter_deg=args.cam_rot_jitter_deg,
+                         z_prior=args.z_prior, release_gap=args.release_gap,
                          cam_trans_scale=args.cam_trans_scale, part=args.part, jpeg_eval=args.jpeg_eval,
                          success_def="part seated (xy < clearance+2 mm, z within 4 mm, tilt < 8 deg) AND finger_joint "
                                      "< 0.4 rad; time = first such step (same as standin_gen.py run_eval)"),
