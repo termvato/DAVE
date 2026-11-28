@@ -5,6 +5,20 @@
 > (`photoreal/measured/cameras.json`) is the better camera for parts. See "Three cameras compared" below before
 > relying on anything else here.
 
+## Fix built: PR #11 [measured, 20:40 UK]
+Branch `dan/real-camera-v2` on `sub-14`: Aymeric's camera pose in tool0 for the real arm, the fixture taken at
+`G.NOMINAL` on the real arm, and the "not the real cell" check loosened to 60 mm (position only). Not merged.
+
+| robust segmenter, 270 real frames | part seen vs pick point (dx / dy) | median distance | within 10 / 15 / 25 mm |
+|---|---|---|---|
+| shipped correction (sub-08..14) | +16.1 / +8.0 mm | 25.4 mm | 12 / 30 / 82 of 167 |
+| PR #11 | -0.6 / +1.5 mm | 13.7 mm | 58 / 94 / 132 of 167 |
+
+Plain segmenter: +15.6 / +3.6 mm (34 of 173 within 15 mm) -> -0.4 / +1.4 mm (81 of 171). With the new camera the
+fixture's silhouette fit at home reads -27 to +12 mm in x (median -20.0), so the 60 mm check trips in 0 of 90 home
+frames. Scores: `wrist_camera/score_v2.py`; rerun with
+`RC_POLICY_CHECKOUT=<checkout folder> modal run tracks/E_real_video/modal_real.py::v2`.
+
 ## Three cameras compared [measured, 19:45 UK]
 Same 270 real wrist frames, sub-12 code, colour-robust segmenter, three wrist-camera models. Two references, both
 from the arm's own joints: where the gripper first closed on the part (pick point, vertical grasps), and the

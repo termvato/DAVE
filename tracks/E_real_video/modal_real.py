@@ -675,7 +675,9 @@ def wristdata(out: str = "/tmp/wristcal"):
 # ------------------------------------------------- real-frame parts benchmark for the camera policy (item 8)
 _here = Path(__file__).resolve()
 # a checkout of the `submit` branch next to this repo (only looked up on the laptop; inside Modal the code is at /policy)
-POLICY_DIR = (_here.parents[3] / "DAVE-sub09") if modal.is_local() and len(_here.parents) > 3 else Path("/nonexistent")
+import os as _os  # noqa: E402
+POLICY_DIR = ((_here.parents[3] / _os.environ.get("RC_POLICY_CHECKOUT", "DAVE-sub09"))
+              if modal.is_local() and len(_here.parents) > 3 else Path("/nonexistent"))
 policy_image = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("ffmpeg", "libgl1", "libglib2.0-0", "libegl1")
@@ -762,6 +764,9 @@ def real_parts(fi: int, weights_rev: str = "sub-10", camera: str = "real") -> di
             lab = seg(f)
             fixture, iou = fit(f, lab, K, cp, cR) if fit else P.fit_fixture(f, K, cp, cR, valid=(lab != 2).astype(np.uint8))
             fx = fixture or G.NOMINAL
+            fit_pose = [float(v) for v in fx]
+            if camera == "real" and hasattr(robot, "_real_p"):
+                fx = G.NOMINAL  # the v2 policy takes the fixture at its nominal pose on the real arm
             gate = None
             if sname == "robust" and hasattr(P, "GATE_CYAN"):
                 fxm, pt = lab == 1, lab >= P.CLASS_OFFSET
@@ -793,7 +798,8 @@ def real_parts(fi: int, weights_rev: str = "sub-10", camera: str = "real") -> di
                               "area_m2": float(inst["px"] * (np.linalg.norm(cp - st.pos) / K[0, 0]) ** 2),
                               "on_fixture": bool(P.min_fixture_dist(fx, np.array([[st.pos[0], st.pos[1]]])) <= 0.0)})
             rows.append({"ep": ep, "tag": tag, "seg": sname, "camera": camera, "gate": gate, "fixture_iou": float(iou),
-                         "fixture_off_mm": [1000 * (fx[0] - G.NOMINAL[0]), 1000 * (fx[1] - G.NOMINAL[1])],
+                         "fixture_off_mm": [1000 * (fit_pose[0] - G.NOMINAL[0]), 1000 * (fit_pose[1] - G.NOMINAL[1])],
+                         "fixture_yaw_deg": float(np.degrees(fit_pose[2] - G.NOMINAL[2])), "fixture_found": fixture is not None,
                          "cam_height": float(cp[2] + 0.187), "pick_xy": t["pick_xy"], "vertical": t["vertical"],
                          "pick_in_view": bool(20 <= uv[0] <= 620 and 20 <= uv[1] <= 240), "parts": parts})
             if ep % 5 == 0 and sname == "plain":
@@ -831,5 +837,20 @@ def cameras(out: str = "/tmp/realparts_cams"):
     rows = []
     for r in real_parts.starmap([(fi, "sub-10", cam) for cam in ("model", "aymeric") for fi in range(5)]):
         rows += r["rows"]
+    (Path(out) / "rows.json").write_text(json.dumps(rows))
+    print(len(rows), "rows")
+
+
+@app.local_entrypoint()
+def v2(out: str = "/tmp/realparts_v2"):
+    """The policy checkout named by RC_POLICY_CHECKOUT, its own real camera, both segmenters."""
+    import json
+
+    Path(out).mkdir(parents=True, exist_ok=True)
+    rows = []
+    for r in real_parts.starmap([(fi, "sub-10", "real") for fi in range(5)]):
+        rows += r["rows"]
+        for n, d in r["shots"].items():
+            (Path(out) / f"{n}.jpg").write_bytes(d)
     (Path(out) / "rows.json").write_text(json.dumps(rows))
     print(len(rows), "rows")
