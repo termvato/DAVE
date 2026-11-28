@@ -1,0 +1,160 @@
+{
+ "kind": "expert",
+ "label": "expert",
+ "bank": "smoke",
+ "scorer": "engine-v2",
+ "summary": {
+  "tasks": {
+   "g_b24_hole": {
+    "n": 4,
+    "success": 4,
+    "rate": 1.0,
+    "wilson95": [
+     0.51,
+     1.0
+    ],
+    "points_mean": 91.88,
+    "points_ci95": [
+     81.57,
+     102.19
+    ],
+    "steps_success_mean": 186.8,
+    "q_success_mean": 0.663,
+    "q_limits": {
+     "bolt_m24x70 position": 3,
+     "none": 1
+    },
+    "end_reasons": {
+     "done": 4
+    },
+    "failed_seeds": []
+   },
+   "g_n36_pocket": {
+    "n": 4,
+    "success": 4,
+    "rate": 1.0,
+    "wilson95": [
+     0.51,
+     1.0
+    ],
+    "points_mean": 109.97,
+    "points_ci95": [
+     106.67,
+     113.26
+    ],
+    "steps_success_mean": 108.5,
+    "q_success_mean": 1.0,
+    "q_limits": {
+     "none": 4
+    },
+    "end_reasons": {
+     "done": 4
+    },
+    "failed_seeds": []
+   }
+  },
+  "est_total": 100.92
+ },
+ "episodes": [
+  {
+   "task": "g_b24_hole",
+   "seed": 1000,
+   "success": true,
+   "score": 84.04069347420607,
+   "steps": 241,
+   "quality": 0.4986166805973127,
+   "quality_limit": "bolt_m24x70 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.62
+  },
+  {
+   "task": "g_b24_hole",
+   "seed": 1001,
+   "success": true,
+   "score": 86.60897965159984,
+   "steps": 128,
+   "quality": 0.44542202317139407,
+   "quality_limit": "bolt_m24x70 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.32
+  },
+  {
+   "task": "g_b24_hole",
+   "seed": 1002,
+   "success": true,
+   "score": 107.2881869049588,
+   "steps": 128,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.29
+  },
+  {
+   "task": "g_b24_hole",
+   "seed": 1003,
+   "success": true,
+   "score": 89.5727058984192,
+   "steps": 250,
+   "quality": 0.7083772050429029,
+   "quality_limit": "bolt_m24x70 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.58
+  },
+  {
+   "task": "g_n36_pocket",
+   "seed": 1000,
+   "success": true,
+   "score": 106.62729500038108,
+   "steps": 134,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.32
+  },
+  {
+   "task": "g_n36_pocket",
+   "seed": 1001,
+   "success": true,
+   "score": 113.02553935793783,
+   "steps": 86,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.21
+  },
+  {
+   "task": "g_n36_pocket",
+   "seed": 1002,
+   "success": true,
+   "score": 112.69387071858583,
+   "steps": 88,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.22
+  },
+  {
+   "task": "g_n36_pocket",
+   "seed": 1003,
+   "success": true,
+   "score": 107.51538766995965,
+   "steps": 126,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.3
+  }
+ ],
+ "params": {
+  "task_pack": "/home/termvato/VatoLabs/reality-check-hack/tracks/B_data/tasks_gen"
+ },
+ "wall_s": 2.0
+}

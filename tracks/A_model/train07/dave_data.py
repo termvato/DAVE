@@ -28,6 +28,7 @@ class DaveAug:
     p_geom: float = 0.8
     crop_min: float = 0.9
     rot_deg: float = 3.0
+    relative_key: str = ""  # manual relative actions: item[key][..., :6] -= observation.state[:6]
 
 
 def _tf(cfg: DaveAug):
@@ -48,6 +49,10 @@ def _geom(img: torch.Tensor, cfg: DaveAug) -> torch.Tensor:
 
 
 def apply(item: dict, cfg: DaveAug) -> dict:
+    if cfg.relative_key and cfg.relative_key in item:
+        a = item[cfg.relative_key].clone()
+        a[..., :6] -= item["observation.state"][..., :6]
+        item[cfg.relative_key] = a
     if cfg.aug:
         color = _tf(cfg)
         for k in LIVE + GOALS:

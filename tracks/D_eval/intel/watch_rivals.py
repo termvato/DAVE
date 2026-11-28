@@ -60,11 +60,13 @@ ISSUE_REPOS = ["lucasucal/reality-check-contestants", "whistlerobotics/ai-engine
                "lucasucal/ai-engine-hackathon-2026"]
 SEED_REPOS = ["tng4480/reality-check-submission", "w3joe/rc-qwen-visionik-policy", "FHL-08/reality_check_learn",
               "FHL-08/reality_check_brain", "lukaschudy/reality-check-policy", "EddieSemenov/aiengine-nov26",
-              "Harrishayy/tomandethan", "Harrishayy/rc-policy", "AhmedZekry04/Zero-Shot-Reality-Check-Hack", "AshuMaths1729/RealityCheck",
+              "Harrishayy/tomandethan", "Harrishayy/rc-policy",
+              "krishnanefx/reality-check-hack-2026", "Ice-Citron/Reality-Check-Hackathon", "EddieSemenov/cre-a-team-policy",
+              "AhmedZekry04/Zero-Shot-Reality-Check-Hack", "AshuMaths1729/RealityCheck",
               "DanielBryars/reality-check-robotics", "Zakee47/reality-check-contestants",
               "desmondzee/ai-engine-hackathon-2026", "w3joe/ai-engine-hackathon-2026"]
 HF_MODEL_SEARCH = ["reality-check", "realitycheck", "reality_check", "ur12e", "rc-policy", "rc-ur12e", "rc_sdk",
-                   "robotiq", "fastener", "rc-smolvla", "rc-pi05"]
+                   "robotiq", "fastener", "rc-smolvla", "rc-pi05", "realitycheck-policy"]
 HF_DATASET_SEARCH = ["reality-check", "reality_check", "ur12e", "fastener", "rc-public", "robotiq"]
 HF_EVENT_DATASETS = ["w3joe/reality-check-dataset", "w3joe/rc-public-sim-episodes",
                      "azarath-faisal/reality-check-ur12e-fasteners-4img"]

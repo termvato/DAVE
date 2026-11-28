@@ -6,6 +6,7 @@ Usage (in-process):
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
 
@@ -38,11 +39,15 @@ class P:
     close_steps = 7
     open_steps = 4
     lift_h = 0.08
-    clear = 0.035      # part clearance over the fixture block top during transit
-    w_bolt = 2.0       # rad/s tool rotation cap while turning a bolt head-up
+    clear = 0.05       # part clearance over the fixture block top during transit
+    corner_tol = 0.03  # rad: wait at path corners until the servo has caught up this far
+    w_bolt = float(os.environ.get("RC_WBOLT", "0.6"))       # rad/s tool rotation cap while turning a bolt head-up
     bolt_pre_h = 0.03  # pre-insert: bolt tip this much above its release depth
     bolt_high_h = 0.06 # transit end point above the pre-insert pose
     z_safe = 0.32      # gripperframe height for free reconfiguration moves
+    pad_clear = 0.03   # pad tips this far above the fixture top when passing over it
+    slow_zone = 0.02   # last metres before a contact at v_contact
+    v_contact = 0.08
 
 
 # ----------------------------------------------------------------------------- part helpers
@@ -95,6 +100,40 @@ def cur_yaw(ctl: Ctl) -> float:
 
 # ----------------------------------------------------------------------------- primitives
 
+def _near_fixture(sc: Scene, p0: np.ndarray, p1: np.ndarray, margin: float = 0.08) -> bool:
+    fp = sc.env.fixture_pose
+    return any(fp.distance(p0[:2] + t * (p1[:2] - p0[:2])) < margin for t in np.linspace(0, 1, 9))
+
+
+def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray, grip: float) -> None:
+    """Free move to p_target, coming down vertically; over or near the fixture the pads first clear its top
+    (contact with the block edge costs hundreds of newtons of TCP force)."""
+    p_now, _R = ctl.cmd_pose()
+    z_clear = BLOCK_TOP + P.pad_clear + tip_depth(grip)
+    high = p_target.copy()
+    if _near_fixture(sc, p_now, p_target):
+        high[2] = max(p_target[2] + 0.03, z_clear)
+    else:
+        high[2] = p_target[2] + 0.03
+    if p_now[2] < high[2] - 0.01 and _near_fixture(sc, p_now, p_now):
+        ctl.line(np.array([p_now[0], p_now[1], high[2]]), _R, vmax=P.v_free, grip=grip)
+    if not ctl.goto(high, R, grip=grip):
+        safe_retreat(ctl, max(0.30, high[2]))
+        if not ctl.goto(high, R, grip=grip):
+            ctl.line(high, R, vmax=P.v_free, grip=grip)
+    ctl.line(p_target, R, vmax=P.v_free, grip=grip)
+
+
+def descend_slow(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, grip: float | None = None) -> None:
+    """Approach a contact: normal speed, then the last `slow_zone` metres at `v_contact`."""
+    p_now, _R = ctl.cmd_pose()
+    d = p_goal - p_now
+    L = float(np.linalg.norm(d))
+    if L > P.slow_zone:
+        ctl.line(p_goal - d / L * P.slow_zone, R, vmax=P.v_near, grip=grip)
+    ctl.line(p_goal, R, vmax=P.v_contact, grip=grip)
+
+
 def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarray, width: float,
           pre_open: float = 0.025) -> None:
     """Pre-shape, approach from above along the tool axis, descend, close, check."""
@@ -102,12 +141,9 @@ def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarr
     approach = R_grasp[:, 2]
     p_pre = p_grasp - approach * P.approach_h
     ctl.phase(f"approach {name}")
-    if not ctl.goto(p_pre, R_grasp, grip=g_open):
-        safe_retreat(ctl, max(0.25, p_pre[2]))
-        if not ctl.goto(p_pre, R_grasp, grip=g_open):
-            ctl.line(p_pre, R_grasp, vmax=P.v_free, grip=g_open)
+    approach_from_above(ctl, sc, p_pre, R_grasp, g_open)
     ctl.phase(f"descend {name}")
-    ctl.line(p_grasp, R_grasp, vmax=P.v_near, grip=g_open)
+    descend_slow(ctl, p_grasp, R_grasp, g_open)
     ctl.settle(tol=0.003, max_n=6)
     ctl.phase(f"close {name}")
     ctl.hold(P.close_steps, grip=0.0)
@@ -151,9 +187,11 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
     p, R = ctl.cmd_pose()
     if p[2] < z_travel - 1e-3:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free, grip=grip)
+        ctl.settle(tol=P.corner_tol, max_n=6)  # no corner cutting over the block edge
     ctl.line(np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])]), R_goal, vmax=P.v_free, grip=grip)
     if p_goal[2] < z_travel - 1e-3:
-        ctl.line(p_goal, R_goal, vmax=P.v_place, grip=grip)
+        ctl.settle(tol=P.corner_tol, max_n=6)
+        descend_slow(ctl, p_goal, R_goal, grip)
 
 
 def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
@@ -218,6 +256,44 @@ def bolt_grasp_pose(ctl: Ctl, sc: Scene, name: str, yaw_ref: float):
 
 # ----------------------------------------------------------------------------- task: bolt_to_tray
 
+def place_washer(ctl: Ctl, sc: Scene, name: str, centre: np.ndarray, guide_top: float | None = None) -> None:
+    """Put a held washer flat with its centre at `centre` (top-down gripper, any yaw), coming down vertically.
+    guide_top: z of a standing shank's top the washer must pass over (descend slowly from above it)."""
+    part = sc.part(name)
+    p_l, R_l = in_hand(ctl, sc, name)
+    _p, R_now = ctl.cmd_pose()
+    a_w = R_now @ R_l[:, 2]  # washer axis, world
+    tgt = np.array([0, 0, 1.0]) if a_w[2] >= 0 else np.array([0, 0, -1.0])
+    axis = np.cross(a_w, tgt)
+    sn = np.linalg.norm(axis)
+    Rfix = np.eye(3) if sn < 1e-6 else axis_angle_R(axis / sn, math.atan2(sn, float(a_w @ tgt)))
+    Rg = Rfix @ R_now
+    pg = centre - Rg @ p_l
+    low = 0.5 * part.thickness
+    z_travel = max(BLOCK_TOP + P.clear + low + 0.01, (guide_top or 0) + low + 0.03) + (pg[2] - centre[2])
+    ctl.phase(f"transit {name}")
+    p, R = ctl.cmd_pose()
+    if p[2] < z_travel:
+        ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free)
+        ctl.settle(tol=P.corner_tol, max_n=6)
+    ctl.line(np.array([pg[0], pg[1], z_travel]), Rg, vmax=P.v_free, wmax=P.w_bolt)
+    ctl.settle(tol=0.002, max_n=20)
+    # correct the in-hand estimate once settled, then come down
+    p_l, R_l = in_hand(ctl, sc, name)
+    pg = centre - Rg @ p_l
+    if guide_top is not None:
+        above = np.array([pg[0], pg[1], guide_top + low + 0.01 + (pg[2] - centre[2])])
+        ctl.line(above, Rg, vmax=P.v_near)
+        ctl.servo(ctl.q, tol=0.001, max_n=20)
+        ctl.line(pg, Rg, vmax=P.v_contact)
+    else:
+        descend_slow(ctl, pg, Rg)
+    ctl.servo(ctl.q, tol=0.001, max_n=15)
+    ctl.phase(f"release {name}")
+    release(ctl, 0.75)
+    retreat(ctl, 0.05)
+
+
 def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
     tray = sc.seat("tray")
     part = sc.part(name)
@@ -244,7 +320,7 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
         if best is None or cost < best[0]:
             best = (cost, yaw, Rg, R_part)
     _c, yaw, Rg, R_part = best
-    drop = 0.010
+    drop = 0.025 if part.shape == "washer" else 0.012
     if part.shape == "bolt" and a_vert:
         # carried hanging (standing or leaning start): tilt the tool so the bolt hangs plumb, head down,
         # and set it down on its head (stable) instead of letting it topple over a tray wall.
@@ -255,7 +331,7 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
         Rfix = np.eye(3) if s < 1e-6 else axis_angle_R(axis / s, math.atan2(s, float(a_w @ target)))
         Rg = Rfix @ R_now
         R_part = Rg @ R_l
-        drop = 0.003
+        drop = 0.008
     # part centre over the tray centre, lowest point ~8 mm above the floor
     centre_l = p_l
     if part.shape == "bolt":
@@ -399,8 +475,14 @@ def topple_nut(ctl: Ctl, sc: Scene, name: str) -> None:
     part = sc.part(name)
     n = np.array([R[0, 2], R[1, 2], 0.0])
     n /= np.linalg.norm(n)
-    fix = np.array([sc.env.fixture_pose.x, sc.env.fixture_pose.y])
-    if float(n[:2] @ (pos[:2] - fix)) < 0:  # push away from the fixture
+    fp = sc.env.fixture_pose
+
+    def clearance(nn):
+        start = pos[:2] - nn[:2] * (0.5 * part.thickness + 0.012)
+        land = pos[:2] + nn[:2] * (0.5 * part.across_flats + 0.01)
+        return min(fp.distance(start) - 0.02, fp.distance(land))
+
+    if clearance(-n) > clearance(n):
         n = -n
     yaw = yaw_near(math.atan2(n[1], n[0]), cur_yaw(ctl))
     Rg = topdown_R(yaw)
@@ -408,8 +490,8 @@ def topple_nut(ctl: Ctl, sc: Scene, name: str) -> None:
     start = pos - n * (0.5 * part.thickness + 0.012)
     gz = tip_z + tip_depth(0.0)
     ctl.phase(f"topple {name}")
-    ctl.line(np.array([start[0], start[1], gz + 0.05]), Rg, vmax=P.v_free, grip=0.0)
-    ctl.line(np.array([start[0], start[1], gz]), Rg, vmax=P.v_near, grip=0.0)
+    approach_from_above(ctl, sc, np.array([start[0], start[1], gz + 0.03]), Rg, 0.0)
+    descend_slow(ctl, np.array([start[0], start[1], gz]), Rg, 0.0)
     end = pos + n * (0.5 * part.thickness + 0.04)
     ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=0.2, grip=0.0)
     lift(ctl, 0.05, v=P.v_free)
@@ -553,7 +635,7 @@ def tilted_grasp_feasible(ctl: Ctl, part, head_xy: np.ndarray, d: np.ndarray) ->
     Rg = np.column_stack([x, y, approach])
     L = part.length + part.head_height
     tip = np.array([head_xy[0], head_xy[1], 0.0]) + d * L
-    T = tip + h * BOLT_CORNER
+    T = tip + h * bolt_corner(part)
     T[2] = BOLT_PAD_LOW + 0.0135 * math.sin(phi)
     pg = T - approach * tip_depth(g_for_gap(part.diameter))
     return any(feasible(ctl, pg, R) is not None for R in (Rg, Rg @ np.diag([-1.0, -1.0, 1.0])))
@@ -562,7 +644,18 @@ def tilted_grasp_feasible(ctl: Ctl, part, head_xy: np.ndarray, d: np.ndarray) ->
 BOLT_PHI = math.radians(float(__import__("os").environ.get("RC_BOLT_PHI", "15")))  # pick tilt about the closing axis, toward the tip
 BOLT_CORNER = float(__import__("os").environ.get("RC_BOLT_CORNER", "0.033"))  # pads tip-edge centre along the shank from the tip (m)
 BOLT_PAD_LOW = 0.004           # lowest pad point above the table at the grasp (m)
-BOLT_TIP_DEPTH = 0.009         # release with the tip this far below the hole's top face
+BOLT_TIP_DEPTH = 0.005         # release with the tip at least this far below the hole's top face
+
+
+def bolt_corner(part) -> float:
+    """Grasp point along the shank from the tip: 2/3 of the shank (33 mm on the M16, as tuned)."""
+    return {0.05: BOLT_CORNER, 0.07: float(os.environ.get("RC_C24", "0.033")),
+            0.1: float(os.environ.get("RC_C30", "0.033"))}.get(round(part.length, 2), BOLT_CORNER * part.length / 0.05)
+
+
+def bolt_tip_depth(part) -> float:
+    """Insert long bolts deeper before letting go (pads stay ~9 mm above the top face): less drop, less jamming."""
+    return max(BOLT_TIP_DEPTH, bolt_corner(part) - 0.035)
 
 
 def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s: float = None) -> None:
@@ -570,7 +663,7 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
     so the later head-up insertion needs the tool only (90 deg - phi) off vertical. `corner_s`: along-shank
     position (from the tip) of the pads' tip-edge centre."""
     phi = BOLT_PHI if phi is None else phi
-    corner_s = BOLT_CORNER if corner_s is None else corner_s
+    corner_s = bolt_corner(sc.part(name)) if corner_s is None else corner_s
     pos, R = sc.pose(name)
     part = sc.part(name)
     a_b = R[:, 0]
@@ -614,7 +707,7 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
         raise ExpertFailure(f"{name} dropped on lift")
 
 
-def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> None:
     seat = sc.seat(seat_id)
     part = sc.part(name)
     if not holding(ctl, name):
@@ -624,7 +717,8 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     for k in range(24):
         R_part = Rz(k * math.pi / 12) @ _HEAD_UP
         Rg = R_part @ R_l.T
-        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z - BOLT_TIP_DEPTH])
+        lift_on = sc.part(on).thickness if on else 0.0
+        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - bolt_tip_depth(part)])
         p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
         pg = p_part - Rg @ p_l
         cands.append((pg, Rg))
@@ -641,16 +735,39 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     ctl.phase(f"transit {name}")
     p_now, R_now = ctl.cmd_pose()
     high = pre + np.array([0, 0, P.bolt_high_h])
-    if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",)):
-        # straight up first, then the joint move from up there
-        ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
-        if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), n_check=20):
+    # straight up first (the joint move would sweep the held bolt through the block), then the joint move
+    ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
+    ctl.settle(tol=P.corner_tol, max_n=6)
+    heavy = sc.env.mass(name) > 0.02
+    rot_step = float(os.environ.get("RC_ROTSTEP", "0.02")) if heavy else 0.049
+    if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), step=rot_step):
+        if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), n_check=20, step=rot_step):
             top = np.array([high[0], high[1], max(high[2], P.z_safe)])
-            if not ctl.goto(top, Rg, check_parts=False, ignore=("pad",), n_check=20):
+            if not ctl.goto(top, Rg, check_parts=False, ignore=("pad",), n_check=20, step=rot_step):
                 raise ExpertFailure("no collision-free path to the insertion pose")
             ctl.line(high, Rg, vmax=P.v_free)
     q_high = ctl.q
     ctl.servo(q_high, tol=0.002, max_n=30)
+    # the bolt may have turned in the grip on the way: re-measure and straighten it before going down
+    for _ in range(2):
+        p_l, R_l = in_hand(ctl, sc, name)
+        _pc, Rc = ctl.cmd_pose()
+        a_w = Rc @ R_l[:, 0]
+        ang = math.acos(min(1.0, float(a_w[2])))
+        if ang < math.radians(1.5):
+            break
+        axis = np.cross(a_w, np.array([0, 0, 1.0]))
+        Rg = axis_angle_R(axis / np.linalg.norm(axis), ang) @ Rc
+        R_part = Rg @ R_l
+        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - bolt_tip_depth(part)])
+        p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
+        pg = p_part - Rg @ p_l
+        pre = pg + np.array([0, 0, P.bolt_pre_h])
+        high = pre + np.array([0, 0, P.bolt_high_h])
+        ctl.phase(f"straighten {name}")
+        ctl.line(high, Rg, vmax=P.v_near, wmax=0.6)
+        q_high = ctl.q
+        ctl.servo(q_high, tol=0.002, max_n=30)
     off = ctl.env.target - q_high  # steady-state servo offset in this pose: keep it while descending
     qs = ctl.plan_line(pre, Rg, q0=q_high)
     ctl.follow([q + off for q in qs], vmax=P.v_near)
@@ -668,7 +785,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     ctl.phase(f"insert {name}")
     qs = ctl.plan_line(pg + err, Rg, q0=q_pre)
     off = ctl.env.target - q_pre  # keep the servo offset found at the pre pose while descending
-    ctl.follow([q + off for q in qs], vmax=0.15)
+    ctl.follow([q + off for q in qs], vmax=P.v_contact)
     ctl.servo(qs[-1], tol=0.001, max_n=25)
     ctl.phase(f"release {name}")
     release(ctl, 0.5)
@@ -729,8 +846,16 @@ def _do_goal(ctl: Ctl, sc: Scene, goal) -> None:
     name = goal.part
     part = sc.part(name)
     seat = sc.seat(goal.seat) if goal.seat else None
-    if seat is None or goal.on or goal.pose:
+    if goal.pose:
         raise ExpertFailure(f"goal kind not supported: {goal}")
+    if seat is None:  # a washer onto a standing bolt
+        if part.shape != "washer" or not goal.on:
+            raise ExpertFailure(f"goal kind not supported: {goal}")
+        pick_washer(ctl, sc, name)
+        pts = sc.env.bolt_points(goal.on)
+        c = pts["under_head"] + np.array([0, 0, 0.5 * part.thickness + 0.006])
+        place_washer(ctl, sc, name, c, guide_top=float(pts["tip"][2]))
+        return
     if part.shape == "nut" and is_on_edge(sc, name):
         topple_nut(ctl, sc, name)
     if seat.kind == "tray":
@@ -747,7 +872,10 @@ def _do_goal(ctl: Ctl, sc: Scene, goal) -> None:
         if abs(R[2, 0]) > math.sin(math.radians(45)):
             lay_down_leaning_bolt(ctl, sc, name)
         pick_bolt_tilted(ctl, sc, name)
-        insert_bolt(ctl, sc, name, goal.seat)
+        insert_bolt(ctl, sc, name, goal.seat, on=goal.on)
+    elif seat.kind == "hole_vertical" and part.shape == "washer":
+        pick_washer(ctl, sc, name)
+        place_washer(ctl, sc, name, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.5 * part.thickness + 0.003]))
     elif seat.kind == "hex_pocket" and part.shape == "nut":
         pick_nut(ctl, sc, name)
         place_nut(ctl, sc, name, goal.seat)
@@ -769,7 +897,16 @@ def expert_generic(ctl: Ctl) -> None:
                 break
             try:
                 _do_goal(ctl, sc, goal)
-                break
+                b = env.part_body[goal.part]
+                for _ in range(25):  # let it settle
+                    if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
+                        break
+                    ctl.hold(1)
+                seat = env.seats.get(goal.seat) if goal.seat else None
+                if env._goal_ok(goal) or (seat is not None and env._occupies(goal.part, seat)):
+                    break  # placed, or in its seat but imperfect: leave it (re-grasping a jammed part does harm)
+                ctl.phase(f"retry {goal.part} after: goal not met")
+                safe_retreat(ctl)
             except ExpertFailure as exc:
                 ctl.phase(f"retry {goal.part} after: {exc}")
                 ctl.hold(2, grip=1.0)

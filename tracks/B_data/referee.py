@@ -89,7 +89,10 @@ def summarize(rows: list[dict]) -> dict:
         lo, hi = wilson(k, n)
         pts = [float(r["score"] or 0.0) for r in rs]
         m, mlo, mhi = mean_ci(pts)
+        lim = {"tcp_force_n": 150.0, "momentum_kg_m_s": 25.0, "power_w": 300.0}
+        over = {k: sum(1 for r in rs if (r.get("safety_peaks") or {}).get(k, 0) > v) for k, v in lim.items()}
         out["tasks"][task] = {
+            "safety_over": over,
             "n": n, "success": k, "rate": k / n if n else 0.0, "wilson95": [round(lo, 3), round(hi, 3)],
             "points_mean": round(m, 2), "points_ci95": [round(mlo, 2), round(mhi, 2)],
             "steps_success_mean": round(statistics.fmean([r["steps"] for r in ok]), 1) if ok else None,
@@ -104,13 +107,14 @@ def summarize(rows: list[dict]) -> dict:
 
 
 def table(summary: dict) -> str:
-    lines = ["| task | success | Wilson 95 % | points (95 % CI) | steps (succ.) | Q (succ.) | Q limited by |",
-             "|---|---|---|---|---|---|---|"]
+    lines = ["| task | success | Wilson 95 % | points (95 % CI) | steps (succ.) | Q (succ.) | Q limited by | reps >150 N |",
+             "|---|---|---|---|---|---|---|---|"]
     for task, t in summary["tasks"].items():
         lim = ", ".join(f"{k} {v}" for k, v in t["q_limits"].items())
         lines.append(f"| {task} | {t['success']}/{t['n']} | {t['wilson95'][0]:.2f}-{t['wilson95'][1]:.2f} | "
                      f"{t['points_mean']:.2f} ({t['points_ci95'][0]:.2f}-{t['points_ci95'][1]:.2f}) | "
-                     f"{t['steps_success_mean']} | {t['q_success_mean']} | {lim} |")
+                     f"{t['steps_success_mean']} | {t['q_success_mean']} | {lim} | "
+                     f"{t.get('safety_over', {}).get('tcp_force_n', '?')} |")
     lines.append(f"\nest. public total (mean of task means): {summary['est_total']}")
     return "\n".join(lines)
 
@@ -150,8 +154,14 @@ def _expert_worker(args: tuple) -> list[dict]:
     import experts  # noqa: PLC0415
 
     for k, v in (params or {}).items():
-        setattr(experts.P, k, v)
-    env = TabletopEnv(task)
+        if k != "task_pack":
+            setattr(experts.P, k, v)
+    pack = (params or {}).get("task_pack")
+    if pack and (Path(pack) / f"{task}.json").exists():
+        from rc_engine.tasks.tabletop import load_task_file  # noqa: PLC0415
+        env = TabletopEnv(load_task_file(Path(pack) / f"{task}.json", default_visibility="public"))
+    else:
+        env = TabletopEnv(task)
     env.render = False
     rows = []
     for seed in seeds:
@@ -162,7 +172,8 @@ def _expert_worker(args: tuple) -> list[dict]:
         rows.append({"task": task, "seed": seed, "success": r["success"], "score": r["score"], "steps": r["steps"],
                      "quality": r["quality"], "quality_limit": r["quality_limit"],
                      "end_reason": "done" if r["success"] else ("expert_error" if r["error"] else "step_limit"),
-                     "error": r["error"], "wall_s": round(time.time() - t0, 2)})
+                     "error": r["error"], "wall_s": round(time.time() - t0, 2),
+                     "safety_peaks": {k: round(float(v), 1) for k, v in env.safety_peaks.items()}})
     return rows
 
 
@@ -193,11 +204,12 @@ def engine_up(url: str) -> bool:
         return False
 
 
-def start_engine(port: int) -> subprocess.Popen:
+def start_engine(port: int, task_pack: str | None = None) -> subprocess.Popen:
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     env["MUJOCO_GL"] = "egl"
     log = open(OUT_DIR / f"engine_{port}.log", "a")
-    proc = subprocess.Popen([str(ENGINE_DIR / ".venv" / "bin" / "python"), "-m", "rc_engine", "--port", str(port)],
+    extra = ["--task-packs", str(Path(task_pack).resolve())] if task_pack else []
+    proc = subprocess.Popen([str(ENGINE_DIR / ".venv" / "bin" / "python"), "-m", "rc_engine", "--port", str(port), *extra],
                             cwd=ENGINE_DIR, env=env, stdout=log, stderr=subprocess.STDOUT)
     url = f"http://127.0.0.1:{port}"
     for _ in range(240):
@@ -225,7 +237,8 @@ def run_http(policy: str, engine: str, tasks: list[str], seeds: list[int], room:
         raise RuntimeError(f"rc_runner.practice exited {proc.returncode}")
     out = json.loads(proc.stdout.strip().splitlines()[-1])
     rows = [{k: e.get(k) for k in ("task", "seed", "success", "score", "steps", "quality", "quality_limit",
-                                   "end_reason", "failure_code")} | {"act": e.get("act"), "clamps": e.get("clamps")}
+                                   "end_reason", "failure_code")} | {"act": e.get("act"), "clamps": e.get("clamps"),
+                                                                     "safety_peaks": e.get("safety_peaks")}
             for e in out["episodes"]]
     return rows, {"runner_total": out.get("total"), "runner_breakdown": out.get("breakdown"),
                   "startup": out.get("startup")}
@@ -243,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--label", default=name)
         p.add_argument("--log", action="store_true", help="write a runlog.py record (track B)")
         p.add_argument("--device", default="RTX 4070 laptop")
+        p.add_argument("--task-pack", default="", help="engine task-pack dir (e.g. tracks/B_data/tasks_gen); "
+                       "--tasks all = every task in it")
     sub.choices["expert"].add_argument("--workers", type=int, default=6)
     sub.choices["expert"].add_argument("--param", action="append", default=[],
                                        help="override experts.P field, e.g. --param v_free=1.5")
@@ -261,10 +276,12 @@ def main(argv: list[str] | None = None) -> int:
         print(table(data["summary"]))
         return 0
     tasks = [t for t in args.tasks.split(",") if t]
+    if args.task_pack and tasks == ["all"]:
+        tasks = sorted(p.stem for p in Path(args.task_pack).glob("*.json"))
     seeds = load_bank(args.bank)
     t0 = time.time()
     if args.cmd == "expert":
-        params = {}
+        params = {"task_pack": str(Path(args.task_pack).resolve())} if args.task_pack else {}
         for kv in args.param:
             k, v = kv.split("=", 1)
             params[k] = float(v)
@@ -277,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
         if not engine:
             engine = f"http://127.0.0.1:{args.port}"
             if not engine_up(engine):
-                proc = start_engine(args.port)
+                proc = start_engine(args.port, args.task_pack or None)
         try:
             rows, extra = run_http(args.policy, engine, tasks, seeds, args.room, args.max_steps)
         finally:

@@ -40,6 +40,7 @@ GRIP_THRESH = float(os.environ.get("DAVE_GRIP_THRESH", "0.6"))
 # the episode's instruction). Overridden by /weights/dave_policy.json {"task_text", "n_exec", "grip_in_scale",
 # "grip_thresh"} so each package carries its own settings.
 TASK_TEXT = os.environ.get("DAVE_TASK_TEXT", "real_map")
+REL_MANUAL = False  # model predicts joints relative to the observed joints (ACT/SmolVLA trained with relative="manual")
 # Training-set phrasings (organisers' dataset task strings). Public tasks are mapped onto them; hidden tasks get the
 # instruction they come with.
 TRAY = "Move the object from the table into the tray."
@@ -90,7 +91,7 @@ class DaveSmolVLA(Policy):
             raise RuntimeError(f"{w} has no config.json / model.safetensors")
         _p("python", sys.version.split()[0], platform.machine(), "cpus", os.cpu_count(),
            "| memory.max", _read("/sys/fs/cgroup/memory.max"))
-        global N_EXEC, GRIP_IN_SCALE, GRIP_THRESH, TASK_TEXT
+        global N_EXEC, GRIP_IN_SCALE, GRIP_THRESH, TASK_TEXT, REL_MANUAL
         if (w / "dave_policy.json").is_file():
             import json
 
@@ -99,27 +100,36 @@ class DaveSmolVLA(Policy):
             GRIP_IN_SCALE = float(st.get("grip_in_scale", GRIP_IN_SCALE))
             GRIP_THRESH = float(st.get("grip_thresh", GRIP_THRESH))
             TASK_TEXT = str(st.get("task_text", TASK_TEXT))
+            REL_MANUAL = bool(st.get("relative_manual", False))
+        if os.environ.get("DAVE_N_EXEC_FORCE"):  # local/Modal scoring sweeps only
+            N_EXEC = int(os.environ["DAVE_N_EXEC_FORCE"])
         import torch
         from lerobot.configs.policies import PreTrainedConfig
-        from lerobot.policies.factory import make_pre_post_processors
-        from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+        from lerobot.policies.factory import get_policy_class, make_pre_post_processors
 
         dev = "cuda" if torch.cuda.is_available() else "cpu"
         _p("torch", torch.__version__, "cuda", torch.version.cuda,
            torch.cuda.get_device_name(0) if dev == "cuda" else "cpu")
         cfg = PreTrainedConfig.from_pretrained(str(w))
         cfg.device = dev
-        cfg.load_vlm_weights = False
-        if (w / "smolvlm2").is_dir():
-            cfg.vlm_model_name = str(w / "smolvlm2")
-        for k in ("compile_model",):
-            if hasattr(cfg, k):
-                setattr(cfg, k, False)
-        cfg.n_action_steps = max(cfg.n_action_steps, N_EXEC)
-        self.policy = SmolVLAPolicy.from_pretrained(str(w), config=cfg).to(dev).eval()
         overrides: dict[str, Any] = {"device_processor": {"device": dev}}
-        if (w / "smolvlm2").is_dir():  # saved preprocessor names the hub id; offline it must be the bundled copy
-            overrides["tokenizer_processor"] = {"tokenizer_name": str(w / "smolvlm2")}
+        if cfg.type == "smolvla":
+            cfg.load_vlm_weights = False
+            if (w / "smolvlm2").is_dir():  # saved preprocessor names the hub id; offline it is the bundled copy
+                cfg.vlm_model_name = str(w / "smolvlm2")
+                overrides["tokenizer_processor"] = {"tokenizer_name": str(w / "smolvlm2")}
+        elif cfg.type in ("pi05", "pi0"):
+            if (w / "paligemma_tok").is_dir():
+                cfg.text_tokenizer_name = str(w / "paligemma_tok")
+                overrides["tokenizer_processor"] = {"tokenizer_name": str(w / "paligemma_tok")}
+            if dev == "cuda":
+                cfg.dtype = torch.bfloat16  # trained fp32; bf16 for inference speed (briefing trap 4)
+        elif cfg.type == "act":
+            cfg.pretrained_backbone_weights = None
+        if hasattr(cfg, "compile_model"):
+            cfg.compile_model = False
+        cfg.n_action_steps = max(cfg.n_action_steps, N_EXEC)
+        self.policy = get_policy_class(cfg.type).from_pretrained(str(w), config=cfg).to(dev).eval()
         self.pre, self.post = make_pre_post_processors(
             self.policy.config, pretrained_path=str(w), preprocessor_overrides=overrides)
         self.dev = dev
@@ -127,7 +137,7 @@ class DaveSmolVLA(Policy):
         self.has_vel = "observation.velocity" in self.policy.config.input_features
         self.episodes: dict[str, _Episode] = {}
         _p("inputs", list(self.policy.config.input_features), "chunk", self.policy.config.chunk_size,
-           "n_exec", N_EXEC, "grip", GRIP_IN_SCALE, GRIP_THRESH, "text", TASK_TEXT, f"load {time.perf_counter() - t0:.1f} s")
+           "n_exec", N_EXEC, "grip", GRIP_IN_SCALE, GRIP_THRESH, "text", TASK_TEXT, "rel_manual", REL_MANUAL, f"load {time.perf_counter() - t0:.1f} s")
         # warm the kernels once so the first judged call is not slow
         dummy = {"proprio": {"joint_pos": HOME_Q.tolist(), "joint_vel": [0.0] * 6, "gripper": 1.0},
                  "instruction": TRAY, "images": None}
@@ -174,6 +184,9 @@ class DaveSmolVLA(Policy):
         a = chunk.detach().float().cpu().numpy()
         while a.ndim > 2:
             a = a[0]
+        if REL_MANUAL:
+            a = a.copy()
+            a[:, :6] += np.asarray(pr["joint_pos"], dtype=a.dtype)
         return a  # (chunk_size, 7) absolute joints + gripper
 
     # ------------------------------------------------------------------------------------------------ act
@@ -234,3 +247,6 @@ class DaveSmolVLA(Policy):
             _p(f"{obs.get('task_id')} step {step} task {task[:30]!r} act {(time.perf_counter() - t) * 1000:.0f} ms"
                f" grip {actions[0]['gripper']:.2f}")
         return out
+
+
+DavePolicy = DaveSmolVLA  # generic name: any LeRobot policy type (smolvla, pi05, act) packaged by modal_a.py

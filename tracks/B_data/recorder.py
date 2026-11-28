@@ -37,6 +37,8 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 OUT_ROOT = Path(os.environ.get("RC_SIM_OUT", str(ROOT / "data" / "sim")))
 TASK_IDS = {"bolt_to_tray": 0, "bolt_and_nut_to_fixture": 1}
+for _i, _f in enumerate(sorted((HERE / "tasks_gen").glob("*.json"))):
+    TASK_IDS[_f.stem] = 2 + _i  # generated coverage tasks (gen_tasks.py)
 CAMS = ("wrist", "left", "right")
 
 
@@ -172,7 +174,7 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
     else:
         env = TabletopEnv(task)
     side = open(root / "meta" / "rc_episodes.jsonl", "a")
-    stats = {"tried": 0, "saved": 0, "frames": 0, "recovery": {}, "fail": 0}
+    stats = {"task": task, "tried": 0, "saved": 0, "frames": 0, "recovery": {}, "fail": 0}
     t0 = time.time()
     i = 0
     while stats["saved"] < n_target and stats["tried"] < n_target * max_tries_factor:
@@ -273,6 +275,8 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
 
 
 def _shard_entry(args):
+    if isinstance(args, dict):
+        return run_shard(**args)
     return run_shard(*args)
 
 
@@ -306,19 +310,21 @@ def main(argv=None) -> int:
     return 0
 
 
-def merge(name: str, shards: int) -> Path:
+def merge(name: str, shards: int, roots: list | None = None, out: Path | None = None) -> Path:
     from lerobot.datasets.aggregate import aggregate_datasets
 
-    roots = [OUT_ROOT / f"{name}_shards" / f"s{s}" for s in range(shards)]
-    out = OUT_ROOT / name
-    aggregate_datasets(repo_ids=[f"local/{name}_s{s}" for s in range(shards)], aggr_repo_id=f"local/{name}",
+    roots = roots or [OUT_ROOT / f"{name}_shards" / f"s{s}" for s in range(shards)]
+    roots = [Path(r) for r in roots]
+    shards = len(roots)
+    out = out or OUT_ROOT / name
+    aggregate_datasets(repo_ids=[f"local/{name}_{r.name}" for r in roots], aggr_repo_id=f"local/{name}",
                        roots=roots, aggr_root=out)
     # sidecar: concatenate with global episode indices
     lines, base = [], 0
     for r in roots:
         recs = [json.loads(x) for x in (r / "meta" / "rc_episodes.jsonl").read_text().splitlines() if x.strip()]
         for rec in recs:
-            rec["shard"] = r.name
+            rec.setdefault("shard", r.name)
             rec["episode_index"] += base
             lines.append(json.dumps(rec))
         base += len(recs)
