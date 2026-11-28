@@ -598,6 +598,7 @@ class Agent:
                 world = yield from self._init_world((yield OBS))
                 self.world = world
                 continue
+            lost_ = []
             for gi, (pname, seat) in enumerate(list(world.goals)):
                 if pname in world.parts and hasattr(self.perceiver, "refine"):
                     lay_div = getattr(self, "_lay_div", {}).get((getattr(self, "_placed_ep", None), seat), 0)
@@ -610,9 +611,21 @@ class Agent:
                         st = yield from self.perceiver.refine(self, st, force=alt)
                         self.log(f"[agent] {pname} re-measured as {alt}")
                     world.parts[pname] = st
+                    if st.extra.get("lost") and os.environ.get("RCP_F2", "0") == "1":
+                        lost_.append((pname, seat))
                     if st.extra.get("retyped_from") and seat in G.SEAT_PART:
                         world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
                         self.log(f"[agent] goal re-targeted: {pname} is {st.part_id} -> {G.PART_SEAT[st.part_id]}")
+            for g_ in lost_:
+                # F2: not on the table where it was last seen, even from a close look: do not grasp at a stale pose
+                if g_ in world.goals:
+                    world.goals.remove(g_)
+                    self.log(f"[agent] {g_[0]} not found near its last place: goal set aside this round")
+            if lost_ and not world.goals:
+                yield self.motion.hold(16 * 4, grip=1.0)
+                world = yield from self._init_world((yield OBS))
+                self.world = world
+                continue
             # a washer goes 'on' a bolt standing on its head: refine that bolt (top-down view fixes its xy)
             if any(seat == "on" for _n, seat in world.goals):
                 bolts = [n for n, p in world.parts.items() if p.part_id.startswith("bolt") and not p.extra.get("on_fixture")]
