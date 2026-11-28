@@ -56,6 +56,12 @@ Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py,
   charged; submissions close Sun 29 Nov 12:30; 6 tasks (2 public, 4 hidden); 4 repetitions per task; 60 s per
   repetition; /act budget 60 s per repetition; largest model 107.4 GB.
   [inference] Hidden tasks are 4 x 1.5 = 6 of 8 weight: generalisation decides the score.
+- Our event-like scene (pre_event/event_scene/, report pre_event/research_raw_20261128/20_event_scene.md, Sat
+  morning): asset-pack nuts/bolts/washers on UR10e + 2F-140 in the 3 rooms, 3 cameras. Scripted expert: nut lift
+  64/64, bolt lift 59/64, nut into hex pocket 64/64, nut onto peg 62/64; washers lying flat mostly fail (15/64).
+  Key fix: 2F-140 inner fingers must mirror the finger angle (pads parallel). The organisers' ur12e.urdf has the
+  same joint geometry as the UR10e (d1 0.1807, a2 0.6127, a3 0.57155, d4 0.17415, d5 0.11985, d6 0.11655).
+  Missing: episode recording to LeRobot, bolt placing, nut onto bolt.
 - Still open: Isaac version + render GPU, does the sim pause, Modal credit,
   episode length, precision definition, demo data.
 
