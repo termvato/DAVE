@@ -160,7 +160,13 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
         eng_env["RC_SAFETY_STOP"] = "enforce"
     eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", str(ep), "--task-packs", str(packs)],
                            cwd="/pk/engine", env=eng_env, stdout=open(elog, "w"), stderr=subprocess.STDOUT)
-    pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "TMPDIR": "/scratch/tmp"}
+    # each slot gets its own writable scratch (policies assemble files under RC_SCRATCH; shared paths collide)
+    scr = f"/scratch/slot{slot}"
+    for d in ("tmp", "home", "hf", "pycache", "triton", "inductor", "xdg"):
+        os.makedirs(f"{scr}/{d}", exist_ok=True)
+    pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "RC_SCRATCH": scr, "TMPDIR": f"{scr}/tmp", "HOME": f"{scr}/home",
+               "HF_HOME": f"{scr}/hf", "PYTHONPYCACHEPREFIX": f"{scr}/pycache", "TRITON_CACHE_DIR": f"{scr}/triton",
+               "TORCHINDUCTOR_CACHE_DIR": f"{scr}/inductor", "XDG_CACHE_HOME": f"{scr}/xdg"}
     pol = subprocess.Popen([sys.executable, "-m", "rc_runtime", "--submission", str(sub), "--port", str(pp),
                             "--host", "0.0.0.0"], cwd=str(sub), env=pol_env, stdout=open(plog, "w"),
                            stderr=subprocess.STDOUT)
