@@ -130,7 +130,8 @@ class Kin:
         self.jacp = np.zeros((3, m.nv))
         self.jacr = np.zeros((3, m.nv))
         self.held = None  # (part name, p_local, R_local) while carrying a part (see contacts)
-        self.held_ok: set = set()  # bodies the held part may touch (e.g. the washer a bolt goes through)
+        self.held_ok: set = set()
+        self.held_strict = False  # True on free-space paths: the held part must clear the fixture and table too  # bodies the held part may touch (e.g. the washer a bolt goes through)
 
     def sync(self) -> None:
         self.d.qpos[:] = self.env.data.qpos
@@ -211,11 +212,12 @@ class Kin:
             if not (r1 or r2):
                 continue
             other = g2 if r1 else g1
-            if (h1 or h2) and (not self.part_geom[other] or self.m.geom_bodyid[other] in self.held_ok):
+            if (h1 or h2) and ((not self.part_geom[other] and not self.held_strict)
+                               or self.m.geom_bodyid[other] in self.held_ok):
                 continue  # held part vs fixture/table (or the washer it goes through) is the task itself
             if ignore_parts and self.part_geom[other] and held_body is None:
                 continue
-            limit = FIXTURE_CLEARANCE - 0.002 if (clearance and self.fixture_geom[other]) else -0.001
+            limit = FIXTURE_CLEARANCE - 0.002 if (clearance and self.fixture_geom[other] and not (h1 or h2)) else -0.001
             if c.dist < limit:
                 out.append((self.m.geom(g1).name, self.m.geom(g2).name, float(c.dist)))
         return out
@@ -390,9 +392,13 @@ class Ctl:
                 best, best_cost = q, cost
         if best is None:
             return False
-        for t in np.linspace(0, 1, max(n_check, 16))[1:-1]:  # free-space path: keep a clearance to the fixture
-            if self.collides(q0 + t * (best - q0), check_parts, ignore, clearance=True):
-                return False
+        self.kin.held_strict = True
+        try:
+            for t in np.linspace(0, 1, max(n_check, 16))[1:-1]:  # free-space path: keep a clearance to the fixture
+                if self.collides(q0 + t * (best - q0), check_parts, ignore, clearance=True):
+                    return False
+        finally:
+            self.kin.held_strict = False
         self.last_goto = best.copy()
         self.joint_move(best, grip, step)
         return True

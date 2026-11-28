@@ -51,6 +51,8 @@ class P:
     servo_tol_pre = 0.001
     servo_max_pre = 40
     servo_max_ins = 25
+    pad_margin = 0.025  # bolt tip depth = grasp point - this (pads stay above the top face)
+    reseat = 1         # re-grip a dropped-in bolt by its head and seat it centred (precision)
     topple_frac = 0.6
     washer_drop = 0.007  # washer bottom this far above a hole's top face at release (pads clear the face)
     topple_stroke = 0.06
@@ -668,7 +670,7 @@ def bolt_corner(part) -> float:
 
 def bolt_tip_depth(part) -> float:
     """Insert long bolts deeper before letting go (pads stay ~9 mm above the top face): less drop, less jamming."""
-    return max(BOLT_TIP_DEPTH, bolt_corner(part) - 0.035)
+    return max(BOLT_TIP_DEPTH, bolt_corner(part) - P.pad_margin)
 
 
 def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s: float = None,
@@ -724,6 +726,62 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
     ctl.line(p + np.array([0, 0, 0.05]), Rn, vmax=P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped on lift")
+
+
+def reseat_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> None:
+    """Precision: a bolt dropped into its hole lands ~1-2 mm off axis and ~1-2 deg tilted (the head stops on
+    the 45 deg chamfer). Grip the head from straight above, lift it 3 mm, centre it on the hole axis with the
+    shank plumb, lower until the bearing face is ~1 mm above its rest, and let go."""
+    env = sc.env
+    seat = sc.seat(seat_id)
+    part = sc.part(name)
+    b = env.part_body[name]
+    for _ in range(20):  # wait until it has come to rest
+        if np.linalg.norm(env.data.cvel[b][3:]) < 0.005:
+            break
+        ctl.hold(1)
+    pts = env.bolt_points(name)
+    if not env._occupies(name, seat) or math.degrees(math.acos(min(1.0, float(pts["axis"][2])))) > 12:
+        raise ExpertFailure("bolt not standing in its hole")
+    face = seat.top_z + (sc.part(on).thickness if on else 0.0)
+    rest = face if on else seat.top_z - env.head_sink(part, seat)
+    head_top = float(pts["under_head"][2]) + part.head_height
+    _pos, R = sc.pose(name)
+    y = np.array([R[0, 1], R[1, 1], 0.0])
+    if np.linalg.norm(y) < 1e-3:
+        y = np.array([1.0, 0, 0])
+    yaw = yaw_near(math.atan2(y[1], y[0]), cur_yaw(ctl), math.pi / 3)
+    Rg = topdown_R(yaw)
+    g = g_for_gap(part.across_flats)
+    tip_z = max(head_top - part.head_height + 0.0005, face + 0.0015)
+    if head_top - tip_z < 0.0035:
+        raise ExpertFailure("head too low to grip")
+    c = pts["head"]
+    pg = np.array([c[0], c[1], tip_z + tip_depth(g)])
+    ctl.phase(f"reseat {name}")
+    grasp(ctl, sc, name, pg, Rg, part.across_flats, pre_open=0.02)
+    p_now, R_now = ctl.cmd_pose()
+    ctl.line(p_now + np.array([0, 0, 0.003]), R_now, vmax=P.v_contact)
+    ctl.settle(tol=0.002, max_n=8)
+    p_l, R_l = in_hand(ctl, sc, name)
+    _pt, Rt = ctl.tcp()
+    a_w = Rt @ R_l[:, 0]
+    ang = math.acos(min(1.0, float(a_w[2])))
+    Rg2 = R_now
+    if ang > math.radians(0.3):
+        axis = np.cross(a_w, np.array([0, 0, 1.0]))
+        Rg2 = axis_angle_R(axis / np.linalg.norm(axis), ang) @ R_now
+    R_part = Rg2 @ R_l
+    target_uh = np.array([seat.xy[0], seat.xy[1], rest + 0.001])
+    p_part = target_uh - R_part @ np.array([part.under_head_x, 0, 0])
+    pg2 = p_part - Rg2 @ p_l
+    ctl.line(pg2 + np.array([0, 0, 0.002]), Rg2, vmax=P.v_contact)
+    ctl.servo(ctl.q, tol=0.001, max_n=15)
+    ctl.line(pg2, Rg2, vmax=0.03)
+    ctl.settle(tol=0.001, max_n=6)
+    ctl.phase(f"release {name}")
+    release(ctl, 0.6)
+    retreat(ctl, 0.05)
 
 
 def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> None:
@@ -825,6 +883,12 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
     except ExpertFailure:
         pass
     safe_retreat(ctl, 0.25)
+    if P.reseat:
+        try:
+            reseat_bolt(ctl, sc, name, seat_id, on)
+        except ExpertFailure as exc:
+            ctl.phase(f"reseat skipped: {exc}")
+            safe_retreat(ctl, 0.25)
 
 
 def expert_bolt_and_nut(ctl: Ctl) -> None:
@@ -912,7 +976,10 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
     ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
     high = pg + np.array([0, 0, 0.06])
     if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), step=0.02):
-        ctl.line(high, Rg, vmax=P.v_free, wmax=0.6)
+        top = np.array([high[0], high[1], max(0.40, high[2])])
+        if not ctl.goto(top, Rg, check_parts=False, ignore=("pad",), step=0.02):
+            ctl.line(top, Rg, vmax=P.v_free, wmax=0.6)
+        ctl.line(high, Rg, vmax=P.v_near)
     ctl.settle(tol=0.003, max_n=12)
     descend_slow(ctl, pg, Rg)
     ctl.settle(tol=0.002, max_n=10)
