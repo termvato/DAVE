@@ -151,3 +151,16 @@ Appended by watch_rivals.py. Times UTC.
 - NEW GitHub repo (team) https://github.com/tng4480/rc-fastener-policy : Reality Check fastener policy (scripted controller + vision) | last: 2026-11-28T14:15:21Z Fastener policy: scripted controller + vision (submission 2, from reality-check-ghost 9b75
 - NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T14:19:51Z Benchmark model plans and run paired camera-guided robot trials from the Mac console (+3 more)
 - NEW HF model (team) https://huggingface.co/ashuMaths/reality-check-pi05 created 2026-11-28T14:14
+
+## 2026-11-28T14:37:13Z
+- NEW commit https://github.com/FHL-08/reality_check_brain : 2026-11-28T14:31:33Z Harden offline Qwen3-VL cross-validation and DepthAnythingV2 elevation guard (+1 more)
+- NEW GitHub repo (team) https://github.com/abyyworld/sim2real-squad-policy : Reality Check hackathon policy, Sim2Real Squad (Team #22) | last: 2026-11-28T14:27:27Z Policy package: starter-based server, 16-step action chunks, hold mode for the pipeline te
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T14:29:16Z STATUS: run #40 scored 0.00, pipeline verified in the judging image (+2 more)
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T14:20:24Z Submission 2: camera-path fixes, det_real_v2 (dev repo 9b75437)
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T14:28:25Z Freeze the eight-case matched policy baseline and record the control architecture decision (+5 more)
+- NEW HF model (team) https://huggingface.co/Krishnan231/reality-check-policy created 2026-11-28T14:34
+- NEW HF model (team) https://huggingface.co/azarath-faisal/reality-check-brain-weights created 2026-11-28T14:24
+- NEW HF model (team) https://huggingface.co/keanucz/realitycheck-policy created 2026-11-28T14:32
+- NEW HF model (team) https://huggingface.co/king1atilade/rc-perception-v1 created 2026-11-28T14:26
+- NEW HF model (team) https://huggingface.co/komiljon123/rc-smolvla-kickoff created 2026-11-28T14:26
+- NEW HF model revision https://huggingface.co/tng4480/reality-check-submission sha eb4a01bc at 2026-11-28T14:20
