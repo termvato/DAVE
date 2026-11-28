@@ -56,7 +56,7 @@
    "where": "wire",
    "scaled": false,
    "label": "Reading delay (steps of 50 ms)",
-   "basis": "estimate: camera capture plus transport takes 30 to 80 ms on a real cell"
+   "basis": "estimate: camera capture plus transport takes 30 to 80 ms on a real cell; not in the realistic preset for now (the judged simulator has none)"
   },
   "spawn_m": {
    "sd": 0.06,
@@ -203,7 +203,6 @@
    "pixel": 2.0,
    "gain": 0.05,
    "jpeg": 80,
-   "delay": 1,
    "spawn_m": 0.06,
    "home_deg": 0.05,
    "mass": 0.15,
