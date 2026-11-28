@@ -12,3 +12,6 @@ pre_event/event_scene/assets/
 # raw venue capture (video + lidar scan), not tracked for now
 capture/
 tmp/
+
+# Discord webhook address for the leaderboard poster
+leaderboard/.webhook
