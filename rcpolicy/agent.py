@@ -657,6 +657,33 @@ class Agent:
             return alt
         return plan
 
+    def _try_shorter_topple(self, plan, world, pr, step, ordered, expert):
+        if (plan.get("checkpoint") != "bolt laid down" or self.robot.real_cam
+                or getattr(self, "_real_off", None) or self.budget_left() < 25.0
+                or os.environ.get("RCP_DIRECT_TOPPLE", "1") != "1"):
+            return plan
+        env, _ = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+        if env is None:
+            return plan
+        ex = self.twin.ex
+        ex._try_direct_topple = True
+        try:
+            alt = self.twin.plan(env, expert)
+        except (self.twin.el.ExpertFailure, self.twin.el.EpisodeDone):
+            return plan
+        finally:
+            ex._try_direct_topple = False
+        if (alt.get("checkpoint") != "bolt laid down" or alt.get("err") or alt.get("force", 1e9) > 90.0
+                or len(alt["actions"]) + 16 > len(plan["actions"])):
+            return plan
+        names = [phase.removeprefix("direct topple ") for _, phase in alt["phases"] if phase.startswith("direct topple ")]
+        if len(names) != 1 or abs(env.part_pose(names[0])[1][2, 0]) >= 0.30:
+            return plan
+        self.log(f"[agent] shorter bolt topple: {len(plan['actions'])} -> {len(alt['actions'])} steps, "
+                 f"predicted peak {alt['force']:.0f} N")
+        alt["ctx"], alt["goals"] = plan["ctx"], plan["goals"]
+        return alt
+
     def _twin_plan_raw(self, world, pr, step, tried):
         """Full plan if the twin says it succeeds; else (unordered) the shortest single-goal plan that succeeds,
         (ordered) only the first goal. A plan the twin predicts to fail runs at most once per goal set."""
@@ -699,7 +726,7 @@ class Agent:
                 self.log(f"[agent] twin phases {str(plan.get('phases'))[-300:]}")
             if plan.get("checkpoint"):
                 self.log(f"[agent] twin checkpoint: {plan['checkpoint']}")
-                return plan
+                return self._try_shorter_topple(plan, w, pr, step, ordered, expert)
             if plan["success"]:
                 if goals == options[0]:
                     rb = self._robust(plan, w, pr, step, ordered, expert)

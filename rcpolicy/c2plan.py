@@ -23,6 +23,34 @@ def _q_in_box(ctl, q) -> bool:
     return not any(h[0] == "safety_box" for h in ctl.kin.contacts(q, ignore_parts=True))
 
 
+def _topple_to_regrasp(ex, ctl, sc, name):
+    """Tip the upper shank toward a clear landing strip; the caller evaluates this motion in a spare twin plan."""
+    part = sc.part(name)
+    pos, rot = sc.pose(name)
+    head = pos[:2] + rot[:2, 0] * part.head_local_x
+    lean = np.sign(part.tip_x - part.head_local_x) * rot[:2, 0]
+    neighbours = [sc.pose(n)[0][:2] for n in sc.env.part_body if n != name
+                  and (not n.startswith("clutter") or n in sc.env.active_clutter)]
+    neighbours.extend(np.asarray(o, float) for o in OBSTACLES)
+    best_score, direction = -math.inf, None
+    for k in range(16):
+        yaw = k * math.pi / 8
+        d = np.array([math.cos(yaw), math.sin(yaw), 0.0])
+        path = [head + d[:2] * t for t in np.linspace(-0.04, part.length + 0.05, 6)]
+        if min(sc.env.fixture_pose.distance(q) for q in path) < 0.045:
+            continue
+        if any(np.linalg.norm(q - o) < 0.06 for o in neighbours for q in path):
+            continue
+        score = float(d[:2] @ lean) - 0.35 * np.linalg.norm(path[-1])
+        if score > best_score:
+            best_score, direction = score, d
+    if direction is None:
+        return False
+    ctl.phase(f"direct topple {name}")
+    ex.push_over(ctl, sc, name, direction)
+    return abs(sc.pose(name)[1][2, 0]) < 0.30
+
+
 def install(ex, el) -> None:
     if getattr(ex, "_c2_installed", False):
         return
@@ -31,6 +59,10 @@ def install(ex, el) -> None:
     orig = ex.lay_down_leaning_bolt
 
     def lay_down_box_aware(ctl, sc, name):
+        if getattr(ex, "_try_direct_topple", False):
+            if _topple_to_regrasp(ex, ctl, sc, name):
+                return
+            raise el.ExpertFailure("direct topple did not leave a lying bolt")
         part = sc.part(name)
         p, Rg, w = ex.bolt_grasp_pose(ctl, sc, name, ex.cur_yaw(ctl))
         ex.grasp(ctl, sc, name, p, Rg, w)
