@@ -124,7 +124,10 @@ class BetaEnv(T.TabletopEnv):
         anchors = list(shapes.values())
         loose: list = []  # clutter shapes outside the pile
         zones = []
-        for name in dict.fromkeys(n for g in self.task.goals for n in (g.part, g.on) if n):
+        keep_clear = [n for g in self.task.goals for n in (g.part, g.on) if n]
+        if self.task.task_id.startswith("p_"):  # paired tasks (gen_pairs.py): same clutter for either target
+            keep_clear = [p.name for p in self.task.parts]
+        for name in dict.fromkeys(keep_clear):
             start, part = layout[name], self._parts[name].part
             zones.append(T.grasp_zone(part, start.xy, start.yaw) if start.pose == "lying"
                          else T.clear_around(start.shape(part)))

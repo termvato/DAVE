@@ -41,6 +41,8 @@ for _i, _f in enumerate(sorted((HERE / "tasks_gen").glob("*.json"))):
     TASK_IDS[_f.stem] = 2 + _i  # generated coverage tasks (gen_tasks.py)
 for _i, _f in enumerate(sorted((HERE / "tasks_beta").glob("*.json"))):
     TASK_IDS[_f.stem] = 1000 + _i  # track beta tasks (gen_tasks_beta.py)
+for _i, _f in enumerate(sorted((HERE / "tasks_pairs").glob("*.json"))):
+    TASK_IDS[_f.stem] = 2000 + _i  # paired tasks (gen_pairs.py)
 CAMS = ("wrist", "left", "right")
 
 
@@ -154,7 +156,7 @@ def prefix_knock(ctl, rng) -> str:
 
 def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float, rec_frac: float,
               seed_base: int, max_tries_factor: float = 1.6, jitter_frac: float = 0.2, noise_frac: float = 0.5,
-              task_file: str | None = None, clutter: bool = True) -> dict:
+              task_file: str | None = None, clutter: bool = True, pair_file: str | None = None) -> dict:
     os.environ.setdefault("MUJOCO_GL", "egl")
     import numpy as np
     from lerobot.configs.video import RGBEncoderConfig
@@ -178,24 +180,30 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
         task_def = load_task_file(Path(task_file), default_visibility="public")
     else:
         task_def = task
+    pair_def = pair_task = None
+    if pair_file:  # paired tasks (gen_pairs.py): the partner task, recorded on the same seed
+        from rc_engine.tasks.tabletop import load_task_file
+        pair_def = load_task_file(Path(pair_file), default_visibility="public")
+        pair_task = Path(pair_file).stem
     env = cplan = None
     side = open(root / "meta" / "rc_episodes.jsonl", "a")
     stats = {"task": task, "tried": 0, "saved": 0, "frames": 0, "recovery": {}, "fail": 0}
+    if pair_task:
+        stats["pair_task"] = pair_task
     t0 = time.time()
-    i = 0
-    while stats["saved"] < n_target and stats["tried"] < n_target * max_tries_factor:
-        seed = seed_base + shard * 1_000_000 + i
-        i += 1
+
+    def attempt(tname, tdef, seed):
+        """One episode from `seed`; the frames and its sidecar record, or None (failed or a bad prefix)."""
+        nonlocal env, cplan
         rng = np.random.default_rng(seed + 7)
         wide = rng.random() < wide_frac
         if clutter:  # track beta: a fresh env per episode for its clutter plan (beta_clutter.py)
-            env, cplan = beta_clutter.make_env(task_def, seed)
-        elif env is None:
-            env = TabletopEnv(task_def)
+            env, cplan = beta_clutter.make_env(tdef, seed)
+        elif env is None or pair_def is not None:
+            env = TabletopEnv(tdef)
         env.render = False
         env.reset(seed, options={"profile": "eval"} if wide else None)
         ctl = Ctl(env)
-        stats["tried"] += 1
         rec = "none"
         u = rng.random()
         try:
@@ -205,20 +213,20 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
                 pass
             elif u < rec_frac / 3:
                 rec = prefix_arm(ctl, rng)
+            elif pair_def is not None:
+                pass  # pairs: no drop / knock prefix (they move the target part, so the two scenes would differ)
             elif u < 2 * rec_frac / 3:
                 rec = prefix_drop(ctl, rng)
             elif u < rec_frac:
                 rec = prefix_knock(ctl, rng)
         except experts.EpisodeDone:
-            continue
+            return None
         if rec in ("knock_bad",):
-            continue
+            return None
         env.render = True
         goal = env.episode_goal.frames()
         obs = env._obs()  # noqa: SLF001
         frames: list[dict] = []
-        tid = TASK_IDS.get(task, 2)
-        instr = env.spec.instruction
 
         def snap(o):
             return {"state": np.concatenate([o.joint_pos, [o.gripper]]).astype(np.float32),
@@ -248,35 +256,59 @@ def run_shard(task: str, shard: int, n_target: int, name: str, wide_frac: float,
         ctl.log.phases.clear()
         r = experts.run_expert(ctl)
         if not r["success"] or len(frames) < 5:
-            stats["fail"] += 1
-            continue
+            return None
+        ep = env.episode
+        meta = {"seed": seed, "task_id": tname, "instruction": env.spec.instruction,
+                "profile": "wide" if wide else "public", "recovery": rec, "room": ep.room,
+                "retries": sum(1 for _s, ph in ctl.log.phases if ph.startswith("retry")),
+                "noise_std": ctl.noise_std,
+                "clutter_plan": None if cplan is None else {
+                    "heavy": cplan.heavy, "parts": cplan.parts, "looks": cplan.looks, "pile": cplan.pile,
+                    "jig_rgb": cplan.jig_rgb},
+                "fixture": [ep.fixture.x, ep.fixture.y, ep.fixture.yaw], "clutter": list(env.active_clutter),
+                "frames": len(frames), "score": r["score"], "quality": r["quality"], "engine_steps": r["steps"]}
+        return frames, goal, meta
+
+    def write(frames, goal, meta):
+        tid = TASK_IDS.get(meta["task_id"], 2)
         for k, fr in enumerate(frames):
             o = fr["o"]
             frame = {"observation.state": o["state"], "observation.velocity": o["vel"],
                      "action": fr["next_state"], "next.done": np.array([k == len(frames) - 1]),
                      "action.target": fr["target"], "action.delta": fr["delta"], "action.clean": fr["clean"],
-                     "observation.task_id": np.array([tid], dtype=np.int64), "task": instr}
+                     "observation.task_id": np.array([tid], dtype=np.int64), "task": meta["instruction"]}
             for c in CAMS:
                 frame[f"observation.images.{c}"] = o["images"][c]
                 frame[f"observation.images.goal_{c}"] = goal[c]
             ds.add_frame(frame)
         ds.save_episode()
-        ep = env.episode
-        side.write(json.dumps({"episode_index": stats["saved"], "seed": seed, "task_id": task, "instruction": instr,
-                               "profile": "wide" if wide else "public", "recovery": rec, "room": ep.room,
-                               "retries": sum(1 for _s, ph in ctl.log.phases if ph.startswith("retry")),
-                               "noise_std": ctl.noise_std,
-                               "clutter_plan": None if cplan is None else {
-                                   "heavy": cplan.heavy, "parts": cplan.parts, "looks": cplan.looks, "pile": cplan.pile,
-                                   "jig_rgb": cplan.jig_rgb},
-                               "fixture": [ep.fixture.x, ep.fixture.y, ep.fixture.yaw], "clutter": list(env.active_clutter),
-                               "frames": len(frames), "score": r["score"], "quality": r["quality"],
-                               "engine_steps": r["steps"]}) + "\n")
+        side.write(json.dumps({"episode_index": stats["saved"], **meta}) + "\n")
         side.flush()
         stats["saved"] += 1
         stats["frames"] += len(frames)
-        stats["recovery"][rec] = stats["recovery"].get(rec, 0) + 1
-        if stats["saved"] % 20 == 0:
+        stats["recovery"][meta["recovery"]] = stats["recovery"].get(meta["recovery"], 0) + 1
+
+    i = 0
+    while stats["saved"] < n_target and stats["tried"] < n_target * max_tries_factor:
+        seed = seed_base + shard * 1_000_000 + i
+        i += 1
+        stats["tried"] += 1
+        got = attempt(task, task_def, seed)
+        if got is None:
+            stats["fail"] += 1
+            continue
+        if pair_def is None:
+            write(*got)
+        else:  # both targets on the same seed, saved only together
+            stats["tried"] += 1
+            other = attempt(pair_task, pair_def, seed)
+            if other is None:
+                stats["fail"] += 1
+                continue
+            pid = f"{task.rsplit('_', 1)[0]}:{seed}"
+            for (fr, gl, meta), role in ((got, "a"), (other, "b")):
+                write(fr, gl, {**meta, "pair_id": pid, "pair_role": role})
+        if stats["saved"] % 20 < (2 if pair_def is not None else 1):
             el = time.time() - t0
             print(f"[shard {shard}] {stats['saved']}/{n_target} saved, {stats['tried']} tried, "
                   f"{stats['frames'] / el:.1f} frames/s, {el:.0f} s", flush=True)

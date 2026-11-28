@@ -67,7 +67,7 @@ def referee_chunk(task: str, seeds: list[int], params: dict | None = None) -> li
     return referee._expert_worker((task, seeds, params or {}))
 
 
-PACKS = ("tasks_gen", "tasks_beta")  # B's coverage tasks, then ours (gen_tasks_beta.py)
+PACKS = ("tasks_gen", "tasks_beta", "tasks_pairs")  # B's coverage tasks, ours (gen_tasks_beta.py), pairs (gen_pairs.py)
 
 
 def _pack_tasks(pack: str) -> list[str]:
@@ -78,7 +78,7 @@ def _all_tasks(which: str) -> list[str]:
     """"all" = 2 public + every pack; "gen" / "beta" = that pack only; else a comma list."""
     if which == "all":
         return ["bolt_and_nut_to_fixture", "bolt_to_tray"] + [t for p in PACKS for t in _pack_tasks(p)]
-    if which in ("gen", "beta"):
+    if which in ("gen", "beta", "pairs"):
         return _pack_tasks(f"tasks_{which}")
     return which.split(",")
 
@@ -199,7 +199,7 @@ def record_orchestrate(calls: list[tuple], name: str) -> dict:
 @app.local_entrypoint()
 def record_main(total: int = 100, name: str = "eren_beta_smoke", per_shard: int = 5, procs: int = 6,
                 shards_per_container: int = 6, wide_frac: float = 0.7, rec_frac: float = 0.15, clutter: bool = True,
-                only: str = "", wait: bool = False):
+                only: str = "", wait: bool = False, pair_frac: float = 0.0):
     """Record `total` successful demos split by mix.py's weights (or only the comma list `only`), `per_shard` per
     process, seeds from 50,000,000 (seed = 50,000,000 + shard x 1,000,000 + i).
 
@@ -211,7 +211,8 @@ def record_main(total: int = 100, name: str = "eren_beta_smoke", per_shard: int 
     sys.path.insert(0, str(HERE))
     import mix
 
-    alloc = mix.allocation(total)
+    n_pairs = int(round(total * pair_frac / 2))  # paired episodes (gen_pairs.py): 2 per pair, same seed
+    alloc = mix.allocation(total - 2 * n_pairs)
     if only:
         alloc = {t: v for t, v in alloc.items() if t in only.split(",")}
     jobs, shard = [], 0
@@ -222,6 +223,16 @@ def record_main(total: int = 100, name: str = "eren_beta_smoke", per_shard: int 
             jobs.append({"task": task, "shard": shard, "n_target": k, "name": name, "wide_frac": wide_frac,
                          "rec_frac": rec_frac, "seed_base": 50_000_000, "task_file": tf, "clutter": clutter})
             shard, n = shard + 1, n - k
+    scenes = sorted({p.stem[:-2] for p in (HERE / "tasks_pairs").glob("p_*_a.json")}) if n_pairs else []
+    for k, scene in enumerate(scenes):  # pairs: per_shard episodes per process, rounded up to whole pairs
+        n = n_pairs // len(scenes) + (1 if k < n_pairs % len(scenes) else 0)
+        while n > 0:
+            m = min(max(1, (per_shard + 1) // 2), n)
+            jobs.append({"task": f"{scene}_a", "shard": shard, "n_target": 2 * m, "name": name,
+                         "wide_frac": wide_frac, "rec_frac": rec_frac, "seed_base": 50_000_000,
+                         "task_file": f"{RC}/tracks/beta/tasks_pairs/{scene}_a.json",
+                         "pair_file": f"{RC}/tracks/beta/tasks_pairs/{scene}_b.json", "clutter": clutter})
+            shard, n = shard + 1, n - m
     groups = [jobs[i:i + shards_per_container] for i in range(0, len(jobs), shards_per_container)]
     calls = [(g, min(procs, len(g)), name, i) for i, g in enumerate(groups)]
     print(f"[beta] {name}: {sum(j['n_target'] for j in jobs)} demos, {len(jobs)} shards, {len(groups)} containers",

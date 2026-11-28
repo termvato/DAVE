@@ -32,14 +32,16 @@ they disagree.
 | `task` | text | the episode's instruction |
 
 Sidecar `meta/rc_episodes_s<shard>.jsonl` per episode: seed, task id, instruction, profile (public / wide), recovery
-start, room, fixture pose, clutter plan, execution noise, frames, engine score.
+start, room, fixture pose, clutter plan, execution noise, frames, engine score; from `eren_beta_v2` also `retries`
+(expert retry phases: 0 = smooth first attempt; filter on it) and, for pairs, `pair_id` / `pair_role`.
 
 Note: the judged run sends JPEGs; we store h264. Close but not byte-identical.
 
 Datasets on `beta-data`: `<name>_parts/c<i>/`, each `c<i>` a valid LeRobot dataset (one per container; merge or
 load as several roots). Load locally with `revision="v3.0"` and `HF_HUB_OFFLINE=1`.
 - `eren_beta_t1k_parts` 957 demos (timing test)
-- `eren_beta_10k_parts` ~10,000 demos (running 28 Nov evening)
+- `eren_beta_10k_parts` 9,903 demos; `eren_beta_10k` the same merged into one dataset
+- `eren_beta_v2_parts` ~10,000 demos with the fixed expert (`skills_fix.py`), 15 % paired, retries logged
 
 ## Task mix (`mix.py`, 101 tasks)
 | family | share | examples |
@@ -52,6 +54,13 @@ load as several roots). Load locally with `revision="v3.0"` and `HF_HUB_OFFLINE=
 | long horizon | 10 % | several goals, three-part stacks, ordered versions |
 Tasks: the 2 public ones, `tasks_gen/` (track B's coverage tasks) and `tasks_beta/` (ours, `gen_tasks_beta.py`).
 Left out: M12 nut into any pocket (the engine's pocket floor lets it sink and tilt).
+
+**Paired episodes** (`gen_pairs.py`, `tasks_pairs/`, from `eren_beta_v2` on; `--pair-frac`, 15 % there): 11 scenes,
+each recorded twice on the SAME seed (same layout, clutter, lighting, start, noise) with a different target, so the
+instruction decides what to pick: smaller vs larger bolt into its hole (3 size pairs), smaller vs larger nut into its
+pocket (3), bolt vs nut into the fixture (3), bolt vs nut into the tray (2). Saved only when both succeed. Sidecar:
+`pair_id` (`<scene>:<seed>`, shared by both) and `pair_role` (`a` / `b`). Pairs get no drop / knock start (those
+move the target). Expert on the 22 tasks: 1,078 / 1,100 (clutter + wide, 0 stops).
 
 ## How the scenes vary (per episode, all seeded)
 1. **Engine variation profile.** 30 % of episodes use the judged `public` profile, 70 % a WIDER one
