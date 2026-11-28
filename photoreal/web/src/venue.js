@@ -4,9 +4,9 @@
 // ctx.group and returns { setParams?(p) }. Instance ids are `<module>/<name>#k`.
 import * as THREE from 'three/webgpu';
 
-const MODULES = ['shell', 'floor', 'ceiling', 'exterior', 'cellTable', 'cellProps', 'plants', 'furniture'];
+export const MODULES = ['shell', 'floor', 'ceiling', 'exterior', 'cellTable', 'cellProps', 'plants', 'furniture'];
 
-export async function buildVenue(sim) {
+export async function buildVenue(sim, progress) {
   const venue = new THREE.Group();
   venue.name = 'venue';
   sim.world.add(venue);
@@ -21,6 +21,7 @@ export async function buildVenue(sim) {
   };
   const parts = [];
   for (const name of MODULES) {
+    progress.step(`venue: ${name}`);
     const mod = await import(`./venue/${name}.js`);
     const group = new THREE.Group();
     group.name = name;

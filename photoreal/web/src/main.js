@@ -3,24 +3,39 @@
 import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CellSim, DEFAULTS } from './sim.js';
+import { LoadProgress } from './progress.js';
+import { MODULES } from './venue.js';
 
 const q = new URLSearchParams(location.search);
 const headless = q.has('headless');
 const status = document.getElementById('status');
 const size = headless ? { width: 640, height: 360 } : { width: innerWidth, height: innerHeight };
 const bar = document.getElementById('bar');
-const sim = await new CellSim(document.getElementById('view'), size).init('./assets/scene/', q.get('states') || 'states.json',
-  (f, label) => { bar.style.width = `${(100 * f).toFixed(0)}%`; status.textContent = `loading ${label} ${(100 * f).toFixed(0)}%`; });
+const show = (f, label) => { bar.style.width = `${(100 * f).toFixed(0)}%`; status.textContent = `loading ${label} ${(100 * f).toFixed(0)}%`; };
+const weights = q.has('measure') ? null : await fetch('./assets/load_weights.json').then((r) => {
+  if (!r.ok) throw new Error('assets/load_weights.json missing: run node measure_load.mjs');
+  return r.json();
+});
+const STEPS = ['scene', 'tape and cameras', 'lights', 'robot extras', 'shaders',
+  ...MODULES.map((m) => `venue: ${m}`)];
+const progress = new LoadProgress(weights || Object.fromEntries(STEPS.map((k) => [k, 1])), show);
+const sim = await new CellSim(document.getElementById('view'), size).init('./assets/scene/', q.get('states') || 'states.json', progress);
 document.getElementById('progress').remove();
 window.sim = sim;
 const params = {};
 for (const k of Object.keys(DEFAULTS)) if (q.has(k)) params[k] = Number(q.get(k));
+if (params.background === 2) await sim.useSplat();
 sim.setParams(params);
 status.textContent = `${sim.backend} | ${sim.meta.task}`;
 
 const view = { camera: q.get('camera') || 'orbit', play: !headless && q.get('play') === '1', frame: 0 };
 const controls = new OrbitControls(sim.cameras.orbit, sim.renderer.domElement);
 controls.target.set(0.6, 0.1, 0);  // three.js frame: table centre
+// Start at three quarters of the default distance from the table centre (user: half was too close, 1.5x that)
+// and cap zooming out there: further out, the orbit swings the camera into walls, furniture and plants.
+const orbitCam = sim.cameras.orbit;
+orbitCam.position.lerp(controls.target, 0.25);
+controls.maxDistance = orbitCam.position.distanceTo(controls.target);
 controls.update();
 
 function useCamera(name) {
@@ -50,7 +65,10 @@ if (!headless) {
   };
   for (const [title, knobs] of Object.entries(groups)) {
     const f = gui.addFolder(title);
-    for (const [k, [lo, hi, step]] of Object.entries(knobs)) f.add(sim.params, k, lo, hi, step).onChange((v) => sim.setParams({ [k]: v }));
+    for (const [k, [lo, hi, step]] of Object.entries(knobs)) f.add(sim.params, k, lo, hi, step).onChange(async (v) => {
+      if (k === 'background' && v === 2) await sim.useSplat();
+      sim.setParams({ [k]: v });
+    });
   }
   gui.add({ randomize: () => { sim.setParams(randomVariation()); gui.controllersRecursive().forEach((c) => c.updateDisplay()); } }, 'randomize');
 }

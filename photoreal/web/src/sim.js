@@ -4,8 +4,7 @@
 import * as THREE from 'three/webgpu';
 import {
   pass, mrt, output, normalView, diffuseColor, velocity, packNormalToRGB, unpackRGBToNormal, sample,
-  vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, screenUV, dot, mix, smoothstep, hash,
-  time, max, renderOutput,
+  vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, dot, mix, smoothstep,
 } from 'three/tsl';
 import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
@@ -13,6 +12,8 @@ import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { buildVenue } from './venue.js';
 import { robotMaterial, addRobotExtras } from './robot_look.js';
 import { loadSplat } from './splat.js';
+import { cameraModel } from './camera_model.js';
+import { PathTracer } from './pathtracer/pathtracer.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 
 THREE.RectAreaLightNode.setLTC(RectAreaLightTexturesLib.init());
@@ -37,7 +38,8 @@ export const DEFAULTS = {
   cloud: 0.7,            // 0 clear .. 1 heavy overcast (London, November)
   rain: 0.0,             // 0..1 darker, bluer sky
   ceiling: 1.0,          // ceiling LED level, 0 off
-  ceilingKelvin: 4000,
+  ceilingKelvin: 5600,    // relative to the camera's white point: the real cameras white-balance to the room's LEDs
+                          // (white walls read neutral in every dataset frame), so the LEDs are near-white here
   lamps: 0,              // extra lamps placed by lampSeed
   lampSeed: 1,
   lampPower: 1.0,
@@ -45,11 +47,21 @@ export const DEFAULTS = {
   robotDx: 0.0, robotDy: 0.0, robotYaw: 0.0,  // visual offset of the robot and pedestal (m, m, deg)
   camJitter: 0.0,        // side-camera pose noise: metres (and x 10 degrees)
   camSeed: 0,
-  exposure: 2.0,         // matched to the real frames' mean level (compare.py)
-  whiteBalance: -0.75,   // -1 cool .. 1 warm sensor bias (real frames read cool)
-  noise: 0.012,          // sensor noise std at mid grey
+  exposure: 2.0,         // camera model knobs (read by src/camera_model.js, not by the lighting)
+  whiteBalance: -0.75,
+  noise: 0.012,
   vignette: 0.25,
-  tableGloss: 0.55,      // varnish clearcoat strength
+  renderer: 0,           // 0 rasteriser (fast preview), 1 path tracer (src/pathtracer/)
+  ptSamples: 64,         // path tracer: samples per pixel for capture()
+  ptBounces: 3,          // path tracer: bounces after the first hit
+  ptAdaptive: 0.5,       // path tracer: extra adaptive samples, as a fraction of ptSamples, for noisy pixels only
+  ptAdaptiveError: 0.05, // path tracer: target relative standard error of a pixel's mean
+  ptDenoise: 4,          // path tracer: a-trous iterations, 0 = raw mean
+  ptDenoiseSigma: 3,     // path tracer: luminance edge-stopping, in standard deviations of the pixel mean
+  ptClamp: 2,            // path tracer: max indirect radiance per sample (firefly clamp, linear units)
+  tableGloss: 1.0,       // varnish clearcoat strength (1 = full lacquer, F0 0.04)
+  tableCoatRoughness: 0.2,  // varnish roughness: the real right camera sees the arm and fixture mirrored in the
+                             // top (dataset frames 0..11), so the coat is near-mirror; blur comes from the wood under it
   roomGain: 1.0,         // baked room scan brightness
   background: 0,         // 0 organisers' scans, 1 modelled venue, 2 Gaussian splat
 };
@@ -123,13 +135,21 @@ export class CellSim {
     this.params = { ...DEFAULTS };
     this.uniforms = {
       skyGain: uniform(1.0), interiorGain: uniform(1.0), roomGain: uniform(1.0), ceilZ: uniform(2.0),
-      wb: uniform(new THREE.Vector3(1, 1, 1)), noise: uniform(0.01), vignette: uniform(0.25), frame: uniform(0),
+      frame: uniform(0),
     };
   }
 
-  // onProgress(fraction 0..1, label) reports loading.
-  async init(base = './assets/scene/', states = 'states.json', onProgress = () => {}) {
-    const renderer = this.renderer = new THREE.WebGPURenderer({ antialias: false, alpha: false });
+  // progress: a LoadProgress (src/progress.js) weighted by measured step durations.
+  async init(base = './assets/scene/', states = 'states.json', progress) {
+    progress.step('scene');
+    // The path tracer binds 10 storage buffers per stage and needs large buffers (BVH, triangles).
+    const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
+    const requiredLimits = adapter ? {
+      maxStorageBuffersPerShaderStage: Math.min(10, adapter.limits.maxStorageBuffersPerShaderStage),
+      maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize,
+      maxBufferSize: adapter.limits.maxBufferSize,
+    } : undefined;
+    const renderer = this.renderer = new THREE.WebGPURenderer({ antialias: false, alpha: false, requiredLimits });
     await renderer.init();
     this.backend = renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2';
     renderer.setPixelRatio(this.pixelRatio);
@@ -141,7 +161,7 @@ export class CellSim {
 
     const [scene, blob] = await Promise.all([
       fetch(base + 'scene.json').then((r) => r.json()),
-      fetchWithProgress(base + 'meshes.bin', (f) => onProgress(0.05 + 0.6 * f, 'meshes')),
+      fetchWithProgress(base + 'meshes.bin', (f) => progress.sub(f)),
     ]);
     this.meta = scene;
     this.states = await fetch(base + states).then((r) => r.json());
@@ -194,7 +214,7 @@ export class CellSim {
       const parent = (g.name.startsWith('pedestal')) ? this.robotRoot : this.bodies[g.body];
       parent.add(mesh);
     }
-    onProgress(0.75, 'materials');
+    progress.step('tape and cameras');
     this.tape = await fetch(base + 'table_tape.json').then((r) => r.json());
     this.buildTape(this.tape.layout);
     this.applyStatic();
@@ -221,17 +241,19 @@ export class CellSim {
     this.world.add(this.cameras.probe);
     this.active = this.cameras.orbit;
 
-    onProgress(0.85, 'lights and shaders');
+    progress.step('lights');
     this.buildLights();
     this.buildEnvironment();
     this.setCamera('orbit');
+    progress.step('robot extras');
     await addRobotExtras(this);  // cables, handle, wraps attached to robot bodies (src/robot_look.js)
     this.placeCameras(this.params);  // the venue's tripods stand at the camera poses
-    this.venue = await buildVenue(this);
-    this.splat = await loadSplat(this);
+    this.venue = await buildVenue(this, progress);
+    this.splat = null;  // loaded on demand by useSplat(): only background 2 draws it
+    progress.step('shaders');
     this.setParams({});
-    this.render();  // compiles the shaders
-    onProgress(1, 'ready');
+    await this.render();  // compiles the shaders
+    progress.finish();
     return this;
   }
 
@@ -243,7 +265,9 @@ export class CellSim {
     if (g.name === 'table') {
       const map = await tex(g.texture);
       map.wrapS = map.wrapT = THREE.RepeatWrapping;
-      const m = std({ map, color: 0xffffff, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.18 });
+      // Varnish: a near-mirror coat (the real right camera sees the arm reflected in the top; the wrist camera sees
+      // the ceiling lights as small sharp spots), over a satin wood base.
+      const m = std({ map, color: 0xffffff, roughness: 0.42, clearcoat: 1.0, clearcoatRoughness: 0.07 });
       this.tableMaterial = m;
       return m;
     }
@@ -333,6 +357,19 @@ export class CellSim {
     w.add(this.sun, this.sun.target);
     this.sun.target.position.set(0.6, 0, 0);
     this.lamps = [];
+    // Rasteriser ambient: an irradiance probe path traced from the scene's own lights (multi-bounce from walls,
+    // floor and ceiling), refreshed after each setParams; replaces the hemisphere fill when it is ready.
+    this.probe = new THREE.LightProbe(undefined, 0);
+    this.scene.add(this.probe);
+  }
+
+  async updateProbe() {
+    this.pt ??= new PathTracer(this, this.size.width, this.size.height);
+    // Above the bench centre (MuJoCo 0.6, 0, 0.35 -> three.js x, z up = y).
+    const sh = await this.pt.probeSH(new THREE.Vector3(0.6, 0.35, 0));
+    this.probe.sh.copy(sh);
+    this.probe.intensity = 1;
+    this.hemi.visible = false;
   }
 
   // Reflections come from the room itself: a cube capture of the scans (robot hidden) from above the bench.
@@ -356,8 +393,15 @@ export class CellSim {
     hidden.forEach((o) => (o.visible = true));
   }
 
-  buildPipeline() {
-    const u = this.uniforms;
+  // Scene-linear HDR to the camera model (src/camera_model.js), which owns everything from the lens on.
+  buildPipeline(name) {
+    const pipeline = new THREE.RenderPipeline(this.renderer);
+    pipeline.outputColorTransform = false;
+    if (this.params.renderer === 1) {
+      this.pt ??= new PathTracer(this, this.size.width, this.size.height);
+      pipeline.outputNode = vec4(cameraModel(texture(this.pt.hdr).rgb, name, this).rgb, 1);
+      return pipeline;
+    }
     const scenePass = pass(this.scene, this.active);
     scenePass.setMRT(mrt({ output, diffuseColor, normal: packNormalToRGB(normalView), velocity }));
     const color = scenePass.getTextureNode('output');
@@ -374,17 +418,7 @@ export class CellSim {
     const giClean = denoise(gi, depth, normal, this.active);  // edge-aware blur of the ray-marched GI and occlusion
     const composed = vec4(color.rgb.mul(giClean.a).add(diffuse.rgb.mul(giClean.rgb)), color.a);
     const aa = traa(composed, depth, vel, this.active);
-    // Sensor: white balance, tone map + sRGB, vignette, grain (Gemini 336 at 640 x 360).
-    const balanced = vec4(aa.rgb.mul(u.wb), 1);
-    const mapped = renderOutput(balanced);
-    const d = screenUV.sub(0.5).mul(vec2(1.6, 1.0));
-    const vig = float(1).sub(dot(d, d).mul(u.vignette));
-    const n = hash(screenUV.mul(vec2(1931.7, 1213.3)).add(u.frame.mul(17.13)).dot(vec2(12.9898, 78.233))).sub(0.5);
-    const lumOut = max(mapped.rgb, vec3(0.002)).sqrt();
-    const final = mapped.rgb.mul(vig).add(lumOut.mul(n).mul(u.noise).mul(3.4));
-    const pipeline = new THREE.RenderPipeline(this.renderer);
-    pipeline.outputColorTransform = false;
-    pipeline.outputNode = vec4(final, 1);
+    pipeline.outputNode = vec4(cameraModel(aa.rgb, name, this).rgb, 1);
     return pipeline;
   }
 
@@ -394,8 +428,10 @@ export class CellSim {
     if (!cam) throw new Error(`no camera ${name}`);
     this.active = cam;
     this.pipelines ??= {};
-    this.pipelines[name] ??= this.buildPipeline();
-    this.pipeline = this.pipelines[name];
+    const key = `${this.params.renderer}:${name}`;
+    this.activeName = name;
+    this.pipelines[key] ??= this.buildPipeline(name);
+    this.pipeline = this.pipelines[key];
   }
 
   applyStatic() {
@@ -415,6 +451,11 @@ export class CellSim {
 
   // Body poses straight from MuJoCo: {bodyId: [x, y, z, qw, qx, qy, qz]}
   setPoses(poses) { for (const [id, p] of Object.entries(poses)) this.setBody(id, p); }
+
+  // Load the Gaussian splat background the first time it is selected (it costs about 0.6 s to load).
+  async useSplat() {
+    this.splat ??= await loadSplat(this);
+  }
 
   setParams(changes) {
     const p = Object.assign(this.params, changes);
@@ -436,35 +477,71 @@ export class CellSim {
     u.roomGain.value = p.roomGain;
     this.hemi.intensity = 0.15 + 0.35 * daylight * (1 - 0.5 * p.rain);
     this.hemi.color.copy(kelvin(6500 + 1500 * p.cloud + 2000 * p.rain));
+    // Stand-in ceiling strips and key light for the scan backgrounds; the modelled venue (background 1) has its
+    // own measured fittings and track spots (venue/ceiling.js), so these are off there.
+    const standIn = p.ceiling > 0 && p.background !== 1;
     for (const l of this.ceilingStrips) {
       l.intensity = 14 * p.ceiling;
       l.color.copy(kelvin(p.ceilingKelvin));
-      l.visible = p.ceiling > 0;
+      l.visible = standIn;
     }
     for (const l of this.ceilingLights) {
       l.intensity = 4 * p.ceiling;
       l.color.copy(kelvin(p.ceilingKelvin));
-      l.visible = p.ceiling > 0;
+      l.visible = standIn;
     }
     this.placeLamps(p);
     for (const m of this.roomMeshes) m.visible = p.background === 0;
     this.venue.group.visible = p.background === 1;
     if (this.splat) this.splat.object.visible = p.background === 2;
     this.venue.setParams(p);
+    this.calibrateVenueLights(p);
     this.splat?.setParams(p);
     this.robotRoot.position.set(p.robotDx, p.robotDy, 0);
     this.robotRoot.rotation.set(0, 0, p.robotYaw * DEG);
     this.placeCameras(p);
-    this.renderer.toneMappingExposure = p.exposure;
-    const wb = kelvin(6500 - 2500 * p.whiteBalance);
-    u.wb.value.set(wb.r, wb.g, wb.b).multiplyScalar(3 / (wb.r + wb.g + wb.b));
-    u.noise.value = p.noise;
-    u.vignette.value = p.vignette;
-    if (this.tableMaterial) this.tableMaterial.clearcoat = p.tableGloss;
+    if (![0, 1].includes(p.renderer)) throw new Error(`renderer ${p.renderer}: 0 rasteriser, 1 path tracer`);
+    if (p.renderer === 1 && p.background === 2) throw new Error('the path tracer does not draw the Gaussian splat (background 2)');
+    if (this.tableMaterial) {
+      this.tableMaterial.clearcoat = p.tableGloss;
+      this.tableMaterial.clearcoatRoughness = p.tableCoatRoughness;
+    }
     // Reflections: captured once (re-capturing per variation leaks PMREM targets until the device is lost),
     // scaled by how bright the room is under this variation.
     this.scene.environmentIntensity = 0.5 * u.interiorGain.value + 0.5 * u.skyGain.value;
     this.envDirty ??= true;
+    this.pt?.invalidate();  // materials, lights and visibility may have changed
+    this.probeDirty = p.renderer === 0 && p.background !== 2;
+    if (p.background === 2) { this.probe.intensity = 0; this.hemi.visible = true; }
+    if (this.activeName) this.setCamera(this.activeName);  // renderer switch picks the other pipeline
+  }
+
+  // Photometric calibration of the venue's ceiling lights (venue/ceiling.js keeps their positions, shapes and
+  // relative levels). Scene unit: 1 = 159 cd/m2 radiance, 159 lux irradiance, 159 cd (a white diffuse surface
+  // under pi units of irradiance, about 500 lux, reads 1.0). A 1.2 m x 60 mm LED batten of about 4000 lm has a
+  // luminance of about 4000 / (pi x 0.072) = 17700 cd/m2, about 110 units; the real policy frames' level
+  // (compare.py against web/out/real at the camera model's exposure) is met at LED_UNITS below. The emitting
+  // faces get the same luminance so their reflections in the varnish match the light they cast.
+  calibrateVenueLights(p) {
+    const LED_UNITS = 50;   // rect light radiance at ceiling = 1 (venue/ceiling.js sets 10)
+    const SPOT_GAIN = 1.0;  // track spots (venue/ceiling.js: 40 cd-units, about 6400 cd, a 2000 lm 36 deg lamp)
+    const ceiling = this.venue.group.children.find((c) => c.name === 'ceiling');  // the module group
+    const near = (o) => Math.hypot(o.position.x - 0.6, o.position.y) < 2.2;  // fittings the policy cameras feel
+    let spotCd = 0;
+    ceiling.traverse((o) => {
+      if (o.isRectAreaLight) {
+        o.intensity = LED_UNITS * p.ceiling;
+        // The rasteriser keeps area lights only near the cell (60 of them double its frame time); the path
+        // tracer uses all of them.
+        if (p.renderer === 0 && !near(o)) o.visible = false;
+      } else if (o.isSpotLight) { o.intensity *= SPOT_GAIN; spotCd = o.intensity; }
+      else if (o.isMesh && o.parent?.name === 'ledFitting' && o.material.emissive && o.material.emissiveIntensity > 0) o.material.emissiveIntensity = LED_UNITS * p.ceiling;
+    });
+    // Spot lenses: the lamp's intensity over its lens area (38 mm radius) is the lens luminance, thousands of
+    // units, so the camera model clips and blooms them like the real ones.
+    ceiling.traverse((o) => {
+      if (o.isMesh && o.geometry.type === 'CircleGeometry' && o.material.emissive) o.material.emissiveIntensity = spotCd / (Math.PI * 0.038 ** 2);
+    });
   }
 
   // A fixed pool of shadowed spot lamps, moved and switched per variation (re-creating lights frees shadow
@@ -484,7 +561,9 @@ export class CellSim {
     this.lamps.forEach((l, i) => {
       const a = r() * 2 * Math.PI, dist = 1.0 + 1.5 * r(), h = 0.3 + 1.6 * r();
       l.color.copy(kelvin(p.lampKelvin * (0.8 + 0.4 * r())));
-      l.intensity = i < p.lamps ? p.lampPower * (2 + 6 * r()) : 0;
+      const on = i < p.lamps;
+      l.intensity = on ? p.lampPower * (2 + 6 * r()) : 0;
+      l.visible = l.castShadow = on;  // lamps that are off render no shadow map (88-100 ms -> 25 ms per frame)
       l.angle = (25 + 40 * r()) * DEG;
       l.penumbra = 0.5 + 0.5 * r();
       l.position.set(0.6 + dist * Math.cos(a), dist * Math.sin(a), h);
@@ -571,19 +650,55 @@ export class CellSim {
     }
   }
 
-  render() {
-    if (this.envDirty) { this.refreshEnvironment(); this.envDirty = false; }  // first frame only
+  // Viewer: the rasteriser draws a frame; the path tracer adds one sample per pixel to a still image (restarts
+  // when the camera, the robot or the lights move) and shows it denoised.
+  async render() {
     this.uniforms.frame.value = (this.uniforms.frame.value + 1) % 1000;
+    if (this.params.renderer === 1) {
+      if (this.ptBusy) return;  // the animation loop does not wait for a rebuild
+      this.ptBusy = true;
+      await this.pt.prepare(this.active);
+      // Still image: after 32 samples the new ones go to the pixels that are still noisy.
+      this.pt.trace(this.active, 1, this.pt.samples >= 32 ? this.params.ptAdaptiveError : 0);
+      this.pt.resolve(this.params.ptDenoise);
+      this.ptBusy = false;
+    } else {
+      if (this.envDirty) { this.refreshEnvironment(); this.envDirty = false; }  // first frame only
+      if (this.probeDirty && this.params.background !== 2 && !this.probeBusy) {
+        this.probeBusy = true;
+        await this.updateProbe();
+        this.probeDirty = this.probeBusy = false;
+      }
+    }
     this.pipeline.render();
   }
 
-  // Render `samples` frames of a still scene (temporal filters converge) and return a PNG data URL.
+  // A still image as a PNG data URL: rasteriser, `samples` frames (temporal filters converge); path tracer,
+  // params.ptSamples samples per pixel, then the denoiser. Timing of the last capture in this.lastCapture.
   async capture(camera, samples = 12) {
     if (camera && this.cameras[camera] !== this.active) this.setCamera(camera);
+    const t0 = performance.now();
+    if (this.params.renderer === 1) {
+      const pt = this.pt;
+      await pt.prepare(this.active);
+      pt.samples = 0;
+      const t1 = performance.now();
+      pt.trace(this.active, this.params.ptSamples);
+      pt.trace(this.active, Math.round(this.params.ptAdaptive * this.params.ptSamples), this.params.ptAdaptiveError);
+      pt.resolve(this.params.ptDenoise);
+      await this.renderer.backend.device.queue.onSubmittedWorkDone();
+      const t2 = performance.now();
+      this.uniforms.frame.value = (this.uniforms.frame.value + 1) % 1000;
+      this.pipeline.render();
+      this.lastCapture = { prepareMs: Math.round(t1 - t0), traceMs: Math.round(t2 - t1), msPerBaseSample: +((t2 - t1) / this.params.ptSamples).toFixed(2), ...pt.stats };
+      console.log(`path tracer ${this.activeName}: ${JSON.stringify(this.lastCapture)}`);
+      return this.renderer.domElement.toDataURL('image/png');
+    }
     for (let i = 0; i < samples; i++) {
-      this.render();
+      await this.render();
       if (i < samples - 1) await new Promise((res) => requestAnimationFrame(res));
     }
+    this.lastCapture = { ms: performance.now() - t0 };
     return this.renderer.domElement.toDataURL('image/png');
   }
 }
