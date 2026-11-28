@@ -35,6 +35,18 @@ class Agent:
 
     # ------------------------------------------------------------------ driver
     def act(self, obs: dict) -> list:
+        import time as _t
+        t_in = _t.time()
+        try:
+            return self._act(obs)
+        finally:
+            self.act_time += _t.time() - t_in
+
+    def budget_left(self) -> float:
+        """Seconds of the 90 s /act budget we allow ourselves (target <= 50 s of compute, transport aside)."""
+        return 50.0 - self.act_time
+
+    def _act(self, obs: dict) -> list:
         ep = obs.get("episode_id")
         if self.gen is None or obs.get("step", 0) == 0 and ep != self.episode or ep != self.episode:
             self._start(obs)
@@ -56,8 +68,11 @@ class Agent:
         out, self.buf = self.buf[:MAX_CHUNK], self.buf[MAX_CHUNK:]
         return out
 
+    act_time = 0.0
+
     def _start(self, obs: dict) -> None:
         self.episode = obs.get("episode_id")
+        self.act_time = 0.0
         self.motion.reset()
         self.buf, self.waiting, self.finished = [], False, False
         self.gen = self._safe_script(obs)
@@ -150,8 +165,9 @@ class Agent:
             options = [goals_all] + ([[g] for g in goals_all] if len(goals_all) > 1 else [])
         fallback, best = None, None
         t0 = _t.time()
+        cap = max(2.0, min(12.0, self.budget_left() - 10.0))
         for goals in options:
-            if _t.time() - t0 > 12.0:  # wall-clock guard on planning (the /act budget is 90 s per repetition)
+            if _t.time() - t0 > cap:  # wall-clock guard on planning (the /act budget is 90 s per repetition)
                 self.log("[agent] planning time guard hit")
                 break
             w = copy.copy(world)
@@ -182,7 +198,7 @@ class Agent:
         from .twin import perturb_world, replay
         rng = np.random.default_rng(int(step) + 11)
         for _ in range(4):
-            if _t.time() - t0 > 15.0:
+            if _t.time() - t0 > cap + 3.0 or self.budget_left() < 15.0:
                 break
             wp = perturb_world(world, rng)
             wp.goals = options[0]
@@ -252,6 +268,8 @@ class Agent:
         plan in those twins too and keep the plan that succeeds in the most twins (nominal + perturbed)."""
         import time as _t
         from .twin import perturb_world, replay
+        if self.budget_left() < 25.0:
+            return plan
         t0 = _t.time()
         rng = np.random.default_rng(int(step) + 7)
         worlds = [perturb_world(world, rng) for _ in range(k)]
@@ -321,6 +339,9 @@ class Agent:
         pressed = False
         fails: dict = {}  # seat -> failed attempts (divergence or not placed afterwards)
         for attempt in range(14):
+            if self.budget_left() < 5.0:
+                self.log(f"[agent] /act compute budget used ({self.act_time:.0f} s): holding")
+                return
             # escalation: a goal that failed twice goes last; three times: skipped this round
             if world.goals and fails:
                 world.goals = sorted(world.goals, key=lambda g: fails.get(g[1], 0) >= 2)
