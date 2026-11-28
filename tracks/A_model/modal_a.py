@@ -318,7 +318,7 @@ def fetch(run: str, dst: str, step: str = "last"):
     """Copy a checkpoint's pretrained_model folder from the volume to the laptop."""
     Path(dst).mkdir(parents=True, exist_ok=True)
     src = f"runs/{run}/checkpoints/{step}/pretrained_model"
-    subprocess.run(["modal", "volume", "get", "--force", "rc-rehearsal", src, dst], check=True)
+    subprocess.run([__import__("sys").executable, "-m", "modal", "volume", "get", "--force", "rc-rehearsal", src, dst], check=True)
 
 
 # ---------------------------------------------------------------------------------------------------- scoring
@@ -335,7 +335,8 @@ judged_score = (
 )
 
 
-def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool, packs: str = "") -> dict:
+def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool, packs: str = "",
+                code: str = "") -> dict:
     """Engine + our policy server + the organisers' runner (--judged) in one judged-image container."""
     import json
     import os
@@ -359,8 +360,19 @@ def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool, 
     pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "PYTHONPATH": "/repo/rc_sdk:/repo"}
     if n_exec:
         pol_env["DAVE_N_EXEC_FORCE"] = str(n_exec)
-    pol = subprocess.Popen([sys.executable, "-m", "rc_sdk", "--manifest", "manifest.json", "--port", "8080"],
-                           cwd="/repo", env=pol_env, stdout=open("/tmp/policy.log", "w"), stderr=subprocess.STDOUT)
+    if code:  # any team build, served by the image's own rc_runtime loader as in judging
+        sub = Path("/sub")
+        if sub.exists():
+            shutil.rmtree(sub)
+        shutil.copytree(f"/vol/code/{code}", sub)
+        pol_env["PYTHONPATH"] = ""
+        pol = subprocess.Popen([sys.executable, "-m", "rc_runtime", "--submission", str(sub), "--port", "8080",
+                                "--host", "0.0.0.0"], cwd=str(sub), env=pol_env, stdout=open("/tmp/policy.log", "w"),
+                               stderr=subprocess.STDOUT)
+    else:
+        pol = subprocess.Popen([sys.executable, "-m", "rc_sdk", "--manifest", "manifest.json", "--port", "8080"],
+                               cwd="/repo", env=pol_env, stdout=open("/tmp/policy.log", "w"),
+                               stderr=subprocess.STDOUT)
 
     def ready(url, key):
         try:
@@ -392,24 +404,28 @@ def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool, 
         out["error"] = "no result"
         out["runner_tail"] = (r.stdout + r.stderr)[-3000:]
     out["table"] = [ln for ln in r.stdout.splitlines() if ln.startswith("  ")][:20]
-    out["policy_log"] = [ln for ln in Path("/tmp/policy.log").read_text().splitlines() if "[dave]" in ln][:6]
+    plog = Path("/tmp/policy.log").read_text().splitlines()
+    out["policy_log"] = ([ln for ln in plog if "[dave]" in ln][:6] if not code
+                         else [ln for ln in plog if "/act" not in ln and "readyz" not in ln][-12:])
     return out
 
 
 @app.function(image=judged_score, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu=["L40S", "A10G", "L4", "A100-40GB"],
               cpu=8, memory=32768, timeout=3600)
-def score_one(package: str, task: str, seeds: str, n_exec: int = 0, safety: bool = False, packs: str = "") -> dict:
-    return _score_impl(package, task, seeds, n_exec, safety, packs)
+def score_one(package: str, task: str, seeds: str, n_exec: int = 0, safety: bool = False, packs: str = "",
+              code: str = "") -> dict:
+    return _score_impl(package, task, seeds, n_exec, safety, packs, code)
 
 
 @app.local_entrypoint()
 def score(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,bolt_and_nut_to_fixture", n_exec: int = 0,
-          safety: bool = False, per_container: int = 2, label: str = "", packs: str = ""):
-    _score_local(package, bank, tasks, n_exec, safety, per_container, label, packs)
+          safety: bool = False, per_container: int = 2, label: str = "", packs: str = "", code: str = ""):
+    _score_local(package, bank, tasks, n_exec, safety, per_container, label, packs, code)
 
 
 def _score_local(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,bolt_and_nut_to_fixture",
-                 n_exec: int = 0, safety: bool = False, per_container: int = 2, label: str = "", packs: str = ""):
+                 n_exec: int = 0, safety: bool = False, per_container: int = 2, label: str = "", packs: str = "",
+                 code: str = ""):
     """Score a package on a seed bank (tracks/B_data/seed_bank.json name or spec), fanned out over containers."""
     import json
     import math
@@ -421,7 +437,7 @@ def _score_local(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,b
     for part in spec.split(","):
         a, _, b = part.partition("-")
         seeds += list(range(int(a), int(b or a) + 1))
-    jobs = [(package, t, ",".join(str(s) for s in seeds[i:i + per_container]), n_exec, safety, packs)
+    jobs = [(package, t, ",".join(str(s) for s in seeds[i:i + per_container]), n_exec, safety, packs, code)
             for t in tasks.split(",") for i in range(0, len(seeds), per_container)]
     res = list(score_one.starmap(jobs, return_exceptions=True))
     eps, errors = [], []
@@ -430,7 +446,8 @@ def _score_local(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,b
             errors.append(str(r)[:600] if isinstance(r, Exception) else {k: r[k] for k in r if k != "episodes"})
             continue
         eps += r["episodes"]
-    summary = {"package": package, "bank": bank, "n_exec": n_exec, "safety": safety, "errors": len(errors)}
+    summary = {"package": package, "code": code, "bank": bank, "n_exec": n_exec, "safety": safety,
+               "errors": len(errors)}
     for t in tasks.split(","):
         e = [x for x in eps if x["task"] == t]
         if not e:
@@ -598,3 +615,122 @@ def curve(run: str, ckpts: str, bank: str = "dev", tasks: str = "bolt_to_tray,bo
         if post:
             sp.run([__import__("sys").executable, str(HERE.parent.parent / "notifier.py"), msg, "--status", "info", "--who", "agent-A"],
                    env={k: v for k, v in __import__("os").environ.items() if k != "PYTHONPATH"})
+
+
+# ---------------------------------------------------------------------------------------------------- any team build
+def _check_code_impl(code: str, package: str, n_calls: int = 30) -> dict:
+    """Judged-image check of ANY build: code from /vol/code/<code> (starter layout, manifest.json at its root),
+    weights from /vol/package/<package> (read-only /weights). Runs the starter selftest, then serves the build with
+    the image's own rc_runtime loader (as judging does) and times n_calls POST /act with the sample observation."""
+    import base64
+    import json
+    import os
+    import shutil
+    import sys
+    import urllib.request
+
+    VOL.reload()
+    res = {"code": code, "package": package}
+    sub, w = Path("/sub"), Path("/weights")
+    for d in (sub, w):
+        if d.exists():
+            shutil.rmtree(d)
+    shutil.copytree(f"/vol/code/{code}", sub)
+    if package:
+        shutil.copytree(f"/vol/package/{package}", w)
+    else:
+        w.mkdir()
+    subprocess.run(["chmod", "-R", "a-w", str(w)])
+    if not (sub / "scripts" / "selftest.py").exists():
+        shutil.copytree("/repo/scripts", sub / "scripts", dirs_exist_ok=True)
+    os.makedirs("/scratch/tmp", exist_ok=True)
+    env = {**os.environ, "RC_WEIGHTS_DIR": "/weights", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
+           "HF_HOME": "/scratch/hf_empty", "TMPDIR": "/scratch/tmp", "PYTHONPATH": ""}
+    p = subprocess.run([sys.executable, "scripts/selftest.py", "--weights", "/weights"], cwd=sub, env=env,
+                       capture_output=True, text=True)
+    res["selftest_rc"] = p.returncode
+    res["selftest_tail"] = (p.stdout + p.stderr).splitlines()[-20:]
+    t0 = time.time()
+    srv = subprocess.Popen([sys.executable, "-m", "rc_runtime", "--submission", str(sub), "--port", "8080",
+                            "--host", "0.0.0.0"], cwd=str(sub), env=env, stdout=open("/tmp/srv.log", "w"),
+                           stderr=subprocess.STDOUT)
+    ready = False
+    while time.time() - t0 < 1800 and srv.poll() is None:
+        try:
+            ready = '"ready": true' in urllib.request.urlopen("http://127.0.0.1:8080/readyz", timeout=3).read().decode()
+        except Exception:  # noqa: BLE001
+            pass
+        if ready:
+            break
+        time.sleep(1)
+    res["load_s"] = round(time.time() - t0, 1)
+    res["ready"] = ready
+    if ready:
+        S = "/repo/scripts/sample_obs/"
+        b = lambda f: base64.b64encode(open(S + f, "rb").read()).decode()  # noqa: E731
+        obs = {"schema_version": 3, "episode_id": "chk1", "step": 0, "task_id": "bolt_to_tray",
+               "instruction": "Put the bolt in the tray.",
+               "images": {k: b(k + ".jpg") for k in ("wrist", "left", "right")},
+               "goal": {k: b("goal-" + k + ".jpg") for k in ("wrist", "left", "right")},
+               "proprio": {"joint_pos": [-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307],
+                           "joint_vel": [0.0] * 6, "gripper": 0.9968, "ee_pos": [0.5254, -0.0664, 0.3974],
+                           "ee_quat": [-0.004, 0.0065, 0.99997, -0.001]}}
+        ms, n_act, last = [], [], None
+        for i in range(n_calls):
+            obs["step"] = i * 16
+            req = urllib.request.Request("http://127.0.0.1:8080/act", data=json.dumps(obs).encode(),
+                                         headers={"Content-Type": "application/json"})
+            t = time.time()
+            try:
+                last = json.loads(urllib.request.urlopen(req, timeout=30).read())
+            except Exception as e:  # noqa: BLE001
+                last = {"error": repr(e)[:300]}
+            ms.append((time.time() - t) * 1000)
+            a = last.get("action", {}) if isinstance(last, dict) else {}
+            n_act.append(len(a.get("actions", [])) if a.get("type") == "action_chunk" else 1)
+        s = sorted(ms[1:]) or ms
+        res.update({"act_ms_first": round(ms[0], 1), "act_ms_p50": round(s[len(s) // 2], 1),
+                    "act_ms_max": round(s[-1], 1), "actions_per_call": n_act[-1], "last_response": str(last)[:300]})
+        try:
+            out = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.used", "--format=csv,noheader"],
+                                 capture_output=True, text=True).stdout.strip()
+            res["gpu_mem"] = out
+        except Exception:  # noqa: BLE001
+            pass
+    srv.terminate()
+    res["server_log_tail"] = Path("/tmp/srv.log").read_text().splitlines()[-15:]
+    print(json.dumps(res, indent=1))
+    return res
+
+
+@app.function(image=judged, volumes={"/vol": VOL}, gpu="RTX-PRO-6000", cpu=8, memory=65536, timeout=3600)
+def check_code_rtx(code: str, package: str = ""):
+    return _check_code_impl(code, package)
+
+
+@app.function(image=judged, volumes={"/vol": VOL}, gpu=["H100", "L40S", "A100-80GB"], cpu=8, memory=65536,
+              timeout=3600)
+def check_code_gpu(code: str, package: str = ""):
+    return _check_code_impl(code, package)
+
+
+@app.local_entrypoint()
+def check_build(code_dir: str, weights_dir: str = "", name: str = "", mode: str = "rtx"):
+    """Upload a local build (code folder + optional weights folder) to the volume and check it in the judged image.
+      modal run tracks/A_model/modal_a.py::check_build --code-dir PATH --weights-dir PATH [--mode rtx|gpu]"""
+    import json
+
+    name = name or Path(code_dir).resolve().name
+    subprocess.run([__import__("sys").executable, "-m", "modal", "volume", "rm", "-r", "rc-rehearsal", f"code/{name}"], capture_output=True)
+    subprocess.run([__import__("sys").executable, "-m", "modal", "volume", "put", "-f", "rc-rehearsal", code_dir, f"code/{name}"], check=True)
+    pkg = ""
+    if weights_dir:
+        pkg = f"build_{name}"
+        subprocess.run([__import__("sys").executable, "-m", "modal", "volume", "rm", "-r", "rc-rehearsal", f"package/{pkg}"], capture_output=True)
+        subprocess.run([__import__("sys").executable, "-m", "modal", "volume", "put", "-f", "rc-rehearsal", weights_dir, f"package/{pkg}"], check=True)
+    fn = check_code_rtx if mode == "rtx" else check_code_gpu
+    r = fn.remote(name, pkg)
+    (HERE / "outputs").mkdir(exist_ok=True)
+    (HERE / "outputs" / f"build_{name}_{mode}.json").write_text(json.dumps(r, indent=1))
+    print(json.dumps({k: r.get(k) for k in ("selftest_rc", "ready", "load_s", "act_ms_first", "act_ms_p50",
+                                            "act_ms_max", "actions_per_call", "gpu_mem")}, indent=1))
