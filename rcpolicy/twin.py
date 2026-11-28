@@ -1,0 +1,197 @@
+"""Digital twin: the organisers' engine (rc_engine, same MuJoCo) instantiated from the PERCEIVED scene.
+
+Track B's privileged expert runs unmodified inside the twin; the joint-delta actions it sends to the twin are
+what the policy sends to the real (judged) simulator. Divergence between the twin's predicted proprio and the
+real proprio triggers a re-perception and re-plan.
+"""
+from __future__ import annotations
+
+import math
+import re
+import sys
+
+import mujoco
+import numpy as np
+
+BASE_Z = 0.187
+_DUMMY_SPAWNS = [(0.45, -0.36), (0.97, -0.36), (0.95, 0.38), (0.45, 0.38), (0.97, 0.0)]
+
+
+def _import_engine(engine_dir: str | None):
+    if engine_dir and engine_dir not in sys.path:
+        sys.path.insert(0, engine_dir)
+    import rc_engine  # noqa: F401
+
+
+def _import_expert(expert_dir: str | None):
+    if expert_dir and expert_dir not in sys.path:
+        sys.path.insert(0, expert_dir)
+    import expert_lib  # noqa: F401
+    import experts  # noqa: F401
+    return sys.modules["expert_lib"], sys.modules["experts"]
+
+
+def safe_name(n: str) -> str:
+    s = re.sub(r"[^a-z0-9_]", "_", n.lower())
+    if not s[0].isalpha():
+        s = "p" + s
+    return s
+
+
+class Twin:
+    def __init__(self, engine_dir: str | None = None, expert_dir: str | None = None, log=print):
+        _import_engine(engine_dir)
+        self.el, self.ex = _import_expert(expert_dir)
+        self.log = log
+        self._cache = {}
+
+    def build(self, world, q, gripper: float, target, step: int):
+        """A TabletopEnv whose state is the perceived world, arm at the real joints, commanded target tracked."""
+        from rc_engine.tasks.tabletop import TableTask, TabletopEnv
+        from rc_engine.tasks.fixture import FIXTURE_SPEC, FixturePose, seats_for
+
+        names = {}
+        parts = []
+        target_names = {g[0] for g in world.goals}
+        from .geometry import TARGET_PARTS
+        cand = [n for n, p in world.parts.items() if p.part_id in TARGET_PARTS]
+        # goal parts first, then other target-class parts (obstacles / decoys)
+        cand.sort(key=lambda n: (n not in target_names, -world.parts[n].conf))
+        for i, n in enumerate(cand[:4]):
+            sn = safe_name(n)
+            names[n] = sn
+            xy = _DUMMY_SPAWNS[i]
+            parts.append({"id": sn, "part": world.parts[n].part_id,
+                          "spawn": {"xy": list(xy), "jitter": [0.0, 0.0], "yaw_jitter_deg": 0}})
+        goals = []
+        for pn, seat in world.goals:
+            if pn in names and seat in ("tray", "bore_m16", "bore_m24", "bore_m30", "hex_m24", "hex_m30", "hex_m36"):
+                goals.append({"part": names[pn], "seat": seat})
+        if not goals:
+            return None, names
+        key = (tuple((p["id"], p["part"]) for p in parts), tuple((g["part"], g["seat"]) for g in goals))
+        env = self._cache.get(key)
+        if env is None:
+            task = TableTask.from_json({"task_id": "twin", "kind": "tabletop", "visibility": "public",
+                                        "instruction": "twin", "parts": parts, "goals": goals}, default_visibility="public")
+            env = TabletopEnv(task)
+            env.render = False
+            env.profile = "nominal" if "nominal" in _profiles() else env.profile
+            self._cache[key] = env
+        env.render = False
+        env.reset(0)
+        fx, fy, fyaw = world.fixture
+        fp = FixturePose(float(fx), float(fy), float(fyaw))
+        env.fixture_pose = fp
+        env.seats = seats_for(env.task.fixture_spec or FIXTURE_SPEC, fp)
+        if env.episode is not None:
+            env.episode.fixture = fp
+            env.episode.clutter_pose.clear()
+        env.active_clutter = ()
+        env._clutter_decoys = ()
+        d, m = env.data, env.model
+        mujoco.mj_resetData(m, d)
+        d.mocap_pos[env.fixture_mocap] = [fp.x, fp.y, 0.0]
+        d.mocap_quat[env.fixture_mocap] = fp.quat()
+        for n, sn in names.items():
+            p = world.parts[n]
+            quat = np.zeros(4)
+            mujoco.mju_mat2Quat(quat, np.asarray(p.rot, float).reshape(9))
+            env._set_part(d, sn, np.asarray(p.pos, float) + np.array([0, 0, BASE_Z]), quat)
+        q = np.asarray(q, float)
+        d.qpos[:6] = q
+        gq = env.grip_closed_q + gripper * (env.grip_open_q - env.grip_closed_q)
+        d.qpos[env.grip_qadr] = gq
+        d.ctrl[:6] = q
+        d.ctrl[env.grip_act] = env.grip_closed_ctrl + gripper * (env.grip_open_ctrl - env.grip_closed_ctrl)
+        mujoco.mj_forward(m, d)
+        for _ in range(30):  # let perceived parts settle onto the table
+            mujoco.mj_step(m, d)
+            d.qpos[:6] = q
+            d.qvel[:6] = 0
+        env._refresh_scene_kinematics()
+        env.target = np.asarray(target, float).copy()
+        env.q_cmd = q.copy()
+        env.step_count = int(step)
+        env.hold = 0
+        env._first_met = [-1] * len(env.task.goals)
+        env._start_xy = {tp.name: env.part_pose(tp.name)[0][:2] for tp in env.task.parts}
+        slots = env._tray_slots()
+        env._start_dist = [env._goal_distance(g, *slots.get(g.part, (0, 1))) for g in env.task.goals]
+        return env, names
+
+    def plan(self, env, expert_fn) -> dict:
+        """Run `expert_fn(ctl)` in the twin; returns actions and the predicted proprio after each."""
+        el = self.el
+        actions, pred = [], []
+
+        def on_step(kind, x):
+            if kind == "pre":
+                actions.append((list(x.values), float(x.gripper)))
+            else:
+                o = x.obs
+                pred.append((o.joint_pos.copy(), float(o.gripper), env.target.copy()))
+
+        ctl = el.Ctl(env, on_step=on_step, max_steps=1200)
+        ok, err = True, None
+        try:
+            expert_fn(ctl)
+        except el.EpisodeDone:
+            pass
+        except Exception as exc:  # noqa: BLE001 - ExpertFailure or IK trouble: keep what was planned
+            ok, err = False, repr(exc)
+        success = bool(ctl.last is not None and ctl.last.success)
+        return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=ctl.log.phases)
+
+
+def _profiles():
+    try:
+        from rc_engine.tasks import variation
+        return set(variation.PROFILES) if hasattr(variation, "PROFILES") else set()
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+def generic_expert(ex, el):
+    """Dispatch Track B's primitives over the twin task's goals (tray, holes, pockets)."""
+
+    def run(ctl):
+        env = ctl.env
+        sc = ex.Scene(env)
+        goal_of = {g.part: g for g in env.task.goals}
+        order = sorted(env.task.goals, key=lambda g: 0 if g.seat.startswith("bore") else 1)
+        for g in order:
+            name = g.part
+            part = sc.part(name)
+            for attempt in range(2):
+                if env._goal_ok(goal_of[name]):
+                    break
+                try:
+                    if g.seat == "tray":
+                        if part.shape == "bolt":
+                            ex.pick_bolt(ctl, sc, name)
+                        elif part.shape == "nut":
+                            if ex.is_on_edge(sc, name):
+                                ex.topple_nut(ctl, sc, name)
+                            ex.pick_nut(ctl, sc, name)
+                        else:
+                            ex.pick_washer(ctl, sc, name)
+                        ex.tray_place(ctl, sc, name)
+                        ex.retreat(ctl)
+                    elif g.seat.startswith("bore"):
+                        _p, R = sc.pose(name)
+                        if abs(R[2, 0]) > math.sin(math.radians(45)):
+                            ex.lay_down_leaning_bolt(ctl, sc, name)
+                        ex.pick_bolt_tilted(ctl, sc, name)
+                        ex.insert_bolt(ctl, sc, name, g.seat)
+                    elif g.seat.startswith("hex"):
+                        if ex.is_on_edge(sc, name):
+                            ex.topple_nut(ctl, sc, name)
+                        ex.pick_nut(ctl, sc, name)
+                        ex.place_nut(ctl, sc, name, g.seat)
+                    break
+                except el.ExpertFailure:
+                    ctl.hold(2, grip=1.0)
+                    ex.safe_retreat(ctl)
+        ctl.hold(12)
+    return run
