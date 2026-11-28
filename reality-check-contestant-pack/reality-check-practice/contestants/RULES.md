@@ -60,10 +60,8 @@ judged repetitions vary the scene more than the public ranges, so act on what yo
 
 A repetition ends on success, after **60 simulated seconds** (1,200 steps at 20 Hz), or when its
 **90 s cumulative `/act` budget** runs out. Running out of steps is a normal end, scored on the state
-reached. A fourth end, the **protective stop**, exists only in a simulator started with its opt-in
-enforcement (`RC_SAFETY_STOP=enforce`); it is **off in judged runs** unless the organizers announce
-otherwise. When on, a 50 ms step over a UR12e safety limit (see "Action boundary") ends the repetition,
-unsuccessful, scored on the state reached (`end_reason: "protective_stop"`).
+reached. A fourth end is the **protective stop**: a step outside the real arm's [safety limits](SAFETY.md)
+ends the repetition, unsuccessful, scored on the state reached (`end_reason: "protective_stop"`).
 
 Hidden tasks reach your policy under anonymous ids `"1"`–`"4"`. You may branch on `task_id`, but do not
 try to learn hidden task names or contents.
@@ -141,7 +139,8 @@ total = (p1 + p2 + 1.5 × (h1 + h2 + h3 + h4)) / 8.
 
 ## Leaderboard
 
-- One leaderboard. Your team's best score counts; a later, lower score never replaces it.
+- One leaderboard, showing every team's name, rank and best score. Your team's best score counts; a later,
+  lower score never replaces it.
 - Scores are rounded half up to two decimals (83.785 → 83.79) and ranked at that precision. Equal
   scores share a rank (1, 1, 3).
 - After a run you see each public task's score, each hidden task's score under its anonymous id, the
@@ -167,7 +166,8 @@ Return one `joint_delta` or an `action_chunk` of 1–16: six joint increments pl
 | Joint step, all six joints | ±0.05 rad per 50 ms step | Clamped, counted |
 | Joint target | ±2π; elbow ±160° | Clamped, counted |
 | Gripper | [0, 1] | Clamped |
-| TCP and elbow speed | 1.5 m/s | Whole step scaled down, direction kept, counted |
+| TCP and elbow speed | 1.5 m/s | Whole step scaled down, direction kept, counted (a TCP that fast is also over the 0.6 m/s stop below) |
+| Safety box, J1 and J3 ranges, 0.6 m/s at the flange | [SAFETY](SAFETY.md) | Protective stop: the repetition ends |
 | TCP force, momentum, power | 150 N, 25 kg·m/s, 300 W, each averaged over the 50 ms step | Measured only; a public notice says it "would trigger a safety stop on the real arm". Not scored. With the opt-in protective stop (off in judged runs) the first step over a limit ends the repetition instead |
 
 - A malformed action (bad JSON, missing or wrong-length fields, non-finite values, wrong chunk length,
