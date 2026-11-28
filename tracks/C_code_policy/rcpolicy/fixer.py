@@ -268,6 +268,8 @@ class Fixer:
         pc = getattr(a, "perceiver", None)
         if r in c["rungs"] or r not in self.allowed:
             return
+        if set(RUNG_ENV[r]) & getattr(self.agent, "_real_off", set()):
+            return  # real arm: never re-enable a sim-only feature the real-arm switches turned off
         c["rungs"].append(r)
         for k, v in RUNG_ENV[r].items():
             self.changed.setdefault(k, os.environ.get(k))
