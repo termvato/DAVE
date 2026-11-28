@@ -164,3 +164,11 @@ Appended by watch_rivals.py. Times UTC.
 - NEW HF model (team) https://huggingface.co/king1atilade/rc-perception-v1 created 2026-11-28T14:26
 - NEW HF model (team) https://huggingface.co/komiljon123/rc-smolvla-kickoff created 2026-11-28T14:26
 - NEW HF model revision https://huggingface.co/tng4480/reality-check-submission sha eb4a01bc at 2026-11-28T14:20
+
+## 2026-11-28T14:54:16Z
+- NEW GitHub repo (team) https://github.com/Sahanave/rc-qwen-pi0-policy : Reality Check Hackathon submission: Qwen2.5-VL planner + pi0 actor policy (weights on Hugging Face) | last: 2026-11-28T14:35:40Z Initial Reality Check submission policy (Qwen2.5-VL + pi0)
+- NEW GitHub repo (team) https://github.com/keanucz/realitycheck-policy : Policy code for Reality Check policy runs | last: 2026-11-28T14:35:39Z feat: starter policy as a first packaging check
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T14:46:04Z STATUS: training-data table (current vs deprecated datasets), stage 3a
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T14:52:55Z Integrate 312 reproducible public and randomized manipulation scenes (+9 more)
+- NEW HF model (team) https://huggingface.co/Stanleyhoo1/rc-scripted created 2026-11-28T14:39
+- NEW HF model (team) https://huggingface.co/w3joe/rc-qwen-visionik-policy created 2026-11-27T03:00
