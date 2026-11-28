@@ -34,7 +34,7 @@ from pathlib import Path
 import modal
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[1] if len(HERE.parents) > 1 else HERE  # in the container the file sits in /root
 PACK = ROOT / "reality-check-contestant-pack" / "reality-check-practice"
 SEALED = Path.home() / "VatoLabs" / "dave_sealed"
 JUDGED = "ghcr.io/lucasucal/rc-policy@sha256:35798e9e7beb1bad67e375b3b8b6ad4173672dd4bd72c33e182bfba9ea3850f4"
