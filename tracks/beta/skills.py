@@ -666,6 +666,7 @@ def install(names=None) -> None:
     for n in names:
         if n and n != "none":
             setattr(X, n, SWAPS.get(n) or OPTIONAL[n])
+    __import__("skills_stand").install()  # track beta: lying bolt -> standing on its head in the tray
 
 
 # ----------------------------------------------------------------------------- estimate-error injection (bench only)
