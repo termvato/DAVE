@@ -11,6 +11,7 @@ Read with: tracks/STATUS.md (team board), tracks/PLAN_EXEC.md (ranked work), TOO
 | sub-03 | Track C build 1, camera-only scripted | 2cf0bce (also in private termvato/DAVE) | 025a70f | 62.8 public | 14.80 (tray 104.6, bolt+nut 4.4, hidden 0/1.9/0/4.4) |
 | sub-04 | Track C build 2 (14:02 build) | b007f93 | 025a70f (same weights) | 82.6 public; 50.2 safety | 31.06 (tray 103.5, bolt+nut 64.4, hidden 19.6/3.7/24.8/5.6); TCP>150N 2/8 |
 | sub-05 | Track C build 3 (14:26 build): goal views first, parser coverage, ordered, identity lock, grasp checks | e6553ec | 025a70f | public 73.0; safety 53.3; hidden-like 36/48 vs 33 | ready for the slot ~15:25 CET; judged-image check running (tracks/A_model/check_c_build.sh) |
+sub-05 gate (D, 15:34): PASS; predicted judged 32.6 [30.4-34.5] (hard map). Vato submitting sub-05.
 Leaderboard after sub-04: someone 55.47 (likely tng4480, now kestrel-loop: scripted + YOLO-pose + skills), us 31.06.
 Estimate for sub-05: ~32 (27-38). Rule (Vato): submit only builds predicted above our best judged score; worse runs
 cannot lower us (best counts), so a "same" build may still go in for hidden-task feedback, Vato's call.
@@ -34,13 +35,13 @@ cannot lower us (best counts), so a "same" build may still go in for hidden-task
 |---|---|---|
 | a280d8f2d24f0cd48 | Track C camera policy (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy; build at tracks/C_code_policy/build/{repo,weights}) | sizing (joint assignment, render-and-compare), goal-not-dropped bug, switch twin to B's do_goal, camera-jitter training, parallel twins (queued), place-the-part ideas |
 | aff66b0a8cfc49ee4 | Track B expert (tracks/B_data/) | bolt+nut speed (320 steps), centring/precision, M24 nut, washer forces, merge skills swaps |
-| a7baaf92d22f5ac83 | skills agent (branch track/B-skills, tracks/B_skills/) | M30 bolt->hole, washer, standing/leaning, force-stopped seat + spiral + hex wiggle, nut depth sweep |
-| a54c728536ac7e55e | Track D evaluator (tracks/D_eval/dave_eval.py) | calibrate proxy to judged; gate sub-05; failure miner/practice loop; build watcher |
-| ad3999e2d013fa8bb | instruction LLM normaliser (tracks/C_llm_parse/) | testing small Qwen models on paraphrases |
-| a1fe14ec758b452fe | rival benchmark | licence check, then run kestrel-loop through our evaluator vs sub-05 |
+| a7baaf92d22f5ac83 | skills agent (branch track/B-skills) | DONE v4: 96.9 vs 85.4 pts true state, 5 vs 222 safety-limit reps; Track B merging SWAPS |
+| a54c728536ac7e55e | Track D evaluator (tracks/D_eval/dave_eval.py, predict.py --set hard, fail_mine.py, practice_loop.sh) | idle after jobs 1-4 (15:34); resume to gate each new C build; add each judged result to JUDGED in predict.py |
+| ad3999e2d013fa8bb | instruction normaliser | DONE: rules parser 93.9 % (C adopts it); LLM dropped |
+| a1fe14ec758b452fe | rival benchmark | DONE reading-only (no licence: not run); tracks/D_eval/intel/benchmark_rival.md |
 | a1e39b5f024bb94fe | explore E1 keypoint pose detector | branch explore/E1-keypoints |
 | a2aa971c64e8cee7e | explore E2 VLM goal reader | branch explore/E2-vlm-goals |
-| a428dc9958752e8b8 | explore E3 place-the-part + visual servo | branch explore/E3-servo |
+| a428dc9958752e8b8 | explore E3 | DONE: no gain; found bolt precision lost at high release (fixed by skills v4) |
 Finished: Track A agent (a2f99474a5a5ccd05, context full; handed D over), research agents, cell scan (tracks/D_eval/cell_scan/REPORT.md), reviews.
 Background jobs: rival watcher (tracks/D_eval/intel/watch_rivals.py --loop 900), dave_eval re-runs of sub-03/sub-04.
 
