@@ -103,12 +103,34 @@ def _fix(item: dict) -> dict:
 
 
 class FluxDatasetMixin:
+    """One bad window must not end a run: in rc_sim_d2_safe_v1 a video file is one frame shorter than its table says
+    (torchcodec: "Invalid frame index=6332 ... must be less than 6332"), which killed an 8-GPU run after 58 minutes.
+    A window that fails to load is replaced by one that starts a little earlier."""
+
+    def _safe_item(self, idx: int):
+        last = None
+        for k in range(8):
+            j = idx - 41 * k if idx - 41 * k >= 0 else idx + 41 * k
+            try:
+                return super().__getitem__(j)
+            except (IndexError, RuntimeError, ValueError) as e:  # decode / index errors only
+                last = e
+                print(f"[flux_data] window {j} failed ({type(e).__name__}: {str(e)[:120]}); trying another",
+                      flush=True)
+        raise last
+
     def __getitem__(self, idx):  # noqa: D105
-        out = super().__getitem__(idx)
-        return [_fix(x) for x in out] if isinstance(out, list) else _fix(out)
+        if isinstance(idx, slice):
+            return [_fix(x) for x in super().__getitem__(idx)]
+        return _fix(self._safe_item(idx))
 
     def __getitems__(self, indices):  # noqa: D105  (the DataLoader's batched fetch path)
-        return [_fix(x) for x in super().__getitems__(indices)]
+        try:
+            return [_fix(x) for x in super().__getitems__(indices)]
+        except (IndexError, RuntimeError, ValueError) as e:
+            print(f"[flux_data] batch fetch failed ({type(e).__name__}: {str(e)[:120]}); loading one by one",
+                  flush=True)
+            return [_fix(self._safe_item(i)) for i in indices]
 
 
 from lerobot.datasets.lerobot_dataset import LeRobotDataset  # noqa: E402
