@@ -1,0 +1,176 @@
+{
+ "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "torch": "2.14.1+cu130",
+ "natten_env": "flex-fna",
+ "state_dim": 8,
+ "natten": "0.21.7",
+ "lerobot": "0.7.0",
+ "transformers": "5.22.2",
+ "flex_compile": true,
+ "timings": {
+  "dit_build_s": 0.8,
+  "vae_build_s": 7.9,
+  "qwen_load_s": 3.9,
+  "to_cuda_s": 1.9,
+  "construct_total_s": 14.5
+ },
+ "params_B": {
+  "dit": 6.947,
+  "vae": 1.254,
+  "qwen": 4.438
+ },
+ "static_alloc_GiB": 23.63,
+ "vae_error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 9447.76 GiB. GPU 0 has a total capacity of 95.03 GiB of which 66.11 GiB is free. Process 1 has 28.91 GiB memory in use. Of the allocated memory 27.77 GiB is allocated by PyTorch, and 457.92 MiB is reserved by PyTorch but unallocated. If reserved but unallocated ",
+ "NOTE": "VAE failed; variant latencies below EXCLUDE the real VAE encode (fake VAE)",
+ "natten_backend_used": {
+  "6": "flex-fna"
+ },
+ "variants": {
+  "base_4step_cfg4/1": {
+   "first_call_s": 3.0,
+   "ms": [
+    965.2,
+    966.9,
+    968.5,
+    967.1,
+    970.9,
+    967.5,
+    968.3,
+    968.5,
+    967.8,
+    968.0
+   ],
+   "median_ms": 968.0,
+   "max_ms": 970.9,
+   "peak_alloc_GiB": 21.99,
+   "out_shape": [
+    1,
+    32,
+    8
+   ],
+   "finite": true
+  },
+  "gd-like_4step_noCFG": {
+   "first_call_s": 0.5,
+   "ms": [
+    488.7,
+    489.0,
+    490.8,
+    489.9,
+    489.8,
+    488.7,
+    488.9,
+    488.4,
+    488.8,
+    490.1
+   ],
+   "median_ms": 489.0,
+   "max_ms": 490.8,
+   "peak_alloc_GiB": 21.99,
+   "out_shape": [
+    1,
+    32,
+    8
+   ],
+   "finite": true
+  },
+  "2step_noCFG": {
+   "first_call_s": 0.2,
+   "ms": [
+    247.9,
+    245.6,
+    246.3,
+    247.0,
+    246.1,
+    246.9,
+    247.2,
+    246.7,
+    247.6,
+    247.4
+   ],
+   "median_ms": 247.0,
+   "max_ms": 247.9,
+   "peak_alloc_GiB": 21.98,
+   "out_shape": [
+    1,
+    32,
+    8
+   ],
+   "finite": true
+  },
+  "sd-like_1step_noCFG": {
+   "first_call_s": 0.1,
+   "ms": [
+    126.6,
+    127.4,
+    126.4,
+    126.0,
+    125.2,
+    126.7,
+    126.0,
+    125.4,
+    126.4,
+    126.3
+   ],
+   "median_ms": 126.4,
+   "max_ms": 127.4,
+   "peak_alloc_GiB": 21.98,
+   "out_shape": [
+    1,
+    32,
+    8
+   ],
+   "finite": true
+  },
+  "gd-like_4step_noCFG+compileDiT": {
+   "first_call_incl_compile_s": 46.3,
+   "ms": [
+    414.7,
+    412.2,
+    406.3,
+    404.7,
+    400.3,
+    400.5,
+    411.2,
+    405.9,
+    407.3,
+    406.5
+   ],
+   "median_ms": 406.5,
+   "max_ms": 414.7,
+   "peak_alloc_GiB": 21.81
+  },
+  "sd-like_1step_noCFG+compileDiT": {
+   "first_call_incl_compile_s": 0.1,
+   "ms": [
+    106.0,
+    105.8,
+    106.2,
+    104.1,
+    103.1,
+    103.1,
+    106.4,
+    106.7,
+    106.1,
+    106.5
+   ],
+   "median_ms": 106.1,
+   "max_ms": 106.7,
+   "peak_alloc_GiB": 21.68
+  }
+ },
+ "nvidia_smi_peak_MiB": 32089,
+ "head_mismatch_demo": {
+  "strict=True": "RuntimeError: shape mismatch in dit.emb_in.action.weight: checkpoint (64, 8) vs model (64, 7)",
+  "strict=False": "loaded (embodiment heads re-initialised fresh, trunk kept)",
+  "head_keys": [
+   "dit.emb_in.action.weight",
+   "dit.emb_in.action_cond.weight",
+   "dit.final_layer.action.adaLN_modulation.1.weight",
+   "dit.final_layer.action.linear.weight",
+   "dit.final_layer.action_cond.adaLN_modulation.1.weight",
+   "dit.final_layer.action_cond.linear.weight"
+  ]
+ },
+ "wall_s_local": 132.2
+}

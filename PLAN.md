@@ -46,6 +46,7 @@ Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py,
   DIN 125-A washers, each in nylon, stainless, brass, aluminium; PhysX and MuJoCo physics variants; sidecar JSON
   with dimensions, mass, friction; 3 Isaac scenes (workshop, office, industrial bay). Threads are cosmetic.
   [inference] These are the sim's parts and rooms: build our local scene from them now.
+- Submission code repo (public): https://github.com/termvato/dave-policy (branch main = our submit branch; tags sub-NN). termvato/DAVE is PRIVATE since Sat 14:15.
 - Hugging Face org for submissions: https://huggingface.co/DAVE-realityhack (made Sat 28 Nov); submission repo https://huggingface.co/DAVE-realityhack/DAVE (public, empty).
 - Local eval hardware on site: Dell GB10 units. Organisers' repo: https://github.com/whistlerobotics/ai-engine-hackathon-2026
   (real-arm code only; its wrist bracket holds an Orbbec Gemini 336, so the real "top" camera is likely on the wrist).
@@ -67,6 +68,10 @@ Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py,
   the project .venv; mujoco_menagerie (local, ~/VatoLabs/mujoco_menagerie) has the UR10e (same geometry as UR12e)
   and a 2F-85 but no 2F-140. The asset pack ships MuJoCo physics variants. [inference] MuJoCo renders with EGL on
   any GPU (our LIBERO evals ran on Modal A10G), so referee and data generation can scale on Modal.
+- FOCUS (Vato, Sat 28 Nov ~14:00 CET): data generation first; training exists to decide data choices. Arms D0 public
+  only, D1 all part x seat pairings, D2 + wide variation, D3 + 15 % recovery, D4 noise with clean labels (+ D2 with
+  5 % real); one SmolVLA per arm, same recipe, paired referee scores; pi0.5 trains once on the winning mix.
+  Skipped (Vato): SmolVLA sim-only main run, ACT. Every candidate also scored with RC_SAFETY_STOP=enforce.
 - Still open: Isaac version + render GPU, does the sim pause, Modal credit,
   episode length, precision definition, demo data.
 
@@ -97,7 +102,7 @@ Files named below without a folder (research_*, briefing, RUN_LOG, preflight.py,
 
 ## Order of experiments (rewritten 27 Nov after the research pass; evidence in research_training_20261127.md)
 1. Data: scripted privileged-state expert in the event sim, every part-to-slot pairing, 15-20 % recovery starts,
-   randomisation at least as wide as the evaluator (camera pose first), ~1000 successes per task, tele-op 10-30 % of
+   randomisation at least as wide as the evaluator (camera pose first), ~1000 successes per task, tele-op 1-10 % of
    frames. Hidden tasks need coverage in data: pi0.5 drops to 0 % when only the target changes (LangGap).
 2. Model: pi0.5 FULL fine-tune (not LoRA, not expert-only), fp32 weights (do not pass the documented bf16 flag),
    batch 32/H100, lr 2.5e-5 cosine over the real step count, 8-12k steps. SmolVLA with the fixed recipe is the fast

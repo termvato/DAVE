@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="430" viewBox="0 0 960 430" role="img" aria-labelledby="title desc">
+  <title id="title">Figure T2: A full fine-tune takes under an hour for SmolVLA and a night for FLUX.</title>
+  <desc id="desc">Horizontal bar chart comparing training time and cost on 8 H100 GPUs with 1,000 demos of 15 seconds across Small policy, SmolVLA, pi0.5, and FLUX 3 Action.</desc>
+  <style>
+    .bg { fill: #ffffff; stroke: #e5e7eb; stroke-width: 1; }
+    .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 17px; font-weight: 700; fill: #111827; }
+    .ylabel { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; fill: #1f2937; text-anchor: end; }
+    .blabel { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 12.5px; fill: #374151; }
+    .blabel-in { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 12.5px; font-weight: 500; fill: #ffffff; text-anchor: end; }
+    .tick { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 12px; fill: #4b5563; text-anchor: middle; }
+    .xlabel { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; fill: #374151; text-anchor: middle; }
+    .grid { stroke: #f3f4f6; stroke-width: 1; }
+    .axis { stroke: #9ca3af; stroke-width: 1.2; }
+  </style>
+
+  <rect class="bg" x="0.5" y="0.5" width="959" height="429" rx="10" />
+  <text class="title" x="36" y="42">Figure T2: A full fine-tune takes under an hour for SmolVLA and a night for FLUX.</text>
+
+  <!-- Vertical gridlines (0..8 hours, x0=268, 76 px/h) -->
+  <line class="grid" x1="268" y1="64" x2="268" y2="366" />
+  <line class="grid" x1="344" y1="64" x2="344" y2="366" />
+  <line class="grid" x1="420" y1="64" x2="420" y2="366" />
+  <line class="grid" x1="496" y1="64" x2="496" y2="366" />
+  <line class="grid" x1="572" y1="64" x2="572" y2="366" />
+  <line class="grid" x1="648" y1="64" x2="648" y2="366" />
+  <line class="grid" x1="724" y1="64" x2="724" y2="366" />
+  <line class="grid" x1="800" y1="64" x2="800" y2="366" />
+  <line class="grid" x1="876" y1="64" x2="876" y2="366" />
+
+  <!-- Row 1: Small policy from scratch (37M) -->
+  <text class="ylabel" x="256" y="86">Small policy from scratch (37M)</text>
+  <rect x="268" y="70" width="10.1" height="24" rx="2" fill="#808892" />
+  <text class="blabel" x="288" y="86">8 min, $4: 30 passes (measured)</text>
+
+  <!-- Row 2: SmolVLA (0.45B), 256 px -->
+  <text class="ylabel" x="256" y="122">SmolVLA (0.45B), 256 px</text>
+  <rect x="268" y="106" width="36.7" height="24" rx="2" fill="#4b8bf5" />
+  <text class="blabel" x="315" y="122">29 min, $15: 10 passes (measured)</text>
+
+  <!-- Row 3: SmolVLA (0.45B), 384 px -->
+  <text class="ylabel" x="256" y="158">SmolVLA (0.45B), 384 px</text>
+  <rect x="268" y="142" width="55.7" height="24" rx="2" fill="#4b8bf5" />
+  <text class="blabel" x="334" y="158">44 min, $23: 10 passes (measured)</text>
+
+  <!-- Row 4: pi0.5 (3.3B), action part only -->
+  <text class="ylabel" x="256" y="194">&#960;0.5 (3.3B), action part only</text>
+  <rect x="268" y="178" width="129.2" height="24" rx="2" fill="#ddb892" />
+  <text class="blabel" x="407" y="194">1.7 h, $53: 5 passes (from measured ratio)</text>
+
+  <!-- Row 5: pi0.5, LoRA -->
+  <text class="ylabel" x="256" y="230">&#960;0.5, LoRA</text>
+  <rect x="268" y="214" width="190.0" height="24" rx="2" fill="#ddb892" />
+  <text class="blabel" x="468" y="230">2.5 h, $79: 5 passes (measured)</text>
+
+  <!-- Row 6: pi0.5, all weights -->
+  <text class="ylabel" x="256" y="266">&#960;0.5, all weights</text>
+  <rect x="268" y="250" width="273.6" height="24" rx="2" fill="#ddb892" />
+  <text class="blabel" x="552" y="266">3.6 h, $115: 5 passes (from measured ratio)</text>
+
+  <!-- Row 7: FLUX 3 Action (7B), LoRA -->
+  <text class="ylabel" x="256" y="302">FLUX 3 Action (7B), LoRA</text>
+  <rect x="268" y="286" width="387.6" height="24" rx="2" fill="#e06d3b" />
+  <text class="blabel" x="666" y="302">5.1 h, $162: 1 pass (my estimate)</text>
+
+  <!-- Row 8: FLUX 3 Action, all weights -->
+  <text class="ylabel" x="256" y="338">FLUX 3 Action, all weights</text>
+  <rect x="268" y="322" width="562.4" height="24" rx="2" fill="#e06d3b" />
+  <text class="blabel-in" x="818" y="338">7.4 h, $235: 1 pass (my estimate)</text>
+
+  <!-- X axis and ticks -->
+  <line class="axis" x1="268" y1="366" x2="876" y2="366" />
+  <line class="axis" x1="268" y1="366" x2="268" y2="372" />
+  <line class="axis" x1="344" y1="366" x2="344" y2="372" />
+  <line class="axis" x1="420" y1="366" x2="420" y2="372" />
+  <line class="axis" x1="496" y1="366" x2="496" y2="372" />
+  <line class="axis" x1="572" y1="366" x2="572" y2="372" />
+  <line class="axis" x1="648" y1="366" x2="648" y2="372" />
+  <line class="axis" x1="724" y1="366" x2="724" y2="372" />
+  <line class="axis" x1="800" y1="366" x2="800" y2="372" />
+  <line class="axis" x1="876" y1="366" x2="876" y2="372" />
+
+  <text class="tick" x="268" y="387">0</text>
+  <text class="tick" x="344" y="387">1</text>
+  <text class="tick" x="420" y="387">2</text>
+  <text class="tick" x="496" y="387">3</text>
+  <text class="tick" x="572" y="387">4</text>
+  <text class="tick" x="648" y="387">5</text>
+  <text class="tick" x="724" y="387">6</text>
+  <text class="tick" x="800" y="387">7</text>
+  <text class="tick" x="876" y="387">8</text>
+
+  <text class="xlabel" x="572" y="412">Hours on 8 H100s, with 1,000 demos of 15 seconds</text>
+</svg>

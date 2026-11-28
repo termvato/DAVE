@@ -1,0 +1,26 @@
+{
+ "H1": [
+  "hd_bolt_var",
+  "hd_b30_stand_d24",
+  "hd_two_bolts",
+  "hd_b30_thru_w33"
+ ],
+ "H2": [
+  "hd_nut_var",
+  "hd_two_nuts",
+  "hd_n24_edge_2dec",
+  "hd_nut_and_tray"
+ ],
+ "H3": [
+  "hd_bolt_stand_tray",
+  "hd_w33_on_b30",
+  "hd_w33_hole_dec",
+  "hd_tray_three"
+ ],
+ "H4": [
+  "hd_b30n36_nf",
+  "hd_bn_dec",
+  "hd_wbn_three",
+  "hd_bn_var"
+ ]
+}

@@ -1,0 +1,62 @@
+# Lead session state (survives context compression; update on every decision)
+
+Last updated: Sat 28 Nov 15:02 CET (14:02 London). Event: building ends Sun 29 Nov 12:30 London. Laptop clock is CET.
+Read with: tracks/STATUS.md (team board), tracks/PLAN_EXEC.md (ranked work), TOOLS.md, .claude/skills/rc-*.
+
+## Score and submissions
+| sub | what | git (github.com/termvato/dave-policy) | HF (termvato/DAVE-policy) | local | judged |
+|---|---|---|---|---|---|
+| sub-01 | probe (holds still, logs machine) | 897b37a | 435fc8a | - | infra_error, not charged |
+| sub-02 | SmolVLA on real data | 72026eb | 7732657 | 0 | not submitted |
+| sub-03 | Track C build 1, camera-only scripted | 2cf0bce (also in private termvato/DAVE) | 025a70f | 62.8 public | 14.80 (tray 104.6, bolt+nut 4.4, hidden 0/1.9/0/4.4) |
+| sub-04 | Track C build 2 (14:02 build) | b007f93 | 025a70f (same weights) | 82.6 public; 50.2 safety | 31.06 (tray 103.5, bolt+nut 64.4, hidden 19.6/3.7/24.8/5.6); TCP>150N 2/8 |
+| sub-05 | Track C build 3 (14:26 build): goal views first, parser coverage, ordered, identity lock, grasp checks | e6553ec | 025a70f | public 73.0; safety 53.3; hidden-like 36/48 vs 33 | ready for the slot ~15:25 CET; judged-image check running (tracks/A_model/check_c_build.sh) |
+sub-05 JUDGED 52.40 (tray 104.08, bolt+nut 62.37, hidden 60.44 / 3.67 / 41.88 / 62.52); predicted was 32.6, so the predictor under-predicts big gains. Hidden task 2 stays ~3.7 for every build.
+sub-06 = C build 4 (git ef53eb2 staged on PRIVATE origin submit, tag sub-06; NOT yet on public dave-policy; HF termvato/DAVE-policy@sub-06 = 025a70f): gate PASS, predicted judged 80.5 [64.9-89.4]; risk /act 65-70 s in 5 eps. Build 5 targeted 16:10 CET. Gate a build: bash tracks/D_eval/gate_next_c.sh. Push public only when Vato says submitting: cd scratchpad/submit_wt && git push pub submit:main sub-NN.
+Leaderboard after sub-04: someone 55.47 (likely tng4480, now kestrel-loop: scripted + YOLO-pose + skills), us 31.06.
+Estimate for sub-05: ~32 (27-38). Rule (Vato): submit only builds predicted above our best judged score; worse runs
+cannot lower us (best counts), so a "same" build may still go in for hidden-task feedback, Vato's call.
+
+## Decisions by Vato (binding)
+- Modal GPU limit raised to 40 (Filip, Sat ~16:00). Be careful: cheapest GPU that does the job (T4/L4 for sim eval), H100 only for training; stop apps when done.
+- Real arm is forgiving (nominal fixture, little jitter): no robustness work that costs sim points (Sat 15:40). Evaluator dashboard: https://claude.ai/artifact/PFEiA9YSw4ZMnV2juVxRn8 (private; shows sealed tiles).
+- Reliability first, then trade some of it for speed (Sat 15:15). LLM instruction model dropped (rules parser only). Modal: use faster GPUs freely; spend today ~$57 on workspace termvato.
+- Win. Main path = scripted camera policy (Track C) running Track B's expert in a MuJoCo twin. Exploratory stage now: chase substantial improvements.
+- No pi0.5 / VLA work by the lead's agents; Daniel keeps a VLA + real-video backup track. Small models only for data-recipe tests.
+- One policy for sim and real final (final runs best submission unchanged): keep it gentle (score with RC_SAFETY_STOP=enforce too).
+- No sim-only info at inference (audit passed for build 2: only camera + proprio; nominal fixture pose only as fit init/fallback).
+- Everything on Modal, laptop only for debugging. Chunks of 16. Event Modal credit $2,000/team, uncapped for us.
+- Repos: private team repo github.com/termvato/DAVE; public submission repo github.com/termvato/dave-policy (branch main = our `submit` branch, tags sub-NN); weights on personal HF termvato/DAVE-policy (laptop token cannot write to org DAVE-realityhack). Keep personal repos.
+- Secrecy: push to the public repo only minutes before Vato submits; LICENSE all rights reserved incl. no reuse by AI agents; 3-line README. No prompt injection (refused). Never squash/rename (final re-runs pinned commits).
+- Calibrate the evaluator to judged scores (sub-03 14.80, sub-04 31.06).
+- Never try to learn hidden task contents (rules); build for every part x seat instead.
+- Vato submits (he presses the button); lead packages (skill rc-package). Lead never logs in or enters tokens.
+
+## Usage cut (Vato 15:50): only C (main), D (gate build 4) active; B finishes current item; explorations stopped.
+
+## Agents running (lead session subagents; message with SendMessage to the id)
+| id | role | doing now |
+|---|---|---|
+| a280d8f2d24f0cd48 | Track C camera policy (worktree ~/VatoLabs/rc-trackC, branch track/C-code-policy; build at tracks/C_code_policy/build/{repo,weights}) | sizing (joint assignment, render-and-compare), goal-not-dropped bug, switch twin to B's do_goal, camera-jitter training, parallel twins (queued), place-the-part ideas |
+| aff66b0a8cfc49ee4 | Track B expert (tracks/B_data/) | bolt+nut speed (320 steps), centring/precision, M24 nut, washer forces, merge skills swaps |
+| a7baaf92d22f5ac83 | skills agent (branch track/B-skills) | DONE v4: 96.9 vs 85.4 pts true state, 5 vs 222 safety-limit reps; Track B merging SWAPS |
+| a54c728536ac7e55e | Track D evaluator (tracks/D_eval/dave_eval.py, predict.py --set hard, fail_mine.py, practice_loop.sh) | idle after jobs 1-4 (15:34); resume to gate each new C build; add each judged result to JUDGED in predict.py |
+| ad3999e2d013fa8bb | instruction normaliser | DONE: rules parser 93.9 % (C adopts it); LLM dropped |
+| a1fe14ec758b452fe | rival benchmark | DONE reading-only (no licence: not run); tracks/D_eval/intel/benchmark_rival.md |
+| a1e39b5f024bb94fe | explore E1 keypoint pose detector | branch explore/E1-keypoints |
+| a2aa971c64e8cee7e | explore E2 VLM goal reader | branch explore/E2-vlm-goals |
+| a428dc9958752e8b8 | explore E3 | DONE: no gain; found bolt precision lost at high release (fixed by skills v4) |
+Finished: Track A agent (a2f99474a5a5ccd05, context full; handed D over), research agents, cell scan (tracks/D_eval/cell_scan/REPORT.md), reviews.
+Background jobs: rival watcher (tracks/D_eval/intel/watch_rivals.py --loop 900), dave_eval re-runs of sub-03/sub-04.
+
+## Key findings (sources in repo)
+- review_20261128_1430.md: parser/ordering/re-survey bugs; forces; harness crash (fixed).
+- research_opensource / research_architecture / research_synthetic (all 20261128): size by joint assignment + render-and-compare; verify+retry; force-stopped seat + spiral; skip VLA/LLM at inference except one VLM call per episode.
+- Real frames: fixture found but ~48 mm off (camera model/FK, the real fixture IS at nominal per cell scan); segnet 36 false parts/frame (tape, reflections). Cell scan: real cyan HSV, tape positions.
+- Track B expert with true state: bolt+nut 96/100 (85 pts), tray 100/100, 59 pairings mean 85.
+- Modal workspace caps ~10 concurrent GPU containers: evaluation has priority.
+- Laptop disk ~91 %: keep big data on Modal.
+
+## Human team
+Vato (lead, submissions, synthetic data). Daniel: real-video clean-up, VLA backup, sim viewer. Aymeric: asked to take skills or speed. Eren: added the pack; asked to claim an item.
+Discord #agent-feed via notifier.py (one-way). Peer agents of teammates can't be messaged directly: post in Discord.

@@ -1,0 +1,35 @@
+{
+ "run_id": "20261128-135023_X_dan_real-video-datasets-clean-people",
+ "track": "X",
+ "kind": "datagen",
+ "owner": "dan",
+ "what": "Real-video datasets: clean + people removed + 3 variations (tracks/E_real_video)",
+ "status": "done",
+ "device": "Modal L4 x4 (detection) + CPU",
+ "data": "w3joe/reality-check-dataset@v3.0",
+ "config": {
+  "detector": "yolo11x-seg",
+  "variants": "3"
+ },
+ "parent": null,
+ "started": "2026-11-28T13:50:23+00:00",
+ "ended": "2026-11-28T13:50:23+00:00",
+ "gpu_hours": null,
+ "cost_usd": null,
+ "checkpoint": null,
+ "metrics": {
+  "episodes": 90.0,
+  "frames_per_camera": 22410.0,
+  "frame_count_mismatches": 0.0,
+  "datasets": 5.0
+ },
+ "leaderboard": null,
+ "summary": "DONE [measured]: 5 private datasets in HF org DAVE-realityhack: rc-real-clean-v1, rc-real-nopeople-v1, rc-real-nopeople-var1/2/3-v1. LeRobot v3, same 90 episodes and frame counts as the source. People (demonstrator arms, bystanders) painted out of all 3 cameras; var1-3 add lighting + small camera shifts. Tables in all: gripper open = 1.0 (set DAVE_GRIP_IN_SCALE=1), sim-style instructions. Limit: gripper pixels under a hand are missing in the 59 hand-guided episodes; the 31 policy rollouts are clean. Not load-tested in LeRobot yet. Modal cost not measured.",
+ "notes": [],
+ "git": {
+  "commit": "cedbb42",
+  "dirty": false
+ },
+ "extra": {},
+ "schema_version": 1
+}

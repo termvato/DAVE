@@ -1,0 +1,71 @@
+{
+ "task_id": "s_nut_then_bolt_tray",
+ "kind": "tabletop",
+ "visibility": "public",
+ "clutter": [
+  {
+   "part": "washer_m12"
+  },
+  {
+   "part": "washer_m16"
+  },
+  {
+   "part": "washer_m20"
+  }
+ ],
+ "ordered": true,
+ "description": "track D blind-spot sweep s_nut_then_bolt_tray",
+ "instructions": [
+  "First seat the nut in its pocket, then put the bolt in the tray."
+ ],
+ "parts": [
+  {
+   "id": "b",
+   "part": "bolt_m24x70",
+   "spawn": {
+    "xy": [
+     0.7,
+     -0.34
+    ],
+    "jitter": [
+     0.03,
+     0.02
+    ],
+    "yaw_deg": 0,
+    "yaw_jitter_deg": 30,
+    "pose": {
+     "lying": 1
+    }
+   }
+  },
+  {
+   "id": "n",
+   "part": "nut_m30",
+   "spawn": {
+    "xy": [
+     0.87,
+     -0.07
+    ],
+    "jitter": [
+     0.03,
+     0.02
+    ],
+    "yaw_deg": 0,
+    "yaw_jitter_deg": 30,
+    "pose": {
+     "lying": 1
+    }
+   }
+  }
+ ],
+ "goals": [
+  {
+   "part": "n",
+   "seat": "hex_m30"
+  },
+  {
+   "part": "b",
+   "seat": "tray"
+  }
+ ]
+}
