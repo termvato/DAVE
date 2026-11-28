@@ -13,6 +13,8 @@ Sets: "dev" = tracks/D_eval/packs_dev (built from Track B's and C's task packs, 
       "sealed" = ~/VatoLabs/dave_sealed (outside the repo; only track D runs it; own tasks, own seeds);
       "blind" = ~/VatoLabs/dave_sealed/blind (sealed too): instructions worded outside the public pool (size names,
       hexagon, middle/medium, both/each, "after ...", pocket called a hole, ordered, decoys). Gates submissions.
+      "practice" = a fresh draw from Track B's tasks_gen (59 pairings) per --practice-round N (--per-group K tasks per group,
+      new seeds each round): for failure mining and tuning (tracks/D_eval/fail_mine.py). Never gates.
 Score: per task mean points (judged formula, engine-v2), successes with Wilson 95 %, precision, steps;
       group = mean of its tasks; PROXY = (public1 + public2 + 1.5 x (H1 + H2 + H3 + H4)) / 8.
       --safety also runs every episode with RC_SAFETY_STOP=enforce (a second proxy).
@@ -227,12 +229,27 @@ def _wilson(k: int, n: int, z: float = 1.96) -> list[float]:
 
 
 ALL_EVAL = False  # set by --cam-jitter: every repetition plays the (jittered) eval profile
+ROUND, PER_GROUP = 0, 4  # practice set: draw number and tasks per group
+TASKS_GEN = ROOT / "tracks" / "B_data" / "tasks_gen"
+
+
+def _practice_group(task_id: str) -> str:
+    """tasks_gen id -> hidden-like group (H1 bolt->hole, H2 nut->pocket, H3 tray/washer, H4 two-part)."""
+    t = task_id
+    if t.endswith("_tray") or t.startswith("g_w33") or "washer" in t:
+        return "H3"
+    if t.startswith("g_b") and ("n" in t[4:7] or "thru" in t):
+        return "H4"
+    if t.startswith("g_b"):
+        return "H1"
+    return "H2"
 
 
 def _seeds(set_name: str, task_id: str, reps: int) -> tuple[list[int], list[int]]:
     """Deterministic per-task seeds (like the judged plan: hash of a secret + task id), 1 of every 4 on 'eval'."""
     secret = (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists() else "dave-sealed-v1"
-    salt = {"dev": "dave-dev-v1", "sealed": secret, "blind": secret + ":blind"}[set_name]
+    salt = {"dev": "dave-dev-v1", "sealed": secret, "blind": secret + ":blind",
+            "practice": f"dave-practice-r{ROUND}"}[set_name]
     seeds, ev = [], []
     for i in range(reps):
         s = int.from_bytes(hashlib.sha256(f"{salt}:{task_id}:{i}".encode()).digest()[:4], "big") & 0x7FFFFFFF
@@ -241,6 +258,15 @@ def _seeds(set_name: str, task_id: str, reps: int) -> tuple[list[int], list[int]
 
 
 def _load_set(set_name: str) -> dict[str, list[tuple[str, dict]]]:
+    if set_name == "practice":  # fresh draw per round from tasks_gen, K per group (deterministic in the round)
+        allt: dict[str, list[str]] = {g: [] for g in GROUPS}
+        for f in sorted(TASKS_GEN.glob("*.json")):
+            allt[_practice_group(f.stem)].append(f.stem)
+        pick = {}
+        for g, ts in allt.items():
+            ts = sorted(ts, key=lambda t: hashlib.sha256(f"r{ROUND}:{t}".encode()).hexdigest())
+            pick[g] = [(t, json.loads((TASKS_GEN / f"{t}.json").read_text())) for t in ts[:PER_GROUP]]
+        return pick
     if set_name == "dev":
         d = HERE / "packs_dev"
         return {g: [(t, json.loads((d / f"{t}.json").read_text())) for t in ts] for g, ts in DEV.items()}
@@ -293,8 +319,11 @@ def _summarise(eps: list[dict]) -> dict:
 @app.local_entrypoint()
 def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = "", hf: str = "", revision: str = "",
          set: str = "dev", reps: int = 4, safety: bool = False, groups: str = "H1,H2,H3,H4", public: bool = True,
-         post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = ""):
+         post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = "",
+         practice_round: int = 0, per_group: int = 4):
     build = build or tag or Path(code_dir).resolve().parent.name
+    global ROUND, PER_GROUP
+    ROUND, PER_GROUP = practice_round, per_group
     if not skip_upload:
         _upload_build(build, code_dir, weights_dir, tag, hf, revision)
     profile = json.loads((HERE / "profiles" / "eval.json").read_text())
@@ -326,7 +355,7 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     res = []
     for bj, b in zip(batches, run_batch.map(batches, return_exceptions=True)):
         res += b if isinstance(b, list) else [b] * len(bj)
-    report = {"build": build, "set": set, "reps": reps, "wall_s": round(time.time() - t0), "variants": {}}
+    report = {"build": build, "set": set, "reps": reps, "round": practice_round if set == "practice" else None, "wall_s": round(time.time() - t0), "variants": {}}
     for safe in ([False, True] if safety else [False]):
         key = "safety_enforce" if safe else "normal"
         per_task, errors = {}, []
@@ -351,6 +380,7 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
         report["variants"][key] = {"proxy": proxy, "public": dict(zip(PUBLIC, p)), "groups": grp,
                                    "tasks": per_task, "errors": errors}
     jit = f"_cam{cam_jitter.replace(',', '-')}" if cam_jitter else ""
+    jit += f"_round{practice_round}" if set == "practice" else ""
     out = HERE / "results" / f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"report": report, "raw": [r if not isinstance(r, Exception) else repr(r)
