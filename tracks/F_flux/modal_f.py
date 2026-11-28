@@ -159,7 +159,7 @@ def fetch(name: str, revision: str = "v3.0", weights: bool = True):
 
 
 def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-                eval_split: float, n_gpus: int, extra: str) -> dict:
+                eval_split: float, n_gpus: int, extra: str, rel_k: str = "") -> dict:
     import torch
 
     root = data if data.startswith("/") else f"/vol/data/{data}"  # /simvol/<name>: Track B sim sets
@@ -185,7 +185,9 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
     ] + [x for x in extra.split() if x]
     print("CMD", " ".join(cmd), flush=True)
     t0 = time.time()
-    rc, tail = _run(cmd, log)
+    rc, tail = _run(cmd, log, env={"FLUX_REL_K": rel_k})
+    Path(out).mkdir(parents=True, exist_ok=True)
+    Path(out, "flux_rel_k.json").write_text(json.dumps([float(x) for x in rel_k.split(",") if x]))
     VOL.commit()
     step_lines = [ln for ln in tail if "step:" in ln or "loss" in ln][-6:]
     res = {"run": run, "rc": rc, "data": data, "steps": steps, "batch": batch, "accum": accum, "n_gpus": n_gpus,
@@ -198,23 +200,24 @@ def _train_impl(data: str, run: str, steps: int, batch: int, accum: int, workers
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu=["H100", "H200"], cpu=16, memory=131072,
               timeout=24 * 3600)
 def train_1gpu(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-               eval_split: float, extra: str) -> dict:
-    return _train_impl(data, run, steps, batch, accum, workers, save_freq, eval_split, 1, extra)
+               eval_split: float, extra: str, rel_k: str = "") -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, eval_split, 1, extra, rel_k)
 
 
 @app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="H100:4", cpu=48, memory=262144,
               timeout=24 * 3600)
 def train_4gpu(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
-               eval_split: float, extra: str) -> dict:
-    return _train_impl(data, run, steps, batch, accum, workers, save_freq, eval_split, 4, extra)
+               eval_split: float, extra: str, rel_k: str = "") -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, eval_split, 4, extra, rel_k)
 
 
 @app.local_entrypoint()
 def train(data: str, run: str, steps: int = 40, batch: int = 2, accum: int = 4, workers: int = 8,
-          save_freq: int = 500, eval_split: float = 0.2, gpus: int = 1, extra: str = ""):
-    """steps counts microsteps (optimizer updates = steps / accum). gpus: 1 or 4."""
+          save_freq: int = 500, eval_split: float = 0.2, gpus: int = 1, extra: str = "", rel_k: str = ""):
+    """steps counts microsteps (optimizer updates = steps / accum). gpus: 1 or 4.
+    rel_k: "k1,..,k6" from rel_stats = train on relative, scaled joint actions (see flux_data.py)."""
     fn = train_4gpu if gpus == 4 else train_1gpu
-    res = fn.remote(data, run, steps, batch, accum, workers, save_freq, eval_split, extra)
+    res = fn.remote(data, run, steps, batch, accum, workers, save_freq, eval_split, extra, rel_k)
     (HERE / "outputs").mkdir(exist_ok=True)
     (HERE / "outputs" / f"train_{run}.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
@@ -269,9 +272,11 @@ def package_remote(run: str, step: str, build: str, ema: bool, settings: dict) -
 
 @app.local_entrypoint()
 def package(build: str, run: str = "", step: str = "last", ema: bool = True, steps: int = 2, guidance: float = 4.0,
-            n_exec: int = 16, grip_thresh: float = 0.5):
+            n_exec: int = 16, grip_thresh: float = 0.5, smooth_deg: int = 3, max_step_norm: float = 0.02,
+            rel_k: str = ""):
     st = {"steps": steps, "guidance": guidance, "guidance_action": 1.0, "n_exec": n_exec,
-          "grip_thresh": grip_thresh, "vae_single": True, "merge": True}
+          "grip_thresh": grip_thresh, "vae_single": True, "merge": True, "smooth_deg": smooth_deg,
+          "max_step_norm": max_step_norm, "rel_k": [float(x) for x in rel_k.split(",") if x] or None}
     print(json.dumps(package_remote.remote(run, step, build, ema, st), indent=1))
 
 
@@ -314,22 +319,39 @@ def infer_test_remote(build: str, data: str, n: int, seed: int) -> dict:
     variants = [("ref_4step_cfg4", enc_ref, 4, 4.0), ("single_4step_cfg4", enc_one, 4, 4.0),
                 ("single_2step_cfg4", enc_one, 2, 4.0), ("single_4step_nocfg", enc_one, 4, 1.0),
                 ("single_1step_nocfg", enc_one, 1, 1.0)]
+    variants = [(n_, e_, s_, g_, 1) for n_, e_, s_, g_ in variants]
+    variants += [("single_1step_nocfg_avg4", enc_one, 1, 1.0, 4), ("single_2step_cfg4_avg2", enc_one, 2, 4.0, 2),
+                 ("single_2step_nocfg_avg4", enc_one, 2, 1.0, 4)]
     preds = {}
-    for name, enc, steps, g in variants:
+    for name, enc, steps, g, nseed in variants:
         vae.encode = enc
         policy.config.num_inference_steps, policy.config.guidance_scale = steps, g
         out, ms = [], []
         for imgs, s, gt, task in samples:
             torch.cuda.synchronize(); a = time.time()
-            out.append(df.predict(policy, imgs, s[:6], float(s[6]), task))
+            out.append(np.mean([df.predict(policy, imgs, s[:6], float(s[6]), task, seed=k, rel_k=st.get("rel_k"))
+                                for k in range(nseed)], 0))
             torch.cuda.synchronize(); ms.append((time.time() - a) * 1000)
         P = np.stack(out)
         G = np.stack([x[2] for x in samples])
         S = np.stack([x[1] for x in samples])
         err = np.abs(P[:, :, :6] - G[:, :, :6])
         hold = np.abs(S[:, None, :6] - G[:, :, :6])
+        # anchored: keep the predicted motion, drop the absolute offset (chunk shifted so its first action sits on
+        # the first recorded action's place holder = measured joints; tests whether the jitter is a per-chunk offset)
+        anc = np.abs(P[:, :, :6] - P[:, :1, :6] + S[:, None, :6] - G[:, :, :6])
+        sm = {}
+        for deg in (2, 3, 5):
+            Q = np.stack([df.smooth_chunk(P[i], S[i], deg) for i in range(len(P))])
+            e = np.abs(Q[:, :, :6] - G[:, :, :6])
+            sm[f"deg{deg}"] = {f"h{h}": round(float(e[:, :h].mean()), 4) for h in (8, 16, 32)}
+            sm[f"deg{deg}"]["step"] = round(float(np.abs(np.diff(Q[:, :16, :6], axis=1)).mean()), 4)
         preds[name] = P
         res[name] = {
+            "smoothed_mae_rad": sm,
+            "anchored_mae_rad": {f"h{h}": round(float(anc[:, :h].mean()), 4) for h in (1, 8, 16, 32)},
+            "step_jitter_rad": round(float(np.abs(np.diff(P[:, :16, :6], axis=1)).mean()), 4),
+            "gt_step_rad": round(float(np.abs(np.diff(G[:, :16, :6], axis=1)).mean()), 4),
             "joint_mae_rad": {f"h{h}": round(float(err[:, :h].mean()), 4) for h in (1, 8, 16, 32)},
             "hold_mae_rad": {f"h{h}": round(float(hold[:, :h].mean()), 4) for h in (1, 8, 16, 32)},
             "per_joint_mae_h8": [round(float(x), 3) for x in err[:, :8].mean((0, 1))],
@@ -391,3 +413,38 @@ def merge_remote(names: list[str], out: str, revision: str) -> dict:
 @app.local_entrypoint()
 def merge(names: str, out: str, revision: str = "v3.0"):
     print(json.dumps(merge_remote.remote([n for n in names.split(",") if n], out, revision), indent=1))
+
+
+# ---------------------------------------------------------------------------------------------- relative scale
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, cpu=8, memory=32768, timeout=1800)
+def rel_stats_remote(data: str, horizon: int = 32) -> dict:
+    """Per joint: quantiles of |action[t+i] - state[t]| for i < horizon, and k = 3 / q99 (the train --rel-k value)."""
+    import glob
+
+    import numpy as np
+    import pandas as pd
+
+    root = data if data.startswith("/") else f"/vol/data/{data}"
+    df = pd.concat([pd.read_parquet(f, columns=["observation.state", "action", "episode_index"])
+                    for f in sorted(glob.glob(f"{root}/data/*/*.parquet"))])
+    rel = []
+    for _, g in df.groupby("episode_index", sort=False):
+        S = np.stack(g["observation.state"].to_numpy())[:, :6]
+        A = np.stack(g["action"].to_numpy())[:, :6]
+        n = len(S)
+        for i in range(0, horizon, 4):
+            if n > i:
+                rel.append(np.abs(A[i:] - S[: n - i]))
+    R = np.concatenate(rel)
+    q = {f"q{p}": np.quantile(R, p / 100, axis=0).round(4).tolist() for p in (50, 90, 99)}
+    q99 = np.maximum(np.quantile(R, 0.99, axis=0), 1e-3)
+    k = (3.0 / q99).round(2).tolist()
+    res = {"data": root, "frames": int(len(df)), **q, "max": R.max(0).round(3).tolist(), "k": k,
+           "rel_k": ",".join(str(x) for x in k)}
+    print("RESULT " + json.dumps(res), flush=True)
+    return res
+
+
+@app.local_entrypoint()
+def rel_stats(data: str):
+    print(json.dumps(rel_stats_remote.remote(data), indent=1))

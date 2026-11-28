@@ -42,7 +42,7 @@ KEYS = {"wrist": "observation.images.wrist_image_left", "left": "observation.ima
         "right": "observation.images.exterior_image_2_left"}
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 DEFAULTS = {"steps": 2, "guidance": 4.0, "guidance_action": 1.0, "n_exec": 16, "grip_thresh": 0.5,
-            "vae_single": True, "merge": True}
+            "vae_single": True, "merge": True, "smooth_deg": 3, "max_step_norm": 0.02}
 
 
 def _p(*a: Any) -> None:
@@ -91,9 +91,13 @@ def build_policy(w: Path, st: dict, device: str = "cuda"):
     return policy
 
 
-def predict(policy, images: dict[str, np.ndarray], joints, grip_open: float, task: str) -> np.ndarray:
-    """images: view -> HxWx3 uint8 (360x640). Returns (32, 7): six absolute joint targets + gripper OPEN fraction."""
+def predict(policy, images: dict[str, np.ndarray], joints, grip_open: float, task: str, seed: int = 0,
+            rel_k=None) -> np.ndarray:
+    """images: view -> HxWx3 uint8 (360x640). Returns (32, 7): six absolute joint targets + gripper OPEN fraction.
+    seed picks the sampler's starting noise (average several seeds to cut the sampling jitter)."""
     import torch
+
+    policy.config.inference_seed = int(seed)
 
     dev = next(policy.dit.parameters()).device
     batch: dict[str, Any] = {"task": [task]}
@@ -104,7 +108,26 @@ def predict(policy, images: dict[str, np.ndarray], joints, grip_open: float, tas
     batch["observation.state"] = torch.tensor([state], dtype=torch.float32, device=dev)
     with torch.inference_mode():
         a = policy.predict_action_chunk(batch)[0].float().cpu().numpy()  # (32, 8)
-    return np.concatenate([a[:, :6], 1.0 - a[:, 7:8]], axis=1)
+    q = a[:, :6]
+    if rel_k:  # model trained on (action - state) * k per joint (tracks/F_flux/flux_data.py REL_K)
+        q = np.asarray(joints, dtype=np.float64)[None, :6] + q / np.asarray(rel_k, dtype=np.float64)[None]
+    return np.concatenate([q, 1.0 - a[:, 7:8]], axis=1)
+
+
+def smooth_chunk(a: np.ndarray, anchor: np.ndarray, deg: int = 3) -> np.ndarray:
+    """Replace the joint part of a predicted chunk by a smooth curve through `anchor`.
+
+    The sampler leaves step-to-step jitter of about 0.01 rad on each predicted action, five times the real motion
+    per step (measured, modal_f.py::infer_test), and that jitter alone exceeds the 0.6 m/s flange limit. Per joint,
+    fit q(t) = anchor + c1 t + ... + c_deg t^deg (t = 1..N, least squares) to the predictions: the curve starts at
+    the pose the arm is commanded to now, and the noise averages out over the chunk. Gripper column untouched."""
+    n = len(a)
+    t = np.arange(1, n + 1, dtype=np.float64) / n
+    A = np.stack([t ** k for k in range(1, deg + 1)], axis=1)
+    coef, *_ = np.linalg.lstsq(A, a[:, :6].astype(np.float64) - anchor[None, :6], rcond=None)
+    out = a.astype(np.float64).copy()
+    out[:, :6] = anchor[None, :6] + A @ coef
+    return out
 
 
 class _Episode:
@@ -139,7 +162,8 @@ class DaveFlux(Policy):
         blank = {v: np.zeros((360, 640, 3), np.uint8) for v in CAMS}
         for i in range(2):  # warm the kernels and the text cache
             t1 = time.perf_counter()
-            predict(self.policy, blank, HOME_Q, 1.0, "Move the object from the table into the tray.")
+            predict(self.policy, blank, HOME_Q, 1.0, "Move the object from the table into the tray.",
+                    rel_k=self.st.get("rel_k"))
             _p(f"warm call {i}: {(time.perf_counter() - t1) * 1000:.0f} ms"
                + (f", gpu peak {torch.cuda.max_memory_allocated() / 2**30:.1f} GiB" if dev == "cuda" else ""))
 
@@ -163,12 +187,19 @@ class DaveFlux(Policy):
                     im = im.resize((640, 360))
                 images[v] = np.asarray(im)
         pr = obs["proprio"]
-        a = predict(self.policy, images, pr["joint_pos"], float(pr["gripper"]), str(obs.get("instruction") or ""))
+        a = predict(self.policy, images, pr["joint_pos"], float(pr["gripper"]), str(obs.get("instruction") or ""),
+                    rel_k=self.st.get("rel_k"))
         tgt = ep.target_at(step)
+        if int(self.st.get("smooth_deg", 3)) > 0:
+            a = smooth_chunk(a, tgt, int(self.st.get("smooth_deg", 3)))
+        vmax = float(self.st.get("max_step_norm", 0.02))  # rad per step, whole-arm: keeps the flange well under 0.6 m/s
         actions = []
         thr = float(self.st["grip_thresh"])
         for i in range(max(1, min(16, int(self.st["n_exec"]), len(a)))):
             d = np.clip(a[i, :6] - tgt, -MAX_D, MAX_D)
+            nrm = float(np.linalg.norm(d))
+            if vmax > 0 and nrm > vmax:
+                d = d * (vmax / nrm)
             d = np.clip(tgt + d, -LIMITS, LIMITS) - tgt
             tgt = tgt + d
             g = float(np.clip(a[i, 6], 0.0, 1.0))

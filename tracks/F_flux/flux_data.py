@@ -11,6 +11,8 @@ Kept in an importable module so DataLoader workers (spawn) unpickle the class by
 """
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import torch
 
@@ -70,7 +72,28 @@ def patch_meta(meta) -> None:
     meta._flux_patched = True
 
 
+# Relative, scaled joint actions (FLUX_REL_K="k1,..,k6"; unset = absolute joints as in the DROID checkpoint).
+# The DROID contract feeds raw radians through an identity normaliser, and the sampler resolves about 0.02 units.
+# Our demos move about 0.002 rad per step, so absolute targets drown in that (measured: at step 4,000 the
+# predictions were no closer to the recording than holding still). With REL_K the model learns
+#   (action[t+i] - state[t]) * k   per joint,
+# sized so the 99th percentile is about 3 units; the policy wrapper undoes it (state + out / k).
+REL_K = [float(x) for x in os.environ.get("FLUX_REL_K", "").split(",") if x]
+
+
+def _relative(item: dict) -> None:
+    if not REL_K or "action" not in item or "observation.state" not in item:
+        return
+    a, s0 = item["action"], item["observation.state"].reshape(-1, 7)[-1]
+    if a.shape[-1] != 7:
+        return
+    a = a.clone()
+    a[..., :6] = (a[..., :6] - s0[:6]) * torch.tensor(REL_K, dtype=a.dtype)
+    item["action"] = a
+
+
 def _fix(item: dict) -> dict:
+    _relative(item)
     for k in [k for k in item if _unused(k) or _unused(k.removesuffix("_is_pad"))]:
         del item[k]
     for k in KEYS:
