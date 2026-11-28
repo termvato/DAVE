@@ -1015,7 +1015,14 @@ class Agent:
                             pa[(self._placed_ep, sg)] = not pa.get((self._placed_ep, sg), False)
                             self.log(f"[agent] same divergence twice ({sg} at step {i}): skip that goal this round "
                                      f"and measure the bolt with the other pose (standing <-> lying)")
-                        if plan.get("checkpoint") == "bolt laid down":
+                        lean_miss = (os.environ.get("RCP_LEANSIZE", "0") == "1" and g < 0.12 and gp > g + 0.08
+                                     and any(_pid(n2).startswith("bolt") and world.parts.get(n2) is not None
+                                             and world.parts[n2].extra.get("pose") == "leaning"
+                                             for n2, _s2 in plan.get("goals") or ()))
+                        if os.environ.get("RCP_DBGLEAN"):
+                            self.log(f"[dbg] lean_miss {lean_miss} goals {plan.get('goals')} poses "
+                                     f"{[(n2, world.parts[n2].extra.get('pose') if n2 in world.parts else None) for n2, _ in plan.get('goals') or ()]}")
+                        if plan.get("checkpoint") == "bolt laid down" or lean_miss:
                             # closed on nothing grasping a 'standing' bolt: after twice, re-measure it as lying
                             ld = self.__dict__.setdefault("_lay_div", {})
                             keys_ = {sg}

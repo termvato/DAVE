@@ -260,6 +260,14 @@ def estimate_part(inst: dict, K, cam_pos, cam_R, fixture=None, force: str | None
     # bolts that are not lying either lean on the block face (always against the fixture) or stand on their head
     if force == "lean_fit" and fixture is not None:
         fit = _lean_fit(cls, fixture, c, inst["mask"], K, cam_pos, cam_R)
+        if os.environ.get("RCP_LEANSIZE", "0") == "1":
+            # a slipped or mislabelled bolt: fit every bolt size, keep another only if it fits clearly better
+            for alt in ("bolt_m16x50", "bolt_m24x70", "bolt_m30x100"):
+                if alt == cls:
+                    continue
+                f2 = _lean_fit(alt, fixture, c, inst["mask"], K, cam_pos, cam_R)
+                if f2 is not None and (fit is None or f2[2][1] > fit[2][1] + 0.05):
+                    fit, cls = f2, alt
         if fit is not None:
             return G.PartState(cls, cls, fit[0], fit[1], extra={"pose": "leaning", "lean_fit": fit[2]})
         force = "lying"  # no lean silhouette fits: the bolt has fallen on its side
@@ -377,6 +385,8 @@ def _lean_fit(cls: str, fixture, c_xy, mask, K, cp, cR):
             if best is None or iou > best[0]:
                 best = (iou, tdeg, pos, R)
     iou, tdeg, pos, R = best
+    if os.environ.get("RCP_DBGLEAN"):
+        print(f"[dbg] lean fit {cls}: best tilt {tdeg} iou {iou:.3f} u0 {u0:.3f}")
     if iou < float(os.environ.get("RCP_LEANFIT_MIN", "0.45")) or (tdeg >= 64 and iou < 0.6):
         return None
     return pos, R, (tdeg, round(iou, 3))
@@ -1146,6 +1156,9 @@ class Perceiver:
         if st is None:
             return part
         st.name = part.name
+        if st.part_id != new_id and st.extra.get("lean_fit"):
+            self.log(f"[perc] lean fit says {part.name} is {st.part_id}")
+            new_id = st.part_id
         if new_id != part.part_id:
             st.extra["retyped_from"] = part.part_id
             for rn, rp in self.registry.items():
