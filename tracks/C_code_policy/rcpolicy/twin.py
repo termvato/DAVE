@@ -51,6 +51,9 @@ class Twin:
         if os.environ.get("RCP_C2LAY", "1") == "1":
             from . import c2plan
             c2plan.install(self.ex, self.el)
+        if os.environ.get("RCP_PRESS", "1") == "1":
+            from . import c2plan
+            c2plan.install_press(self.ex, self.el)
         if os.environ.get("RCP_EDGE_SHIFT", "1") == "1":
             from . import c2plan
             c2plan.install_edge_shift(self.ex, self.el)
