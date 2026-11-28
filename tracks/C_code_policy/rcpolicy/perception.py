@@ -845,7 +845,10 @@ class Perceiver:
                          and p.part_id in G.KIT and G.KIT[p.part_id]["shape"] == G.KIT[pid]["shape"]]
                 exact = [n for n in table if parts[n].part_id == pid]
                 last = self.goal_last.get(lk)
-                if last is not None:
+                placed_ = (os.environ.get("RCP_MV2", "0") == "1"
+                           and (seat, pid) in (getattr(agent, "_placed", None) or set()))
+                if last is not None and not placed_:
+                    # (MV2: not for a goal a plan already finished: a different part near its old place is not it)
                     near = [n for n in table if np.linalg.norm(parts[n].pos[:2] - last[:2]) < 0.03]
                     if near and not exact:
                         exact = near  # same place as before: same part (class flicker)

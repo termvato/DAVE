@@ -1157,6 +1157,10 @@ class Agent:
             except IKError:
                 pass
             obs = yield OBS
+            if os.environ.get("RCP_MV2", "0") == "1" and not diverged and plan.get("checkpoint") and plan.get("goals"):
+                # goals the plan finished before its checkpoint (release over, no retry after) count as placed
+                for n_, sg in _done_before(plan, int(step0), len(acts)):
+                    self._placed.add((sg, _pid(n_)))
             if (os.environ.get("RCP_MV2", "0") == "1" and not diverged and plan.get("checkpoint")
                     and self.perceiver is not None):
                 w2 = self._mv2_update(world, plan, int(step0), obs)
