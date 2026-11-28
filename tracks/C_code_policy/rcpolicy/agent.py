@@ -253,13 +253,14 @@ class Agent:
                 continue
             if first is None:
                 first = rank
+                first_kind = str(state.get("done"))
             if full["success"]:
                 chosen = rank
                 break
             if state.get("done") in ("laid down", "toppled"):
                 break  # pose changes have no spot to vary
-        if first is None:
-            return None
+        if first is None or (chosen is None and first_kind.startswith("moved")):
+            return None  # a move the twin cannot show to help is a waste of episode time
         env, names = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step)
         if env is None or pname not in names:
             return None
@@ -493,7 +494,8 @@ class Agent:
             ep = obs.get("episode_id") if isinstance(obs, dict) else None
             if getattr(self, "_placed_ep", None) != ep:
                 self._placed_ep, self._placed = ep, set()
-            for n_, s_ in [g for g in world.goals if g[0].endswith("@last") and g[1] in self._placed]:
+            for n_, s_ in [g for g in world.goals if g[0].endswith("@last") and g[1] in self._placed
+                           and g[1] != "on"]:
                 world.goals.remove((n_, s_))
                 world.parts.pop(n_, None)
                 self.log(f"[agent] {n_} unseen but {s_} was filled by a completed plan: goal done")
