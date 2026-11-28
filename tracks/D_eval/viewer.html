@@ -357,7 +357,7 @@ function renderSliders() {
   const rows = where => Object.entries(spec).filter(([, s]) => s.where === where).map(([k, s]) => {
     const v = noise[k] ?? offValue(k);
     return `<div class="sl${v === offValue(k) ? "" : " set"}"><label for="n-${k}" title="1x = ${s.sd}. ${esc(s.basis)}"><span>${esc(s.label)}</span><b data-v="${k}">${fmt(k, v)}</b></label>
-      <input type="range" id="n-${k}" data-k="${k}" min="${s.min ?? 0}" max="${s.max}" step="${s.scaled ? s.max / 100 : 1}" value="${v}"></div>`; }).join("");
+      <input type="range" id="n-${k}" data-k="${k}" min="${s.min ?? 0}" max="${s.max}" step="${s.step ?? (s.scaled ? s.max / 100 : 1)}" value="${v}"></div>`; }).join("");
   $("sliders").innerHTML = `<h4>On the wire (what the policy reads and sends)</h4>${rows("wire")}<h4>In the simulator</h4>${rows("engine")}`;
 }
 $("sliders").addEventListener("input", ev => {
