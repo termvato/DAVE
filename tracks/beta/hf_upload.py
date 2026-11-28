@@ -33,4 +33,5 @@ def upload(name: str, repo: str, card: str) -> str:
 
 @app.local_entrypoint()
 def main(name: str, repo: str, card: str):
-    print(upload.remote(name, repo, (HERE / card).read_text()))
+    fc = upload.spawn(name, repo, (HERE / card).read_text())  # runs on Modal; launch with --detach
+    print(f"uploading on Modal as {fc.object_id}")
