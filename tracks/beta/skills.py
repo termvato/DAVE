@@ -667,6 +667,7 @@ def install(names=None) -> None:
         if n and n != "none":
             setattr(X, n, SWAPS.get(n) or OPTIONAL[n])
     __import__("skills_washer").install()  # washer pinch and placing (tracks/beta/skills_washer.py)
+    __import__("skills_stand").install()  # track beta: lying bolt -> standing on its head in the tray
 
 
 # ----------------------------------------------------------------------------- estimate-error injection (bench only)
