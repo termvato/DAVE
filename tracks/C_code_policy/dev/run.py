@@ -175,6 +175,8 @@ def main():
         segm = Segmenter(args.segnet)
     perc = None if args.oracle else Perceiver(robot, segm, log=log)
     agent = Agent(robot, perc, log=log)
+    if os.environ.get("RCP_FORCEDBG") == "1":
+        agent._truth_env = env
     if args.twin:
         from rcpolicy.twin import Twin
         agent.twin = Twin(str(sim.ENGINE), args.bdata, log=log)
