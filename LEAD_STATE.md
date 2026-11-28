@@ -40,6 +40,12 @@
   then selftest (stripped b26s replayed identical to b26 on 3 real episodes); 4) no results or approach in public places.
 - STAGED: sub-22 = b26s (stripped) in submit_wt, tag local only. Code: explore/S22 505a37c = explore/REAL (b23) + task 3
   RCP_MEMORY=1+RCP_FIXER_PRE=1 (memory created per task on first use). Push on Vato's "give 22".
+- DEVIN: issues #24 (A place-lying lay-down), #25 (B gripper waits), #26 (C continuous transits), #27 (D nut settles)
+  with label `devin` start Devin sessions; results come as PRs / issue comments -> land via tracks/incoming, gate.
+  Webhook secret was pasted in chat: never stored or used; Vato rotates it after the hack.
+- SIDE NET: explore/S22 + commit "Side-view segmenter" (sidecam.side_net, RCP_SIDENET_PATH, RCP_SIDENET_ONLY). Gates
+  `side`, `sidef` (seeds 8-15), `sideo` (side net only) running. If it wins: weights need segnet_side.safetensors in a
+  new HF revision (Vato uploads just before submitting, per the bible).
 - CANDIDATE BUILDS:
   b23 (scratchpad/b23, branch explore/REAL cd041d9, pushed to origin) = sub-20 code + Daniel's real-arm fixes (04) +
   real-arm switches (REAL_FLAGS_DEFAULT turns SIDECAM, MV2, GOALSIDE, R2C, RETARGET off when the real arm is detected;
