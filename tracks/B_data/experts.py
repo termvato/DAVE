@@ -45,6 +45,8 @@ class P:
     bolt_pre_h = 0.03  # pre-insert: bolt tip this much above its release depth
     bolt_high_h = 0.06 # transit end point above the pre-insert pose
     z_safe = 0.32      # gripperframe height for free reconfiguration moves
+    nut_first = 0      # bolt_and_nut: seat the nut first (saves one arm reconfiguration)
+    straighten_all = 0 # straighten light bolts in hand too (always on for heavy ones)
     pad_clear = 0.03   # pad tips this far above the fixture top when passing over it
     slow_zone = 0.02   # last metres before a contact at v_contact
     v_contact = 0.08
@@ -750,7 +752,7 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
     ctl.servo(q_high, tol=0.002, max_n=30)
     # the bolt may have turned in the grip on the way: re-measure and straighten it before going down
     # (plain moves from the nominal target; no integral correction here)
-    for _ in range(int(os.environ.get("RC_STRAIGHTEN", "2")) if heavy else 0):  # helps M24/M30, hurts M16
+    for _ in range(int(os.environ.get("RC_STRAIGHTEN", "2")) if (heavy or P.straighten_all) else 0):
         p_l, R_l = in_hand(ctl, sc, name)
         _pt, Rt = ctl.tcp()
         a_w = Rt @ R_l[:, 0]
@@ -764,12 +766,12 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
         R_part = Rg2 @ R_l
         tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - bolt_tip_depth(part)])
         p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
-        pg = p_part - Rg2 @ p_l
-        pre2 = pg + np.array([0, 0, P.bolt_pre_h])
+        pg2 = p_part - Rg2 @ p_l
+        pre2 = pg2 + np.array([0, 0, P.bolt_pre_h])
         high2 = pre2 + np.array([0, 0, P.bolt_high_h])
         if feasible(ctl, high2, Rg2, q_high) is None or feasible(ctl, pre2, Rg2, q_high) is None:
             break  # would bring the arm into the table or fixture: go down as planned
-        pre, high, Rg = pre2, high2, Rg2
+        pre, high, Rg, pg = pre2, high2, Rg2, pg2
         ctl.phase(f"straighten {name}")
         ctl.line(high, Rg, vmax=P.v_near, wmax=0.6)
         q_high = ctl.q
@@ -816,7 +818,9 @@ def expert_bolt_and_nut(ctl: Ctl) -> None:
     def met(n):
         return env._goal_ok(goal_of[n])
 
-    # bolt first
+    if P.nut_first:
+        _nut_goal(ctl, sc, nut, goals[nut], met)
+    # bolt
     for attempt in range(3):
         if met(bolt):
             break
@@ -831,6 +835,12 @@ def expert_bolt_and_nut(ctl: Ctl) -> None:
             ctl.phase(f"retry bolt after: {exc}")
             ctl.hold(2, grip=1.0)
             safe_retreat(ctl)
+    if not P.nut_first:
+        _nut_goal(ctl, sc, nut, goals[nut], met)
+    ctl.hold(10)
+
+
+def _nut_goal(ctl: Ctl, sc: Scene, nut: str, seat_id: str, met) -> None:
     for attempt in range(3):
         if met(nut):
             break
@@ -838,13 +848,12 @@ def expert_bolt_and_nut(ctl: Ctl) -> None:
             if is_on_edge(sc, nut):
                 topple_nut(ctl, sc, nut)
             pick_nut(ctl, sc, nut)
-            place_nut(ctl, sc, nut, goals[nut])
+            place_nut(ctl, sc, nut, seat_id)
             break
         except ExpertFailure as exc:
             ctl.phase(f"retry nut after: {exc}")
             ctl.hold(2, grip=1.0)
             safe_retreat(ctl)
-    ctl.hold(10)
 
 
 def do_goal(ctl: Ctl, sc: Scene, goal) -> None:

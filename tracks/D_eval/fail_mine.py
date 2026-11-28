@@ -43,7 +43,7 @@ HINT = {
     "perceive": "fixture fit or part detection missed the goal part",
     "size": "part size misclassified (same kind, other size): size measurement / identity lock",
     "goal": "instruction or goal image read wrong (seat, count, washer/on, order)",
-    "decoy": "a non-goal part was planned (decoy or clutter taken as a goal part)",
+    "decoy": "a non-goal part was planned (decoy taken as the goal part: size swap between the two, or modifier read wrong)",
     "plan": "twin found no plan / predicted failure and the policy held",
     "grasp": "goal part never moved: grasp missed or plan never executed",
     "transport": "part moved but ended outside its seat region (dropped, knocked, mis-placed)",
@@ -193,7 +193,7 @@ def classify(ep: dict, info: dict | None, spec: dict | None, task: str) -> tuple
             if same_kind:
                 wrong = same_kind[0]
                 if wrong in decoys or wrong in seen and t in seen:
-                    return "decoy", f"planned {wrong} (decoy/other part) instead of {t}; " + detail
+                    return "decoy", f"planned {wrong} (the decoy: size swap or modifier misread) instead of {t}; " + detail
                 return "size", f"goal part {t} planned as {wrong}; seen {seen}; " + detail
             if t not in seen and not any(p.split("_")[0] == kind for p in seen):
                 return "perceive", f"goal part {t} not detected; seen {seen}; " + detail
