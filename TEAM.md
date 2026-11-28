@@ -13,6 +13,7 @@
 | teammate with the large Claude budget | skill library for every part x seat (tracks/BRIEF_skills.md) |
 | teammate 3 | Track C camera controller (code-as-policy) |
 | teammate 4 | Track A model (SmolVLA / pi0.5) + Track D eval and packaging |
+| a teammate | real-video variations (SAM 3 masks, backgrounds, props) for the real-arm final |
 Decision (Vato): ONE model/policy for sim and real-arm final (the final runs the best submission unchanged).
 
 ## Tracks and folders (one owner each; merge from the bottom if fewer people)
