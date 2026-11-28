@@ -27,7 +27,7 @@ t = np.asarray(Image.fromarray((text * 255).astype(np.uint8)).resize((H, int(160
 # t: rows = angle (letter top first), cols = along the axis from the narrow end
 ta = t[::-1].T                       # rows = along, cols = angle increasing toward the letter top
 import sys
-FOREARM_ORDER = sys.argv[1] if len(sys.argv) > 1 else 'ot'  # o: video orientation, t: turned; first print, second
+FOREARM_ORDER = sys.argv[1] if len(sys.argv) > 1 else 'to'  # user, 28 Nov (real arm): both forearm prints turned 180 deg from 'ot'  # o: video orientation, t: turned; first print, second
 tr = ta[::-1, ::-1]  # the print turned 180 deg (user, 28 Nov): logo at the wide end, reading toward the narrow end
 def compose(first, second):  # two prints 180 deg apart around the tube
     m = np.zeros((H, W))
@@ -37,7 +37,12 @@ def compose(first, second):  # two prints 180 deg apart around the tube
 # Upper arm: both prints turned (user: fine as is). Forearm: the two sides of the real sleeve differ (venue video
 # t = 19 s, from the front: logo at the wrist end, reading toward the elbow; capture 1 frames 600 and 640, from
 # behind: text ending at the wrist end, logo toward the elbow), so one print keeps the video's orientation.
-FOREARM = [ta if ch == 'o' else tr for ch in FOREARM_ORDER]
+# Forearm: a print turned in its own plane keeps its place around the tube (the text is off centre in its
+# window, so a plain flip would also move it about 30 deg round the tube).
+cols = np.arange(ta.shape[1])
+shift = int(round((ta.sum(0) @ cols) / ta.sum() - (tr.sum(0) @ cols) / tr.sum()))
+tr_c = np.roll(tr, shift, axis=1)
+FOREARM = [ta if ch == 'o' else tr_c for ch in FOREARM_ORDER]
 masks = {'whistle_wrap.png': compose(tr, tr), 'whistle_wrap_forearm.png': compose(FOREARM[0], FOREARM[1])}
 # Albedo for the policy cameras: purple scaled so the render's wrap matches the real left camera frame 0
 # (111, 98, 124); the text kept near white as it reads in the video (judge round 3: text too faint).
