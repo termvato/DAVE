@@ -135,3 +135,36 @@ def install_tray_slow(ex) -> None:
             P.slow_zone, P.v_contact = old
 
     ex.tray_place = tray_place
+
+
+EDGE_Y = -0.40   # a held part picked beyond this (base y) is first carried in to EDGE_Y before the transit
+
+
+def install_edge_shift(ex, el) -> None:
+    """Before carrying a held bolt to its hole or the tray: if the tool is near the -y box plane, first move it
+    straight in (same orientation, a little higher) so the wrist stays inside the box when the transit turns the
+    bolt head-up (B's transit from y < -0.45 swung wrist 2 out past y = -0.60: protective stop in the twin)."""
+    if getattr(ex, "_c2_edge", False):
+        return
+    ex._c2_edge = True
+    P = ex.P
+
+    def shift_in(ctl):
+        p, R = ctl.cmd_pose()
+        if p[1] >= EDGE_Y:
+            return
+        try:
+            z = max(p[2], 0.14)
+            if z > p[2] + 1e-3:
+                ctl.line(np.array([p[0], p[1], z]), R, vmax=P.v_near)
+            ctl.line(np.array([p[0], float(os.environ.get("RCP_EDGE_TO", "-0.28")), z]), R, vmax=P.v_near)
+        except el.ExpertFailure:
+            pass
+
+    for fname in ("insert_bolt", "tray_place"):
+        orig = getattr(ex, fname)
+
+        def wrapped(ctl, sc, name, *a, _o=orig, **k):
+            shift_in(ctl)
+            return _o(ctl, sc, name, *a, **k)
+        setattr(ex, fname, wrapped)
