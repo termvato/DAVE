@@ -144,7 +144,7 @@ class Agent:
     # Per-task feature switches, applied at each episode start; every other task keeps the flags it had at load time.
     # RCP_TASKFLAGS="3:RCP_SIDECAM=1+RCP_EPMEM=1;4:..." overrides the default.
     REAL_FLAGS_DEFAULT = "RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0"
-    TASK_FLAGS_DEFAULT = "3:RCP_VERIFY=1+RCP_PUSH=1+RCP_SPEEDSEARCH=0+RCP_IDLETRIM=0"
+    TASK_FLAGS_DEFAULT = "3:RCP_MEMORY=1+RCP_FIXER_PRE=1"  # sub-22: hidden 3 lose-shift after a failed rep
 
     def _apply_task_flags(self, task_id) -> None:
         for k, v in getattr(self, "_flag_undo", {}).items():  # undo the previous task's switches
@@ -190,7 +190,12 @@ class Agent:
                 os.environ[k] = v
             self._real_off = {kv.partition("=")[0] for kv in os.environ.get("RCP_REALFLAGS", self.REAL_FLAGS_DEFAULT).split("+") if kv}
             self.log(f"[agent] real arm switches {os.environ.get('RCP_REALFLAGS', self.REAL_FLAGS_DEFAULT)}")
-        if self.memory is not None:
+        from . import memory as _mem
+        if self.memory is None and _mem.enabled():  # switched on per task: create it on first use
+            self.memory = _mem.TaskMemory(log=self.log)
+        if self.memory is not None and not _mem.enabled():
+            self.variant = 0
+        elif self.memory is not None:
             self.variant = self.memory.start(obs.get("task_id", ""), self.episode)
         if self.perceiver is not None:
             self.perceiver.variant = self.variant
