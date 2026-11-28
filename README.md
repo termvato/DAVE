@@ -10,6 +10,7 @@
 | `reality-check-contestant-pack/` | organisers' simulator, starter, rules, runtime locks |
 | `dataset_check/` | real dataset vs simulator check (done) and Dan's plan for cleaning the real recordings and making variations |
 | `tools/sim_viewer.py` | drive the organisers' simulator by hand in a browser |
+| `tools/modal_sim_viewer.py` | the same viewer hosted on Modal, so only a browser tab runs locally |
 | `pre_event/` | pre-event research and rehearsal tools |
 
 Start here: `SETUP_DISCORD.md`, then `PLAN.md`, then `pre_event/briefing_20261128.md`.

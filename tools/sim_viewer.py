@@ -6,7 +6,8 @@ own robot model (damped least-squares on the palm Jacobian). The engine API stay
 
 Run from the repo root (first run installs MuJoCo into the pack's engine/.venv):
   uv run --project reality-check-contestant-pack/reality-check-practice/engine python tools/sim_viewer.py
-Options: --engine URL (use an engine that is already running, e.g. one hosted elsewhere), --port, --gl egl|osmesa.
+Options: --engine URL (use an engine that is already running, e.g. one hosted elsewhere), --host, --port,
+--gl egl|osmesa. To run all of it on Modal and only open a browser tab locally, see tools/modal_sim_viewer.py.
 """
 from __future__ import annotations
 
@@ -181,6 +182,8 @@ document.addEventListener("keydown",e=>{
 
 def make_handler(session: Session):
     class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"  # keep connections open: every reply carries Content-Length
+
         def log_message(self, *a) -> None:
             pass
 
@@ -221,8 +224,11 @@ def ready(url: str) -> bool:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--engine", default="http://127.0.0.1:8090")
+    ap.add_argument("--host", default="127.0.0.1", help="address to serve the page on (0.0.0.0 inside a container)")
     ap.add_argument("--port", type=int, default=8100)
     ap.add_argument("--gl", default=os.environ.get("MUJOCO_GL", "egl"), help="renderer for an engine started here")
+    ap.add_argument("--jpeg-quality", type=int, default=90,
+                    help="image quality of an engine started here (90 = what a policy sees; lower loads faster)")
     a = ap.parse_args()
     proc = None
     if not ready(a.engine):
@@ -230,7 +236,8 @@ def main() -> None:
             raise SystemExit(f"engine at {a.engine} is not answering")
         port = a.engine.rsplit(":", 1)[1]
         print(f"starting the engine on port {port} (MUJOCO_GL={a.gl})", flush=True)
-        proc = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", port], cwd=ENGINE_DIR,
+        proc = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", port, "--jpeg-quality", str(a.jpeg_quality)],
+                                cwd=ENGINE_DIR,
                                 env={**os.environ, "MUJOCO_GL": a.gl})
         for _ in range(120):
             if ready(a.engine) or proc.poll() is not None:
@@ -238,8 +245,8 @@ def main() -> None:
             time.sleep(1)
         if not ready(a.engine):
             raise SystemExit("the engine did not start; try --gl osmesa (software rendering, slower)")
-    server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(Session(a.engine)))
-    print(f"open http://127.0.0.1:{a.port}  (Ctrl+C to stop)", flush=True)
+    server = ThreadingHTTPServer((a.host, a.port), make_handler(Session(a.engine)))
+    print(f"open http://{a.host}:{a.port}  (Ctrl+C to stop)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
