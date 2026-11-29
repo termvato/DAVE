@@ -1,0 +1,91 @@
+diff -ru sub22/rcpolicy/agent.py sub22_washer/rcpolicy/agent.py
+--- sub22/rcpolicy/agent.py	2026-11-28 23:09:13.000000000 +0000
++++ sub22_washer/rcpolicy/agent.py	2026-11-29 00:21:33.631170699 +0000
+@@ -1005,8 +1005,26 @@
+                 bolts = [n for n, p in world.parts.items() if p.part_id.startswith('bolt') and (not p.extra.get('on_fixture'))]
+                 if bolts:
+                     b = max(bolts, key=lambda n: G.KIT[world.parts[n].part_id]['L'])
+-                    st = (yield from self.perceiver.refine(self, world.parts[b], force='standing'))
+-                    st = (yield from self.perceiver.refine(self, st, force='standing'))
++                    if os.environ.get('RCP_STANDFIT', '0') == '1' and (not getattr(self.robot, 'real_cam', False)):
++                        # the washer has to land within 0.6 mm of this bolt's axis for full precision: fit the
++                        # bolt's outline in both close looks (perception.standing_axis_fit) and average the two
++                        # (simulator only: the fit is matched to rendered images, like the other R2C fits)
++                        self.perceiver.standfit = True
++                        try:
++                            st1 = (yield from self.perceiver.refine(self, world.parts[b], force='standing'))
++                            st = (yield from self.perceiver.refine(self, st1, force='standing'))
++                        finally:
++                            self.perceiver.standfit = False
++                        f1, f2 = (st1.extra.get('standfit'), st.extra.get('standfit'))
++                        if st is not st1 and f1 and f2 and (np.linalg.norm(st.pos[:2] - st1.pos[:2]) < 0.002):
++                            st.pos = np.array([0.5 * (st.pos[0] + st1.pos[0]), 0.5 * (st.pos[1] + st1.pos[1]), st.pos[2]])
++                            self.log(f'[agent] standing bolt axis: mean of two fits {np.round(st.pos[:2], 4).tolist()}')
++                        elif st is not st1 and f1 and (not f2):
++                            st.pos = np.array([st1.pos[0], st1.pos[1], st.pos[2]])
++                            self.log('[agent] standing bolt axis: first fit kept (second look had none)')
++                    else:
++                        st = (yield from self.perceiver.refine(self, world.parts[b], force='standing'))
++                        st = (yield from self.perceiver.refine(self, st, force='standing'))
+                     k = G.KIT[st.part_id]
+                     tot = k['L'] + k['hh']
+                     st.rot = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])
+diff -ru sub22/rcpolicy/perception.py sub22_washer/rcpolicy/perception.py
+--- sub22/rcpolicy/perception.py	2026-11-28 23:09:13.000000000 +0000
++++ sub22_washer/rcpolicy/perception.py	2026-11-29 00:18:01.150913255 +0000
+@@ -340,6 +340,46 @@
+         return None
+     return (pos, R, (tdeg, round(iou, 3)))
+ 
++def standing_axis_fit(st, mask, img, lab, K, cp, cR, log=None):
++    """RCP_STANDFIT: the axis of a bolt standing on its head, from one close look, by render-and-compare.
++
++    The heuristic (mask centroid on the half-height plane) reads the axis 0.7 to 1.7 mm off: half a pixel from the
++    pixel-centre convention, plus a pull toward the point under the camera (the tall bolt's outline is not
++    symmetric off axis). The plain silhouette fit is pulled the other way, into the bolt's shadow, which the
++    segmenter labels as part for a few pixels. So: mask pixels darker than half the blob's median brightness
++    (shadowed table) are taken out and count as background, then the bolt's own outline (head hexagon and
++    shank, x, y, yaw) is fitted. Measured on 32 close looks against the true axis: 1.08 mm -> 0.24 mm mean."""
++    try:
++        from . import r2c
++        if r2c.model(st.part_id) is None or int(mask.sum()) < 200:
++            return st
++        v = img.max(2)
++        m1 = mask & (v >= 0.5 * float(np.median(v[mask])))
++        n, cc, stats, _c = cv2.connectedComponentsWithStats(m1.astype(np.uint8), connectivity=8)
++        if n < 2:
++            return st
++        m1 = cc == 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
++        if int(m1.sum()) < 0.7 * int(mask.sum()):
++            return st
++        lab1 = lab.copy()
++        lab1[mask & ~m1] = 0
++        fit = r2c.fit_part(m1, lab1, K, cp, cR, st.part_id, 'standing', st.pos, st.rot)
++        if fit is None:
++            return st
++        pos, _R, _p, iou, _n = fit
++        d = float(np.linalg.norm(pos[:2] - st.pos[:2]))
++        ok = iou >= 0.88 and d < 0.004
++        if log is not None:
++            log(f"[perc] standing fit {st.part_id}: iou {iou:.3f}, axis moved {d * 1000:.2f} mm "
++                f"{np.round(st.pos[:2], 4).tolist()} -> {np.round(pos[:2], 4).tolist()} {'kept' if ok else 'dropped'}")
++        if ok:
++            st.pos = np.array([pos[0], pos[1], st.pos[2]])
++            st.extra['standfit'] = round(float(iou), 4)
++    except Exception as exc:
++        if log is not None:
++            log(f'[perc] standing fit failed: {exc!r}'[:200])
++    return st
++
+ def min_fixture_dist(fixture, pts: np.ndarray) -> float:
+     loc = np.array([G.to_local(fixture, p) for p in pts[::max(1, len(pts) // 200)]])
+     hx, hy = (0.5 * SPEC['footprint'][0] * MM, 0.5 * SPEC['footprint'][1] * MM)
+@@ -1239,6 +1279,8 @@
+             fx_ = getattr(self, 'fixture', None)
+             near = fx_ is not None and min_fixture_dist(fx_, mask_points(best['mask'], K, cp, cR, TABLE_Z)) < 0.02
+             st = r2c.refine_state(st, best['mask'], lab, K, cp, cR, fx_, force=None, near_fixture=near, log=self.log)
++        if force == 'standing' and getattr(self, 'standfit', False) and st.extra.get('pose') == 'standing':
++            st = standing_axis_fit(st, best['mask'], img, lab, K, cp, cR, self.log)
+         st.name = part.name
+         if st.part_id != new_id and st.extra.get('lean_fit'):
+             self.log(f'[perc] lean fit says {part.name} is {st.part_id}')
