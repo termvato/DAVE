@@ -97,8 +97,10 @@
         <div class="photo-cap">A photo of the room we worked in.</div>
       </div>
       <div class="viz-side">
-        <div class="card"><b>Photoreal renderer in the browser (WebGPU).</b> MuJoCo stays the truth for geometry and poses; we draw it with a path tracer, the room modelled from the organisers' LiDAR scans.</div>
-        <div class="card">Sun on a London late-November arc, clouds, rain, lamps, sensor noise: every knob randomisable for training pictures.</div>
+        <div class="card"><b>We filmed the room and scanned it with a phone LiDAR.</b> Three scans and one walk-around video.</div>
+        <div class="card"><b>Agents split the room into parts</b> (floor, ceiling, walls, furniture, table, props, plants, the view outside) and rebuilt each one in 3D.</div>
+        <div class="card"><b>Every version was scored against our own LiDAR</b>, ray by ray. After 114 scored versions the median distance error is about 1%.</div>
+        <div class="card">The robot, fixture and parts come from the organisers' MuJoCo scene; a path tracer in the browser draws it all.</div>
         <a class="link-btn" href="https://huggingface.co/datasets/DAVE-realityhack/photoreal-sim-v1" target="_blank">Dataset: DAVE-realityhack/photoreal-sim-v1</a>
         <a class="link-btn" href="viewer/" target="_blank">Open the viewer full screen, with all knobs</a>
       </div>
