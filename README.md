@@ -2,6 +2,7 @@
 
 | file | what |
 |---|---|
+| `submission/README.md` | **MOS (mixture of stuff)**: how to run the submitted policy and how it works; the README for our submission |
 | `PLAN.md` | plan, decisions, and experiment order |
 | `SYSTEM.md` | how the submitted policy works: diagram and walkthrough, drawn from `sub-31` (`tools/system_diagram.py` redraws it) |
 | `TEAM.md` | roles, five team rules, run logging |
