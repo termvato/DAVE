@@ -66,24 +66,36 @@ addEventListener('resize', () => { if (slides[cur].id === 's-title') layTitle(st
 window.deck = { setStep, go: (id) => go(idx(id)) };
 
 // ---------- tech tree
+const ICON = {  // line icons drawn for this page, 24 x 24, stroke only
+  comms: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  eval: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  expert: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
+  sim: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  viz: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  synth: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  bets: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>',
+  policy: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  real: '<path d="M4 21h8"/><path d="M8 21v-3"/><circle cx="8" cy="16" r="2"/><path d="M9.2 14.4 13 9"/><circle cx="14" cy="7.5" r="1.8"/><path d="M15.6 8.4 19 11"/><path d="M17.5 12.5 19 11l1.5 1.5"/>',
+  race: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+};
 const NODES = [  // same layout and colours as the poster (design space 1684 x 380)
-  { id: 'comms', slide: 's-comms', name: 'Communication', desc: 'Discord for humans and agents', x: 90, y: 150, c: ['#3d6fc4', '#e3ebf8'], to: ['eval', 'expert', 'sim', 'viz'] },
-  { id: 'eval', slide: 's-eval', name: 'Solid evaluation', desc: 'predict the judges', x: 410, y: 0, c: ['#c2583a', '#f8e6df'], to: ['policy'] },
-  { id: 'sim', slide: 's-sim', name: 'Solid simulation', desc: 'ultisim against MuJoCo', x: 410, y: 200, c: ['#2f7d4f', '#e1f0e6'], to: ['real'] },
-  { id: 'viz', slide: 's-viz', name: 'Solid visualization', desc: 'a photoreal twin of the room', x: 410, y: 300, c: ['#7a5bb5', '#ebe5f6'], to: ['synth', 'real'] },
-  { id: 'expert', slide: 's-expert', name: 'Scripted expert', desc: 'plans every task', x: 410, y: 100, c: ['#8a6a2f', '#f3ead8'], to: ['policy', 'synth'] },
-  { id: 'synth', slide: 's-synth', name: 'Synthetic data', desc: 'expert demos at scale', x: 730, y: 300, c: ['#3f8a5c', '#e1f0e6'], to: ['bets'] },
-  { id: 'bets', slide: 's-bets', name: 'VLAs', desc: 'not enough time', x: 1050, y: 300, c: ['#7d7b74', '#ebe9e2'], to: [], dead: true },
-  { id: 'policy', slide: 's-policy', name: 'The policy', desc: 'MoS: Mixture of Stuff', x: 705, y: 80, w: 290, h: 108, c: ['#b07a1c', '#f6ecd6'], to: ['real'] },
-  { id: 'real', slide: 's-real', name: 'Real-arm readiness', desc: 'calibrated on real frames', x: 1050, y: 200, c: ['#b0487a', '#f6e3ec'], to: ['race'] },
-  { id: 'race', slide: 's-race', name: 'The leaderboard', desc: 'rank 2 of 21', x: 1370, y: 150, c: ['#2b8a94', '#dff0f1'], to: [] },
+  { id: 'comms', slide: 's-comms', name: 'Communication', desc: 'humans and agents', x: 60, y: 150, c: ['#3d6fc4', '#e3ebf8'], to: ['eval', 'expert', 'sim', 'viz'] },
+  { id: 'eval', slide: 's-eval', name: 'Solid evaluation', desc: 'predict the judges', x: 400, y: 0, c: ['#c2583a', '#f8e6df'], to: ['policy'] },
+  { id: 'sim', slide: 's-sim', name: 'Solid simulation', desc: 'ultisim against MuJoCo', x: 400, y: 200, c: ['#2f7d4f', '#e1f0e6'], to: ['real'] },
+  { id: 'viz', slide: 's-viz', name: 'Solid visualization', desc: 'a photoreal twin of the room', x: 400, y: 300, c: ['#7a5bb5', '#ebe5f6'], to: ['synth', 'real'] },
+  { id: 'expert', slide: 's-expert', name: 'Scripted expert', desc: 'plans every task', x: 400, y: 100, c: ['#8a6a2f', '#f3ead8'], to: ['policy', 'synth'] },
+  { id: 'synth', slide: 's-synth', name: 'Synthetic data', desc: 'expert demos at scale', x: 740, y: 300, c: ['#3f8a5c', '#e1f0e6'], to: ['bets'] },
+  { id: 'bets', slide: 's-bets', name: 'VLAs', desc: 'not enough time', x: 1080, y: 300, c: ['#7d7b74', '#ebe9e2'], to: [], dead: true },
+  { id: 'policy', slide: 's-policy', name: 'The policy', desc: 'MoS: Mixture of Stuff', x: 715, y: 80, w: 290, h: 108, c: ['#b07a1c', '#f6ecd6'], to: ['real'] },
+  { id: 'real', slide: 's-real', name: 'Real-arm readiness', desc: 'calibrated on real frames', x: 1080, y: 200, c: ['#b0487a', '#f6e3ec'], to: ['race'] },
+  { id: 'race', slide: 's-race', name: 'The leaderboard', desc: 'rank 2 of 21', x: 1400, y: 150, c: ['#2b8a94', '#dff0f1'], to: [] },
 ];
-const NW = 240, NH = 68, TW = 1684, TH = 368;
+const NW = 270, NH = 68, TW = 1684, TH = 368;
 const seen = new Set();
 NODES.forEach((n) => {
   const b = document.createElement('button'); b.className = 'node' + (n.dead ? ' dead' : '') + (n.w ? ' wide' : ''); b.id = 'node-' + n.id;
   Object.assign(b.style, { left: `${n.x / TW * 100}%`, top: `${n.y / TH * 100}%`, width: `${(n.w ?? NW) / TW * 100}%`, height: `${(n.h ?? NH) / TH * 100}%`, borderColor: n.c[0], background: n.c[1] });
-  b.innerHTML = `<b>${n.name}</b><span>${n.desc}</span>`;
+  b.innerHTML = `<svg class="n-i" viewBox="0 0 24 24" style="stroke:${n.c[0]}">${ICON[n.id]}</svg><span class="n-t"><b>${n.name}</b><span>${n.desc}</span></span>`;
   b.onclick = () => go(idx(n.slide));
   $('#tree').appendChild(b);
 });

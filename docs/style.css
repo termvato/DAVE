@@ -351,3 +351,9 @@ html { font-size: 1.111vw; }
 #disc-chart text, #eval-chart text { fill: #1F1E1D; } #eval-chart .diag { stroke: #6B6A66; }
 #race { background: #FAF9F5; border-radius: 14px; } .bar-row { padding-right: 1.5rem; }
 #race { overflow: hidden; inset: 8.5vh 6vw 6vh 0; }
+/* tree nodes: icon on the left, text on the right */
+#tree .node, [data-theme="anthropic"] #tree .node { flex-direction: row; gap: .55vw; padding: 0 .7vw; justify-content: flex-start; }
+#tree .node .n-i { width: 1.7vw; height: 1.7vw; flex: none; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#tree .node .n-t { display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0; }
+#tree .node.wide .n-i { width: 2.4vw; height: 2.4vw; } #tree .node.wide { padding: 0 1.1vw; gap: .8vw; }
+#tree .node .n-t b { color: #1f1e1d; }
