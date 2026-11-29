@@ -50,7 +50,8 @@ place, release, lay-down, topple and the last 20 steps of a transit. `[read]` ag
 
 - A mismatch stops the plan. The arm lifts 10 cm, surveys again and plans from the new world.
 - The same mismatch twice: skip that goal for a round and measure the bolt in the other pose (standing or lying).
-- A grasp that closed on air marks that spot as a ghost so it is not chosen again (`epmem.py`).
+- Two grasps that closed on air at the same spot (within 3 cm) mark it as a ghost for the rest of the run
+  (`epmem.py`). `[read]` agent.py:1226-1245.
 - A plan that ends cleanly, with the side cameras showing the scene the twin predicted, skips the wrist survey.
 - `fixer.py` counts stalls (goal conflicts, two idle rounds, two failed plans, repeated mismatches when the goal
   image disagrees with a measured part). Each stall type has an ordered list of remedies. 11 are defined, 4 are on
