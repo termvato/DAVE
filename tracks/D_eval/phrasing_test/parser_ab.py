@@ -1,4 +1,4 @@
-"""Before / after check of the parser patch 12 (RCP_STANDWORDS, RCP_WASHERON, RCP_ORDERWORDS) on every wording we can find:
+"""Before / after check of the parser patch 12 (RCP_WORDFIX) on every wording we can find:
 task files of the repo, the phrasing test, instructions logged in evaluator results, botanical's blind paraphrases
 and two hand-written lists. Prints what changes with the flags on, and that nothing changes with them off.
 Run from the repo root, plain python, no simulator needed:
@@ -66,7 +66,7 @@ allw = sorted(W | botset | set(mine["stand"]) | set(mine["washer"]))
 json.dump(allw, open(P + "/wordings.json", "w"))
 base = load(BASE, {})
 off = load(FIX, {})
-on = load(FIX, {"RCP_STANDWORDS": "1", "RCP_WASHERON": "1", "RCP_ORDERWORDS": "1"})
+on = load(FIX, {"RCP_WORDFIX": "1"})
 print(f"wordings: {n_task} from task files and the phrasing test, {n_logged} more logged in evaluator results, {len(botset)} botanical, {len(mine['stand'])} + {len(mine['washer'])} hand-written; {len(allw)} distinct")
 print("flags OFF, patched against unpatched: differing wordings =", sum(base[s] != off[s] for s in allw))
 ours = sorted(W)

@@ -5,19 +5,19 @@ diff --git a/rcpolicy/task_parse.py b/rcpolicy/task_parse.py
      out = _parse(text)
      if not out:
          out = _parse_generic(text)  # no part word at all: "the object" / "the part"
-+    if os.environ.get("RCP_STANDWORDS", "0") == "1" and _STAND_RE.search(text):
++    if os.environ.get("RCP_WORDFIX", "0") == "1" and _STAND_RE.search(text):
 +        # final-pose wordings beyond stand / standing / upright: "head-down", "on its head", "so that it stands ..."
 +        for m in out:
 +            if m.get("dest") == "tray" and m.get("kind") in ("bolt", "any"):
 +                m["standing"] = True
-+    if os.environ.get("RCP_WASHERON", "0") == "1":
++    if os.environ.get("RCP_WORDFIX", "0") == "1":
 +        out = _washer_on_fallback(text, out)
-+    if os.environ.get("RCP_ORDERWORDS", "0") == "1" and len(out) >= 2:
++    if os.environ.get("RCP_WORDFIX", "0") == "1" and len(out) >= 2:
 +        out = _order_words(text, out)
      if excl:
          out = [m for m in out if not any(m["kind"] == k and (mod is None or m.get("mod") == mod) and m["kind"] != "any"
                                           and (mod is not None or m.get("mod") is None) for k, mod in excl)]
-@@ -107,6 +116,77 @@
+@@ -107,6 +116,89 @@
      return out
  
  
@@ -75,6 +75,18 @@ diff --git a/rcpolicy/task_parse.py b/rcpolicy/task_parse.py
 +    return out
 +
 +
++def scene_fallback(parts: dict) -> list[tuple[str, str]]:
++    """Last resort when neither the text nor the goal view gave any goal (RCP_WORDFIX): with exactly one washer and
++    exactly one bolt on the table, the washer goes onto the bolt. An idle repetition scores about 3, so a wrong
++    guess cannot score less (lead, issue #43)."""
++    shape = {n: G.KIT[p.part_id]["shape"] for n, p in parts.items() if p.part_id in G.TARGET_PARTS}
++    washers = [n for n, k in shape.items() if k == "washer"]
++    bolts = [n for n, k in shape.items() if k == "bolt"]
++    if len(washers) == 1 and len(bolts) == 1:
++        return [(washers[0], "on")]
++    return []
++
++
 +def _washer_on_fallback(text: str, out: list[dict]) -> list[dict]:
 +    """An instruction that names only a washer and a bolt and no hole, pocket or tray can only mean the washer
 +    round the standing bolt's shank. Used when the parsers give no goal ("Ring the bolt with the washer.") or only
@@ -95,3 +107,17 @@ diff --git a/rcpolicy/task_parse.py b/rcpolicy/task_parse.py
  def _parse_generic(text: str) -> list[dict]:
      """Fallback for an instruction with no part word: a singular generic noun is ONE any-kind mention.
      Tray, hole and pocket destinations only; for a hole or pocket the seat is the chosen part's own (resolve)."""
+diff --git a/rcpolicy/perception.py b/rcpolicy/perception.py
+--- a/rcpolicy/perception.py
++++ b/rcpolicy/perception.py
+@@ -895,6 +895,10 @@
+             self.ordered = any(m.get("ordered") for m in mentions)
+             goals = task_parse.apply_seat_words(obs.get("instruction", ""), goals, table)
+             goals = self.merge_goal_view(obs, goals, table)
++            if not goals and os.environ.get("RCP_WORDFIX", "0") == "1":
++                goals = task_parse.scene_fallback(table)  # no goal from the text or the goal view
++                if goals:
++                    self.log(f"[perc] no goal from text or goal view: one washer and one bolt -> {goals}")
+             goals = dedupe_seats(goals, table, self.log)
+             if os.environ.get("RCP_GOALSIDE", "0") == "1":
+                 goals = yield from self._gs_swap(agent, goals, table)
