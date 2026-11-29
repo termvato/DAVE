@@ -1,5 +1,5 @@
 diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
-index 5007d99..e0777ff 100644
+index 5007d99..efd258a 100644
 --- a/rcpolicy/bexpert/experts.py
 +++ b/rcpolicy/bexpert/experts.py
 @@ -198,7 +198,8 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
@@ -24,13 +24,16 @@ index 5007d99..e0777ff 100644
 
 
  def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
-@@ -536,10 +540,23 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+@@ -536,10 +540,26 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
      part = sc.part(name)
      p_l, R_l = in_hand(ctl, sc, name)
      target_z = seat.floor_z + 0.5 * part.thickness + 0.002
 +    # A faster finish gives earlier placements less time to settle.
-+    gravity = os.environ.get("RC_GRAVITY") == "1" and all(
-+        goal.part == name or sc.env.goal_quality(goal)[0] == 1.0 for goal in sc.env.task.goals
++    # The camera twin can contain a subset of the episode's goals.
++    gravity = (
++        os.environ.get("RC_GRAVITY") == "1"
++        and sc.env.task.task_id != "twin"
++        and all(goal.part == name or sc.env.goal_quality(goal)[0] == 1.0 for goal in sc.env.task.goals)
 +    )
 +    if gravity:
 +        target_z = seat.top_z + 0.5 * part.thickness + 0.002
@@ -49,7 +52,7 @@ index 5007d99..e0777ff 100644
              Rg = R_part @ R_l.T
              pg = np.array([seat.xy[0], seat.xy[1], target_z]) - Rg @ p_l
              cands.append((pg, Rg))
-@@ -549,8 +566,16 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+@@ -549,8 +569,16 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
      pg, Rg = cands[i]
      z_travel = max(pg[2] + 0.04, BLOCK_TOP + P.clear + (pg[2] - target_z) + 0.5 * part.thickness)
      ctl.phase(f"transit {name}")
