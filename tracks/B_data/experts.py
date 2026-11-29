@@ -133,11 +133,8 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
     z_clear = BLOCK_TOP + P.pad_clear + tip_depth(grip)
     near = _near_fixture(sc, p_now, p_target)
     if tf and not near and p_now[2] >= p_target[2] + 0.03 and np.linalg.norm(p_now[:2] - p_target[:2]) > 0.08:
-        if not ctl.goto(p_target, R, grip=grip):
-            safe_retreat(ctl, max(0.30, p_target[2] + 0.03))
-            if not ctl.goto(p_target, R, grip=grip):
-                ctl.line(p_target, R, vmax=P.v_free, grip=grip)
-        return
+        if ctl.goto(p_target, R, grip=grip):
+            return
     high = p_target.copy()
     if near:
         high[2] = max(p_target[2] + 0.03, z_clear)
