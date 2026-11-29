@@ -4,6 +4,12 @@ This describes the agent setup on Vato's machine: one lead session, the agents i
 compute behind them. Teammates ran their own sessions with the same conventions and talked to each other through
 issues in this repo; they can add their side below.
 
+## Map
+
+![Map of the agent harness](../assets/agent_map.png)
+
+Redraw with `env -u PYTHONPATH .venv/bin/python tools/agent_map.py` (also writes `assets/agent_map.svg`).
+
 ## The shape
 
 - **One lead session** (Claude Code, kept alive for the whole weekend). Its job was to check, not to build:
