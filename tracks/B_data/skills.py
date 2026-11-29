@@ -630,7 +630,7 @@ def place_washer(ctl: Ctl, sc, name: str, centre: np.ndarray, guide_top: float |
                 ctl.settle(tol=0.001, max_n=10)
                 p_l, _ = X.in_hand(ctl, sc, name)
                 pg = centre - Rg @ p_l
-                ctl.phase(f"ride {name}")
+                ctl.phase(f"seat {name}")
                 lag0 = tool_lag(ctl)
                 guarded_line(ctl, pg + np.array([0, 0, 0.012]), Rg, 0.18, lag0)
                 guarded_line(ctl, pg, Rg, X.P.v_contact, lag0)

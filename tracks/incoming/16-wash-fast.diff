@@ -78,7 +78,7 @@ index 5007d99..b49f4d2 100644
      if part.shape == "nut" and is_on_edge(sc, name):
          topple_nut(ctl, sc, name)
 diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
-index 5d4c8d6..2f961d3 100644
+index 5d4c8d6..fe99ec4 100644
 --- a/rcpolicy/bexpert/skills.py
 +++ b/rcpolicy/bexpert/skills.py
 @@ -609,6 +609,37 @@ def place_washer(ctl: Ctl, sc, name: str, centre: np.ndarray, guide_top: float |
@@ -106,7 +106,7 @@ index 5d4c8d6..2f961d3 100644
 +                ctl.settle(tol=0.001, max_n=10)
 +                p_l, _ = X.in_hand(ctl, sc, name)
 +                pg = centre - Rg @ p_l
-+                ctl.phase(f"ride {name}")
++                ctl.phase(f"seat {name}")
 +                lag0 = tool_lag(ctl)
 +                guarded_line(ctl, pg + np.array([0, 0, 0.012]), Rg, 0.18, lag0)
 +                guarded_line(ctl, pg, Rg, X.P.v_contact, lag0)
