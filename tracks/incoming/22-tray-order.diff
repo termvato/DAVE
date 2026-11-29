@@ -1,0 +1,557 @@
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index 5007d99..1fd070d 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -5,6 +5,7 @@ Usage (in-process):
+ """
+ from __future__ import annotations
+ 
++import itertools
+ import math
+ import os
+ import sys
+@@ -119,10 +120,163 @@ def _near_fixture(sc: Scene, p0: np.ndarray, p1: np.ndarray, margin: float = 0.0
+     return any(fp.distance(p0[:2] + t * (p1[:2] - p0[:2])) < margin for t in np.linspace(0, 1, 9))
+ 
+ 
++def _tray_order() -> bool:
++    return os.environ.get("RC_TRAY_ORDER") == "1"
++
++
++def _best_grasp_R(ctl: Ctl, p_grasp: np.ndarray, R_base: np.ndarray,
++                  d_yaws: tuple[float, ...] = (0.0, math.pi)) -> np.ndarray:
++    """Pick the equivalent top-down grasp yaw (e.g. yaw vs yaw+pi) with minimum joint travel."""
++    if abs(float(R_base[2, 2]) + 1.0) > 1e-3:
++        return R_base
++    q0 = ctl.q
++    p_pre = p_grasp - R_base[:, 2] * P.approach_h
++    best_R, best_cost = None, 1e9
++    for dy in d_yaws:
++        Rc = Rz(dy) @ R_base
++        q, err = ctl.kin.ik(p_pre, Rc, q0, iters=60)
++        if err > 0.003:
++            continue
++        q[5] = q0[5] + wrap(q[5] - q0[5])
++        cost = float(np.max(np.abs(q - q0)))
++        if cost >= best_cost:
++            continue
++        qg, err_g = ctl.kin.ik(p_grasp, Rc, q, iters=40)
++        if err_g > 0.003:
++            continue
++        if ctl.collides(q, True, clearance=True) or ctl.collides(qg, False, clearance=True):
++            continue
++        best_R, best_cost = Rc, cost
++    return best_R if best_R is not None else R_base
++
++
++def _tray_part_extents(part, standing: bool = False) -> tuple[float, float]:
++    """Half-extents (ru, rv) of a part in tray-local (x, y) when placed with bolt axis along tray y."""
++    if part.shape == "nut":
++        r = part.across_flats / math.sqrt(3.0)
++        return r, r
++    if part.shape == "washer":
++        r = 0.5 * part.outer_diameter
++        return r, r
++    r_head = 0.5 * part.across_flats / math.cos(math.pi / 6)
++    half_l = 0.5 * (part.length + part.head_height)
++    return r_head, half_l
++
++
++def _tray_drop_xy(sc: Scene, tray, name: str, pick_xy: np.ndarray,
++                  next_xy: np.ndarray | None = None, standing: bool = False,
++                  extra_occ: list[tuple[float, float, float, float]] | None = None) -> np.ndarray:
++    """Choose a world xy drop point inside the tray near pick_xy/next_xy while avoiding parts already in the tray."""
++    part = sc.part(name)
++    ru, rv = _tray_part_extents(part, standing=standing)
++    if part.shape == "washer":
++        u_lo = u_hi = -0.004
++        m_v = 0.028  # leave room for open gripper pads along tray y
++    elif part.shape == "nut":
++        u_lo = max(-0.010, -(tray.half[0] - ru - 0.016))
++        u_hi = min(0.0, tray.half[0] - ru - 0.022)
++        m_v = 0.022
++    else:
++        u_lo = max(-0.012, -(tray.half[0] - ru - 0.016))
++        u_hi = min(0.0, tray.half[0] - ru - 0.022)
++        m_v = 0.016
++    if u_lo > u_hi:
++        u_lo = u_hi = -0.004
++    v_lo = -(tray.half[1] - rv - m_v)
++    v_hi = +(tray.half[1] - rv - m_v)
++    if v_lo > v_hi:
++        v_lo = v_hi = 0.0
++
++    occ: list[tuple[float, float, float, float]] = list(extra_occ) if extra_occ else []
++    if extra_occ is None:
++        c_t, s_t = math.cos(tray.yaw), math.sin(tray.yaw)
++        tx = np.array([c_t, s_t, 0.0])
++        ty = np.array([-s_t, c_t, 0.0])
++        for other in sc.env._parts:
++            if other == name:
++                continue
++            opos, oR = sc.pose(other)
++            if not tray.in_tray(opos, margin=-0.02):
++                continue
++            ou, ov = tray.local(opos)
++            op = sc.part(other)
++            if op.shape == "bolt":
++                a = oR[:, 0]
++                half_l = 0.5 * (op.length + op.head_height)
++                rh = 0.5 * op.across_flats / math.cos(math.pi / 6)
++                oru = max(rh, abs(float(a @ tx)) * half_l)
++                orv = max(rh, abs(float(a @ ty)) * half_l)
++            else:
++                oru, orv = _tray_part_extents(op)
++            occ.append((float(ou), float(ov), oru, orv))
++
++    us = np.linspace(u_lo, u_hi, 3) if u_hi - u_lo > 1e-4 else np.array([u_lo])
++    vs = np.linspace(v_lo, v_hi, 9) if v_hi - v_lo > 1e-4 else np.array([v_lo])
++    best_xy, best_cost = np.array(tray.xy, float), 1e9
++    for u in us:
++        for v in vs:
++            wxy = tray.world((float(u), float(v)))
++            cost = float(np.linalg.norm(wxy - pick_xy))
++            if next_xy is not None:
++                cost += float(np.linalg.norm(wxy - next_xy))
++            for ou, ov, oru, orv in occ:
++                du = abs(float(u) - ou) / max(1e-3, ru + oru + 0.012)
++                dv = abs(float(v) - ov) / max(1e-3, rv + orv + 0.012)
++                if du < 1.0 and dv < 1.0:
++                    cost += 2.0 + 10.0 * (1.0 - max(du, dv))
++            if cost < best_cost:
++                best_cost, best_xy = cost, wxy
++    return best_xy
++
++
++def _crosses_block(sc: Scene, p0: np.ndarray, p1: np.ndarray, margin: float = 0.05) -> bool:
++    """True if the xy segment p0->p1 passes near/over the tall fixture block (local x in [-0.026, 0.125])."""
++    fp = sc.env.fixture_pose
++    c, s = math.cos(fp.yaw), math.sin(fp.yaw)
++    for t in np.linspace(0.0, 1.0, 9):
++        pt = p0[:2] + t * (p1[:2] - p0[:2])
++        dx, dy = float(pt[0]) - fp.x, float(pt[1]) - fp.y
++        fx = c * dx + s * dy
++        fy = -s * dx + c * dy
++        if -0.026 - margin < fx < 0.125 + margin and abs(fy) < 0.115 + margin:
++            return True
++    return False
++
++
++def _path_clear_of_parts(sc: Scene, held_name: str, p0: np.ndarray, p1: np.ndarray,
++                         held_r: float, margin: float = 0.025) -> bool:
++    """True if the 2D xy segment p0->p1 stays clear of all other non-tray parts."""
++    tray = sc.seat("tray")
++    a = p0[:2]
++    ab = p1[:2] - a
++    ab2 = float(ab @ ab)
++    for other in sc.env._parts:
++        if other == held_name:
++            continue
++        op, _ = sc.pose(other)
++        if tray.in_tray(op, margin=-0.01):
++            continue
++        op_part = sc.part(other)
++        or_ = max(_tray_part_extents(op_part))
++        if ab2 < 1e-9:
++            d = float(np.linalg.norm(op[:2] - a))
++        else:
++            t = max(0.0, min(1.0, float((op[:2] - a) @ ab) / ab2))
++            d = float(np.linalg.norm(op[:2] - (a + t * ab)))
++        if d < held_r + or_ + margin:
++            return False
++    return True
++
++
+ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray, grip: float) -> None:
+     """Free move to p_target, coming down vertically; over or near the fixture the pads first clear its top
+     (contact with the block edge costs hundreds of newtons of TCP force)."""
+     p_now, _R = ctl.cmd_pose()
++    if (_tray_order() and getattr(ctl, "_tray_mode", False)
++            and not _crosses_block(sc, p_now, p_target)
++            and not _near_fixture(sc, p_target, p_target, 0.04)
++            and ctl.goto(p_target, R, grip=grip, check_parts=True)):
++        return
+     z_clear = BLOCK_TOP + P.pad_clear + tip_depth(grip)
+     high = p_target.copy()
+     if _near_fixture(sc, p_now, p_target):
+@@ -135,8 +289,8 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
+         safe_retreat(ctl, max(0.30, high[2]))
+         if not ctl.goto(high, R, grip=grip):
+             ctl.line(high, R, vmax=P.v_free, grip=grip)
+-    if _near_fixture(sc, high, high, 0.03):
+-        ctl.settle(tol=P.corner_tol, max_n=8)  # no corner cutting down onto the block edge
++    if _near_fixture(sc, high, high, 0.04 if _tray_order() else 0.03):
++        ctl.settle(tol=0.01 if _tray_order() else P.corner_tol, max_n=10 if _tray_order() else 8)  # no corner cutting down onto the block edge
+     ctl.line(p_target, R, vmax=P.v_free, grip=grip)
+ 
+ 
+@@ -325,6 +479,94 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
+         a_vert = abs(a_l[2]) > 0.7  # bolt roughly along the approach: carried hanging
+     else:
+         a_vert = True
++    if _tray_order():
++        _p_now, _ = ctl.cmd_pose()
++        next_xy = getattr(ctl, "_tray_next_xy", None)
++        drop_xy = _tray_drop_xy(sc, tray, name, _p_now[:2], next_xy=next_xy,
++                                standing=(part.shape == "bolt" and a_vert))
++        drop = 0.025 if part.shape == "washer" else 0.015
++        if part.shape == "bolt" and a_vert:
++            a_w = R_now @ R_l[:, 0]
++            target = np.array([0.0, 0.0, -1.0]) if a_w[2] < 0 else np.array([0.0, 0.0, 1.0])
++            axis = np.cross(a_w, target)
++            s = np.linalg.norm(axis)
++            Rfix = np.eye(3) if s < 1e-6 else axis_angle_R(axis / s, math.atan2(s, float(a_w @ target)))
++            Rg = Rfix @ R_now
++            R_part = Rg @ R_l
++            drop = 0.008
++        else:
++            cand_yaws: list[float] = []
++            if part.shape == "bolt":
++                # Exact yaws aligning the lying bolt axis with the tray long direction (+ or -).
++                # R_part[:, 0] = topdown_R(yaw) @ R_l[:, 0]; horizontal component rotates by +yaw.
++                a0 = topdown_R(0.0) @ R_l[:, 0]
++                if np.linalg.norm(a0[:2]) > 1e-4:
++                    base = fy - math.atan2(float(a0[1]), float(a0[0]))
++                    cand_yaws.extend([yaw_near(base, yaw_now, 2 * math.pi),
++                                      yaw_near(base + math.pi, yaw_now, 2 * math.pi)])
++                else:
++                    cand_yaws.extend([yaw_now, yaw_now + math.pi])
++            elif part.shape == "washer":
++                # Open gripper fingers along the tray's long axis (fy) so pads never clip the narrow walls.
++                cand_yaws.extend([yaw_near(fy, yaw_now, 2 * math.pi),
++                                  yaw_near(fy + math.pi, yaw_now, 2 * math.pi)])
++            else:
++                cand_yaws.extend([yaw_now, yaw_now + math.pi,
++                                  yaw_near(fy, yaw_now, 2 * math.pi),
++                                  yaw_near(fy + math.pi, yaw_now, 2 * math.pi)])
++            q0 = ctl.q
++            best_cand = None
++            for cy in cand_yaws:
++                cRg = topdown_R(cy)
++                cR_part = cRg @ R_l
++                cpts = part_extreme_points(part, cR_part)
++                clow = min(float(q[2]) for q in cpts) + float((cRg @ p_l)[2])
++                cpg = np.array([drop_xy[0], drop_xy[1], 0.0]) - cRg @ p_l
++                cpg[2] = tray.floor_z + drop - clow
++                q_ik, err = ctl.kin.ik(cpg, cRg, q0, iters=60)
++                if err <= 0.004:
++                    q_ik[5] = q0[5] + wrap(q_ik[5] - q0[5])
++                    cost = float(np.max(np.abs(q_ik - q0)))
++                    if ctl.collides(q_ik, check_parts=False, clearance=True):
++                        cost += 5.0
++                else:
++                    cost = 10.0 + abs(wrap(cy - yaw_now))
++                if best_cand is None or cost < best_cand[0]:
++                    best_cand = (cost, cRg, cR_part)
++            _c, Rg, R_part = best_cand
++        centre_l = p_l
++        pg = np.array([drop_xy[0], drop_xy[1], 0.0]) - Rg @ centre_l
++        pts = part_extreme_points(part, R_part)
++        low = min(float(q[2]) for q in pts) + float((Rg @ centre_l)[2])
++        pg[2] = tray.floor_z + drop - low
++        z_travel = BLOCK_TOP + P.clear - low
++        pg_above = pg + np.array([0.0, 0.0, 0.03])
++        ctl.phase(f"transit {name}")
++        ctl.kin.held = (name, p_l, R_l)
++        try:
++            p_cur, R_cur = ctl.cmd_pose()
++            held_r = max(_tray_part_extents(part, standing=(part.shape == "bolt" and a_vert)))
++            if (not _crosses_block(sc, p_cur, pg, margin=0.05 + held_r)
++                    and _path_clear_of_parts(sc, name, p_cur, pg, held_r)
++                    and ctl.goto(pg_above, Rg, check_parts=True)):
++                ctl.line(pg, Rg, vmax=P.v_free)
++            else:
++                z_extra = 0.025 if (part.shape == "bolt" and a_vert) else 0.0
++                z_hi = max(z_travel + z_extra, float(pg_above[2]), float(p_cur[2]))
++                if p_cur[2] < z_hi - 1e-3:
++                    ctl.line(np.array([p_cur[0], p_cur[1], z_hi]), R_cur, vmax=P.v_free)
++                    if z_extra > 0:
++                        ctl.settle(tol=P.corner_tol, max_n=6)
++                hi_goal = np.array([pg[0], pg[1], z_hi])
++                if ctl.goto(hi_goal, Rg, check_parts=True):
++                    ctl.line(pg, Rg, vmax=P.v_free)
++                else:
++                    transit_to(ctl, pg, Rg, z_travel)
++        finally:
++            ctl.kin.held = None
++        ctl.phase(f"release {name}")
++        release(ctl)
++        return
+     # candidate gripper yaws: keep the gripper top-down; for a lying-carried bolt, put its axis along the tray.
+     best = None
+     for k in range(8):
+@@ -390,8 +632,13 @@ def part_extreme_points(part, R_part) -> list[np.ndarray]:
+ 
+ def pick_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
+     p, R, w = bolt_grasp_pose(ctl, sc, name, cur_yaw(ctl))
++    if _tray_order() and getattr(ctl, "_tray_mode", False):
++        R = _best_grasp_R(ctl, p, R, (0.0, math.pi))
+     grasp(ctl, sc, name, p, R, w)
+-    lift(ctl, P.lift_h)
++    if _tray_order() and getattr(ctl, "_tray_mode", False):
++        lift(ctl, 0.05, v=P.v_free)
++    else:
++        lift(ctl, P.lift_h)
+     if not holding(ctl, name):
+         raise ExpertFailure(f"{name} dropped on lift")
+ 
+@@ -402,8 +649,15 @@ def pick_washer(ctl: Ctl, sc: Scene, name: str) -> None:
+     yaw = cur_yaw(ctl)
+     g = g_for_gap(part.outer_diameter)
+     z = 0.0012 + tip_depth(g)
+-    grasp(ctl, sc, name, np.array([pos[0], pos[1], z]), topdown_R(yaw), part.outer_diameter, pre_open=0.02)
+-    lift(ctl, P.lift_h)
++    p = np.array([pos[0], pos[1], z])
++    Rg = topdown_R(yaw)
++    if _tray_order() and getattr(ctl, "_tray_mode", False):
++        Rg = _best_grasp_R(ctl, p, Rg, tuple(k * math.pi / 4 for k in range(8)))
++    grasp(ctl, sc, name, p, Rg, part.outer_diameter, pre_open=0.02)
++    if _tray_order() and getattr(ctl, "_tray_mode", False):
++        lift(ctl, 0.05, v=P.v_free)
++    else:
++        lift(ctl, P.lift_h)
+     if not holding(ctl, name):
+         raise ExpertFailure(f"{name} dropped on lift")
+ 
+@@ -413,21 +667,25 @@ def expert_bolt_to_tray(ctl: Ctl) -> None:
+     sc = Scene(env)
+     name = env.task.goals[0].part
+     shape = sc.part(name).shape
+-    for attempt in range(3):
+-        try:
+-            if shape == "bolt":
+-                pick_bolt(ctl, sc, name)
+-            else:
+-                pick_washer(ctl, sc, name)
+-            tray_place(ctl, sc, name)
+-            retreat(ctl)
+-            ctl.hold(12)
+-            return
+-        except ExpertFailure as exc:
+-            ctl.phase(f"retry after: {exc}")
+-            ctl.hold(2, grip=1.0)
+-            retreat(ctl, 0.08)
+-    raise ExpertFailure("bolt_to_tray: out of attempts")
++    ctl._tray_mode = _tray_order()
++    try:
++        for attempt in range(3):
++            try:
++                if shape == "bolt":
++                    pick_bolt(ctl, sc, name)
++                else:
++                    pick_washer(ctl, sc, name)
++                tray_place(ctl, sc, name)
++                retreat(ctl)
++                ctl.hold(12)
++                return
++            except ExpertFailure as exc:
++                ctl.phase(f"retry after: {exc}")
++                ctl.hold(2, grip=1.0)
++                retreat(ctl, 0.08)
++        raise ExpertFailure("bolt_to_tray: out of attempts")
++    finally:
++        ctl._tray_mode = False
+ 
+ 
+ # ----------------------------------------------------------------------------- runner
+@@ -525,7 +783,10 @@ def pick_nut(ctl: Ctl, sc: Scene, name: str) -> None:
+     top = pos[2] + 0.5 * part.thickness
+     tip_z = top - 0.011
+     p = np.array([pos[0], pos[1], tip_z + tip_depth(g)])
+-    grasp(ctl, sc, name, p, topdown_R(yaw), part.across_flats, pre_open=0.022)
++    Rg = topdown_R(yaw)
++    if _tray_order() and getattr(ctl, "_tray_mode", False):
++        Rg = _best_grasp_R(ctl, p, Rg, tuple(k * math.pi / 3 for k in range(6)))
++    grasp(ctl, sc, name, p, Rg, part.across_flats, pre_open=0.022)
+     lift(ctl, 0.05, v=P.v_free)
+     if not holding(ctl, name):
+         raise ExpertFailure(f"{name} dropped on lift")
+@@ -1018,14 +1279,21 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
+     if part.shape == "nut" and is_on_edge(sc, name):
+         topple_nut(ctl, sc, name)
+     if seat.kind == "tray":
+-        if part.shape == "bolt":
+-            pick_bolt(ctl, sc, name)
+-        elif part.shape == "washer":
+-            pick_washer(ctl, sc, name)
+-        else:
+-            pick_nut(ctl, sc, name)
+-        tray_place(ctl, sc, name)
+-        retreat(ctl)
++        ctl._tray_mode = _tray_order()
++        try:
++            if part.shape == "bolt":
++                pick_bolt(ctl, sc, name)
++            elif part.shape == "washer":
++                pick_washer(ctl, sc, name)
++            else:
++                pick_nut(ctl, sc, name)
++            tray_place(ctl, sc, name)
++            if _tray_order() and getattr(ctl, "_tray_next_xy", None) is not None:
++                retreat(ctl, 0.03)
++            else:
++                retreat(ctl)
++        finally:
++            ctl._tray_mode = False
+     elif seat.kind == "hole_vertical" and part.shape == "bolt":
+         _p, R = sc.pose(name)
+         if abs(R[2, 0]) > math.sin(math.radians(45)):
+@@ -1051,6 +1319,80 @@ def default_goal_rank(env, sc: Scene, g) -> tuple:
+     return (rank, bool(g.on), sc.part(g.part).shape != "washer")
+ 
+ 
++def _optimize_goal_order(ctl: Ctl, sc: Scene, goals: list) -> list:
++    """Reorder contiguous tray goals to minimise estimated total arm travel."""
++    env = ctl.env
++    prefix, middle, suffix = [], [], []
++    for g in goals:
++        seat = env.seats.get(g.seat) if g.seat else None
++        kind = seat.kind if seat is not None else "stack"
++        if kind in ("hole_vertical", "hex_pocket"):
++            prefix.append(g)
++        elif kind == "tray":
++            middle.append(g)
++        else:
++            suffix.append(g)
++    if len(middle) < 2 or len(middle) > 6:
++        return goals
++
++    tray = env.seats.get("tray")
++    q_start = ctl.q
++    p_start, _ = ctl.cmd_pose()
++    pick_pos: dict[str, np.ndarray] = {}
++    pick_q: dict[str, np.ndarray | None] = {}
++    for g in middle:
++        pos, _ = sc.pose(g.part)
++        p3 = np.array([pos[0], pos[1], max(0.18, float(pos[2]) + 0.16)])
++        pick_pos[g.part] = p3
++        q_ik, err = ctl.kin.ik(p3, topdown_R(0.0), q_start, iters=30)
++        pick_q[g.part] = q_ik if err < 0.01 else None
++
++    def leg_cost(p0: np.ndarray, q0: np.ndarray | None, p1: np.ndarray, q1: np.ndarray | None) -> float:
++        d = float(np.linalg.norm(p1 - p0)) / 0.024
++        if q0 is not None and q1 is not None:
++            dq = q1 - q0
++            dq[5] = wrap(float(dq[5]))
++            d = max(d, float(np.max(np.abs(dq))) / 0.049)
++        return d
++
++    drop_q_cache: dict[tuple[int, int], np.ndarray | None] = {}
++
++    def get_drop_q(xy: np.ndarray, z: float, q_ref: np.ndarray | None) -> np.ndarray | None:
++        key = (int(round(float(xy[0]) * 100)), int(round(float(xy[1]) * 100)))
++        if key not in drop_q_cache:
++            q_ik, err = ctl.kin.ik(np.array([xy[0], xy[1], z]), topdown_R(0.0),
++                                   q_ref if q_ref is not None else q_start, iters=30)
++            drop_q_cache[key] = q_ik if err < 0.01 else None
++        return drop_q_cache[key]
++
++    best_perm, best_cost = middle, 1e9
++    for perm in itertools.permutations(middle):
++        p_cur, q_cur = p_start, q_start
++        used_occ: list[tuple[float, float, float, float]] = []
++        cost = 0.0
++        for i, g in enumerate(perm):
++            pp = pick_pos[g.part]
++            qp = pick_q[g.part]
++            cost += leg_cost(p_cur, q_cur, pp, qp)
++            seat = env.seats[g.seat]
++            if seat.kind == "tray":
++                nxt = pick_pos[perm[i + 1].part][:2] if i + 1 < len(perm) else None
++                dxy = _tray_drop_xy(sc, tray, g.part, pp[:2], next_xy=nxt, extra_occ=used_occ)
++                ru, rv = _tray_part_extents(sc.part(g.part))
++                du, dv = tray.local(dxy)
++                used_occ.append((float(du), float(dv), ru, rv))
++                dp = np.array([dxy[0], dxy[1], 0.19])
++            else:
++                dxy = np.array(seat.xy, float)
++                dp = np.array([dxy[0], dxy[1], seat.top_z + 0.15])
++            dq = get_drop_q(dxy, float(dp[2]), qp)
++            cost += leg_cost(pp, qp, dp, dq)
++            p_cur, q_cur = dp, dq
++        if cost < best_cost:
++            best_cost, best_perm = cost, list(perm)
++    return prefix + best_perm + suffix
++
++
+ def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] | None = None) -> None:
+     """Goal-driven expert for any engine task (public or generated), up to 3 attempts per goal.
+ 
+@@ -1065,26 +1407,58 @@ def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str]
+         goals.sort(key=lambda g: rank.get(g.part, len(rank)))
+     elif not ordered:
+         goals.sort(key=lambda g: default_goal_rank(env, sc, g))
+-    for goal in goals:
+-        for attempt in range(3):
+-            if env._goal_ok(goal):
+-                break
+-            try:
+-                do_goal(ctl, sc, goal)
+-                b = env.part_body[goal.part]
+-                for _ in range(25):  # let it settle
+-                    if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
+-                        break
+-                    ctl.hold(1)
++        if _tray_order():
++            goals = _optimize_goal_order(ctl, sc, goals)
++    use_opt = _tray_order()
++    try:
++        for idx, goal in enumerate(goals):
++            ctl._tray_next_xy = sc.pose(goals[idx + 1].part)[0][:2] if (use_opt and idx + 1 < len(goals)) else None
++            for attempt in range(3):
++                if env._goal_ok(goal):
++                    break
++                try:
++                    do_goal(ctl, sc, goal)
++                    seat = env.seats.get(goal.seat) if goal.seat else None
++                    if use_opt and not ordered and idx + 1 < len(goals) and seat is not None and seat.kind == "tray":
++                        if env._goal_ok(goal) or env._occupies(goal.part, seat):
++                            break
++                    b = env.part_body[goal.part]
++                    for _ in range(25):  # let it settle
++                        if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
++                            break
++                        ctl.hold(1)
++                    if env._goal_ok(goal) or (seat is not None and env._occupies(goal.part, seat)):
++                        break  # placed, or in its seat but imperfect: leave it (re-grasping a jammed part does harm)
++                    ctl.phase(f"retry {goal.part} after: goal not met")
++                    safe_retreat(ctl)
++                except ExpertFailure as exc:
++                    ctl.phase(f"retry {goal.part} after: {exc}")
++                    ctl.hold(2, grip=1.0)
++                    safe_retreat(ctl)
++        if use_opt and not ordered:
++            ctl._tray_next_xy = None
++            for goal in goals:
+                 seat = env.seats.get(goal.seat) if goal.seat else None
+-                if env._goal_ok(goal) or (seat is not None and env._occupies(goal.part, seat)):
+-                    break  # placed, or in its seat but imperfect: leave it (re-grasping a jammed part does harm)
+-                ctl.phase(f"retry {goal.part} after: goal not met")
+-                safe_retreat(ctl)
+-            except ExpertFailure as exc:
+-                ctl.phase(f"retry {goal.part} after: {exc}")
+-                ctl.hold(2, grip=1.0)
+-                safe_retreat(ctl)
++                if seat is None or seat.kind != "tray" or env._goal_ok(goal):
++                    continue
++                for attempt in range(2):
++                    if env._goal_ok(goal):
++                        break
++                    try:
++                        do_goal(ctl, sc, goal)
++                        b = env.part_body[goal.part]
++                        for _ in range(25):
++                            if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
++                                break
++                            ctl.hold(1)
++                        if env._goal_ok(goal):
++                            break
++                        safe_retreat(ctl)
++                    except ExpertFailure:
++                        ctl.hold(2, grip=1.0)
++                        safe_retreat(ctl)
++    finally:
++        ctl._tray_next_xy = None
+     ctl.hold(10)
+ 
+ 
