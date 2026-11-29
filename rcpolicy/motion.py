@@ -79,21 +79,21 @@ class Motion:
 
     def plan_line(self, p1, R1, q0=None, res_lin: float=0.004, res_ang: float=0.03) -> list:
         q0 = self.target if q0 is None else q0
-        _g, _d = self.robot.tcp(q0)
+        _f, _d = self.robot.tcp(q0)
         p1 = np.asarray(p1, float)
-        _f = float(np.linalg.norm(p1 - _g))
-        _e = float(np.linalg.norm(_a(R1, _d)))
-        n = max(1, int(math.ceil(max(_f / res_lin, _e / res_ang))))
-        _h, q = ([], np.array(q0))
+        _e = float(np.linalg.norm(p1 - _f))
+        ang = float(np.linalg.norm(_a(R1, _d)))
+        n = max(1, int(math.ceil(max(_e / res_lin, ang / res_ang))))
+        _g, q = ([], np.array(q0))
         for i in range(1, n + 1):
             t = i / n
-            q, ok = self.robot.ik(_g + t * (p1 - _g), _b(_d, R1, t), q, iters=50)
+            q, ok = self.robot.ik(_f + t * (p1 - _f), _b(_d, R1, t), q, iters=50)
             if not ok and i == n:
                 q, ok = self.robot.ik(p1, R1, q, iters=300)
                 if not ok:
                     raise IKError(f'line IK failed at {np.round(p1, 3)}')
-            _h.append(q)
-        return _h
+            _g.append(q)
+        return _g
 
     def follow(self, qs: list, vmax: float=0.5, grip: float | None=None, accel_steps: int=3) -> list:
         out = []
@@ -101,24 +101,24 @@ class Motion:
             return out
         n = len(qs)
         i = -1
-        _k, _ = self.robot.tcp(self.target)
+        _j, _ = self.robot.tcp(self.target)
         k = 0
-        for _i in range(4 * n + 400):
+        for _h in range(4 * n + 400):
             k += 1
             v = vmax * min(1.0, k / max(1, accel_steps))
             cur = self.target
             j = i
             while j + 1 < n:
-                _j = qs[j + 1]
-                if np.max(np.abs(_j - cur)) > STEP_SAFE:
+                _i = qs[j + 1]
+                if np.max(np.abs(_i - cur)) > STEP_SAFE:
                     break
-                _l, _ = self.robot.tcp(_j)
-                if np.linalg.norm(_l - _k) > v * 0.05:
+                _k, _ = self.robot.tcp(_i)
+                if np.linalg.norm(_k - _j) > v * 0.05:
                     break
                 j += 1
-            _m = qs[min(j + 1, n - 1)] if j == i else qs[j]
-            out.append(self._act(_m, grip))
-            _k, _ = self.robot.tcp(self.target)
+            _l = qs[min(j + 1, n - 1)] if j == i else qs[j]
+            out.append(self._act(_l, grip))
+            _j, _ = self.robot.tcp(self.target)
             i = j
             if i >= n - 1 and np.max(np.abs(qs[-1] - self.target)) <= 1e-06:
                 break
