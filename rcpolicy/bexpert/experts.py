@@ -59,26 +59,26 @@ class Scene:
         return self.env._parts[name].part
 
     def com(self, name):
-        pos, _5j = self.pose(name)
+        pos, _2j = self.pose(name)
         b = self.env.part_body[name]
-        return pos + _5j @ self.env.model.body_ipos[b]
+        return pos + _2j @ self.env.model.body_ipos[b]
 
     def seat(self, seat_id):
         return self.env.seats[seat_id]
 
     def lowest_z(self, name) -> float:
-        pos, _6j = self.pose(name)
+        pos, _3j = self.pose(name)
         part = self.part(name)
         if part.shape == 'bolt':
-            a = _6j[:, 0]
+            a = _3j[:, 0]
             pts = [pos + a * part.tip_x, pos + a * (0.5 * (part.length + part.head_height))]
             r = 0.5 * part.across_flats / math.cos(math.pi / 6)
-            _8j = math.sqrt(max(0.0, 1 - a[2] ** 2))
-            return min((p[2] for p in pts)) - r * _8j
-        _7j = _6j[:, 2]
+            _5j = math.sqrt(max(0.0, 1 - a[2] ** 2))
+            return min((p[2] for p in pts)) - r * _5j
+        _4j = _3j[:, 2]
         rad = part.across_flats / math.sqrt(3.0) if part.shape == 'nut' else 0.5 * part.outer_diameter
-        _8j = math.sqrt(max(0.0, 1 - _7j[2] ** 2))
-        return pos[2] - 0.5 * part.thickness * abs(_7j[2]) - rad * _8j
+        _5j = math.sqrt(max(0.0, 1 - _4j[2] ** 2))
+        return pos[2] - 0.5 * part.thickness * abs(_4j[2]) - rad * _5j
 
 def yaw_near(yaw: float, ref: float, period: float=math.pi) -> float:
     k = round((ref - yaw) / period)
@@ -281,11 +281,11 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
     tray = sc.seat('tray')
     part = sc.part(name)
     local = in_hand(ctl, sc, name)
-    _ed, _0c = local
-    _cd = tray.yaw + math.pi / 2
-    _dd = np.array([math.cos(_cd), math.sin(_cd), 0.0])
+    _dd, _0c = local
+    _bd = tray.yaw + math.pi / 2
+    _cd = np.array([math.cos(_bd), math.sin(_bd), 0.0])
     _6c, _1c = ctl.cmd_pose()
-    _gd = cur_yaw(ctl)
+    _fd = cur_yaw(ctl)
     if part.shape == 'bolt':
         _7c = _0c[:, 0]
         _8c = abs(_7c[2]) > 0.7
@@ -293,14 +293,14 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
         _8c = True
     best = None
     for k in range(8):
-        yaw = _gd + k * math.pi / 4 - math.pi
+        yaw = _fd + k * math.pi / 4 - math.pi
         _4c = topdown_R(yaw)
         _2c = _4c @ _0c
-        _bd = abs(wrap(yaw - _gd))
+        cost = abs(wrap(yaw - _fd))
         if part.shape == 'bolt' and (not _8c):
-            _bd += 3.0 * abs(float(_2c[:, 0] @ _dd)) ** 0 - 3.0 * abs(float(_2c[:, 0] @ _dd))
-        if best is None or _bd < best[0]:
-            best = (_bd, yaw, _4c, _2c)
+            cost += 3.0 * abs(float(_2c[:, 0] @ _cd)) ** 0 - 3.0 * abs(float(_2c[:, 0] @ _cd))
+        if best is None or cost < best[0]:
+            best = (cost, yaw, _4c, _2c)
     _5c, yaw, _4c, _2c = best
     drop = _ps(ctl, 'tray_drop_w', 0.025) if part.shape == 'washer' else _ps(ctl, 'tray_drop', 0.012)
     if part.shape == 'bolt' and _8c:
@@ -313,16 +313,16 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
         _2c = _4c @ _0c
         drop = 0.008
     drop += _real_extra('RCP_TRAYDROP')
-    _ad = _ed
+    _ad = _dd
     if part.shape == 'bolt':
-        _ad = _ed
-    _fd = np.array([tray.xy[0], tray.xy[1], 0.0]) - _4c @ _ad
+        _ad = _dd
+    _ed = np.array([tray.xy[0], tray.xy[1], 0.0]) - _4c @ _ad
     pts = _lb(part, _2c)
     low = min((float(q[2]) for q in pts)) + float((_4c @ _ad)[2])
-    _fd[2] = tray.floor_z + drop - low
-    _hd = BLOCK_TOP + P.clear - low
+    _ed[2] = tray.floor_z + drop - low
+    _gd = BLOCK_TOP + P.clear - low
     ctl.phase(f'transit {name}')
-    transit_to(ctl, _fd, _4c, _hd)
+    transit_to(ctl, _ed, _4c, _gd)
     ctl.phase(f'release {name}')
     release(ctl)
 
@@ -330,31 +330,31 @@ def _lb(part, R_part) -> list[np.ndarray]:
     out = []
     if part.shape == 'bolt':
         a = R_part[:, 0]
-        _jd = R_part[:, 1]
-        _kd = R_part[:, 2]
-        _ld = 0.5 * part.across_flats / math.cos(math.pi / 6)
-        _md = 0.5 * part.diameter
-        for x, r in ((part.tip_x, _md), (0.5 * (part.length + part.head_height), _ld), (part.under_head_x, _ld)):
+        _id = R_part[:, 1]
+        _jd = R_part[:, 2]
+        _kd = 0.5 * part.across_flats / math.cos(math.pi / 6)
+        _ld = 0.5 * part.diameter
+        for x, r in ((part.tip_x, _ld), (0.5 * (part.length + part.head_height), _kd), (part.under_head_x, _kd)):
             for t in np.linspace(0, 2 * math.pi, 12, endpoint=False):
-                out.append(a * x + r * (math.cos(t) * _jd + math.sin(t) * _kd))
+                out.append(a * x + r * (math.cos(t) * _id + math.sin(t) * _jd))
     else:
-        _id = R_part[:, 2]
-        _jd, _kd = (R_part[:, 0], R_part[:, 1])
+        _hd = R_part[:, 2]
+        _id, _jd = (R_part[:, 0], R_part[:, 1])
         rad = part.across_flats / math.sqrt(3.0) if part.shape == 'nut' else 0.5 * part.outer_diameter
         for h in (-0.5 * part.thickness, 0.5 * part.thickness):
             for t in np.linspace(0, 2 * math.pi, 12, endpoint=False):
-                out.append(_id * h + rad * (math.cos(t) * _jd + math.sin(t) * _kd))
+                out.append(_hd * h + rad * (math.cos(t) * _id + math.sin(t) * _jd))
     return out
 
 def pick_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
-    p, _nd, w = bolt_grasp_pose(ctl, sc, name, cur_yaw(ctl))
-    grasp(ctl, sc, name, p, _nd, w)
+    p, _md, w = bolt_grasp_pose(ctl, sc, name, cur_yaw(ctl))
+    grasp(ctl, sc, name, p, _md, w)
     lift(ctl, P.lift_h)
     if not holding(ctl, name):
         raise ExpertFailure(f'{name} dropped on lift')
 
 def pick_washer(ctl: Ctl, sc: Scene, name: str) -> None:
-    pos, _od = sc.pose(name)
+    pos, _nd = sc.pose(name)
     part = sc.part(name)
     yaw = cur_yaw(ctl)
     g = g_for_gap(part.outer_diameter)
@@ -369,7 +369,7 @@ def _jb(ctl: Ctl) -> None:
     sc = Scene(env)
     name = env.task.goals[0].part
     shape = sc.part(name).shape
-    for _pd in range(3):
+    for _od in range(3):
         try:
             if shape == 'bolt':
                 pick_bolt(ctl, sc, name)
@@ -401,81 +401,81 @@ def feasible(ctl: Ctl, pg: np.ndarray, Rg: np.ndarray, q_seed: np.ndarray | None
     return q
 
 def choose_tool(ctl: Ctl, candidates: list[tuple[np.ndarray, np.ndarray]], check_also=None, by_joint: bool=False):
-    _sd, R_now = ctl.cmd_pose()
+    _rd, R_now = ctl.cmd_pose()
     if not by_joint:
         order = sorted(range(len(candidates)), key=lambda i: rot_angle(candidates[i][1], R_now))
         for i in order:
-            _td, _qd = candidates[i]
-            q = feasible(ctl, _td, _qd)
+            _sd, _pd = candidates[i]
+            q = feasible(ctl, _sd, _pd)
             if q is None:
                 continue
             if check_also is not None and (not check_also(i, q)):
                 continue
             return i
         return None
-    _ud = []
-    for i, (_td, _qd) in enumerate(candidates):
-        q = feasible(ctl, _td, _qd)
+    _td = []
+    for i, (_sd, _pd) in enumerate(candidates):
+        q = feasible(ctl, _sd, _pd)
         if q is None:
             continue
-        _ud.append((float(np.max(np.abs(q - ctl.q))), i, q))
-    for _rd, i, q in sorted(_ud, key=lambda t: t[0]):
+        _td.append((float(np.max(np.abs(q - ctl.q))), i, q))
+    for _qd, i, q in sorted(_td, key=lambda t: t[0]):
         if check_also is None or check_also(i, q):
             return i
     return None
 
 def is_on_edge(sc: Scene, name: str) -> bool:
-    _wd, _vd = sc.pose(name)
-    return abs(_vd[2, 2]) < 0.6
+    _vd, _ud = sc.pose(name)
+    return abs(_ud[2, 2]) < 0.6
 
 def topple_nut(ctl: Ctl, sc: Scene, name: str) -> None:
-    pos, _xd = sc.pose(name)
+    pos, _wd = sc.pose(name)
     part = sc.part(name)
-    n = np.array([_xd[0, 2], _xd[1, 2], 0.0])
+    n = np.array([_wd[0, 2], _wd[1, 2], 0.0])
     n /= np.linalg.norm(n)
     fp = sc.env.fixture_pose
 
     def clearance(nn):
         start = pos[:2] - nn[:2] * (0.5 * part.thickness + 0.012)
-        _9j = pos[:2] + nn[:2] * (0.5 * part.across_flats + 0.01)
-        return min(fp.distance(start) - 0.02, fp.distance(_9j))
+        _6j = pos[:2] + nn[:2] * (0.5 * part.across_flats + 0.01)
+        return min(fp.distance(start) - 0.02, fp.distance(_6j))
     if clearance(-n) > clearance(n):
         n = -n
     yaw = yaw_near(math.atan2(n[1], n[0]), cur_yaw(ctl))
-    _yd = topdown_R(yaw)
-    _0d = pos[2] + 0.5 * part.across_flats - P.topple_frac * part.across_flats
+    _xd = topdown_R(yaw)
+    _zd = pos[2] + 0.5 * part.across_flats - P.topple_frac * part.across_flats
     start = pos - n * (0.5 * part.thickness + 0.012)
-    _zd = _0d + tip_depth(0.0)
+    _yd = _zd + tip_depth(0.0)
     ctl.phase(f'topple {name}')
-    approach_from_above(ctl, sc, np.array([start[0], start[1], _zd + 0.03]), _yd, 0.0)
-    descend_slow(ctl, np.array([start[0], start[1], _zd]), _yd, 0.0)
+    approach_from_above(ctl, sc, np.array([start[0], start[1], _yd + 0.03]), _xd, 0.0)
+    descend_slow(ctl, np.array([start[0], start[1], _yd]), _xd, 0.0)
     end = pos + n * (0.5 * part.thickness + P.topple_stroke)
-    ctl.line(np.array([end[0], end[1], _zd]), _yd, vmax=P.topple_v, grip=0.0)
+    ctl.line(np.array([end[0], end[1], _yd]), _xd, vmax=P.topple_v, grip=0.0)
     lift(ctl, 0.05, v=P.v_free)
     ctl.hold(6, grip=1.0)
 
 def pick_nut(ctl: Ctl, sc: Scene, name: str) -> None:
-    pos, _1d = sc.pose(name)
+    pos, _0d = sc.pose(name)
     part = sc.part(name)
-    _3d = math.atan2(_1d[1, 0], _1d[0, 0])
-    yaw = yaw_near(_3d, cur_yaw(ctl), math.pi / 3)
+    _2d = math.atan2(_0d[1, 0], _0d[0, 0])
+    yaw = yaw_near(_2d, cur_yaw(ctl), math.pi / 3)
     g = g_for_gap(part.across_flats)
     top = pos[2] + 0.5 * part.thickness
-    _2d = top - 0.011
-    p = np.array([pos[0], pos[1], _2d + tip_depth(g)])
+    _1d = top - 0.011
+    p = np.array([pos[0], pos[1], _1d + tip_depth(g)])
     grasp(ctl, sc, name, p, topdown_R(yaw), part.across_flats, pre_open=0.022)
     lift(ctl, _ps(ctl, 'lift_nut', 0.05), v=P.v_free)
     if not holding(ctl, name):
         raise ExpertFailure(f'{name} dropped on lift')
 
 def _nb(ctl: Ctl, sc: Scene, name: str) -> None:
-    pos, _4d = sc.pose(name)
+    pos, _3d = sc.pose(name)
     part = sc.part(name)
-    _5d = _4d[:, 2]
-    yaw = yaw_near(math.atan2(_5d[1], _5d[0]), cur_yaw(ctl))
+    _4d = _3d[:, 2]
+    yaw = yaw_near(math.atan2(_4d[1], _4d[0]), cur_yaw(ctl))
     g = g_for_gap(part.thickness)
-    _6d = pos[2] - float(os.environ.get('RC_NUT_EDGE_TIPDOWN', '0.004'))
-    p = np.array([pos[0], pos[1], _6d + tip_depth(g)])
+    _5d = pos[2] - float(os.environ.get('RC_NUT_EDGE_TIPDOWN', '0.004'))
+    p = np.array([pos[0], pos[1], _5d + tip_depth(g)])
     grasp(ctl, sc, name, p, topdown_R(yaw), part.thickness, pre_open=0.022)
     lift(ctl, 0.05, v=P.v_free)
     if not holding(ctl, name):
@@ -487,8 +487,8 @@ def _v(sc: Scene, name: str):
     try:
         tray = sc.seat('tray')
         part = sc.part(name)
-        _7d = tray.yaw + math.pi / 2
-        ld = np.array([math.cos(_7d), math.sin(_7d)])
+        _6d = tray.yaw + math.pi / 2
+        ld = np.array([math.cos(_6d), math.sin(_6d)])
         c = np.asarray(tray.xy, float)[:2]
         end = max(0.0, float(tray.half[1]) - part.across_flats / math.sqrt(3.0) - 0.012)
         others = [np.asarray(sc.pose(n)[0], float)[:2] for n in sc.env._parts if n != name and tray.in_tray(sc.pose(n)[0])]
@@ -497,130 +497,130 @@ def _v(sc: Scene, name: str):
         best = max((0.0, end, -end), key=lambda o: min((np.linalg.norm(q - (c + ld * o)) for q in others)))
         xy = c + ld * best
         seat2 = dataclasses.replace(tray, xy=type(tray.xy)(xy) if isinstance(tray.xy, tuple) else xy)
-        _8d = copy.copy(sc)
-        _8d.seat = lambda sid, _s=sc.seat: seat2 if sid == 'tray' else _s(sid)
-        return _8d
+        _7d = copy.copy(sc)
+        _7d.seat = lambda sid, _s=sc.seat: seat2 if sid == 'tray' else _s(sid)
+        return _7d
     except Exception:
         return sc
 
 def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     seat = sc.seat(seat_id)
     part = sc.part(name)
-    _ee, _9d = in_hand(ctl, sc, name)
-    _ge = seat.floor_z + 0.5 * part.thickness + _ps(ctl, 'nut_release_z', 0.002)
-    _ce = []
+    _de, _8d = in_hand(ctl, sc, name)
+    _fe = seat.floor_z + 0.5 * part.thickness + _ps(ctl, 'nut_release_z', 0.002)
+    _be = []
     for k in range(6):
         for flip in (np.eye(3), _FLIP_X):
-            _ae = Rz(seat.flat_normal_yaw + k * math.pi / 3) @ flip
-            _be = _ae @ _9d.T
-            _fe = np.array([seat.xy[0], seat.xy[1], _ge]) - _be @ _ee
-            _ce.append((_fe, _be))
-    i = choose_tool(ctl, _ce)
+            _9d = Rz(seat.flat_normal_yaw + k * math.pi / 3) @ flip
+            _ae = _9d @ _8d.T
+            _ee = np.array([seat.xy[0], seat.xy[1], _fe]) - _ae @ _de
+            _be.append((_ee, _ae))
+    i = choose_tool(ctl, _be)
     if i is None:
         raise ExpertFailure('no feasible nut placement')
-    _fe, _be = _ce[i]
-    _he = max(_fe[2] + _ps(ctl, 'nut_z_pad', 0.04), BLOCK_TOP + P.clear + (_fe[2] - _ge) + 0.5 * part.thickness)
+    _ee, _ae = _be[i]
+    _ge = max(_ee[2] + _ps(ctl, 'nut_z_pad', 0.04), BLOCK_TOP + P.clear + (_ee[2] - _fe) + 0.5 * part.thickness)
     ctl.phase(f'transit {name}')
-    transit_to(ctl, _fe, _be, _he)
-    _de = int(_ps(ctl, 'nut_settle', 8))
-    if _de > 0:
-        ctl.settle(tol=0.002, max_n=_de)
+    transit_to(ctl, _ee, _ae, _ge)
+    _ce = int(_ps(ctl, 'nut_settle', 8))
+    if _ce > 0:
+        ctl.settle(tol=0.002, max_n=_ce)
     ctl.phase(f'release {name}')
     release(ctl, 0.75)
     retreat(ctl, 0.05)
 
 def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
-    pos, _ie = sc.pose(name)
+    pos, _he = sc.pose(name)
     part = sc.part(name)
-    p, _oe, w = bolt_grasp_pose(ctl, sc, name, cur_yaw(ctl))
-    grasp(ctl, sc, name, p, _oe, w)
+    p, _ne, w = bolt_grasp_pose(ctl, sc, name, cur_yaw(ctl))
+    grasp(ctl, sc, name, p, _ne, w)
     lift(ctl, 0.03, v=P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f'{name} dropped while lifting to lay it down')
-    _0e, _je = in_hand(ctl, sc, name)
-    _ye = sc.pose(name)[0] + sc.pose(name)[1][:, 0] * part.head_local_x
+    _ze, _ie = in_hand(ctl, sc, name)
+    _xe = sc.pose(name)[0] + sc.pose(name)[1][:, 0] * part.head_local_x
     fix = np.array([sc.env.fixture_pose.x, sc.env.fixture_pose.y])
     others = [sc.pose(n)[0][:2] for n in sc.env.part_body if n != name and (not n.startswith('clutter') or n in sc.env.active_clutter)]
     L = part.length + part.head_height
-    away = (_ye[:2] - fix) / max(1e-06, np.linalg.norm(_ye[:2] - fix))
+    away = (_xe[:2] - fix) / max(1e-06, np.linalg.norm(_xe[:2] - fix))
     side = np.array([-away[1], away[0]])
     best = None
     for r in (0.06, 0.1, 0.14):
-        for _ze in (0.0, -0.06, 0.06):
-            head = _ye[:2] + away * r + side * _ze
+        for _ye in (0.0, -0.06, 0.06):
+            head = _xe[:2] + away * r + side * _ye
             for k in range(12):
-                _ue = k * math.pi / 6
-                d = np.array([math.cos(_ue), math.sin(_ue), 0.0])
+                _te = k * math.pi / 6
+                d = np.array([math.cos(_te), math.sin(_te), 0.0])
                 seg = [head + d[:2] * t for t in np.linspace(0, L + 0.01, 6)]
                 clear = min((sc.env.fixture_pose.distance(q) for q in seg))
-                _ve = min([min((np.linalg.norm(q - o) for q in seg)) for o in others] or [1.0])
+                _ue = min([min((np.linalg.norm(q - o) for q in seg)) for o in others] or [1.0])
                 reach = max((np.linalg.norm(q) for q in seg))
-                if clear < 0.05 or _ve < 0.05 or reach > 0.92:
+                if clear < 0.05 or _ue < 0.05 or reach > 0.92:
                     continue
                 ok = tilted_grasp_feasible(ctl, part, head, d)
-                score = min(clear, 0.12) + min(_ve, 0.12) - 0.3 * r + (1.0 if ok else 0.0)
+                score = min(clear, 0.12) + min(_ue, 0.12) - 0.3 * r + (1.0 if ok else 0.0)
                 if best is None or score > best[0]:
                     best = (score, d, head)
     if best is None:
         raise ExpertFailure('no free place to lay the bolt down')
-    _re, d, head = best
+    _qe, d, head = best
     ctl.laydown_plan = (head.copy(), d.copy())
     theta = math.radians(float(os.environ.get('SK_LAYTHETA', '50')))
-    _se = -math.cos(theta) * np.array([0, 0, 1.0]) - math.sin(theta) * d
-    _le = None
-    _qe, _ke = ctl.cmd_pose()
-    _te = _ke @ _je[:, 0]
-    axis = np.cross(_te, _se)
-    _3e = np.linalg.norm(axis)
-    _ne = np.eye(3) if _3e < 1e-06 else axis_angle_R(axis / _3e, math.atan2(_3e, float(_te @ _se)))
-    _pe = _ne @ _ke
-    _le = _pe @ _je
-    _xe = _0e + _je @ np.array([part.head_local_x, 0, 0])
-    _2e = 0.5 * part.across_flats
-    _we = np.array([head[0], head[1], _2e + 0.004])
-    _1e = _we - _pe @ _xe
+    _re = -math.cos(theta) * np.array([0, 0, 1.0]) - math.sin(theta) * d
+    _ke = None
+    _pe, _je = ctl.cmd_pose()
+    _se = _je @ _ie[:, 0]
+    axis = np.cross(_se, _re)
+    _2e = np.linalg.norm(axis)
+    _me = np.eye(3) if _2e < 1e-06 else axis_angle_R(axis / _2e, math.atan2(_2e, float(_se @ _re)))
+    _oe = _me @ _je
+    _ke = _oe @ _ie
+    _we = _ze + _ie @ np.array([part.head_local_x, 0, 0])
+    _1e = 0.5 * part.across_flats
+    _ve = np.array([head[0], head[1], _1e + 0.004])
+    _0e = _ve - _oe @ _we
     ctl.phase(f'laydown {name}')
-    if not ctl.goto(_1e + np.array([0, 0, 0.03]), _pe, check_parts=False):
-        ctl.line(_1e + np.array([0, 0, 0.03]), _pe, vmax=P.v_near)
-    ctl.line(_1e, _pe, vmax=P.v_near)
+    if not ctl.goto(_0e + np.array([0, 0, 0.03]), _oe, check_parts=False):
+        ctl.line(_0e + np.array([0, 0, 0.03]), _oe, vmax=P.v_near)
+    ctl.line(_0e, _oe, vmax=P.v_near)
     ctl.hold(4, grip=1.0)
     lift(ctl, 0.05, v=P.v_free)
     ctl.hold(6)
-    _qe, _me = sc.pose(name)
-    if abs(_me[2, 0]) > 0.3:
+    _pe, _le = sc.pose(name)
+    if abs(_le[2, 0]) > 0.3:
         push_over(ctl, sc, name, d)
 
 def push_over(ctl: Ctl, sc: Scene, name: str, d: np.ndarray) -> None:
-    pos, _4e = sc.pose(name)
+    pos, _3e = sc.pose(name)
     part = sc.part(name)
-    a = _4e[:, 0]
+    a = _3e[:, 0]
     ends = [pos + a * part.tip_x, pos + a * part.head_local_x]
     top = max(ends, key=lambda p: p[2])
     yaw = yaw_near(math.atan2(d[1], d[0]), cur_yaw(ctl))
-    _5e = topdown_R(yaw)
+    _4e = topdown_R(yaw)
     z = max(top[2] - 0.012, 0.012) - 0.006 + tip_depth(0.0)
     start = top - d * 0.03
     ctl.phase(f'push over {name}')
-    if not ctl.goto(np.array([start[0], start[1], z + 0.05]), _5e, grip=0.0):
-        ctl.line(np.array([start[0], start[1], z + 0.05]), _5e, vmax=P.v_free, grip=0.0)
-    ctl.line(np.array([start[0], start[1], z]), _5e, vmax=P.v_near, grip=0.0)
+    if not ctl.goto(np.array([start[0], start[1], z + 0.05]), _4e, grip=0.0):
+        ctl.line(np.array([start[0], start[1], z + 0.05]), _4e, vmax=P.v_free, grip=0.0)
+    ctl.line(np.array([start[0], start[1], z]), _4e, vmax=P.v_near, grip=0.0)
     end = top + d * 0.05
-    ctl.line(np.array([end[0], end[1], z]), _5e, vmax=0.2, grip=0.0)
+    ctl.line(np.array([end[0], end[1], z]), _4e, vmax=0.2, grip=0.0)
     lift(ctl, 0.05, v=P.v_free)
     ctl.hold(8, grip=1.0)
 
 def tilted_grasp_feasible(ctl: Ctl, part, head_xy: np.ndarray, d: np.ndarray) -> bool:
-    _6e = _e
+    _5e = _e
     h = -d
-    _7e = np.array([0, 0, 1.0])
-    y = np.cross(_7e, h)
-    approach = -math.cos(_6e) * _7e - math.sin(_6e) * h
+    _6e = np.array([0, 0, 1.0])
+    y = np.cross(_6e, h)
+    approach = -math.cos(_5e) * _6e - math.sin(_5e) * h
     x = np.cross(y, approach)
     Rg = np.column_stack([x, y, approach])
     L = part.length + part.head_height
     tip = np.array([head_xy[0], head_xy[1], 0.0]) + d * L
     T = tip + h * bolt_corner(part)
-    T[2] = _b + 0.0135 * math.sin(_6e)
+    T[2] = _b + 0.0135 * math.sin(_5e)
     pg = T - approach * tip_depth(g_for_gap(part.diameter))
     return any((feasible(ctl, pg, R) is not None for R in (Rg, Rg @ np.diag([-1.0, -1.0, 1.0]))))
 _e = math.radians(float(__import__('os').environ.get('RC_BOLT_PHI', '15')))
@@ -637,50 +637,50 @@ def bolt_tip_depth(part) -> float:
 def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float=None, corner_s: float=None, toward_head: bool=False, flip: int | None=None) -> None:
     phi = _e if phi is None else phi
     corner_s = bolt_corner(sc.part(name)) if corner_s is None else corner_s
-    pos, _8e = sc.pose(name)
+    pos, _7e = sc.pose(name)
     part = sc.part(name)
-    _df = _8e[:, 0]
-    h = np.array([_df[0], _df[1], 0.0])
+    _cf = _7e[:, 0]
+    h = np.array([_cf[0], _cf[1], 0.0])
     h /= np.linalg.norm(h)
-    _mf = np.array([0, 0, 1.0])
-    y = np.cross(_mf, h)
-    _kf = 1.0 if toward_head else -1.0
-    approach = -math.cos(phi) * _mf + _kf * math.sin(phi) * h
+    _lf = np.array([0, 0, 1.0])
+    y = np.cross(_lf, h)
+    _jf = 1.0 if toward_head else -1.0
+    approach = -math.cos(phi) * _lf + _jf * math.sin(phi) * h
     x = np.cross(y, approach)
-    _af = np.column_stack([x, y, approach])
-    tip = pos + _df * part.tip_x
-    T = tip + _df * corner_s
+    _9e = np.column_stack([x, y, approach])
+    tip = pos + _cf * part.tip_x
+    T = tip + _cf * corner_s
     T[2] = _b + 0.0135 * math.sin(phi)
     g = g_for_gap(part.diameter)
-    _if = T - approach * tip_depth(g)
-    _ff = [(_if, _af), (_if, _af @ np.diag([-1.0, -1.0, 1.0]))]
+    _hf = T - approach * tip_depth(g)
+    _ef = [(_hf, _9e), (_hf, _9e @ np.diag([-1.0, -1.0, 1.0]))]
     if flip is not None:
-        _ff = [_ff[flip]]
-    i = choose_tool(ctl, _ff)
+        _ef = [_ef[flip]]
+    i = choose_tool(ctl, _ef)
     if i is None:
-        for _hf in (math.radians(5), -math.radians(5), math.radians(10), -math.radians(10)):
-            for _gf in (0.0, -0.004, 0.004):
-                _jf = phi + _hf
-                _ef = -math.cos(_jf) * _mf + _kf * math.sin(_jf) * h
-                _lf = np.cross(y, _ef)
-                _9e = np.column_stack([_lf, y, _ef])
-                _cf = tip + _df * (corner_s + _gf)
-                _cf[2] = _b + 0.0135 * math.sin(_jf)
-                p2 = _cf - _ef * tip_depth(g)
-                _ff = [(p2, _9e), (p2, _9e @ np.diag([-1.0, -1.0, 1.0]))]
+        for _gf in (math.radians(5), -math.radians(5), math.radians(10), -math.radians(10)):
+            for _ff in (0.0, -0.004, 0.004):
+                _if = phi + _gf
+                _df = -math.cos(_if) * _lf + _jf * math.sin(_if) * h
+                _kf = np.cross(y, _df)
+                _8e = np.column_stack([_kf, y, _df])
+                _bf = tip + _cf * (corner_s + _ff)
+                _bf[2] = _b + 0.0135 * math.sin(_if)
+                p2 = _bf - _df * tip_depth(g)
+                _ef = [(p2, _8e), (p2, _8e @ np.diag([-1.0, -1.0, 1.0]))]
                 if flip is not None:
-                    _ff = [_ff[flip]]
-                i = choose_tool(ctl, _ff)
+                    _ef = [_ef[flip]]
+                i = choose_tool(ctl, _ef)
                 if i is not None:
                     break
             if i is not None:
                 break
     if i is None:
         raise ExpertFailure('no feasible tilted bolt grasp')
-    _if, _af = _ff[i]
-    grasp(ctl, sc, name, _if, _af, part.diameter, pre_open=0.02)
-    p, _bf = ctl.cmd_pose()
-    ctl.line(p + np.array([0, 0, _ps(ctl, 'lift_bolt', 0.05)]), _bf, vmax=P.v_near)
+    _hf, _9e = _ef[i]
+    grasp(ctl, sc, name, _hf, _9e, part.diameter, pre_open=0.02)
+    p, _af = ctl.cmd_pose()
+    ctl.line(p + np.array([0, 0, _ps(ctl, 'lift_bolt', 0.05)]), _af, vmax=P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f'{name} dropped on lift')
 
@@ -698,39 +698,39 @@ def _pb(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str='') -> None:
         raise ExpertFailure('bolt not standing in its hole')
     face = seat.top_z + (sc.part(on).thickness if on else 0.0)
     rest = face if on else seat.top_z - env.head_sink(part, seat)
-    _yf = float(pts['under_head'][2]) + part.head_height
-    _uf, _nf = sc.pose(name)
-    y = np.array([_nf[0, 1], _nf[1, 1], 0.0])
+    _xf = float(pts['under_head'][2]) + part.head_height
+    _tf, _mf = sc.pose(name)
+    y = np.array([_mf[0, 1], _mf[1, 1], 0.0])
     if np.linalg.norm(y) < 0.001:
         y = np.array([1.0, 0, 0])
     yaw = yaw_near(math.atan2(y[1], y[0]), cur_yaw(ctl), math.pi / 3)
-    _rf = topdown_R(yaw)
+    _qf = topdown_R(yaw)
     g = g_for_gap(part.across_flats)
-    _5f = max(_yf - part.head_height + 0.0005, face + 0.0015)
-    if _yf - _5f < 0.0035:
+    _4f = max(_xf - part.head_height + 0.0005, face + 0.0015)
+    if _xf - _4f < 0.0035:
         raise ExpertFailure('head too low to grip')
     c = pts['head']
-    _2f = np.array([c[0], c[1], _5f + tip_depth(g)])
+    _1f = np.array([c[0], c[1], _4f + tip_depth(g)])
     ctl.phase(f'reseat {name}')
-    grasp(ctl, sc, name, _2f, _rf, part.across_flats, pre_open=0.02)
-    _0f, _pf = ctl.cmd_pose()
-    ctl.line(_0f + np.array([0, 0, 0.003]), _pf, vmax=P.v_contact)
+    grasp(ctl, sc, name, _1f, _qf, part.across_flats, pre_open=0.02)
+    _zf, _of = ctl.cmd_pose()
+    ctl.line(_zf + np.array([0, 0, 0.003]), _of, vmax=P.v_contact)
     ctl.settle(tol=0.002, max_n=8)
-    _zf, _of = in_hand(ctl, sc, name)
-    _vf, _tf = ctl.tcp()
-    _wf = _tf @ _of[:, 0]
-    _xf = math.acos(min(1.0, float(_wf[2])))
-    _sf = _pf
-    if _xf > math.radians(0.3):
-        axis = np.cross(_wf, np.array([0, 0, 1.0]))
-        _sf = axis_angle_R(axis / np.linalg.norm(axis), _xf) @ _pf
-    _qf = _sf @ _of
-    _4f = np.array([seat.xy[0], seat.xy[1], rest + 0.001])
-    _1f = _4f - _qf @ np.array([part.under_head_x, 0, 0])
-    _3f = _1f - _sf @ _zf
-    ctl.line(_3f + np.array([0, 0, 0.002]), _sf, vmax=P.v_contact)
+    _yf, _nf = in_hand(ctl, sc, name)
+    _uf, _sf = ctl.tcp()
+    _vf = _sf @ _nf[:, 0]
+    _wf = math.acos(min(1.0, float(_vf[2])))
+    _rf = _of
+    if _wf > math.radians(0.3):
+        axis = np.cross(_vf, np.array([0, 0, 1.0]))
+        _rf = axis_angle_R(axis / np.linalg.norm(axis), _wf) @ _of
+    _pf = _rf @ _nf
+    _3f = np.array([seat.xy[0], seat.xy[1], rest + 0.001])
+    _0f = _3f - _pf @ np.array([part.under_head_x, 0, 0])
+    _2f = _0f - _rf @ _yf
+    ctl.line(_2f + np.array([0, 0, 0.002]), _rf, vmax=P.v_contact)
     ctl.servo(ctl.q, tol=0.001, max_n=15)
-    ctl.line(_3f, _sf, vmax=0.03)
+    ctl.line(_2f, _rf, vmax=0.03)
     ctl.settle(tol=0.001, max_n=6)
     ctl.phase(f'release {name}')
     release(ctl, 0.6)
@@ -741,92 +741,92 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str='') -> Non
     part = sc.part(name)
     if not holding(ctl, name):
         raise ExpertFailure(f'{name} not in hand before insertion')
-    _mg, _7f = in_hand(ctl, sc, name)
-    ctl.kin.held = (name, _mg, _7f)
+    _lg, _6f = in_hand(ctl, sc, name)
+    ctl.kin.held = (name, _lg, _6f)
     ctl.kin.held_ok = {sc.env.part_body[on]} if on else set()
     cands, pres = ([], [])
     for k in range(24):
-        _ag = Rz(k * math.pi / 12) @ _HEAD_UP
-        _bg = _ag @ _7f.T
-        _lg = sc.part(on).thickness if on else 0.0
-        _xg = np.array([seat.xy[0], seat.xy[1], seat.top_z + _lg - bolt_tip_depth(part)])
-        _pg = _xg - _ag @ np.array([part.tip_x, 0, 0])
-        _qg = _pg - _bg @ _mg
-        cands.append((_qg, _bg))
-        pres.append(_qg + np.array([0, 0, P.bolt_pre_h]))
+        _9f = Rz(k * math.pi / 12) @ _HEAD_UP
+        _ag = _9f @ _6f.T
+        _kg = sc.part(on).thickness if on else 0.0
+        _wg = np.array([seat.xy[0], seat.xy[1], seat.top_z + _kg - bolt_tip_depth(part)])
+        _og = _wg - _9f @ np.array([part.tip_x, 0, 0])
+        _pg = _og - _ag @ _lg
+        cands.append((_pg, _ag))
+        pres.append(_pg + np.array([0, 0, P.bolt_pre_h]))
 
     def pre_ok(i, q):
         return feasible(ctl, pres[i], cands[i][1], q) is not None
     i = choose_tool(ctl, cands, pre_ok, by_joint=True)
     if i is None:
         raise ExpertFailure('no feasible bolt insertion pose')
-    _qg, _bg = cands[i]
+    _pg, _ag = cands[i]
     pre = pres[i]
     ctl.phase(f'transit {name}')
-    _og, _9f = ctl.cmd_pose()
+    _ng, _8f = ctl.cmd_pose()
     high = pre + np.array([0, 0, P.bolt_high_h])
-    ctl.line(np.array([_og[0], _og[1], max(_og[2], P.z_safe)]), _9f, vmax=P.v_free)
+    ctl.line(np.array([_ng[0], _ng[1], max(_ng[2], P.z_safe)]), _8f, vmax=P.v_free)
     if os.environ.get('SK_BLEND', '0') != '1':
         ctl.settle(tol=P.corner_tol, max_n=6)
-    _jg = sc.env.mass(name) > 0.02
-    _vg = float(os.environ.get('RC_ROTSTEP', '0.02')) if _jg else 0.049
-    if not ctl.goto(high, _bg, check_parts=False, ignore=('pad',), step=_vg):
-        if not ctl.goto(high, _bg, check_parts=False, ignore=('pad',), n_check=20, step=_vg):
+    _ig = sc.env.mass(name) > 0.02
+    _ug = float(os.environ.get('RC_ROTSTEP', '0.02')) if _ig else 0.049
+    if not ctl.goto(high, _ag, check_parts=False, ignore=('pad',), step=_ug):
+        if not ctl.goto(high, _ag, check_parts=False, ignore=('pad',), n_check=20, step=_ug):
             top = np.array([high[0], high[1], max(high[2], P.z_safe)])
-            if not ctl.goto(top, _bg, check_parts=False, ignore=('pad',), n_check=20, step=_vg):
+            if not ctl.goto(top, _ag, check_parts=False, ignore=('pad',), n_check=20, step=_ug):
                 raise ExpertFailure('no collision-free path to the insertion pose')
-            ctl.line(high, _bg, vmax=P.v_free)
-    _tg = ctl.q
-    ctl.servo(_tg, tol=P.servo_tol_high, max_n=P.servo_max_high)
-    for _ in range(int(os.environ.get('RC_STRAIGHTEN', '2')) if _jg or P.straighten_all else 0):
-        _mg, _7f = in_hand(ctl, sc, name)
-        _gg, _eg = ctl.tcp()
-        _hg = _eg @ _7f[:, 0]
-        _ig = math.acos(min(1.0, float(_hg[2])))
-        if _ig < math.radians(1.5):
+            ctl.line(high, _ag, vmax=P.v_free)
+    _sg = ctl.q
+    ctl.servo(_sg, tol=P.servo_tol_high, max_n=P.servo_max_high)
+    for _ in range(int(os.environ.get('RC_STRAIGHTEN', '2')) if _ig or P.straighten_all else 0):
+        _lg, _6f = in_hand(ctl, sc, name)
+        _fg, _dg = ctl.tcp()
+        _gg = _dg @ _6f[:, 0]
+        _hg = math.acos(min(1.0, float(_gg[2])))
+        if _hg < math.radians(1.5):
             break
-        axis = np.cross(_hg, np.array([0, 0, 1.0]))
-        ctl.joint_move(_tg)
-        _fg, _dg = ctl.kin.fk(_tg)
-        _cg = axis_angle_R(axis / np.linalg.norm(axis), _ig) @ _dg
-        _ag = _cg @ _7f
-        _xg = np.array([seat.xy[0], seat.xy[1], seat.top_z + _lg - bolt_tip_depth(part)])
-        _pg = _xg - _ag @ np.array([part.tip_x, 0, 0])
-        _rg = _pg - _cg @ _mg
-        _sg = _rg + np.array([0, 0, P.bolt_pre_h])
-        _kg = _sg + np.array([0, 0, P.bolt_high_h])
-        if feasible(ctl, _kg, _cg, _tg) is None or feasible(ctl, _sg, _cg, _tg) is None:
+        axis = np.cross(_gg, np.array([0, 0, 1.0]))
+        ctl.joint_move(_sg)
+        _eg, _cg = ctl.kin.fk(_sg)
+        _bg = axis_angle_R(axis / np.linalg.norm(axis), _hg) @ _cg
+        _9f = _bg @ _6f
+        _wg = np.array([seat.xy[0], seat.xy[1], seat.top_z + _kg - bolt_tip_depth(part)])
+        _og = _wg - _9f @ np.array([part.tip_x, 0, 0])
+        _qg = _og - _bg @ _lg
+        _rg = _qg + np.array([0, 0, P.bolt_pre_h])
+        _jg = _rg + np.array([0, 0, P.bolt_high_h])
+        if feasible(ctl, _jg, _bg, _sg) is None or feasible(ctl, _rg, _bg, _sg) is None:
             break
-        pre, high, _bg, _qg = (_sg, _kg, _cg, _rg)
+        pre, high, _ag, _pg = (_rg, _jg, _bg, _qg)
         ctl.phase(f'straighten {name}')
-        ctl.line(high, _bg, vmax=P.v_near, wmax=0.6)
-        _tg = ctl.q
-        ctl.servo(_tg, tol=P.servo_tol_high, max_n=P.servo_max_high)
-    off = ctl.env.target - _tg
-    qs = ctl.plan_line(pre, _bg, q0=_tg)
+        ctl.line(high, _ag, vmax=P.v_near, wmax=0.6)
+        _sg = ctl.q
+        ctl.servo(_sg, tol=P.servo_tol_high, max_n=P.servo_max_high)
+    off = ctl.env.target - _sg
+    qs = ctl.plan_line(pre, _ag, q0=_sg)
     ctl.follow([q + off for q in qs], vmax=P.v_near)
-    _ug = qs[-1]
-    ctl.servo(_ug, tol=P.servo_tol_pre, max_n=P.servo_max_pre)
+    _tg = qs[-1]
+    ctl.servo(_tg, tol=P.servo_tol_pre, max_n=P.servo_max_pre)
     if not holding(ctl, name):
         raise ExpertFailure(f'{name} dropped in transit')
-    _ng, _8f = in_hand(ctl, sc, name)
-    _ag = _bg @ _8f
-    _wg = ctl.tcp()[0] + ctl.tcp()[1] @ (_ng + _8f @ np.array([part.tip_x, 0, 0]))
-    err = np.array([seat.xy[0] - _wg[0], seat.xy[1] - _wg[1], 0.0])
+    _mg, _7f = in_hand(ctl, sc, name)
+    _9f = _ag @ _7f
+    _vg = ctl.tcp()[0] + ctl.tcp()[1] @ (_mg + _7f @ np.array([part.tip_x, 0, 0]))
+    err = np.array([seat.xy[0] - _vg[0], seat.xy[1] - _vg[1], 0.0])
     if np.linalg.norm(err) > 0.012:
         err *= 0.012 / np.linalg.norm(err)
     ctl.phase(f'insert {name}')
-    qs = ctl.plan_line(_qg + err, _bg, q0=_ug)
-    off = ctl.env.target - _ug
+    qs = ctl.plan_line(_pg + err, _ag, q0=_tg)
+    off = ctl.env.target - _tg
     ctl.follow([q + off for q in qs], vmax=P.v_contact)
     ctl.servo(qs[-1], tol=P.servo_tol_pre, max_n=P.servo_max_ins)
     ctl.kin.held = None
     ctl.phase(f'release {name}')
     release(ctl, 0.5)
     ctl.hold(2)
-    p, _6f = ctl.cmd_pose()
+    p, _5f = ctl.cmd_pose()
     try:
-        ctl.line(p - _6f[:, 2] * 0.04 + np.array([0, 0, 0.02]), _6f, vmax=P.v_near)
+        ctl.line(p - _5f[:, 2] * 0.04 + np.array([0, 0, 0.02]), _5f, vmax=P.v_near)
     except ExpertFailure:
         pass
     safe_retreat(ctl, 0.25)
@@ -849,12 +849,12 @@ def _ib(ctl: Ctl) -> None:
         return env._goal_ok(goal_of[n])
     if P.nut_first:
         _0(ctl, sc, nut, goals[nut], met)
-    for _0g in range(3):
+    for _zg in range(3):
         if met(bolt):
             break
         try:
-            _zg, _yg = sc.pose(bolt)
-            if abs(_yg[2, 0]) > math.sin(math.radians(45)):
+            _yg, _xg = sc.pose(bolt)
+            if abs(_xg[2, 0]) > math.sin(math.radians(45)):
                 lay_down_leaning_bolt(ctl, sc, bolt)
             pick_bolt_tilted(ctl, sc, bolt)
             insert_bolt(ctl, sc, bolt, goals[bolt])
@@ -868,7 +868,7 @@ def _ib(ctl: Ctl) -> None:
     ctl.hold(10)
 
 def _0(ctl: Ctl, sc: Scene, nut: str, seat_id: str, met) -> None:
-    for _1g in range(3):
+    for _0g in range(3):
         if met(nut):
             break
         try:
@@ -885,8 +885,8 @@ _i = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])
 
 def _qb(ctl: Ctl, sc: Scene, name: str) -> None:
     part = sc.part(name)
-    _8g, _2g = sc.pose(name)
-    if abs(_2g[2, 0]) > math.sin(math.radians(45)):
+    _7g, _1g = sc.pose(name)
+    if abs(_1g[2, 0]) > math.sin(math.radians(45)):
         pick_bolt(ctl, sc, name)
         tray_place(ctl, sc, name)
         retreat(ctl)
@@ -896,39 +896,39 @@ def _qb(ctl: Ctl, sc: Scene, name: str) -> None:
     except ExpertFailure:
         pick_bolt_tilted(ctl, sc, name, toward_head=True)
     tray = sc.seat('tray')
-    _ah, _3g = in_hand(ctl, sc, name)
-    ctl.kin.held = (name, _ah, _3g)
-    _eh = tray.floor_z + 0.5 * (part.length + part.head_height) + 0.006
-    _9g = []
+    _9g, _2g = in_hand(ctl, sc, name)
+    ctl.kin.held = (name, _9g, _2g)
+    _dh = tray.floor_z + 0.5 * (part.length + part.head_height) + 0.006
+    _8g = []
     for k in range(24):
-        _5g = Rz(k * math.pi / 12) @ _i
-        _6g = _5g @ _3g.T
-        _ch = np.array([tray.xy[0], tray.xy[1], _eh]) - _6g @ _ah
-        _9g.append((_ch, _6g))
-    i = choose_tool(ctl, _9g, by_joint=True)
+        _4g = Rz(k * math.pi / 12) @ _i
+        _5g = _4g @ _2g.T
+        _bh = np.array([tray.xy[0], tray.xy[1], _dh]) - _5g @ _9g
+        _8g.append((_bh, _5g))
+    i = choose_tool(ctl, _8g, by_joint=True)
     if i is None:
         ctl.kin.held = None
         raise ExpertFailure('no feasible pose to stand the bolt in the tray')
-    _ch, _6g = _9g[i]
+    _bh, _5g = _8g[i]
     ctl.phase(f'transit {name}')
-    _bh, _4g = ctl.cmd_pose()
-    ctl.line(np.array([_bh[0], _bh[1], max(_bh[2], P.z_safe)]), _4g, vmax=P.v_free)
-    high = _ch + np.array([0, 0, 0.06])
-    _dh = float(os.environ.get('SK_STANDSTEP', '0.02'))
-    if not ctl.goto(high, _6g, check_parts=False, ignore=('pad',), step=_dh):
+    _ah, _3g = ctl.cmd_pose()
+    ctl.line(np.array([_ah[0], _ah[1], max(_ah[2], P.z_safe)]), _3g, vmax=P.v_free)
+    high = _bh + np.array([0, 0, 0.06])
+    _ch = float(os.environ.get('SK_STANDSTEP', '0.02'))
+    if not ctl.goto(high, _5g, check_parts=False, ignore=('pad',), step=_ch):
         top = np.array([high[0], high[1], max(0.4, high[2])])
-        if not ctl.goto(top, _6g, check_parts=False, ignore=('pad',), step=_dh):
-            ctl.line(top, _6g, vmax=P.v_free, wmax=0.6)
-        ctl.line(high, _6g, vmax=P.v_near)
+        if not ctl.goto(top, _5g, check_parts=False, ignore=('pad',), step=_ch):
+            ctl.line(top, _5g, vmax=P.v_free, wmax=0.6)
+        ctl.line(high, _5g, vmax=P.v_near)
     ctl.settle(tol=0.003, max_n=12)
-    descend_slow(ctl, _ch, _6g)
+    descend_slow(ctl, _bh, _5g)
     ctl.settle(tol=0.002, max_n=10)
     ctl.kin.held = None
     ctl.phase(f'release {name}')
     release(ctl, 0.6)
-    p, _7g = ctl.cmd_pose()
+    p, _6g = ctl.cmd_pose()
     try:
-        ctl.line(p - _7g[:, 2] * 0.04 + np.array([0, 0, 0.02]), _7g, vmax=P.v_near)
+        ctl.line(p - _6g[:, 2] * 0.04 + np.array([0, 0, 0.02]), _6g, vmax=P.v_near)
     except ExpertFailure:
         pass
     safe_retreat(ctl, 0.25)
@@ -939,39 +939,39 @@ def _ob(ctl, sc, name):
     pos, rot = sc.pose(name)
     axis = rot[:, 0]
     centre = pos + axis * (part.under_head_x + 0.5 * (part.tip_x - part.under_head_x))
-    _fh = []
+    _eh = []
     for yaw in np.arange(12) * math.pi / 6:
         approach = np.array([math.cos(tilt) * math.cos(yaw), math.cos(tilt) * math.sin(yaw), -math.sin(tilt)])
-        _gh = np.cross(axis, approach)
-        _hh = np.linalg.norm(_gh)
-        if _hh < 1e-08:
+        _fh = np.cross(axis, approach)
+        _gh = np.linalg.norm(_fh)
+        if _gh < 1e-08:
             continue
-        _gh /= _hh
-        _kh = np.column_stack((np.cross(_gh, approach), _gh, approach))
-        _ih = centre - approach * (tip_depth(g_for_gap(part.diameter)) - 0.01)
-        for tool in (_kh, _kh @ np.diag([-1.0, -1.0, 1.0])):
-            pre = _ih - approach * P.approach_h
+        _fh /= _gh
+        _jh = np.column_stack((np.cross(_fh, approach), _fh, approach))
+        _hh = centre - approach * (tip_depth(g_for_gap(part.diameter)) - 0.01)
+        for tool in (_jh, _jh @ np.diag([-1.0, -1.0, 1.0])):
+            pre = _hh - approach * P.approach_h
             q0 = feasible(ctl, pre, tool)
             if q0 is None:
                 continue
-            q = feasible(ctl, _ih, tool, q_seed=q0)
+            q = feasible(ctl, _hh, tool, q_seed=q0)
             if q is not None:
-                _fh.append((float(np.max(np.abs(q0 - ctl.q))), _ih, tool))
-    if not _fh:
+                _eh.append((float(np.max(np.abs(q0 - ctl.q))), _hh, tool))
+    if not _eh:
         return False
-    _, _ih, _jh = min(_fh, key=lambda c: c[0])
+    _, _hh, _ih = min(_eh, key=lambda c: c[0])
     ctl.phase(f'side shank {name}')
-    grasp(ctl, sc, name, _ih, _jh, part.diameter, pre_open=0.02)
+    grasp(ctl, sc, name, _hh, _ih, part.diameter, pre_open=0.02)
     lift(ctl, 0.07, v=P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f'side grip lost {name}')
     return True
 
 def _mb(ctl, sc, name, candidate):
-    _mh, tool, _lh = candidate
+    _lh, tool, _kh = candidate
     part = sc.part(name)
-    grasp(ctl, sc, name, _mh, tool, part.diameter, pre_open=0.02)
-    ctl.line(_mh + _lh, tool, vmax=P.v_near)
+    grasp(ctl, sc, name, _lh, tool, part.diameter, pre_open=0.02)
+    ctl.line(_lh + _kh, tool, vmax=P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f'{name} dropped on direct lift')
 
@@ -989,37 +989,37 @@ def _eb(ctl, sc, goal):
             angle = math.radians(tilt)
             for yaw in np.arange(12) * math.pi / 6:
                 approach = np.array([math.cos(angle) * math.cos(yaw), math.cos(angle) * math.sin(yaw), -math.sin(angle)])
-                _oh = np.cross(axis, approach)
-                n = np.linalg.norm(_oh)
+                _nh = np.cross(axis, approach)
+                n = np.linalg.norm(_nh)
                 if n < 0.53 or axis @ approach < -0.55:
                     continue
-                _oh /= n
-                _uh = centre - approach * (tip_depth(g_for_gap(part.diameter)) - 0.01)
-                _qh = -0.04 * approach + 0.035 * up
-                pre = _uh - P.approach_h * approach
-                for y in (_oh, -_oh):
+                _nh /= n
+                _th = centre - approach * (tip_depth(g_for_gap(part.diameter)) - 0.01)
+                _ph = -0.04 * approach + 0.035 * up
+                pre = _th - P.approach_h * approach
+                for y in (_nh, -_nh):
                     tool = np.column_stack((np.cross(y, approach), y, approach))
-                    _wh = feasible(ctl, pre, tool)
-                    if _wh is None:
-                        continue
-                    q = feasible(ctl, _uh, tool, _wh)
-                    _vh = feasible(ctl, _uh + _qh, tool, q) if q is not None else None
+                    _vh = feasible(ctl, pre, tool)
                     if _vh is None:
                         continue
-                    _th = tool.T @ (pos + axis * part.tip_x - _uh)
-                    _yh = np.array([*seat.xy, seat.top_z + 0.04])
-                    _sh = math.inf
+                    q = feasible(ctl, _th, tool, _vh)
+                    _uh = feasible(ctl, _th + _ph, tool, q) if q is not None else None
+                    if _uh is None:
+                        continue
+                    _sh = tool.T @ (pos + axis * part.tip_x - _th)
+                    _xh = np.array([*seat.xy, seat.top_z + 0.04])
+                    _rh = math.inf
                     for k in range(8):
-                        _rh = Rz(k * math.pi / 4) @ _HEAD_UP
-                        _xh = _rh @ rot.T @ tool
-                        dest = feasible(ctl, _yh - _xh @ _th, _xh, _vh)
+                        _qh = Rz(k * math.pi / 4) @ _HEAD_UP
+                        _wh = _qh @ rot.T @ tool
+                        dest = feasible(ctl, _xh - _wh @ _sh, _wh, _uh)
                         if dest is not None:
-                            _ph = dest - _vh
-                            _ph[5] = wrap(_ph[5])
-                            _sh = min(_sh, np.max(np.abs(_ph)))
-                    if math.isfinite(_sh):
-                        _nh = np.max(np.abs(_wh - ctl.q))
-                        candidates.append((_nh + _sh, _uh, tool, _qh))
+                            _oh = dest - _uh
+                            _oh[5] = wrap(_oh[5])
+                            _rh = min(_rh, np.max(np.abs(_oh)))
+                    if math.isfinite(_rh):
+                        _mh = np.max(np.abs(_vh - ctl.q))
+                        candidates.append((_mh + _rh, _th, tool, _ph))
     candidates.sort(key=lambda c: c[0])
     return [c[1:] for c in candidates]
 
@@ -1063,29 +1063,29 @@ def _db(ctl, goal, **route):
 
 def _rb(ctl, sc, goal):
     best = None
-    for _zh in _eb(ctl, sc, goal)[:4]:
-        result = _db(ctl, goal, side=_zh, fast=True)
+    for _yh in _eb(ctl, sc, goal)[:4]:
+        result = _db(ctl, goal, side=_yh, fast=True)
         if result and result[0] == 1 and (result[1] - ctl.env.step_count <= 275):
-            _0h = (result[2], result[1])
-            if best is None or _0h < best[0]:
-                best = (_0h, _zh)
+            cost = (result[2], result[1])
+            if best is None or cost < best[0]:
+                best = (cost, _yh)
     if best is None:
         return False
     _fb(ctl, sc, goal, side=best[1], fast=True)
     return True
 
 def _sb(ctl, sc, goal):
-    _1h = _db(ctl, goal)
-    if not _1h:
+    _zh = _db(ctl, goal)
+    if not _zh:
         return False
-    _2h, _3h, _ = _1h
+    _0h, _1h, _ = _zh
     best = None
     for flip in (None, 0, 1):
         result = _db(ctl, goal, flip=flip, fast=True)
-        if result and result[0] >= _2h and (result[1] < _3h):
-            _4h = (result[2], result[1])
-            if best is None or _4h < best[0]:
-                best = (_4h, flip)
+        if result and result[0] >= _0h and (result[1] < _1h):
+            cost = (result[2], result[1])
+            if best is None or cost < best[0]:
+                best = (cost, flip)
     if best is None:
         return False
     _fb(ctl, sc, goal, flip=best[1], fast=True)
@@ -1124,10 +1124,10 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
         c = pts['under_head'] + np.array([0, 0, 0.5 * part.thickness + 0.006])
         place_washer(ctl, sc, name, c, guide_top=float(pts['tip'][2]))
         return
-    _7h = part.shape == 'nut' and seat.kind == 'tray' and (os.environ.get('RC_NUT_EDGE_DIRECT') == '1') and is_on_edge(sc, name)
-    if part.shape == 'nut' and is_on_edge(sc, name) and (not _7h):
+    _4h = part.shape == 'nut' and seat.kind == 'tray' and (os.environ.get('RC_NUT_EDGE_DIRECT') == '1') and is_on_edge(sc, name)
+    if part.shape == 'nut' and is_on_edge(sc, name) and (not _4h):
         topple_nut(ctl, sc, name)
-    if _7h:
+    if _4h:
         _nb(ctl, sc, name)
         tray_place(ctl, _v(sc, name), name)
         retreat(ctl)
@@ -1141,12 +1141,12 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
         tray_place(ctl, sc, name)
         retreat(ctl)
     elif seat.kind == 'hole_vertical' and part.shape == 'bolt':
-        _6h, _5h = sc.pose(name)
+        _3h, _2h = sc.pose(name)
         fast = os.environ.get('RC_B1_FAST') == '1' and (not goal.on) and _gb(sc, goal)
-        if fast and os.environ.get('RC_B1_DIRECT', '1') == '1' and (_5h[2, 0] < -math.sin(math.radians(45))) and _rb(ctl, sc, goal):
+        if fast and os.environ.get('RC_B1_DIRECT', '1') == '1' and (_2h[2, 0] < -math.sin(math.radians(45))) and _rb(ctl, sc, goal):
             return
         side = False
-        if abs(_5h[2, 0]) > math.sin(math.radians(45)):
+        if abs(_2h[2, 0]) > math.sin(math.radians(45)):
             if getattr(ctl, 'try_side_grasp', False) and part.diameter <= 0.0161:
                 side = _ob(ctl, sc, name)
             if not side:
@@ -1179,10 +1179,10 @@ def _3(ctl: Ctl, sc: Scene, goal) -> bool:
             raise ExpertFailure(f'goal kind not supported: {goal}')
         pick_washer(ctl, sc, name)
         return True
-    _ai = part.shape == 'nut' and seat.kind == 'tray' and (os.environ.get('RC_NUT_EDGE_DIRECT') == '1') and is_on_edge(sc, name)
-    if part.shape == 'nut' and is_on_edge(sc, name) and (not _ai):
+    _7h = part.shape == 'nut' and seat.kind == 'tray' and (os.environ.get('RC_NUT_EDGE_DIRECT') == '1') and is_on_edge(sc, name)
+    if part.shape == 'nut' and is_on_edge(sc, name) and (not _7h):
         topple_nut(ctl, sc, name)
-    if _ai:
+    if _7h:
         _nb(ctl, sc, name)
         tray_place(ctl, _v(sc, name), name)
         retreat(ctl)
@@ -1195,9 +1195,9 @@ def _3(ctl: Ctl, sc: Scene, goal) -> bool:
         else:
             pick_nut(ctl, sc, name)
     elif seat.kind == 'hole_vertical' and part.shape == 'bolt':
-        _9h, _8h = sc.pose(name)
+        _6h, _5h = sc.pose(name)
         side = False
-        if abs(_8h[2, 0]) > math.sin(math.radians(45)):
+        if abs(_5h[2, 0]) > math.sin(math.radians(45)):
             if getattr(ctl, 'try_side_grasp', False) and part.diameter <= 0.0161:
                 side = _ob(ctl, sc, name)
             if not side:
@@ -1235,8 +1235,8 @@ def _4(ctl: Ctl, sc: Scene, goal) -> None:
 def _hb(env, sc: Scene, g) -> tuple:
     seat = env.seats.get(g.seat) if g.seat else None
     kind = seat.kind if seat is not None else 'stack'
-    _bi = {'hole_vertical': 0, 'hex_pocket': 1, 'tray': 2, 'stack': 3}[kind]
-    return (_bi, bool(g.on), sc.part(g.part).shape != 'washer')
+    _8h = {'hole_vertical': 0, 'hex_pocket': 1, 'tray': 2, 'stack': 3}[kind]
+    return (_8h, bool(g.on), sc.part(g.part).shape != 'washer')
 _l = (('clean_fast', dict(v_free=0.52, v_near=0.45, w_bolt=1.8, topple_v=0.14, approach_h=0.035, approach_above_dz=0.015, lift_h=0.045, lift_nut=0.035, lift_bolt=0.04, clear=0.025, pad_clear=0.02, bolt_pre_h=0.018, bolt_high_h=0.035, z_ups=(0.28, 0.36, 0.44), open_steps=2, corner_tol=0.05, corner_max_n=2, rel_hold=1, back_out=0.03, retreat_dz=0.035, retreat_z=0.2, goal_settle=4, end_hold=1, top_hold=4, box_safe=True)), ('speed_only', dict(v_free=0.54, v_near=0.48, w_bolt=2.0, topple_v=0.16, open_steps=2, corner_tol=0.06, corner_max_n=1, rel_hold=1, goal_settle=3, end_hold=1, top_hold=3, box_safe=True)), ('fast_prec', dict(v_free=0.52, v_near=0.45, w_bolt=1.8, topple_v=0.14, approach_h=0.035, approach_above_dz=0.015, lift_h=0.045, lift_nut=0.035, lift_bolt=0.04, clear=0.025, pad_clear=0.02, bolt_pre_h=0.018, bolt_high_h=0.035, z_ups=(0.28, 0.36, 0.44), open_steps=2, corner_tol=0.05, corner_max_n=2, sk_final=4, sk_settle=10, rel_hold=1, back_out=0.03, retreat_dz=0.035, retreat_z=0.2, goal_settle=4, end_hold=1, top_hold=4, box_safe=True, recentre=True, rec_tol=0.0003, rec_fine=0.00012, rec_drop=0.0005)), ('safe_prec', dict(v_free=0.5, v_near=0.4, w_bolt=1.5, sk_final=4, sk_settle=10, open_steps=2, corner_max_n=2, rel_hold=1, end_hold=1, goal_settle=6, box_safe=True, recentre=True, rec_tol=0.0003, rec_fine=0.00012, rec_drop=0.0005)), ('gentle_tray', dict(v_free=0.52, v_near=0.4, v_contact=0.1, v_seat=0.08, tray_drop=0.012, tray_drop_w=0.018, open_steps=2, corner_max_n=2, goal_settle=4, end_hold=1, box_safe=True)))
 _j = dict(_l)
 
@@ -1245,8 +1245,8 @@ def _2() -> bool:
 
 def _6(ctl: Ctl) -> bool:
     env = ctl.env
-    _ci = int(os.environ.get('RC_PS_MAXGOALS', '0'))
-    if _ci > 0 and len(env.task.goals) > _ci:
+    _9h = int(os.environ.get('RC_PS_MAXGOALS', '0'))
+    if _9h > 0 and len(env.task.goals) > _9h:
         return False
     ms = int(os.environ.get('RC_PS_MAXSTEP', '0'))
     if ms > 0 and env.step_count > ms:
@@ -1305,25 +1305,25 @@ class _o:
 _m = {}
 
 def _y(ctl: Ctl):
-    _di = getattr(ctl, '_search_env', None)
-    if _di is not None:
-        return _di
+    _ai = getattr(ctl, '_search_env', None)
+    if _ai is not None:
+        return _ai
     from rc_engine.tasks.tabletop import TabletopEnv
     env = ctl.env
     hit = _m.get(id(env))
     if hit is not None and hit[0] is env and (getattr(hit[1], 'variant', 0) == getattr(env, 'variant', 0)) and (hit[1].model.ngeom == env.model.ngeom):
         ctl._search_env = hit[1]
         return hit[1]
-    _di = TabletopEnv(env.task_def)
-    _di.render = False
-    _di.profile = env.profile
-    _di.reset(int(getattr(env, 'variant', 0)))
-    _di.enforce_safety_stop = True
-    ctl._search_env = _di
+    _ai = TabletopEnv(env.task_def)
+    _ai.render = False
+    _ai.profile = env.profile
+    _ai.reset(int(getattr(env, 'variant', 0)))
+    _ai.enforce_safety_stop = True
+    ctl._search_env = _ai
     if len(_m) > 16:
         _m.clear()
-    _m[id(env)] = (env, _di)
-    return _di
+    _m[id(env)] = (env, _ai)
+    return _ai
 
 def _7(quat: np.ndarray, dyaw: float) -> np.ndarray:
     c, s = (math.cos(0.5 * dyaw), math.sin(0.5 * dyaw))
@@ -1340,15 +1340,15 @@ def _r(env, sim, perturb_rng=None, held_part: str | None=None) -> None:
     sim._clutter_decoys = env._clutter_decoys
     sim.model.body_mass[:] = env.model.body_mass
     sim.model.geom_friction[:] = env.model.geom_friction
-    _ii, _hi = (env.data, sim.data)
-    mujoco.mj_resetData(sim.model, _hi)
+    _fi, _ei = (env.data, sim.data)
+    mujoco.mj_resetData(sim.model, _ei)
     spec = mujoco.mjtState.mjSTATE_FULLPHYSICS
-    _fi = np.empty(mujoco.mj_stateSize(env.model, spec))
-    mujoco.mj_getState(env.model, _ii, _fi, spec)
-    mujoco.mj_setState(sim.model, _hi, _fi, spec)
-    _hi.ctrl[:] = _ii.ctrl
-    _hi.mocap_pos[:] = _ii.mocap_pos
-    _hi.mocap_quat[:] = _ii.mocap_quat
+    _ci = np.empty(mujoco.mj_stateSize(env.model, spec))
+    mujoco.mj_getState(env.model, _fi, _ci, spec)
+    mujoco.mj_setState(sim.model, _ei, _ci, spec)
+    _ei.ctrl[:] = _fi.ctrl
+    _ei.mocap_pos[:] = _fi.mocap_pos
+    _ei.mocap_quat[:] = _fi.mocap_quat
     sim.target = env.target.copy()
     sim.q_cmd = env.q_cmd.copy()
     sim.step_count = int(env.step_count)
@@ -1363,53 +1363,53 @@ def _r(env, sim, perturb_rng=None, held_part: str | None=None) -> None:
     sim.last_eval = None
     sim.enforce_safety_stop = True
     if perturb_rng is not None:
-        _mi = env.fixture_pose
-        _ji = float(np.clip(perturb_rng.normal(0.0, 0.0007), -0.0012, 0.0012))
-        _ki = float(np.clip(perturb_rng.normal(0.0, 0.0007), -0.0012, 0.0012))
-        _li = float(np.clip(perturb_rng.normal(0.0, math.radians(0.8)), -math.radians(1.5), math.radians(1.5)))
-        _ni = FixturePose(_mi.x + _ji, _mi.y + _ki, _mi.yaw + _li)
-        sim.fixture_pose = _ni
-        sim.seats = seats_for(sim.task.fixture_spec or FIXTURE_SPEC, _ni)
-        _hi.mocap_pos[sim.fixture_mocap] = [_ni.x, _ni.y, 0.0]
-        _hi.mocap_quat[sim.fixture_mocap] = _ni.quat()
+        _ji = env.fixture_pose
+        _gi = float(np.clip(perturb_rng.normal(0.0, 0.0007), -0.0012, 0.0012))
+        _hi = float(np.clip(perturb_rng.normal(0.0, 0.0007), -0.0012, 0.0012))
+        _ii = float(np.clip(perturb_rng.normal(0.0, math.radians(0.8)), -math.radians(1.5), math.radians(1.5)))
+        _ki = FixturePose(_ji.x + _gi, _ji.y + _hi, _ji.yaw + _ii)
+        sim.fixture_pose = _ki
+        sim.seats = seats_for(sim.task.fixture_spec or FIXTURE_SPEC, _ki)
+        _ei.mocap_pos[sim.fixture_mocap] = [_ki.x, _ki.y, 0.0]
+        _ei.mocap_quat[sim.fixture_mocap] = _ki.quat()
         seated = {g.part for g in env.task.goals if env._goal_ok(g)}
-        _gi, _ri = (math.cos(_li), math.sin(_li))
-        for name, _ei in sim.part_qpos.items():
+        _di, _oi = (math.cos(_ii), math.sin(_ii))
+        for name, _bi in sim.part_qpos.items():
             if name.startswith('clutter') or name == held_part:
                 continue
             if name in seated:
-                px, py = (_hi.qpos[_ei] - _mi.x, _hi.qpos[_ei + 1] - _mi.y)
-                _hi.qpos[_ei] = _ni.x + _gi * px - _ri * py
-                _hi.qpos[_ei + 1] = _ni.y + _ri * px + _gi * py
-                _hi.qpos[_ei + 3:_ei + 7] = _7(_hi.qpos[_ei + 3:_ei + 7], _li)
+                px, py = (_ei.qpos[_bi] - _ji.x, _ei.qpos[_bi + 1] - _ji.y)
+                _ei.qpos[_bi] = _ki.x + _di * px - _oi * py
+                _ei.qpos[_bi + 1] = _ki.y + _oi * px + _di * py
+                _ei.qpos[_bi + 3:_bi + 7] = _7(_ei.qpos[_bi + 3:_bi + 7], _ii)
             else:
-                _oi = float(np.clip(perturb_rng.normal(0.0, 0.001), -0.0015, 0.0015))
-                _pi = float(np.clip(perturb_rng.normal(0.0, 0.001), -0.0015, 0.0015))
-                _qi = float(np.clip(perturb_rng.normal(0.0, math.radians(1.0)), -math.radians(1.8), math.radians(1.8)))
-                _hi.qpos[_ei] += _oi
-                _hi.qpos[_ei + 1] += _pi
-                _hi.qpos[_ei + 3:_ei + 7] = _7(_hi.qpos[_ei + 3:_ei + 7], _qi)
-    mujoco.mj_forward(sim.model, _hi)
+                _li = float(np.clip(perturb_rng.normal(0.0, 0.001), -0.0015, 0.0015))
+                _mi = float(np.clip(perturb_rng.normal(0.0, 0.001), -0.0015, 0.0015))
+                _ni = float(np.clip(perturb_rng.normal(0.0, math.radians(1.0)), -math.radians(1.8), math.radians(1.8)))
+                _ei.qpos[_bi] += _li
+                _ei.qpos[_bi + 1] += _mi
+                _ei.qpos[_bi + 3:_bi + 7] = _7(_ei.qpos[_bi + 3:_bi + 7], _ni)
+    mujoco.mj_forward(sim.model, _ei)
     sim._refresh_scene_kinematics()
 
 def _8(ctl: Ctl, sc: Scene, mode: str, cur_goal, rest_goals: list) -> None:
     env = ctl.env
-    _ui = int(_ps(ctl, 'goal_settle', 25))
+    _ri = int(_ps(ctl, 'goal_settle', 25))
     if mode == 'place' and cur_goal is not None:
         _ab(ctl, sc, cur_goal, 'place')
         b = env.part_body[cur_goal.part]
-        for _ in range(_ui):
+        for _ in range(_ri):
             if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
                 break
             ctl.hold(1)
     for goal in rest_goals:
-        for _si in range(2):
+        for _pi in range(2):
             if env._goal_ok(goal):
                 break
             try:
                 do_goal(ctl, sc, goal)
                 b = env.part_body[goal.part]
-                for _ in range(_ui):
+                for _ in range(_ri):
                     if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
                         break
                     ctl.hold(1)
@@ -1420,8 +1420,8 @@ def _8(ctl: Ctl, sc: Scene, mode: str, cur_goal, rest_goals: list) -> None:
             except ExpertFailure:
                 ctl.hold(2, grip=1.0)
                 safe_retreat(ctl)
-    _ti = int(_ps(ctl, 'end_hold', 10))
-    ctl.hold(_ti)
+    _qi = int(_ps(ctl, 'end_hold', 10))
+    ctl.hold(_qi)
     while True:
         ctl.hold(1)
 
@@ -1438,13 +1438,13 @@ def _w(ctl: Ctl, sim, mode: str, cur_goal, rest_goals: list, params: dict | None
         if deadline is not None and _t.perf_counter() >= deadline:
             timed_out[0] = True
             raise EpisodeDone()
-        _ak = orig_step(action)
+        _7j = orig_step(action)
         v = sim._box.speed(sim.data)
         if v > peak_v[0]:
             peak_v[0] = v
-        if not _ak.done and (sim.step_count >= max_steps or peak_v[0] >= 0.52 or sim.safety_peaks.get('tcp_force_n', 0.0) >= 135.0):
+        if not _7j.done and (sim.step_count >= max_steps or peak_v[0] >= 0.52 or sim.safety_peaks.get('tcp_force_n', 0.0) >= 135.0):
             raise EpisodeDone()
-        return _ak
+        return _7j
     sim.step = _step
     sim_ctl = Ctl(sim, max_steps=max_steps)
     sim_ctl.grip = ctl.grip
@@ -1489,38 +1489,38 @@ def _q(ctl: Ctl, sc: Scene, rem_goals: list, ordered: bool) -> list[list]:
     if len(rem_goals) == 2:
         orders = [list(rem_goals), [rem_goals[1], rem_goals[0]]]
         return [o for o in orders if _bb(sc, o)]
-    _2i = ctl.cmd_pose()[0][:2]
-    _yi = {g.part: sc.pose(g.part)[0][:2] for g in rem_goals}
-    _0i = {}
+    _zi = ctl.cmd_pose()[0][:2]
+    _vi = {g.part: sc.pose(g.part)[0][:2] for g in rem_goals}
+    _xi = {}
     for g in rem_goals:
         if g.seat and g.seat in sc.env.seats:
-            _0i[g.part] = np.array(sc.seat(g.seat).xy, float)
+            _xi[g.part] = np.array(sc.seat(g.seat).xy, float)
         elif g.on:
-            _0i[g.part] = sc.pose(g.on)[0][:2]
+            _xi[g.part] = sc.pose(g.on)[0][:2]
         else:
-            _0i[g.part] = _yi[g.part]
-    _zi = []
+            _xi[g.part] = _vi[g.part]
+    _wi = []
     for perm in itertools.permutations(rem_goals):
         if not _bb(sc, perm):
             continue
-        cur = _2i
-        _wi = 0.0
+        cur = _zi
+        _ti = 0.0
         for g in perm:
-            p = _yi[g.part]
-            s = _0i[g.part]
-            _wi += float(np.linalg.norm(p - cur) + np.linalg.norm(s - p))
+            p = _vi[g.part]
+            s = _xi[g.part]
+            _ti += float(np.linalg.norm(p - cur) + np.linalg.norm(s - p))
             cur = s
-        _zi.append((_wi, list(perm)))
-    _zi.sort(key=lambda x: x[0])
+        _wi.append((_ti, list(perm)))
+    _wi.sort(key=lambda x: x[0])
     out = []
-    _1i = set()
-    for _vi, perm in _zi[:2]:
+    _yi = set()
+    for _si, perm in _wi[:2]:
         k = tuple((g.part for g in perm))
-        if k not in _1i:
-            _1i.add(k)
+        if k not in _yi:
+            _yi.add(k)
             out.append(perm)
-    _xi = tuple((g.part for g in rem_goals))
-    if _xi not in _1i:
+    _ui = tuple((g.part for g in rem_goals))
+    if _ui not in _yi:
         out.append(list(rem_goals))
     return out
 
@@ -1531,129 +1531,129 @@ def _cb(ctl: Ctl, sim, mode: str, cur_goal, rest_goals: list, params: dict | Non
     import time as _t
     if _t.perf_counter() >= deadline:
         return None
-    _4i = _w(ctl, sim, mode, cur_goal, rest_goals, params, max_steps=min(1200, best_steps), perturb_rng=None, held_part=held_part, deadline=deadline)
-    if not _1(_4i, q_req) or _4i['steps'] >= best_steps:
+    _1i = _w(ctl, sim, mode, cur_goal, rest_goals, params, max_steps=min(1200, best_steps), perturb_rng=None, held_part=held_part, deadline=deadline)
+    if not _1(_1i, q_req) or _1i['steps'] >= best_steps:
         return None
-    _6i = min(1200, max(_4i['steps'] + 60, best_steps + 30))
-    _3i = 1009 + int(ctl.env.step_count) * 31
+    _3i = min(1200, max(_1i['steps'] + 60, best_steps + 30))
+    _0i = 1009 + int(ctl.env.step_count) * 31
     for k in range(3):
         if _t.perf_counter() >= deadline:
             return None
-        rng = np.random.default_rng(_3i + k * 7)
-        _5i = _w(ctl, sim, mode, cur_goal, rest_goals, params, max_steps=_6i, perturb_rng=rng, held_part=held_part, deadline=deadline)
-        if not _1(_5i, q_req):
+        rng = np.random.default_rng(_0i + k * 7)
+        _2i = _w(ctl, sim, mode, cur_goal, rest_goals, params, max_steps=_3i, perturb_rng=rng, held_part=held_part, deadline=deadline)
+        if not _1(_2i, q_req):
             return None
-    return _4i
+    return _1i
 
 def _9(ctl: Ctl, sc: Scene, mode: str, cur_goal, rem_goals: list, ordered: bool, cur_params: dict | None, rem_boundaries: int) -> tuple[list, dict | None]:
     import time as _t
-    _dj = float(os.environ.get('RC_PHASE_SEARCH_BUDGET', '26.0'))
+    _aj = float(os.environ.get('RC_PHASE_SEARCH_BUDGET', '26.0'))
     used = float(getattr(ctl, 'search_time_s', 0.0))
-    left = min(_dj - used, _5(ctl.env))
+    left = min(_aj - used, _5(ctl.env))
     if mode == 'place' and os.environ.get('RC_PS_PRESETS_ONLY', '0') == '1':
         return (list(rem_goals), cur_params)
     if left < 1.5:
         return (list(rem_goals), cur_params)
-    _vj = _t.perf_counter()
-    _gj = _vj + left
+    _sj = _t.perf_counter()
+    _dj = _sj + left
     if ctl.env.step_count == 0:
-        _8i = min(left, 16.0)
+        _5i = min(left, 16.0)
     else:
-        _8i = min(left, max(5.5, left / max(1, rem_boundaries) * 1.8))
-    _fj = _vj + _8i
+        _5i = min(left, max(5.5, left / max(1, rem_boundaries) * 1.8))
+    _cj = _sj + _5i
     try:
-        _tj = _y(ctl)
-        _hj = cur_goal.part if mode == 'place' and cur_goal is not None else None
-        if _t.perf_counter() >= _fj:
+        _qj = _y(ctl)
+        _ej = cur_goal.part if mode == 'place' and cur_goal is not None else None
+        if _t.perf_counter() >= _cj:
             return (list(rem_goals), cur_params)
-        base = _w(ctl, _tj, mode, cur_goal, rem_goals, cur_params, max_steps=1200, perturb_rng=None, held_part=_hj, deadline=_fj)
+        base = _w(ctl, _qj, mode, cur_goal, rem_goals, cur_params, max_steps=1200, perturb_rng=None, held_part=_ej, deadline=_cj)
         if base.get('timed_out'):
             return (list(rem_goals), cur_params)
-        _rj = 0.999
-        base_ok = _1(base, _rj)
+        _oj = 0.999
+        base_ok = _1(base, _oj)
         best_order = list(rem_goals)
         best_params = cur_params
-        _cj = base['steps'] if base_ok else 1200
+        _9i = base['steps'] if base_ok else 1200
         if mode == 'full':
-            _kj = [list(rem_goals)] if os.environ.get('RC_PS_PRESETS_ONLY', '0') == '1' else _q(ctl, sc, rem_goals, ordered)
+            _hj = [list(rem_goals)] if os.environ.get('RC_PS_PRESETS_ONLY', '0') == '1' else _q(ctl, sc, rem_goals, ordered)
             if base_ok:
-                _pj = ('clean_fast', 'speed_only', 'fast_prec')
-            elif base['ok'] and base['quality'] < _rj:
-                _pj = ('fast_prec', 'safe_prec', 'speed_only', 'clean_fast')
+                _mj = ('clean_fast', 'speed_only', 'fast_prec')
+            elif base['ok'] and base['quality'] < _oj:
+                _mj = ('fast_prec', 'safe_prec', 'speed_only', 'clean_fast')
             else:
-                _pj = ('fast_prec', 'speed_only', 'gentle_tray', 'safe_prec', 'clean_fast')
-            for _nj in _pj:
-                if _t.perf_counter() >= _fj:
+                _mj = ('fast_prec', 'speed_only', 'gentle_tray', 'safe_prec', 'clean_fast')
+            for _kj in _mj:
+                if _t.perf_counter() >= _cj:
                     break
-                _lj = _j[_nj]
-                if cur_params is _lj and len(_kj) <= 1:
+                _ij = _j[_kj]
+                if cur_params is _ij and len(_hj) <= 1:
                     continue
-                _bj = None
-                for _jj in _kj:
-                    if _t.perf_counter() >= _fj:
+                _8i = None
+                for _gj in _hj:
+                    if _t.perf_counter() >= _cj:
                         break
-                    cap = _cj if _bj is None else min(_cj, _bj[0]['steps'])
-                    _ij = _w(ctl, _tj, 'full', None, _jj, _lj, max_steps=min(1200, cap), perturb_rng=None, held_part=None, deadline=_fj)
-                    if _1(_ij, _rj) and _ij['steps'] < cap:
-                        _bj = (_ij, _jj)
-                if _bj is not None:
-                    _ij, _jj = _bj
-                    _uj = min(1200, max(_ij['steps'] + 60, _cj + 30))
-                    _aj = 1009 + int(ctl.env.step_count) * 31
-                    _7i = True
+                    cap = _9i if _8i is None else min(_9i, _8i[0]['steps'])
+                    _fj = _w(ctl, _qj, 'full', None, _gj, _ij, max_steps=min(1200, cap), perturb_rng=None, held_part=None, deadline=_cj)
+                    if _1(_fj, _oj) and _fj['steps'] < cap:
+                        _8i = (_fj, _gj)
+                if _8i is not None:
+                    _fj, _gj = _8i
+                    _rj = min(1200, max(_fj['steps'] + 60, _9i + 30))
+                    _7i = 1009 + int(ctl.env.step_count) * 31
+                    _4i = True
                     for k in range(3):
-                        if _t.perf_counter() >= _gj:
-                            _7i = False
+                        if _t.perf_counter() >= _dj:
+                            _4i = False
                             break
-                        rng = np.random.default_rng(_aj + k * 7)
-                        _oj = _w(ctl, _tj, 'full', None, _jj, _lj, max_steps=_uj, perturb_rng=rng, held_part=None, deadline=_gj)
-                        if not _1(_oj, _rj):
-                            _7i = False
+                        rng = np.random.default_rng(_7i + k * 7)
+                        _lj = _w(ctl, _qj, 'full', None, _gj, _ij, max_steps=_rj, perturb_rng=rng, held_part=None, deadline=_dj)
+                        if not _1(_lj, _oj):
+                            _4i = False
                             break
-                    if _7i:
-                        _cj = _ij['steps']
-                        best_order = _jj
-                        best_params = _lj
+                    if _4i:
+                        _9i = _fj['steps']
+                        best_order = _gj
+                        best_params = _ij
                         break
         else:
-            _ej = []
-            _qj = os.environ.get('RC_PS_PRESETS_ONLY', '0') == '1'
-            _9i = dict(cur_params) if cur_params else dict(_j['speed_only'])
+            _bj = []
+            _nj = os.environ.get('RC_PS_PRESETS_ONLY', '0') == '1'
+            _6i = dict(cur_params) if cur_params else dict(_j['speed_only'])
             part = sc.part(cur_goal.part)
             seat = sc.seat(cur_goal.seat) if cur_goal.seat else None
             if seat is not None and seat.kind == 'hole_vertical' and (part.shape == 'bolt'):
                 if base_ok:
-                    _ej.append(dict(_9i, v_free=0.54, v_near=0.48, w_bolt=2.0, bolt_high_h=0.025, bolt_pre_h=0.015, z_ups=(0.24, 0.3, 0.38, 0.46), open_steps=1, rel_hold=0, back_out=0.025, retreat_z=0.18, goal_settle=2, box_safe=True))
+                    _bj.append(dict(_6i, v_free=0.54, v_near=0.48, w_bolt=2.0, bolt_high_h=0.025, bolt_pre_h=0.015, z_ups=(0.24, 0.3, 0.38, 0.46), open_steps=1, rel_hold=0, back_out=0.025, retreat_z=0.18, goal_settle=2, box_safe=True))
                 else:
-                    _ej.append(dict(_9i, recentre=True, rec_tol=0.0003, box_safe=True, z_ups=(0.28, 0.36, 0.44, 0.5), goal_settle=4))
-                    _ej.append(_j['safe_prec'])
+                    _bj.append(dict(_6i, recentre=True, rec_tol=0.0003, box_safe=True, z_ups=(0.28, 0.36, 0.44, 0.5), goal_settle=4))
+                    _bj.append(_j['safe_prec'])
             elif seat is not None and seat.kind == 'hex_pocket':
-                _ej.append(dict(_9i, clear=0.016, v_near=0.52, v_contact=0.2, slow_zone=0.006, nut_release_z=0.005, nut_z_pad=0.018, nut_settle=2, corner_max_n=0, open_steps=1, retreat_dz=0.025, goal_settle=2, box_safe=True))
+                _bj.append(dict(_6i, clear=0.016, v_near=0.52, v_contact=0.2, slow_zone=0.006, nut_release_z=0.005, nut_z_pad=0.018, nut_settle=2, corner_max_n=0, open_steps=1, retreat_dz=0.025, goal_settle=2, box_safe=True))
             elif seat is not None and seat.kind == 'tray':
                 if base_ok:
-                    _ej.append(dict(_9i, v_free=0.54, v_near=0.5, v_contact=0.2, tray_drop=0.02, tray_drop_w=0.024, corner_max_n=0, open_steps=1, retreat_dz=0.025, goal_settle=2, box_safe=True))
+                    _bj.append(dict(_6i, v_free=0.54, v_near=0.5, v_contact=0.2, tray_drop=0.02, tray_drop_w=0.024, corner_max_n=0, open_steps=1, retreat_dz=0.025, goal_settle=2, box_safe=True))
                 else:
-                    _ej.append(_j['gentle_tray'])
-            if _qj:
-                _ej = []
+                    _bj.append(_j['gentle_tray'])
+            if _nj:
+                _bj = []
             if not base_ok:
-                for _mj in ('fast_prec', 'speed_only', 'safe_prec', 'gentle_tray', 'clean_fast'):
-                    _ej.append(_j[_mj])
-            for _lj in _ej:
-                if _t.perf_counter() >= _fj:
+                for _jj in ('fast_prec', 'speed_only', 'safe_prec', 'gentle_tray', 'clean_fast'):
+                    _bj.append(_j[_jj])
+            for _ij in _bj:
+                if _t.perf_counter() >= _cj:
                     break
-                _sj = _cb(ctl, _tj, 'place', cur_goal, rem_goals, _lj, _cj, _rj, _hj, _gj)
-                if _sj is not None:
-                    _cj = _sj['steps']
-                    best_params = _lj
+                _pj = _cb(ctl, _qj, 'place', cur_goal, rem_goals, _ij, _9i, _oj, _ej, _dj)
+                if _pj is not None:
+                    _9i = _pj['steps']
+                    best_params = _ij
                     break
         if os.environ.get('RC_PS_LOG', '0') == '1':
             name = next((k for k, v in _l if v is best_params), 'custom' if best_params else 'default')
-            print(f'[ps] step {ctl.env.step_count} {mode} base ok {base_ok} steps {base['steps']} q {base['quality']:.3f} -> {name} steps {_cj} order {[g.part for g in best_order]} ({_t.perf_counter() - _vj:.1f}s)', file=sys.stderr, flush=True)
+            print(f'[ps] step {ctl.env.step_count} {mode} base ok {base_ok} steps {base['steps']} q {base['quality']:.3f} -> {name} steps {_9i} order {[g.part for g in best_order]} ({_t.perf_counter() - _sj:.1f}s)', file=sys.stderr, flush=True)
         return (best_order, best_params)
     finally:
-        ctl.search_time_s = float(getattr(ctl, 'search_time_s', 0.0)) + (_t.perf_counter() - _vj)
-        _k['used'] += _t.perf_counter() - _vj
+        ctl.search_time_s = float(getattr(ctl, 'search_time_s', 0.0)) + (_t.perf_counter() - _sj)
+        _k['used'] += _t.perf_counter() - _sj
 
 def _x(ctl: Ctl, ordered: bool | None=None, goal_order: list[str] | None=None) -> None:
     env = ctl.env
@@ -1667,23 +1667,23 @@ def _x(ctl: Ctl, ordered: bool | None=None, goal_order: list[str] | None=None) -
         goals.sort(key=lambda g: _hb(env, sc, g))
     ctl.search_time_s = 0.0
     rem = [g for g in goals if not env._goal_ok(g)]
-    _xj = None
-    rem, _xj = _9(ctl, sc, 'full', None, rem, ordered, _xj, max(1, 2 * len(rem)))
+    _uj = None
+    rem, _uj = _9(ctl, sc, 'full', None, rem, ordered, _uj, max(1, 2 * len(rem)))
     while rem:
         goal = rem.pop(0)
-        for _wj in range(3):
+        for _tj in range(3):
             if env._goal_ok(goal):
                 break
             try:
-                with _o(ctl, _xj):
-                    _0j = _ab(ctl, sc, goal, 'pick')
-                if _0j:
-                    _, _1j = _9(ctl, sc, 'place', goal, rem, ordered, _xj, max(1, 2 * len(rem) + 1))
-                    with _o(ctl, _1j):
+                with _o(ctl, _uj):
+                    _xj = _ab(ctl, sc, goal, 'pick')
+                if _xj:
+                    _, _yj = _9(ctl, sc, 'place', goal, rem, ordered, _uj, max(1, 2 * len(rem) + 1))
+                    with _o(ctl, _yj):
                         _ab(ctl, sc, goal, 'place')
-                        _zj = int(_ps(ctl, 'goal_settle', 25))
+                        _wj = int(_ps(ctl, 'goal_settle', 25))
                         b = env.part_body[goal.part]
-                        for _ in range(_zj):
+                        for _ in range(_wj):
                             if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
                                 break
                             ctl.hold(1)
@@ -1704,9 +1704,9 @@ def _x(ctl: Ctl, ordered: bool | None=None, goal_order: list[str] | None=None) -
                 safe_retreat(ctl)
         rem = [g for g in rem if not env._goal_ok(g)]
         if rem:
-            rem, _xj = _9(ctl, sc, 'full', None, rem, ordered, _xj, max(1, 2 * len(rem)))
-    _yj = int(_xj.get('end_hold', 10)) if _xj else 10
-    ctl.hold(_yj)
+            rem, _uj = _9(ctl, sc, 'full', None, rem, ordered, _uj, max(1, 2 * len(rem)))
+    _vj = int(_uj.get('end_hold', 10)) if _uj else 10
+    ctl.hold(_vj)
 
 def expert_generic(ctl: Ctl, ordered: bool | None=None, goal_order: list[str] | None=None) -> None:
     if _2() and (not getattr(ctl, '_in_search', False)) and _6(ctl):
@@ -1722,7 +1722,7 @@ def expert_generic(ctl: Ctl, ordered: bool | None=None, goal_order: list[str] | 
     elif not ordered:
         goals.sort(key=lambda g: _hb(env, sc, g))
     for goal in goals:
-        for _2j in range(3):
+        for _zj in range(3):
             if env._goal_ok(goal):
                 break
             try:
@@ -1747,10 +1747,10 @@ _f = {'bolt_to_tray': _jb, 'bolt_and_nut_to_fixture': _ib}
 
 def run_expert(ctl: Ctl) -> dict:
     task_id = ctl.env.task.task_id
-    _3j = expert_generic if _2() and (not getattr(ctl, '_in_search', False)) and _6(ctl) else _f.get(task_id, expert_generic)
+    _0j = expert_generic if _2() and (not getattr(ctl, '_in_search', False)) and _6(ctl) else _f.get(task_id, expert_generic)
     err = None
     try:
-        _3j(ctl)
+        _0j(ctl)
         while True:
             ctl.hold(1)
     except EpisodeDone:
@@ -1759,8 +1759,8 @@ def run_expert(ctl: Ctl) -> dict:
         err = str(exc)
     except Exception as exc:
         err = f'{type(exc).__name__}: {exc}'
-    _4j = ctl.last
-    return {'success': bool(_4j.success) if _4j else False, 'score': float(_4j.score) if _4j else 0.0, 'quality': float(_4j.quality) if _4j else 0.0, 'quality_limit': _4j.quality_limit if _4j else None, 'steps': ctl.env.step_count, 'error': err, 'phases': ctl.log.phases}
+    _1j = ctl.last
+    return {'success': bool(_1j.success) if _1j else False, 'score': float(_1j.score) if _1j else 0.0, 'quality': float(_1j.quality) if _1j else 0.0, 'quality_limit': _1j.quality_limit if _1j else None, 'steps': ctl.env.step_count, 'error': err, 'phases': ctl.log.phases}
 if not os.environ.get('RC_NO_SKILLS'):
     try:
         import skills as _skills

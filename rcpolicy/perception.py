@@ -1337,6 +1337,9 @@ class Perceiver:
                 self.log(f'[perc] refine nut size errors { {k_: round(v, 1) for k_, v in errs.items()}}')
                 if _3g != part.part_id and abs(errs[_3g]) < 2.5 and (abs(cur) > 4.0) and (os.environ.get('RCP_REALNUT30', '0') != '1'):
                     new_id = _3g
+                elif os.environ.get('RCP_NUTSIZE_RELAX', '0') == '1' and (not self.robot.real_cam) and (_3g != part.part_id) and (abs(errs[_3g]) < 4.0) and (abs(cur) > 4.5):
+                    self.log(f'[perc] nut size relax: {part.name} {part.part_id} -> {_3g} (err {errs[_3g]:.1f} vs {cur:.1f} mm)')
+                    new_id = _3g
         if G.KIT.get(part.part_id, {}).get('shape') == 'bolt':
             pts = mask_points(best['mask'], K, _5g, _1g, TABLE_Z + 0.02)
             if len(pts) > 30:

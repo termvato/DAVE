@@ -337,9 +337,9 @@ class Ctl:
             if err > 0.002:
                 continue
             q[5] = q0[5] + _g(q[5] - q0[5])
-            _hb = float(np.max(np.abs(q - q0)))
-            if _hb < _gb and (not self.collides(q, check_parts, ignore)):
-                best, _gb = (q, _hb)
+            cost = float(np.max(np.abs(q - q0)))
+            if cost < _gb and (not self.collides(q, check_parts, ignore)):
+                best, _gb = (q, cost)
         if best is None:
             return False
         self.kin.held_strict = True
