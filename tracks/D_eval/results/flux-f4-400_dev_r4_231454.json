@@ -1,0 +1,513 @@
+{
+ "report": {
+  "build": "flux-f4-400",
+  "set": "dev",
+  "reps": 4,
+  "round": null,
+  "wall_s": 441,
+  "frames": null,
+  "seeds": "stratified",
+  "noise": null,
+  "variants": {
+   "normal": {
+    "proxy": 0.0,
+    "proxy_interval95": null,
+    "proxy_worst_task": 0.0,
+    "public": {
+     "bolt_to_tray": 0.0,
+     "bolt_and_nut_to_fixture": 0.0
+    },
+    "groups": {
+     "H1": null,
+     "H2": null,
+     "H3": null,
+     "H4": null
+    },
+    "groups_worst_task": {
+     "H1": null,
+     "H2": null,
+     "H3": null,
+     "H4": null
+    },
+    "tasks": {
+     "bolt_to_tray": {
+      "group": "public",
+      "n": 4,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       0.49
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {
+       "null": 3,
+       "protective_stop": 1
+      },
+      "act_p50_ms": 649.8,
+      "load_s": 97.9
+     },
+     "bolt_and_nut_to_fixture": {
+      "group": "public",
+      "n": 4,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       0.49
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {
+       "null": 3,
+       "protective_stop": 1
+      },
+      "act_p50_ms": 635.7,
+      "load_s": 119.5
+     }
+    },
+    "errors": []
+   }
+  }
+ },
+ "raw": [
+  {
+   "build": "flux-f4-400",
+   "task": "bolt_to_tray",
+   "seeds": [
+    1476758168,
+    2095242017,
+    665433159
+   ],
+   "eval_seeds": [
+    1013572404
+   ],
+   "safety": false,
+   "load_s": 97.9,
+   "protective_stops": [
+    {
+     "seed": 1013572404,
+     "limit": "joint:J3",
+     "value": -29.967,
+     "step": 1112
+    }
+   ],
+   "episodes": [
+    {
+     "task": "bolt_to_tray",
+     "seed": 1476758168,
+     "success": false,
+     "score": 0.0,
+     "steps": 1200,
+     "quality": 0.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 75,
+      "total_s": 47.013,
+      "p50_ms": 623.2,
+      "p95_ms": 674.4
+     },
+     "safety_peaks": {
+      "tcp_force_n": 0.0,
+      "momentum_kg_m_s": 2.10470091985748,
+      "power_w": 4.88639289529327
+     },
+     "profile": "public",
+     "log": [
+      "[dave-flux] bolt_to_tray step 0 act 693 ms grip 1",
+      "[dave-flux] bolt_to_tray step 0 act 676 ms grip 1",
+      "[dave-flux] bolt_to_tray step 160 act 623 ms grip 0",
+      "[dave-flux] bolt_to_tray step 320 act 623 ms grip 0",
+      "[dave-flux] bolt_to_tray step 480 act 622 ms grip 0",
+      "[dave-flux] bolt_to_tray step 640 act 610 ms grip 0",
+      "[dave-flux] bolt_to_tray step 800 act 603 ms grip 0",
+      "[dave-flux] bolt_to_tray step 960 act 671 ms grip 0",
+      "[dave-flux] bolt_to_tray step 1120 act 627 ms grip 0"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 2095242017,
+     "success": false,
+     "score": 0.0,
+     "steps": 1200,
+     "quality": 0.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 75,
+      "total_s": 49.375,
+      "p50_ms": 647.9,
+      "p95_ms": 698.4
+     },
+     "safety_peaks": {
+      "tcp_force_n": 141.26923233415948,
+      "momentum_kg_m_s": 2.642088134591499,
+      "power_w": 6.2735637368309884
+     },
+     "profile": "public",
+     "log": [
+      "[dave-flux] bolt_to_tray step 0 act 669 ms grip 1",
+      "[dave-flux] bolt_to_tray step 0 act 722 ms grip 1",
+      "[dave-flux] bolt_to_tray step 160 act 648 ms grip 1",
+      "[dave-flux] bolt_to_tray step 320 act 695 ms grip 0",
+      "[dave-flux] bolt_to_tray step 480 act 664 ms grip 0",
+      "[dave-flux] bolt_to_tray step 640 act 631 ms grip 0",
+      "[dave-flux] bolt_to_tray step 800 act 635 ms grip 0",
+      "[dave-flux] bolt_to_tray step 960 act 635 ms grip 0",
+      "[dave-flux] bolt_to_tray step 1120 act 648 ms grip 0"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 665433159,
+     "success": false,
+     "score": 0.0,
+     "steps": 1200,
+     "quality": 0.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 75,
+      "total_s": 49.26,
+      "p50_ms": 653.7,
+      "p95_ms": 692.8
+     },
+     "safety_peaks": {
+      "tcp_force_n": 153.25905516255006,
+      "momentum_kg_m_s": 2.777596290250231,
+      "power_w": 7.387184033268971
+     },
+     "profile": "public",
+     "log": [
+      "[dave-flux] bolt_to_tray step 0 act 661 ms grip 1",
+      "[dave-flux] bolt_to_tray step 0 act 710 ms grip 1",
+      "[dave-flux] bolt_to_tray step 160 act 673 ms grip 1",
+      "[dave-flux] bolt_to_tray step 320 act 642 ms grip 1",
+      "[dave-flux] bolt_to_tray step 480 act 652 ms grip 1",
+      "[dave-flux] bolt_to_tray step 640 act 637 ms grip 1",
+      "[dave-flux] bolt_to_tray step 800 act 654 ms grip 0",
+      "[dave-flux] bolt_to_tray step 960 act 642 ms grip 0",
+      "[dave-flux] bolt_to_tray step 1120 act 636 ms grip 0"
+     ]
+    },
+    {
+     "task": "bolt_to_tray",
+     "seed": 1013572404,
+     "success": false,
+     "score": 0.0,
+     "steps": 1112,
+     "quality": 0.0,
+     "quality_limit": null,
+     "end_reason": "protective_stop",
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 70,
+      "total_s": 46.24,
+      "p50_ms": 651.7,
+      "p95_ms": 713.0
+     },
+     "safety_peaks": {
+      "tcp_force_n": 0.0,
+      "momentum_kg_m_s": 2.278725688536551,
+      "power_w": 5.951225864046025
+     },
+     "profile": "eval",
+     "log": [
+      "[dave-flux] bolt_to_tray step 0 act 655 ms grip 1",
+      "[dave-flux] bolt_to_tray step 0 act 705 ms grip 1",
+      "[dave-flux] bolt_to_tray step 160 act 643 ms grip 0",
+      "[dave-flux] bolt_to_tray step 320 act 633 ms grip 0",
+      "[dave-flux] bolt_to_tray step 480 act 645 ms grip 0",
+      "[dave-flux] bolt_to_tray step 640 act 662 ms grip 0",
+      "[dave-flux] bolt_to_tray step 800 act 651 ms grip 0",
+      "[dave-flux] bolt_to_tray step 960 act 709 ms grip 0"
+     ]
+    }
+   ],
+   "wall_s": 436.5,
+   "policy_log_tail": [
+    "[dave-flux] bolt_to_tray step 0 act 655 ms grip 1",
+    "[dave-flux] bolt_to_tray step 0 act 705 ms grip 1",
+    "[dave-flux] bolt_to_tray step 160 act 643 ms grip 0",
+    "[dave-flux] bolt_to_tray step 320 act 633 ms grip 0",
+    "[dave-flux] bolt_to_tray step 480 act 645 ms grip 0",
+    "[dave-flux] bolt_to_tray step 640 act 662 ms grip 0",
+    "[dave-flux] bolt_to_tray step 800 act 651 ms grip 0",
+    "[dave-flux] bolt_to_tray step 960 act 709 ms grip 0"
+   ],
+   "policy_log": [
+    "[rc_runtime] serving HTTP contract v0, schema 3, on port 8280",
+    "[dave-flux] torch 2.14.1+cu130 NVIDIA H100 80GB HBM3 settings {'steps': 1, 'guidance': 1.0, 'guidance_action': 1.0, 'n_exec': 16, 'grip_thresh': 0.5, 'vae_single': True, 'merge': True, 'smooth_deg': 3, 'max_step_norm': 0.02, 'n_seeds': 1, 'temporal_w': 0.0, 'rel_k': [5.47, 4.89, 5.89, 3.35, 3.34, 2.92]}",
+    "Flax classes are deprecated and will be removed in Diffusers v0.40.0. We recommend migrating to PyTorch classes or pinning your version of Diffusers.",
+    "Flax classes are deprecated and will be removed in Diffusers v0.40.0. We recommend migrating to PyTorch classes or pinning your version of Diffusers.",
+    "",
+    "Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]",
+    "Loading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 713/713 [00:00<00:00, 8047.71it/s]",
+    "Loading weights from local directory",
+    "[dave-flux] NO adapter: plain DROID checkpoint",
+    "[dave-flux] load 70.4 s",
+    "/opt/venv/lib/python3.12/site-packages/torch/nn/attention/flex_attention.py:2523: FutureWarning: return_lse is deprecated and will be removed in v2.10. Please use return_aux=AuxRequest(lse=True) instead.",
+    "  _warn_once(",
+    "/opt/venv/lib/python3.12/site-packages/torch/nn/attention/flex_attention.py:2596: UserWarning: flex_attention called without torch.compile() - this will use an unfused implementation that materializes the full scores matrix instead of generating a fused kernel.",
+    "",
+    "SOLUTION: Use torch.compile(flex_attention)(...)",
+    "",
+    "If you want to debug your score_mod/mask_mod, you can set:",
+    "torch.nn.attention.flex_attention._FLEX_ATTENTION_DISABLE_COMPILE_DEBUG = True",
+    "",
+    "This will allow you to use print statements or breakpoints. Note: This doesn't work with the backwards pass and may produce incorrect results.",
+    "  _warn_once(",
+    "[dave-flux] warm call 0: 3650 ms, gpu peak 54.1 GiB",
+    "[dave-flux] warm call 1: 97 ms, gpu peak 54.1 GiB",
+    "[rc_runtime] ready",
+    "[dave-flux] bolt_to_tray step 0 act 693 ms grip 1",
+    "[dave-flux] bolt_to_tray step 0 act 676 ms grip 1",
+    "[dave-flux] bolt_to_tray step 160 act 623 ms grip 0",
+    "[dave-flux] bolt_to_tray step 320 act 623 ms grip 0",
+    "[dave-flux] bolt_to_tray step 480 act 622 ms grip 0",
+    "[dave-flux] bolt_to_tray step 640 act 610 ms grip 0",
+    "[dave-flux] bolt_to_tray step 800 act 603 ms grip 0",
+    "[dave-flux] bolt_to_tray step 960 act 671 ms grip 0",
+    "[dave-flux] bolt_to_tray step 1120 act 627 ms grip 0",
+    "[dave-flux] bolt_to_tray step 0 act 669 ms grip 1",
+    "[dave-flux] bolt_to_tray step 0 act 722 ms grip 1",
+    "[dave-flux] bolt_to_tray step 160 act 648 ms grip 1",
+    "[dave-flux] bolt_to_tray step 320 act 695 ms grip 0",
+    "[dave-flux] bolt_to_tray step 480 act 664 ms grip 0",
+    "[dave-flux] bolt_to_tray step 640 act 631 ms grip 0",
+    "[dave-flux] bolt_to_tray step 800 act 635 ms grip 0"
+   ]
+  },
+  {
+   "build": "flux-f4-400",
+   "task": "bolt_and_nut_to_fixture",
+   "seeds": [
+    963237941,
+    1669202874,
+    917665697
+   ],
+   "eval_seeds": [
+    1190623003
+   ],
+   "safety": false,
+   "load_s": 119.5,
+   "protective_stops": [
+    {
+     "seed": 917665697,
+     "limit": "plane:right",
+     "value": -0.6,
+     "step": 513
+    }
+   ],
+   "episodes": [
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 963237941,
+     "success": false,
+     "score": 0.0,
+     "steps": 1200,
+     "quality": 0.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 75,
+      "total_s": 49.185,
+      "p50_ms": 645.3,
+      "p95_ms": 687.6
+     },
+     "safety_peaks": {
+      "tcp_force_n": 0.0,
+      "momentum_kg_m_s": 2.460483059013632,
+      "power_w": 5.018528263650142
+     },
+     "profile": "public",
+     "log": [
+      "[dave-flux] bolt_and_nut_to_fixture step 0 act 702 ms grip 1",
+      "[dave-flux] bolt_and_nut_to_fixture step 0 act 651 ms grip 1",
+      "[dave-flux] bolt_and_nut_to_fixture step 160 act 637 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 320 act 634 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 480 act 638 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 640 act 672 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 800 act 641 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 960 act 621 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 1120 act 620 ms grip 0"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 1669202874,
+     "success": false,
+     "score": 0.0,
+     "steps": 1200,
+     "quality": 0.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 75,
+      "total_s": 47.781,
+      "p50_ms": 634.3,
+      "p95_ms": 665.9
+     },
+     "safety_peaks": {
+      "tcp_force_n": 0.0,
+      "momentum_kg_m_s": 2.5126747388140176,
+      "power_w": 5.296440655257397
+     },
+     "profile": "public",
+     "log": [
+      "[dave-flux] bolt_and_nut_to_fixture step 0 act 620 ms grip 1",
+      "[dave-flux] bolt_and_nut_to_fixture step 0 act 630 ms grip 1",
+      "[dave-flux] bolt_and_nut_to_fixture step 160 act 653 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 320 act 620 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 480 act 650 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 640 act 632 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 800 act 610 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 960 act 613 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 1120 act 659 ms grip 0"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 917665697,
+     "success": false,
+     "score": 0.0,
+     "steps": 513,
+     "quality": 0.0,
+     "quality_limit": null,
+     "end_reason": "protective_stop",
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 33,
+      "total_s": 20.995,
+      "p50_ms": 637.1,
+      "p95_ms": 653.8
+     },
+     "safety_peaks": {
+      "tcp_force_n": 0.0,
+      "momentum_kg_m_s": 2.1138033551173474,
+      "power_w": 6.993815728513072
+     },
+     "profile": "public",
+     "log": [
+      "[dave-flux] bolt_and_nut_to_fixture step 0 act 635 ms grip 1",
+      "[dave-flux] bolt_and_nut_to_fixture step 0 act 640 ms grip 1",
+      "[dave-flux] bolt_and_nut_to_fixture step 160 act 623 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 320 act 633 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 480 act 638 ms grip 0"
+     ]
+    },
+    {
+     "task": "bolt_and_nut_to_fixture",
+     "seed": 1190623003,
+     "success": false,
+     "score": 0.0,
+     "steps": 1200,
+     "quality": 0.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 75,
+      "total_s": 47.364,
+      "p50_ms": 628.1,
+      "p95_ms": 652.3
+     },
+     "safety_peaks": {
+      "tcp_force_n": 0.0,
+      "momentum_kg_m_s": 2.2379701956677214,
+      "power_w": 5.124702402094259
+     },
+     "profile": "eval",
+     "log": [
+      "[dave-flux] bolt_and_nut_to_fixture step 0 act 635 ms grip 1",
+      "[dave-flux] bolt_and_nut_to_fixture step 0 act 644 ms grip 1",
+      "[dave-flux] bolt_and_nut_to_fixture step 160 act 626 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 320 act 640 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 480 act 610 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 640 act 624 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 800 act 618 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 960 act 608 ms grip 0",
+      "[dave-flux] bolt_and_nut_to_fixture step 1120 act 622 ms grip 0"
+     ]
+    }
+   ],
+   "wall_s": 348.9,
+   "policy_log_tail": [
+    "[dave-flux] bolt_and_nut_to_fixture step 0 act 644 ms grip 1",
+    "[dave-flux] bolt_and_nut_to_fixture step 160 act 626 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 320 act 640 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 480 act 610 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 640 act 624 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 800 act 618 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 960 act 608 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 1120 act 622 ms grip 0"
+   ],
+   "policy_log": [
+    "[rc_runtime] serving HTTP contract v0, schema 3, on port 8280",
+    "[dave-flux] torch 2.14.1+cu130 NVIDIA RTX PRO 6000 Blackwell Server Edition settings {'steps': 1, 'guidance': 1.0, 'guidance_action': 1.0, 'n_exec': 16, 'grip_thresh': 0.5, 'vae_single': True, 'merge': True, 'smooth_deg': 3, 'max_step_norm': 0.02, 'n_seeds': 1, 'temporal_w': 0.0, 'rel_k': [5.47, 4.89, 5.89, 3.35, 3.34, 2.92]}",
+    "Flax classes are deprecated and will be removed in Diffusers v0.40.0. We recommend migrating to PyTorch classes or pinning your version of Diffusers.",
+    "Flax classes are deprecated and will be removed in Diffusers v0.40.0. We recommend migrating to PyTorch classes or pinning your version of Diffusers.",
+    "",
+    "Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]",
+    "Loading weights:  10%|\u2589         | 69/713 [00:00<00:00, 687.83it/s]",
+    "Loading weights:  26%|\u2588\u2588\u258c       | 185/713 [00:00<00:00, 963.86it/s]",
+    "Loading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 713/713 [00:00<00:00, 3068.93it/s]",
+    "Loading weights from local directory",
+    "[dave-flux] NO adapter: plain DROID checkpoint",
+    "[dave-flux] load 78.1 s",
+    "/opt/venv/lib/python3.12/site-packages/torch/nn/attention/flex_attention.py:2523: FutureWarning: return_lse is deprecated and will be removed in v2.10. Please use return_aux=AuxRequest(lse=True) instead.",
+    "  _warn_once(",
+    "/opt/venv/lib/python3.12/site-packages/torch/nn/attention/flex_attention.py:2596: UserWarning: flex_attention called without torch.compile() - this will use an unfused implementation that materializes the full scores matrix instead of generating a fused kernel.",
+    "",
+    "SOLUTION: Use torch.compile(flex_attention)(...)",
+    "",
+    "If you want to debug your score_mod/mask_mod, you can set:",
+    "torch.nn.attention.flex_attention._FLEX_ATTENTION_DISABLE_COMPILE_DEBUG = True",
+    "",
+    "This will allow you to use print statements or breakpoints. Note: This doesn't work with the backwards pass and may produce incorrect results.",
+    "  _warn_once(",
+    "[dave-flux] warm call 0: 19797 ms, gpu peak 54.1 GiB",
+    "[dave-flux] warm call 1: 136 ms, gpu peak 54.1 GiB",
+    "[rc_runtime] ready",
+    "[dave-flux] bolt_and_nut_to_fixture step 0 act 702 ms grip 1",
+    "[dave-flux] bolt_and_nut_to_fixture step 0 act 651 ms grip 1",
+    "[dave-flux] bolt_and_nut_to_fixture step 160 act 637 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 320 act 634 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 480 act 638 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 640 act 672 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 800 act 641 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 960 act 621 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 1120 act 620 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 0 act 620 ms grip 1",
+    "[dave-flux] bolt_and_nut_to_fixture step 0 act 630 ms grip 1",
+    "[dave-flux] bolt_and_nut_to_fixture step 160 act 653 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 320 act 620 ms grip 0",
+    "[dave-flux] bolt_and_nut_to_fixture step 480 act 650 ms grip 0"
+   ]
+  }
+ ]
+}

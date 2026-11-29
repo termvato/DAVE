@@ -143,3 +143,100 @@ Samples are small, so differences of a few thousandths are noise.
 - Packaged builds: volume `rc-track-d`, `builds/flux-*` (26 GB each; safe to delete).
 - Evaluator results: `tracks/D_eval/results/flux-*.json` in the `DAVE-flux` worktree (not committed).
 - Earlier feasibility notes: `research_synthetic_20261128.md` (verdict section) and `tracks/A_model/flux_check/`.
+
+---
+
+# Addendum, night of 28-29 Nov: full fine-tune, the wrong action column, first completions
+
+The summary above (written 19:35 on 28 Nov) is superseded on one point: FLUX 3 Action CAN complete a task here.
+Everything before 23:40 on 28 Nov was trained on the wrong label column of the sim data.
+
+## Result that matters [measured]
+
+Build `flux-g4-400`, Track D evaluator, dev seeds, 2 public tasks x 4 reps (3 public + 1 eval profile), normal mode,
+judged image, one-step sampler. File `tracks/D_eval/results/flux-g4-400_dev_r4_005655.json`, frames on
+`rc-track-d:frames/flux-g4-400_dev_r4_005655/`. Paired with the old-label checkpoint on the same seeds
+(`flux-f4-400_dev_r4_234205.json`).
+
+| task : seed | trained on `action.clean` | old labels (`action`) |
+|---|---|---|
+| bolt_to_tray : 1476758168 | success, 123 steps, Q 1.00, 107.86 pts | 1,200 steps, 0 |
+| bolt_to_tray : 2095242017 | protective stop `plane:right` at 825, 0 | 1,200 steps, 0 |
+| bolt_to_tray : 665433159 | success, 210 steps, Q 1.00, 100.15 pts | stop at 1,129, 0 |
+| bolt_to_tray : 1013572404 (eval) | stop `plane:right` at 665, 1.88 | stop at 1,163, 0 |
+| bolt_and_nut_to_fixture : 963237941 | stop `plane:right` at 857, 1.57 | 1,200 steps, 0 |
+| bolt_and_nut_to_fixture : 1669202874 | 1,200 steps, 3.17 | 1,200 steps, 0 |
+| bolt_and_nut_to_fixture : 917665697 | stop `plane:front` at 519, 0 | stop at 545, 0 |
+| bolt_and_nut_to_fixture : 1190623003 (eval) | 1,200 steps, 1.56 | stop at 927, 0 |
+
+Tray 2 of 4 (mean 52.5), bolt + nut 0 of 4 (mean 1.6). `/act` 0.59-0.64 s per call. The only difference between the
+columns is 100 optimizer updates on the corrected labels. Not gated, 8 episodes, not a submission candidate: half the
+episodes still end in the safety box, bolt + nut never finishes, hidden-style tasks untested, no goal-image input.
+
+## The wrong action column [measured on rc_sim_d2_safe_v1, 514,354 frames]
+
+- Track B's recorder follows the real data's convention: `action[t]` = the NEXT MEASURED state. Its gripper channel is
+  the measured OPENING. The expert's commands are in `action.clean` (intended target + gripper command) and
+  `action.target` (executed target).
+- Gripper COMMAND (`action.clean`): 0 = squeeze in 64 % of frames. Gripper in `action`: between 0.2 and 0.5 in 76 % of
+  frames (the width of the held part), minimum 0.067, never 0.
+- A policy trained on `action` commands the part's own width, so it touches the part and never squeezes it. Every
+  FLUX run before 23:40 (LoRA and full) had this fault on sim data. Vato's Track A trainer used `action.clean`.
+- Fix: `FLUX_ACTION_KEY=action.clean` (`flux_data.py`), passed as `action_key` to the training functions, plus a
+  rename map entry so the loader gives that column its 32-step window. Relative scale recomputed for the commanded
+  column: `rel_k = 5.21,4.69,5.66,3.22,3.21,2.78`.
+- Correction to earlier messages: the runner's `held` field counts arm commands the referee held back, not grasps;
+  "held = {}" was never evidence about gripping (research-grounded, issue #39).
+
+## Wrapper faults found the same night (`policy/dave_flux.py`)
+
+1. Gripper thresholded to open/closed at 0.5 (inherited from the real-data SmolVLA wrapper). The sim expert pre-shapes
+   the gripper to 0.3-0.5 before approaching, so the gripper shut at step 0. Now `grip_thresh = -1` (pass through) for
+   sim-trained models.
+2. A per-step joint-norm cap slowed the arm while the gripper followed the model's original timing, so it closed
+   before the arm arrived. Replaced by `follow_path`: advance along the predicted chunk as far as a 0.40 m/s flange
+   speed allows (DH forward kinematics), and take the gripper value at the progress actually reached.
+3. Retry rule (open the gripper after it closes on nothing): implemented, never fired in these runs (a fully closed
+   gripper reads 0.07, above the 0.03 trigger).
+
+## Full fine-tune: how it runs [measured]
+
+- LeRobot trains every weight when the config has no `peft` section. With fp32 master weights and bf16 compute (BFL's
+  arrangement) one H200 runs out of memory at 140 GB.
+- FSDP2 sharding (`torchrun`, `--parallelism.dp_shard=N`, `--accelerator.fsdp.wrap_modules=["ModeBlock","SingleStreamBlock"]`):
+  2 H200 76 GB each at batch 4; 4 GPUs 64 GB at batch 16; 8 H100 54 GB at batch 16. About 10 s per update at batch 16
+  per GPU. One B200 (183 GB) holds it unsharded at 153 GB, 7.3 s per batch of 16.
+- Recipe used (from `flux-action` `configs/droid/train.json` and its trainer defaults): lr 1.92e-4 trunk, 5x heads,
+  trunk frozen then warmed up (100 / 320 / 100 for a 1,600-step run), joint-token loss with action weight 50, one
+  shared timestep, no conditioning noise, AdamW betas (0.9, 0.99), weight decay 0.05, clip 1.
+- Open-loop on old labels, same 32 sim frames, better than hold-still over 0.4 / 0.8 / 1.6 s: best LoRA 0 / 6 / 20 %,
+  full fine-tune step 200: 20 / 27 / 35 %, step 400: 38 / 41 / 44 %.
+- Resume with optimizer state FAILS for a sharded full fine-tune ("Missing key in checkpoint state_dict:
+  optimizer.state.dit.final_layer.video_cond.linear.weight.step": a head that never gets gradients has no optimizer
+  entry). Start a new run from the saved weights instead (`init_path`).
+- One sim video file is one frame short; a window that hit it killed an 8-GPU run after 58 minutes. `flux_data.py` now
+  replaces a window that fails to decode.
+
+## Operations lessons [measured]
+
+- `modal run --detach` with `fn.remote()` in a local entrypoint ties the remote job to the laptop process: when it
+  dies, Modal cancels the call ("Received a cancellation signal"). Lost runs at 19:13 and 22:47. Use the deployed app
+  and `tracks/F_flux/spawn_job.py`.
+- `modal app stop` without `-y` is silently refused when there is no terminal; two runs I reported as stopped kept
+  running for 20 and 70 minutes. Always confirm in `modal app list` / `modal container list`.
+- Queued calls of a deployed function cannot be cancelled; list their run names in `SUPERSEDED` (modal_f.py) and
+  redeploy, and they return at once when picked up. `get_current_stats()` runner counts read 0 for containers started
+  before a redeploy.
+- On Saturday night 4- and 8-GPU H100/H200 nodes queued for 40 minutes or more; single B200s scheduled within minutes.
+
+## What is where
+
+- Corrected-label checkpoint (weights + optimizer state): volume `rc-flux`, `/runs/g4-cmd-warm-b200/checkpoints/000400`.
+- Old-label full fine-tune checkpoints: `/runs/f4-full-sim-bfl-4gpu/checkpoints/000200` and `000400`.
+- Packaged builds on `rc-track-d`: `builds/flux-g4-400` (the one that completes the tray task), `builds/flux-f4-400`.
+- To continue training from the checkpoint (only if the lead and Dan decide to, issue #39): deploy
+  `tracks/F_flux/modal_f.py`, then `spawn_job.py train_full_4` (or `train_full_b200x4`, `train_full_8`) with
+  `init_path=/vol/runs/g4-cmd-warm-b200/checkpoints/000400/pretrained_model`, `action_key=action.clean`,
+  `rel_k=5.21,4.69,5.66,3.22,3.21,2.78`, the recipe flags above with a short warmup. Remove the run name from
+  `SUPERSEDED` first if it is reused.
+- Decision thread: termvato/DAVE issue #39. No FLUX job is running or queued as of 01:04 London, 29 Nov.
