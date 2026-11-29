@@ -1,0 +1,109 @@
+# incoming 65 (ione, 29 Nov 09:50): stand-fast restricted by bolt size. Base: public sub-28 (951425f) + tools/port_realarm_all.py --cue
+# + the cue suffix in the task map (pkg/sub-29q, full tree 93c94684). Contains incoming 64 (Aymeric's agent) plus one helper:
+# RC_STAND_FAST=1 all sizes (as incoming 64), =0 or unset off, =m30 only parts whose name contains m30 (comma list allowed).
+# Off by default. To switch on for the build: 'RC_STAND_FAST': 'm30' in the build defaults of rcpolicy/policy.py.
+# RC_STAND_FAST=0 is first in the real-arm list. Gated as pkg/sub-29m (a43b909): see issue 52.
+# Apply with: patch -p1 < this file
+diff --git a/rcpolicy/agent.py b/rcpolicy/agent.py
+index eb6c82e..ecf0e93 100644
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -119,7 +119,7 @@ class Agent:
+         out, self.buf = (self.buf[:_a], self.buf[_a:])
+         return out
+     act_time = 0.0
+-    REAL_FLAGS_DEFAULT = 'RCP_RETIME=0+RC_PHASE_SEARCH=0+RC_B1_FAST=0+RC_B30_AFTER_TOPPLE=0+RCP_TRAYFAST=0+RCP_FULLRATE=0+RCP_LOOKYAW=0+RCP_FLIP0=0+RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3+RCP_TRAYDROP=0.02+RCP_REALNUT30=1+RCP_REALCONTRAST=15'
++    REAL_FLAGS_DEFAULT = 'RC_STAND_FAST=0+RCP_RETIME=0+RC_PHASE_SEARCH=0+RC_B1_FAST=0+RC_B30_AFTER_TOPPLE=0+RCP_TRAYFAST=0+RCP_FULLRATE=0+RCP_LOOKYAW=0+RCP_FLIP0=0+RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3+RCP_TRAYDROP=0.02+RCP_REALNUT30=1+RCP_REALCONTRAST=15'
+     TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1;1:RCP_TRAYFAST=0+RC_B30_AFTER_TOPPLE=0+RCP_LOOKYAW=0+RC_B1_FAST=0+RC_PHASE_SEARCH=0+RCP_RETIME=0;4:RCP_FULLRATE=1;1:RCP_REALQ0=0;2:RCP_REALQ0=0;3:RCP_REALQ0=0;4:RCP_REALQ0=0'
+ 
+     def _apply_task_flags(self, task_id) -> None:
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index f30227f..de4084f 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -10,6 +10,14 @@ _g = np.array([0.0, 0.2, 0.4, 0.6, 1.0])
+ _h = np.array([0.0, 0.0106, 0.0421, 0.0725, 0.1272])
+ _n = np.array([0.1381, 0.1379, 0.1357, 0.131, 0.1144])
+ 
++def _stand_fast_on(name: str) -> bool:
++    v = os.environ.get('RC_STAND_FAST', '0')
++    if v == '1':
++        return True
++    if v in ('', '0'):
++        return False
++    return any((k and k in name for k in v.split(',')))
++
+ def g_for_gap(w: float) -> float:
+     return float(np.interp(w, _h, _g))
+ 
+@@ -677,8 +685,11 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float=None, corner_s:
+         raise ExpertFailure('no feasible tilted bolt grasp')
+     _if, _af = _ff[i]
+     grasp(ctl, sc, name, _if, _af, part.diameter, pre_open=0.02)
++    _sf = toward_head and _stand_fast_on(name)
++    if _sf:
++        ctl.phase(f'lift {name}')
+     p, _bf = ctl.cmd_pose()
+-    ctl.line(p + np.array([0, 0, _ps(ctl, 'lift_bolt', 0.05)]), _bf, vmax=P.v_near)
++    ctl.line(p + np.array([0, 0, _ps(ctl, 'lift_bolt', 0.05)]), _bf, vmax=P.v_free if _sf else P.v_near)
+     if not holding(ctl, name):
+         raise ExpertFailure(f'{name} dropped on lift')
+ 
+@@ -881,22 +892,45 @@ def _0(ctl: Ctl, sc: Scene, nut: str, seat_id: str, met) -> None:
+             safe_retreat(ctl)
+ _i = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])
+ 
++def _sfp(ctl: Ctl, name: str, pg: np.ndarray, Rg: np.ndarray) -> None:
++    print(f'[expert] RC_STAND_FAST place {name} at step {ctl.env.step_count}', flush=True)
++    p_now, R_now = ctl.cmd_pose()
++    ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
++    high = pg + np.array([0, 0, 0.06])
++    _st = float(os.environ.get('SK_STANDSTEP', '0.02'))
++    for z in (high[2], max(0.36, high[2]), max(0.4, high[2])):
++        carry = np.array([high[0], high[1], z])
++        if ctl.goto(carry, Rg, step=_st):
++            break
++    else:
++        ctl.line(carry, Rg, vmax=P.v_free, wmax=0.6)
++    ctl.phase(f'place {name}')
++    ctl.line(pg + np.array([0, 0, 0.03]), Rg, vmax=P.v_free)
++    descend_slow(ctl, pg, Rg)
++    ctl.settle(tol=0.006, max_n=2)
++    ctl.kin.held = None
++    ctl.phase(f'release {name}')
++    ctl.hold(3, grip=0.6)
++    p, Rr = ctl.cmd_pose()
++    ctl.line(p - Rr[:, 2] * 0.03 + np.array([0, 0, 0.02]), Rr, vmax=P.v_near)
++
+ def _qb(ctl: Ctl, sc: Scene, name: str) -> None:
+     part = sc.part(name)
+     _8g, _2g = sc.pose(name)
++    _fs = _stand_fast_on(name)
+     if abs(_2g[2, 0]) > math.sin(math.radians(45)):
+         pick_bolt(ctl, sc, name)
+         tray_place(ctl, sc, name)
+         retreat(ctl)
+         return
+     try:
+-        pick_bolt_tilted(ctl, sc, name, toward_head=True, flip=1)
++        pick_bolt_tilted(ctl, sc, name, phi=_e + math.radians(5) if _fs else None, toward_head=True, flip=1)
+     except ExpertFailure:
+         pick_bolt_tilted(ctl, sc, name, toward_head=True)
+     tray = sc.seat('tray')
+     _ah, _3g = in_hand(ctl, sc, name)
+     ctl.kin.held = (name, _ah, _3g)
+-    _eh = tray.floor_z + 0.5 * (part.length + part.head_height) + 0.006
++    _eh = tray.floor_z + 0.5 * (part.length + part.head_height) + (0.003 if _fs else 0.006)
+     _9g = []
+     for k in range(24):
+         _5g = Rz(k * math.pi / 12) @ _i
+@@ -909,6 +943,9 @@ def _qb(ctl: Ctl, sc: Scene, name: str) -> None:
+         raise ExpertFailure('no feasible pose to stand the bolt in the tray')
+     _ch, _6g = _9g[i]
+     ctl.phase(f'transit {name}')
++    if _fs:
++        _sfp(ctl, name, _ch, _6g)
++        return
+     _bh, _4g = ctl.cmd_pose()
+     ctl.line(np.array([_bh[0], _bh[1], max(_bh[2], P.z_safe)]), _4g, vmax=P.v_free)
+     high = _ch + np.array([0, 0, 0.06])
