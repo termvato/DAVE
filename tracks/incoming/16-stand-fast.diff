@@ -14,7 +14,7 @@ diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
      if not holding(ctl, name):
          raise ExpertFailure(f"{name} dropped on lift")
 
-@@ -946,23 +949,46 @@ def _nut_goal(ctl: Ctl, sc: Scene, nut: str, seat_id: str, met) -> None:
+@@ -946,23 +949,47 @@ def _nut_goal(ctl: Ctl, sc: Scene, nut: str, seat_id: str, met) -> None:
  _HEAD_DOWN = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])  # body x -> world -z (standing on its head)
 
 
@@ -22,9 +22,10 @@ diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
 +    p_now, R_now = ctl.cmd_pose()
 +    ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
 +    high = pg + np.array([0, 0, 0.06])
++    stand_step = float(os.environ.get("SK_STANDSTEP", "0.02"))
 +    for z in (high[2], max(0.36, high[2]), max(0.40, high[2])):
 +        carry = np.array([high[0], high[1], z])
-+        if ctl.goto(carry, Rg, step=0.049):
++        if ctl.goto(carry, Rg, step=stand_step):
 +            break
 +    else:
 +        ctl.line(carry, Rg, vmax=P.v_free, wmax=0.6)
@@ -63,7 +64,7 @@ diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
      cands = []
      for k in range(24):
          R_part = Rz(k * math.pi / 12) @ _HEAD_DOWN
-@@ -975,6 +1001,9 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
+@@ -975,6 +1002,9 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
          raise ExpertFailure("no feasible pose to stand the bolt in the tray")
      pg, Rg = cands[i]
      ctl.phase(f"transit {name}")
