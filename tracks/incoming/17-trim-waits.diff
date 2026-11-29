@@ -1,0 +1,16 @@
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -160,7 +160,11 @@ def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarray, width: float,
+     approach_from_above(ctl, sc, p_pre, R_grasp, g_open)
+     ctl.phase(f"descend {name}")
+     descend_slow(ctl, p_grasp, R_grasp, g_open)
+-    ctl.settle(tol=0.003, max_n=6)
++    loose_tray_bolt = (os.environ.get("RC_TRIM_WAITS") == "1" and sc.part(name).shape == "bolt"
++                       and any(g.part == name and g.seat and not g.pose and not g.on
++                               and sc.seat(g.seat).kind == "tray" for g in ctl.env.task.goals))
++    if not loose_tray_bolt:
++        ctl.settle(tol=0.003, max_n=6)
+     ctl.phase(f"close {name}")
+     ctl.hold(P.close_steps, grip=0.0)
+     g_meas = ctl.env._obs().gripper if False else gripper_meas(ctl)
