@@ -1,0 +1,122 @@
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -663,9 +663,10 @@
+                 or self.budget_left() < 30.0 or os.environ.get("RCP_SIDE_INSERT", "0") != "1"):
+             return plan
+         from .twin import safe_name
+-        m16_names = {safe_name(n): n for n, seat in world.goals if n in world.parts
+-                     and world.parts[n].part_id == "bolt_m16x50" and seat.startswith("bore")}
+-        target = next((m16_names[n] for _, phase in plan["phases"] for n in m16_names
++        eligible = {"bolt_m16x50", "bolt_m24x70", "bolt_m30x100"}
++        bolt_names = {safe_name(n): n for n, seat in world.goals if n in world.parts
++                      and world.parts[n].part_id in eligible and seat.startswith("bore")}
++        target = next((bolt_names[n] for _, phase in plan["phases"] for n in bolt_names
+                        if phase == f"laydown {n}"), None)
+         if target is None:
+             return plan
+@@ -673,23 +674,29 @@
+         if getattr(self, "_last_side_try", None) == key:
+             return plan
+         self._last_side_try = key
++        self.log(f"[heavy-side] attempt {target}")
+         env, _ = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+         if env is None:
+             return plan
+ 
+         def side_expert(ctl):
+             ctl.try_side_grasp = True
++            ctl.side_grasp_target = safe_name(target)
+             expert(ctl)
+ 
+         alt = self.twin.plan(env, side_expert)
+         if not alt["success"] or alt["err"] or alt["force"] > 90.0:
++            self.log(f"[heavy-side] nominal rejection {target}: success={alt['success']} "
++                     f"error={alt['err']} peak={alt['force']:.1f} phases={alt['phases'][-6:]}")
+             return plan
+         phases = [phase for _, phase in alt["phases"]]
+         if f"side shank {safe_name(target)}" not in phases or any(p.startswith("retry") for p in phases):
++            self.log(f"[heavy-side] rejected on grasp or retry {target}")
+             return plan
+         if self._robust(alt, world, pr, step, ordered, side_expert, verify_bolt=target) is None:
++            self.log(f"[heavy-side] pose check rejection {target}")
+             return plan
+-        self.log(f"[agent] M16 side insert: one grasp, {len(alt['actions'])} steps, peak {alt['force']:.0f} N")
++        self.log(f"[heavy-side] selected {target}: one grasp, {len(alt['actions'])} steps, peak {alt['force']:.0f} N")
+         alt["goals"], alt["ctx"] = plan["goals"], plan["ctx"]
+         return alt
+ 
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -1033,6 +1033,61 @@
+     return True
+ 
+ 
++def pick_with_release_pose(ctl, sc, name, seat):
++    """Choose the initial grip only after checking its release and pre-insertion poses."""
++    pos, body = sc.pose(name)
++    part = sc.part(name)
++    axis = body[:, 0]
++    depth = tip_depth(g_for_gap(part.diameter)) - 0.010
++    tip_goal = np.array([*seat.xy, seat.top_z - bolt_tip_depth(part)])
++    body_goal = tip_goal - np.array([0., 0., part.tip_x])
++    place_frames = [Rz(i * math.pi / 6) @ _HEAD_UP for i in range(12)]
++    pick_frames = []
++    for tilt in np.radians([-15., 0., 20.]):
++        for yaw in np.arange(12) * math.pi / 6:
++            approach = np.array([math.cos(tilt)*math.cos(yaw), math.cos(tilt)*math.sin(yaw), -math.sin(tilt)])
++            cross = np.cross(axis, approach)
++            norm = np.linalg.norm(cross)
++            if norm < 1e-8:
++                continue
++            closing = cross / norm
++            tool = np.column_stack([np.cross(closing, approach), closing, approach])
++            # At release the bolt's head points up. Prefer orientations that keep the wrist above the fingers.
++            pick_frames.append((float(axis @ approach), tool))
++    pick_frames.sort(key=lambda pair: pair[0])
++    considered = 0
++    for fraction in (0.25, 0.5, 0.72):
++        centre = pos + axis * (part.under_head_x + fraction * (part.tip_x - part.under_head_x))
++        for _, tool in pick_frames:
++            pg = centre - depth * tool[:, 2]
++            pre = pg - P.approach_h * tool[:, 2]
++            for wrist in (tool, tool @ np.diag([-1., -1., 1.])):
++                q0 = feasible(ctl, pre, wrist)
++                if q0 is None:
++                    continue
++                q = feasible(ctl, pg, wrist, q0)
++                if q is None:
++                    continue
++                considered += 1
++                local_pos = wrist.T @ (pos - pg)
++                local_rot = wrist.T @ body
++                for goal_frame in place_frames:
++                    release_rot = goal_frame @ local_rot.T
++                    release = body_goal - release_rot @ local_pos
++                    q_place = feasible(ctl, release, release_rot, q)
++                    if q_place is None or feasible(ctl, release + [0., 0., P.bolt_pre_h], release_rot, q_place) is None:
++                        continue
++                    ctl.phase(f"side shank {name}")
++                    grasp(ctl, sc, name, pg, wrist, part.diameter, pre_open=0.02)
++                    lift(ctl, 0.07, v=P.v_near)
++                    if not holding(ctl, name):
++                        raise ExpertFailure(f"side grip lost {name}")
++                    return True
++                if considered >= 36:
++                    return False
++    return False
++
++
+ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
+     """One goal of any task: part -> seat, for the seat kinds the expert knows."""
+     name = goal.part
+@@ -1066,8 +1121,8 @@
+         _p, R = sc.pose(name)
+         side = False
+         if abs(R[2, 0]) > math.sin(math.radians(45)):
+-            if getattr(ctl, "try_side_grasp", False) and part.diameter <= 0.0161:
+-                side = pick_standing_side(ctl, sc, name)
++            if getattr(ctl, "try_side_grasp", False) and getattr(ctl, "side_grasp_target", None) == name:
++                side = pick_with_release_pose(ctl, sc, name, seat) if part.diameter > 0.0161 else pick_standing_side(ctl, sc, name)
+             if not side:
+                 lay_down_leaning_bolt(ctl, sc, name)
+         if not side:

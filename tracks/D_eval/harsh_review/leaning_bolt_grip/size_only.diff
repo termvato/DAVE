@@ -1,0 +1,58 @@
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -663,9 +663,10 @@
+                 or self.budget_left() < 30.0 or os.environ.get("RCP_SIDE_INSERT", "0") != "1"):
+             return plan
+         from .twin import safe_name
+-        m16_names = {safe_name(n): n for n, seat in world.goals if n in world.parts
+-                     and world.parts[n].part_id == "bolt_m16x50" and seat.startswith("bore")}
+-        target = next((m16_names[n] for _, phase in plan["phases"] for n in m16_names
++        eligible = {"bolt_m16x50", "bolt_m24x70", "bolt_m30x100"}
++        bolt_names = {safe_name(n): n for n, seat in world.goals if n in world.parts
++                      and world.parts[n].part_id in eligible and seat.startswith("bore")}
++        target = next((bolt_names[n] for _, phase in plan["phases"] for n in bolt_names
+                        if phase == f"laydown {n}"), None)
+         if target is None:
+             return plan
+@@ -673,23 +674,29 @@
+         if getattr(self, "_last_side_try", None) == key:
+             return plan
+         self._last_side_try = key
++        self.log(f"[heavy-side] attempt {target}")
+         env, _ = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
+         if env is None:
+             return plan
+ 
+         def side_expert(ctl):
+             ctl.try_side_grasp = True
++            ctl.side_grasp_target = safe_name(target)
+             expert(ctl)
+ 
+         alt = self.twin.plan(env, side_expert)
+         if not alt["success"] or alt["err"] or alt["force"] > 90.0:
++            self.log(f"[heavy-side] nominal rejection {target}: success={alt['success']} "
++                     f"error={alt['err']} peak={alt['force']:.1f} phases={alt['phases'][-6:]}")
+             return plan
+         phases = [phase for _, phase in alt["phases"]]
+         if f"side shank {safe_name(target)}" not in phases or any(p.startswith("retry") for p in phases):
++            self.log(f"[heavy-side] rejected on grasp or retry {target}")
+             return plan
+         if self._robust(alt, world, pr, step, ordered, side_expert, verify_bolt=target) is None:
++            self.log(f"[heavy-side] pose check rejection {target}")
+             return plan
+-        self.log(f"[agent] M16 side insert: one grasp, {len(alt['actions'])} steps, peak {alt['force']:.0f} N")
++        self.log(f"[heavy-side] selected {target}: one grasp, {len(alt['actions'])} steps, peak {alt['force']:.0f} N")
+         alt["goals"], alt["ctx"] = plan["goals"], plan["ctx"]
+         return alt
+ 
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -1066,7 +1066,7 @@
+         _p, R = sc.pose(name)
+         side = False
+         if abs(R[2, 0]) > math.sin(math.radians(45)):
+-            if getattr(ctl, "try_side_grasp", False) and part.diameter <= 0.0161:
++            if getattr(ctl, "try_side_grasp", False) and getattr(ctl, "side_grasp_target", None) == name:
+                 side = pick_standing_side(ctl, sc, name)
+             if not side:
+                 lay_down_leaning_bolt(ctl, sc, name)

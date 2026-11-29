@@ -1,0 +1,21 @@
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -311,7 +311,7 @@
+         cands.append((pg, Rg))
+         pres.append(pg + np.array([0, 0, X.P.bolt_pre_h]))
+     heavy = sc.env.mass(name) > 0.02
+-    rot_step = _f("SK_ROTSTEP", 0.02) if heavy else 0.049
++    rot_step = _f("SK_ROTSTEP", 0.049) if heavy else 0.049
+     # candidates by joint distance; the first whose pre pose is feasible and whose transit is clear
+     scored = []
+     for i, (pg, Rg) in enumerate(cands):
+--- a/rcpolicy/policy.py
++++ b/rcpolicy/policy.py
+@@ -14,6 +14,7 @@
+ # Build 15 feature defaults (each measured on the 48x8 against build 14). An explicit environment value wins,
+ # so any feature can be switched off for an A/B with e.g. RCP_SIDECAM=0.
+ BUILD_DEFAULTS = {
++    "RCP_SIDE_INSERT": "1",
+     "RCP_SIDECAM": "1",   # side cameras: find parts the wrist misses (MV: 353 -> 359/384)
+     "RCP_EPMEM": "1",     # per-episode memory: ghosts, clear-all goals re-resolved
+     "RCP_RETARGET": "1",  # keep the close-look fixture fit, release shifted by the twin residual (R2C)

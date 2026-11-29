@@ -1,0 +1,32 @@
+--- a/tracks/D_eval/dave_eval.py
++++ b/tracks/D_eval/dave_eval.py
+@@ -597,3 +597,29 @@
+             subprocess.run([sys.executable, str(ROOT / "notifier.py"), line, "--status", "info", "--who", "agent-D"],
+                            env={k: val for k, val in os.environ.items() if k != "PYTHONPATH"})
+     print("saved", out)
++
++
++@app.function(image=image, volumes={"/vol": VOL}, gpu="A10G", cpu=8, memory=32768, timeout=3600)
++def compare_grips(spec, start, safety):
++    rows = []
++    for slot, build in enumerate(("caliper-m16-2582976", "caliper-large-backward-v2", "caliper-large-wrist-v3")):
++        Path("/tmp/prepared_" + build).unlink(missing_ok=True)
++        row = _run_task(build, spec, "s_b24_leaning", list(range(start, start + 8)), [], safety,
++                        dict(VARY["wide_profile"]), "", {}, slot)
++        if row.get("error") or len(row.get("episodes", [])) != 8:
++            raise RuntimeError(f"{build}: {row.get('error')}, {len(row.get('episodes', []))} episodes")
++        rows.append(row)
++    return rows
++
++@app.local_entrypoint()
++def wrist_study(directory: str):
++    d = Path(directory)
++    _upload_build("caliper-large-wrist-v3", str(d / "firstfit"), hf="termvato/DAVE-policy", revision="sub-10")
++    spec = json.loads((HERE/"packs_sweep"/"packs"/"s_b24_leaning.json").read_text())
++    jobs = [(spec, start, safe) for start in (0, 8) for safe in (False, True)]
++    for batch in compare_grips.starmap(jobs, order_outputs=False):
++        start = batch[0]["seeds"][0]
++        safety = batch[0]["safety"]
++        out = d / f"wrist_{start}_{int(safety)}.json"
++        out.write_text(json.dumps(batch))
++        print(f"Saved {out}", flush=True)

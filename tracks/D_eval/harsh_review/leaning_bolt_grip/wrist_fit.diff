@@ -1,0 +1,32 @@
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -1149,6 +1149,10 @@
+                         # MV2: the wrist survey reads a standing bolt, both side views see it under 50 mm tall
+                         force_ = "lying"
+                         self.log(f"[mv2] {pname}: side views say lying, wrist said standing: close look as lying")
++                    if (force_ is None and not self.robot.real_cam and not getattr(self, "_real_off", None)
++                            and seat == "bore_m24" and wp_.part_id == "bolt_m24x70"
++                            and wp_.extra.get("pose") == "leaning"):
++                        force_ = "measure_lean"
+                     st = yield from self.perceiver.refine(self, wp_, force=force_, **kw_h)
+                     nb = os.environ.get("RCP_NUTBIAS", "")
+                     if nb and st.part_id.startswith("nut") and not st.extra.get("on_edge"):
+--- a/rcpolicy/perception.py
++++ b/rcpolicy/perception.py
+@@ -1445,7 +1445,16 @@
+                 if w > 15 and cand != part.part_id:
+                     new_id = cand
+         best = dict(best, cls=new_id)
++        measure_lean = force == "measure_lean"
++        if measure_lean:
++            force = None
+         st = estimate_part(best, K, cp, cR, getattr(self, 'fixture', None), force=force)
++        if (measure_lean and st is not None and st.part_id == "bolt_m24x70"
++                and st.extra.get("pose") == "leaning" and self.fixture is not None):
++            fit = _lean_fit(st.part_id, self.fixture, st.pos[:2], best["mask"], K, cp, cR)
++            if fit is not None and fit[2][1] >= 0.80:
++                st.pos, st.rot = fit[:2]
++                st.extra["lean_fit"] = fit[2]
+         if st is None:
+             return part
+         r2c_refine_only = os.environ.get("RCP_R2C_MODE", "") == "refine"
