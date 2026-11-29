@@ -1,0 +1,24 @@
+diff --git a/rcpolicy/agent.py b/rcpolicy/agent.py
+index 317e845..9a725da 100644
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -119,7 +119,7 @@ class Agent:
+         out, self.buf = (self.buf[:MAX_CHUNK], self.buf[MAX_CHUNK:])
+         return out
+     act_time = 0.0
+-    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8'
++    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3'
+     TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1'
+ 
+     def _apply_task_flags(self, task_id) -> None:
+@@ -229,6 +229,10 @@ class Agent:
+             yield self.motion.hold(MAX_CHUNK)
+ 
+     def wait_obs(self):
++        look_hold = int(os.environ.get('RCP_REALLOOK', '0') or 0)
++        if look_hold > 0:
++            yield from self.settle(max_steps=16, tol=0.002)
++            yield self.motion.hold(look_hold)
+         obs = (yield OBS)
+         return obs
+ 
