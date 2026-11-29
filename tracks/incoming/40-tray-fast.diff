@@ -11,7 +11,7 @@
  
 --- /dev/null
 +++ b/rcpolicy/trayfast.py
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,143 @@
 +from __future__ import annotations
 +import os
 +import numpy as np
@@ -27,18 +27,20 @@
 +    ex._trayfast = True
 +    P = ex.P
 +    orig = dict(do_goal=ex.do_goal, grasp=ex.grasp, lift=ex.lift, transit_to=ex.transit_to, release=ex.release)
-+    state = {'on': False}
++    state = {'on': False, 'stand': False}
 +
 +    def do_goal(ctl, sc, goal):
 +        seat = sc.seat(goal.seat) if goal.seat else None
-+        state['on'] = os.environ.get('RCP_TRAYFAST', '0') == '1' and seat is not None and seat.kind == 'tray' and (not goal.pose)
++        tray = os.environ.get('RCP_TRAYFAST', '0') == '1' and seat is not None and seat.kind == 'tray'
++        state['on'] = tray and (not goal.pose)
++        state['stand'] = tray and goal.pose == 'standing' and os.environ.get('RCP_TRAYFAST_STAND', '0') == '1'
 +        try:
 +            return orig['do_goal'](ctl, sc, goal)
 +        finally:
-+            state['on'] = False
++            state['on'] = state['stand'] = False
 +
 +    def grasp(ctl, sc, name, p_grasp, R_grasp, width, pre_open=0.025):
-+        if not state['on']:
++        if not (state['on'] or state['stand']):
 +            return orig['grasp'](ctl, sc, name, p_grasp, R_grasp, width, pre_open)
 +        g_open = min(1.0, ex.g_for_gap(width + min(pre_open, _f('TF_PREMARGIN', pre_open))))
 +        up = -R_grasp[:, 2]
