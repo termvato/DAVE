@@ -36,3 +36,17 @@ modal run --profile danielbryars tracks/D_eval/target_paint/study.py::study --st
 ```
 
 The camera stage uses the `probe-meridian-s23` package on `rc-track-d`. The action stage checks the ONBASE source hash before applying the experimental diff. [Private discussion](https://github.com/termvato/DAVE/issues/44#issuecomment-7248844837)
+
+## Real-camera mode replay
+
+When the episode starts in detected real-camera mode, the selector clears its pixel cache and retains no step-zero images. On the first draft, both real-mode cases read four named side images and projected two bolt candidates. After the change, target painting made zero image reads and zero projections in both real-mode cases. The stock fallback picked the larger bolt for either goal. In simulation, switching the goal image switched the chosen bolt for both the normal and fallback washer paths. The same agent instance was reused across camera-mode changes.
+
+This was an isolated replay of `Agent.act` on a rendered scene. Both object poses were supplied to the selector, and the replay stopped at the first bolt refinement before issuing a motion. Real mode was activated through the existing step-zero gripper reading of 0.80. Physical camera detection remains untested. [Before and after rows](camera-mode.json)
+
+After the camera-mode change, the eight paired sub-24 simulator cases reproduced every previous success, step count, quality and score across both builds. Stock finished six and the revised patch finished eight. The two smaller-bolt recoveries took 152 and 164 steps. [Episode rows](camera-guard-rollouts.json)
+
+The regression runs inside the evaluator’s GPU container with the patched sub-24 checkout at `/sub`, its assets mounted under `/weights`, and the research folder mounted at `/study`.
+
+```bash
+MUJOCO_GL=egl PYTHONPATH=/sub:/pk/engine python /study/camera_mode_replay.py /study/cases.json
+```

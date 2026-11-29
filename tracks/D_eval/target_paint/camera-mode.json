@@ -1,0 +1,114 @@
+{
+  "before": [
+    {
+      "goal": "base",
+      "real": false,
+      "path": "fast",
+      "reads": 4,
+      "projections": 2,
+      "selection": "base",
+      "cached": true
+    },
+    {
+      "goal": "base",
+      "real": true,
+      "path": "fallback",
+      "reads": 4,
+      "projections": 2,
+      "selection": "base",
+      "cached": true
+    },
+    {
+      "goal": "extra",
+      "real": true,
+      "path": "fallback",
+      "reads": 4,
+      "projections": 2,
+      "selection": "extra",
+      "cached": true
+    },
+    {
+      "goal": "extra",
+      "real": false,
+      "path": "fast",
+      "reads": 4,
+      "projections": 2,
+      "selection": "extra",
+      "cached": true
+    },
+    {
+      "goal": "base",
+      "real": false,
+      "path": "fallback",
+      "reads": 4,
+      "projections": 2,
+      "selection": "base",
+      "cached": true
+    },
+    {
+      "goal": "extra",
+      "real": false,
+      "path": "fallback",
+      "reads": 4,
+      "projections": 2,
+      "selection": "extra",
+      "cached": true
+    }
+  ],
+  "after": [
+    {
+      "goal": "base",
+      "real": false,
+      "path": "fast",
+      "reads": 4,
+      "projections": 2,
+      "selection": "base",
+      "cached": true
+    },
+    {
+      "goal": "base",
+      "real": true,
+      "path": "fallback",
+      "reads": 0,
+      "projections": 0,
+      "selection": "extra",
+      "cached": false
+    },
+    {
+      "goal": "extra",
+      "real": true,
+      "path": "fallback",
+      "reads": 0,
+      "projections": 0,
+      "selection": "extra",
+      "cached": false
+    },
+    {
+      "goal": "extra",
+      "real": false,
+      "path": "fast",
+      "reads": 4,
+      "projections": 2,
+      "selection": "extra",
+      "cached": true
+    },
+    {
+      "goal": "base",
+      "real": false,
+      "path": "fallback",
+      "reads": 4,
+      "projections": 2,
+      "selection": "base",
+      "cached": true
+    },
+    {
+      "goal": "extra",
+      "real": false,
+      "path": "fallback",
+      "reads": 4,
+      "projections": 2,
+      "selection": "extra",
+      "cached": true
+    }
+  ]
+}

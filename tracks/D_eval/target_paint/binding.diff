@@ -1,12 +1,12 @@
 --- a/rcpolicy/agent.py
 +++ b/rcpolicy/agent.py
-@@ -182,4 +182,6 @@
-     def _start(self, obs: dict) -> None:
-         self._apply_task_flags(obs.get('task_id', ''))
-+        self._paint_home = obs if os.environ.get('RCP_PAINT_SUPPORT', '0') == '1' and obs.get('step', 0) == 0 else None
+@@ -193,4 +193,6 @@
+         real = obs.get('step', 0) == 0 and 0.5 < g0 < REAL_GRIPPER_START_MAX
+         self.robot.set_real_camera(real)
++        self._paint_home = obs if not real and obs.get('step', 0) == 0 and os.environ.get('RCP_PAINT_SUPPORT') == '1' else None
 +        self._paint_pixels = None
-         self.episode = obs.get('episode_id')
-         self.act_time = 0.0
+         self._real_off = set()
+         if real:
 @@ -270,4 +272,9 @@
              if pick in bolts:
                  return (pick, f'word {om!r}', True)
