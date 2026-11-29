@@ -265,7 +265,7 @@ def soft_release(ctl: Ctl, g_final: float=0.5) -> None:
     lo, hi = (_5b - _f('SK_RELLO', 0.03), _5b + _f('SK_RELHI', 0.03))
     for k in range(1, n + 1):
         ctl.hold(1, grip=lo + (hi - lo) * k / n)
-    ctl.hold(X.P.open_steps, grip=g_final)
+    ctl.hold(X._real_hold('RCP_REALOPEN', X.P.open_steps), grip=g_final)
 
 def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str='') -> None:
     seat = sc.seat(seat_id)
@@ -433,7 +433,7 @@ def _x(ctl: Ctl, sc, name: str, seat_id: str) -> None:
     X.descend_slow(ctl, p, _cd, _fd)
     ctl.settle(tol=0.003, max_n=6)
     ctl.phase(f'recentre close {name}')
-    ctl.hold(X.P.close_steps, grip=0.0)
+    ctl.hold(X._real_hold('RCP_REALCLOSE', X.P.close_steps), grip=0.0)
     if not X.holding(ctl, name):
         raise ExpertFailure(f'recentre: no grip on {name}')
     ctl.phase(f'recentre lift {name}')
