@@ -191,6 +191,8 @@ def main():
     parser.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1))
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
+    if os.environ.get("RC_B1_FAST") == "1" and not expert_dir:
+        parser.error("RC_B1_FAST=1 requires RC_DIAG_EXPERT_DIR pointing to a patched rcpolicy/bexpert")
     if args.seeds < 1 or args.workers < 1:
         parser.error("--seeds and --workers must be positive")
     extra = [Path(p) for p in os.environ.get("RC_EXTRA_PACKS", "").split(os.pathsep) if p]
