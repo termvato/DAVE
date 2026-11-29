@@ -1,0 +1,84 @@
+diff --git a/rcpolicy/task_parse.py b/rcpolicy/task_parse.py
+index 56ba5c1..9c66234 100644
+--- a/rcpolicy/task_parse.py
++++ b/rcpolicy/task_parse.py
+@@ -17,6 +17,10 @@ PART_WORDS = {"bolt": "bolt", "bolts": "bolt", "screw": "bolt", "screws": "bolt"
+               "washer": "washer", "washers": "washer", "ring": "washer",
+               "parts": "any", "pieces": "any", "fasteners": "any", "items": "any", "everything": "any",
+               "objects": "any", "things": "any"}
++# Singular generic nouns, used ONLY when an instruction names no part at all. The real cell's own tray task says
++# "Move the object from the table into the tray." (organisers' real recordings, task bolt_to_tray): no part word,
++# so the instruction gave no goal. Then the noun stands for the one graspable part (see _parse_generic).
++GENERIC_ONE = ("object", "item", "piece", "thing", "part", "component", "workpiece", "fastener")
+ KEEP_VERBS = ("leave", "keep", "ignore", "skip", "untouched")
+ TRAY_WORDS = ("tray", "bin", "box", "container", "dish")
+ HOLE_WORDS = ("hole", "holes", "bore", "bores", "opening", "socket", "sockets", "slot")
+@@ -83,6 +87,8 @@ def parse(instruction: str) -> list[dict]:
+     all (the) parts except X" becomes one any-kind mention for all parts."""
+     text, excl = exclusions(instruction)
+     out = _parse(text)
++    if not out and os.environ.get("RCP_GENERICNOUN", "0") == "1":
++        out = _parse_generic(text)  # no part word at all: "the object" / "the part"
+     if excl:
+         out = [m for m in out if not any(m["kind"] == k and (mod is None or m.get("mod") == mod) and m["kind"] != "any"
+                                          and (mod is not None or m.get("mod") is None) for k, mod in excl)]
+@@ -101,6 +107,33 @@ def parse(instruction: str) -> list[dict]:
+     return out
+ 
+ 
++def _parse_generic(text: str) -> list[dict]:
++    """Fallback for an instruction with no part word: a singular generic noun is ONE any-kind mention.
++    Tray, hole and pocket destinations only; for a hole or pocket the seat is the chosen part's own (resolve)."""
++    saved = dict(PART_WORDS)
++    PART_WORDS.update({w: "any" for w in GENERIC_ONE})
++    try:
++        ms = parse_kw(text)
++    except Exception:  # noqa: BLE001
++        ms = []
++    finally:
++        PART_WORDS.clear()
++        PART_WORDS.update(saved)
++    for m in ms:
++        if m.get("kind") == "any" and m.get("dest") in ("tray", "hole", "pocket"):
++            return [dict(m, count=1, generic=True)]
++    # "Seat both parts in the fixture where they fit.": several parts, no seat named -> each to its own seat
++    toks = re.findall(r"[a-z0-9]+", text.lower())
++    if any(w in KEEP_VERBS for w in toks) or any(w in TRAY_WORDS for w in toks):
++        return []
++    for i, t in enumerate(toks):
++        if saved.get(t) == "any" and any(w in ("fixture", "block", "jig", "fit", "fits", "belong", "belongs") for w in toks[i + 1:]):
++            count = next((COUNT[w] for w in toks[max(0, i - 3):i] if w in COUNT), 9)
++            return [dict(kind="any", mod=None, idx=i, count=count, dest="own", standing=False, ordered=False,
++                         generic=True)]
++    return []
++
++
+ def _parse(instruction: str) -> list[dict]:
+     """Mentions from the team's rule normaliser (C_llm_parse, rules mode: 93.9 % on 312 held-out paraphrases);
+     our own keyword parser when it finds more goals (e.g. washer on / bolt through)."""
+@@ -297,6 +330,16 @@ def resolve(mentions: list[dict], parts: dict, fixture, alt: bool = False) -> li
+     for m in mentions:
+         cands = [n for n, p in parts.items() if p.part_id in G.TARGET_PARTS and n not in used
+                  and (m["kind"] == "any" or G.KIT[p.part_id]["shape"] == m["kind"])]
++        if m.get("generic") and m.get("dest") in ("hole", "pocket"):
++            # "put the object in its hole": a hole takes a bolt, a pocket a nut, when one of that shape is seen
++            shape = "bolt" if m["dest"] == "hole" else "nut"
++            cands = [n for n in cands if G.KIT[parts[n].part_id]["shape"] == shape] or cands
++        if m.get("generic") and m.get("dest") == "own":
++            # "both parts where they fit": only when it is clear which parts are meant (no more seen than asked
++            # for); with a decoy on the table the text cannot say which, and the goal view decides as before
++            cands = [n for n in cands if G.KIT[parts[n].part_id]["shape"] in ("bolt", "nut")]
++            if len(cands) > m.get("count", 1):
++                continue
+         if m.get("not_mod") and len(cands) > 1:
+             cands.remove(_pick(cands, lambda n: _size(parts[n].part_id), False, reverse=(m["not_mod"] == "large")))
+         if not cands:
+@@ -340,6 +383,8 @@ def resolve(mentions: list[dict], parts: dict, fixture, alt: bool = False) -> li
+ 
+ def _goal_for(m: dict, name: str, pid: str) -> list:
+     goals = []
++    if m.get("generic") and m["dest"] in ("hole", "pocket", "own"):
++        return [(name, G.PART_SEAT[pid])] if G.KIT[pid]["shape"] in ("bolt", "nut") else []
+     if True:
+         if m["dest"] == "tray":
+             goals.append((name, "tray:standing" if m.get("standing") and m["kind"] == "bolt" else "tray"))

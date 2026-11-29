@@ -1,0 +1,6 @@
+== L9_nut_closeq: --kind nut --sizes M16,M24,M36,M48 --scenarios nut_flat,nut_side --task lift --num_envs 32 --num_batches 1
+   27 / 32 first-try 27 fails {'lift_low': 4, 'fail_after_retries': 1} median t 5.1 by_scen {'nut_flat': '15/15', 'nut_side': '12/17'} by_size {'M16': '8/8', 'M24': '8/8', 'M36': '7/8', 'M48': '4/8'} xy None eps/h 6458.6
+== L5b_washer_tol: --kind washer --sizes M16,M20,M24 --scenarios washer_flat --task lift --num_envs 32 --num_batches 2 --descend_tol 0.0015
+   18 / 64 first-try 15 fails {'fail_after_retries': 46} median t 4.2 by_scen {'washer_flat': '18/64'} by_size {'M16': '15/24', 'M20': '3/24', 'M24': '0/16'} xy None eps/h 10143.1
+== L7b_large_washer_tol: --kind washer --sizes M30,M36,M42 --scenarios washer_flat --task lift --num_envs 32 --num_batches 2 --descend_tol 0.0015
+   0 / 64 first-try 0 fails {'fail_after_retries': 64} median t None by_scen {'washer_flat': '0/64'} by_size {'M30': '0/24', 'M36': '0/24', 'M42': '0/16'} xy None eps/h 8767.9

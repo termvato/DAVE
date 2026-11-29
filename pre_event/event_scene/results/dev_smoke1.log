@@ -1,0 +1,106 @@
+[3gH    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H   [INFO] Using python from: /home/termvato/IsaacLab/_isaac_sim/python.sh
+[INFO][AppLauncher]: Using device: cuda:0
+[INFO][AppLauncher]: Loading experience file: /home/termvato/IsaacLab/apps/isaaclab.python.headless.kit
+Loading user config located at: '/home/termvato/isaacsim/kit/data/Kit/Isaac-Sim/5.1/user.config.json'
+[Info] [carb] Logging to file: /home/termvato/isaacsim/kit/logs/Kit/Isaac-Sim/5.1/kit_20261128_115447.log
+2026-11-28T10:54:47Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] preventing upload of minidump due to user opt-out: '/home/termvato/isaacsim/kit/data/Kit/Isaac-Sim/5.1/db8ef53f-0a1f-4591-3b4f1b9d-890de42c.dmp'
+2026-11-28T10:54:47Z [190ms] [Warning] [omni.usd_config.extension] Enable omni.materialx.libs extension to use MaterialX
+2026-11-28T10:54:47Z [514ms] [Warning] [carb] Acquiring non optional plugin interface which is not listed as dependency: [omni::physx::IPhysxBenchmarks v1.0] (plugin: <default plugin>), by client: omni.physics.physx.plugin. Add it to CARB_PLUGIN_IMPL_DEPS() macro of a client.
+2026-11-28T10:54:48Z [658ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+2026-11-28T10:54:50Z [2,725ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: Intel(R) Graphics (RPL-S)
+2026-11-28T10:54:50Z [2,725ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: Intel(R) Graphics (RPL-S)
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 580.173.02    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 4070 Laptop.. | Yes: 0 |     | 8188    MB | 10de      | 0          |
+|     |                                  |        |     |            | 2820      | f5dea723.. |
+|     |                                  |        |     |            | 1         |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | Intel(R) Graphics (RPL-S)        |        |     | 47993   MB | 8086      | 0          |
+|     |                                  |        |     |            | a788      | 868088a7.. |
+|     |                                  |        |     |            | 0         |            |
+|=============================================================================================|
+| OS: 24.04.4 LTS (Noble Numbat) ubuntu, Version: 24.04.4, Kernel: 7.0.0-43-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12302006 (1.23.2.6)
+| Processor: 13th Gen Intel(R) Core(TM) i9-13980HX
+| Bare Metal Cores: 24 | Bare Metal Logical Cores: 48
+| Available Cores:  32 
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 63991 | Free Memory: 58949
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 7622
+|---------------------------------------------------------------------------------------------|
+2026-11-28T10:54:50Z [2,908ms] [Warning] [gpu.foundation.plugin] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-11-28T10:54:50Z [2,917ms] [Warning] [gpu.foundation.plugin] IOMMU is enabled.
+2026-11-28T10:54:50Z [2,917ms] [Warning] [gpu.foundation.plugin] Detected IOMMU is enabled. Running CUDA peer-to-peer bandwidth and latency validation.
+Unidirectional P2P=Enabled Bandwidth (P2P Writes) Matrix (GB/s)
+   D\D     0 
+     0 224.40 
+P2P=Enabled Latency (P2P Writes) Matrix (us)
+   GPU     0 
+     0   1.63 
+
+   CPU     0 
+     0   1.30 
+
+[36m======================================================================================[0m
+[36m[1m[INFO][IsaacLab]: Logging to file: /tmp/isaaclab/logs/isaaclab_2026-11-28_11-54-50.log[0m
+[36m======================================================================================[0m
+
+[33m11:54:50 [simulation_context.py] WARNING: The `enable_external_forces_every_iteration` parameter in the PhysxCfg is set to False. If you are experiencing noisy velocities, consider enabling this flag. You may need to slightly increase the number of velocity iterations (setting it to 1 or 2 rather than 0), together with this flag, to improve the accuracy of velocity updates.[0m
+[33m11:54:52 [prims.py] WARNING: Could not perform 'modify_collision_properties' on any prims under: '/World/envs/env_0/Robot'. This might be because of the following reasons:
+	(1) The desired attribute does not exist on any of the prims.
+	(2) The desired attribute exists on an instanced prim.
+		Discovered list of instanced prim paths: ['/World/envs/env_0/Robot/ee_link/left_outer_knuckle', '/World/envs/env_0/Robot/ee_link/left_outer_finger', '/World/envs/env_0/Robot/ee_link/left_inner_knuckle', '/World/envs/env_0/Robot/ee_link/right_outer_knuckle', '/World/envs/env_0/Robot/ee_link/right_outer_finger', '/World/envs/env_0/Robot/ee_link/right_inner_knuckle', '/World/envs/env_0/Robot/base_link/visuals', '/World/envs/env_0/Robot/base_link/collisions', '/World/envs/env_0/Robot/shoulder_link/visuals', '/World/envs/env_0/Robot/shoulder_link/collisions', '/World/envs/env_0/Robot/upper_arm_link/visuals', '/World/envs/env_0/Robot/upper_arm_link/collisions', '/World/envs/env_0/Robot/forearm_link/visuals', '/World/envs/env_0/Robot/forearm_link/collisions', '/World/envs/env_0/Robot/wrist_1_link/visuals', '/World/envs/env_0/Robot/wrist_1_link/collisions', '/World/envs/env_0/Robot/wrist_2_link/visuals', '/World/envs/env_0/Robot/wrist_2_link/collisions', '/World/envs/env_0/Robot/wrist_3_link/visuals', '/World/envs/env_0/Robot/wrist_3_link/collisions', '/World/envs/env_0/Robot/ee_link/left_inner_finger/Fingertip_01', '/World/envs/env_0/Robot/ee_link/left_inner_finger/Finger4_01', '/World/envs/env_0/Robot/ee_link/right_inner_finger/Finger4_01', '/World/envs/env_0/Robot/ee_link/right_inner_finger/Fingertip_01', '/World/envs/env_0/Robot/ee_link/robotiq_base_link/_F_Body_01'][0m
+[event] scene built + reset in 4.0s
+[event] masses g [5.5, 12.9, 40.7, 37.8, 10.4, 24.6, 77.3, 71.8] parts ['nut_iso4032_m16x2_nylon', 'nut_iso4032_m16x2_aluminum', 'nut_iso4032_m16x2_brass', 'nut_iso4032_m16x2_stainless_steel', 'nut_iso4032_m20x2p5_nylon', 'nut_iso4032_m20x2p5_aluminum', 'nut_iso4032_m20x2p5_brass', 'nut_iso4032_m20x2p5_stainless_steel']
+[event] pad gap calibration (finger_joint rad -> gap mm): [(0.001, 144.0), (0.05, 137.1), (0.099, 130.0), (0.148, 122.9), (0.197, 115.6), (0.246, 108.3), (0.295, 100.9), (0.344, 93.4), (0.393, 85.8), (0.442, 78.1), (0.491, 70.4), (0.54, 62.6), (0.589, 54.8), (0.638, 46.9), (0.687, 38.9), (0.736, 31.0), (0.785, 23.0)] pad centre along w3 z [m] [0.17485158145427704, 0.1748870313167572]
+  step   0 approach  tcp [-0.705, -0.003, 0.396] part [-0.658, -0.132, 0.0] fj 0.001 scen nut_flat
+  step   5 approach  tcp [-0.662, -0.104, 0.289] part [-0.658, -0.132, 0.0] fj 0.247 scen nut_flat
+  step  10 approach  tcp [-0.65, -0.135, 0.177] part [-0.658, -0.132, 0.0] fj 0.491 scen nut_flat
+  step  15 look      tcp [-0.659, -0.134, 0.113] part [-0.658, -0.132, 0.0] fj 0.594 scen nut_flat
+  step  20 look      tcp [-0.658, -0.132, 0.114] part [-0.658, -0.132, 0.0] fj 0.595 scen nut_flat
+  step  25 descend   tcp [-0.657, -0.132, 0.093] part [-0.658, -0.132, 0.0] fj 0.598 scen nut_flat
+  step  30 descend   tcp [-0.657, -0.131, 0.044] part [-0.658, -0.132, 0.0] fj 0.597 scen nut_flat
+  step  35 descend   tcp [-0.658, -0.132, 0.028] part [-0.658, -0.132, 0.0] fj 0.595 scen nut_flat
+  step  40 close     tcp [-0.658, -0.132, 0.02] part [-0.658, -0.132, 0.0] fj 0.582 scen nut_flat
+  step  45 close     tcp [-0.658, -0.132, 0.02] part [-0.658, -0.132, 0.0] fj 0.582 scen nut_flat
+  step  50 close     tcp [-0.658, -0.132, 0.02] part [-0.658, -0.132, 0.0] fj 0.582 scen nut_flat
+  step  55 close     tcp [-0.658, -0.132, 0.02] part [-0.658, -0.132, 0.0] fj 0.582 scen nut_flat
+  step  60 close     tcp [-0.658, -0.132, 0.02] part [-0.658, -0.132, 0.0] fj 0.582 scen nut_flat
+  step  65 close     tcp [-0.658, -0.132, 0.02] part [-0.658, -0.132, 0.0] fj 0.582 scen nut_flat
+  step  70 lift      tcp [-0.658, -0.131, 0.03] part [-0.658, -0.132, 0.0] fj 0.623 scen nut_flat
+  step  75 lift      tcp [-0.66, -0.133, 0.084] part [-0.656, -0.132, 0.0] fj 0.783 scen nut_flat
+  step  80 retry     tcp [-0.662, -0.133, 0.138] part [-0.656, -0.132, 0.0] fj 0.782 scen nut_flat
+  step  85 approach  tcp [-0.656, -0.132, 0.115] part [-0.656, -0.132, 0.0] fj 0.594 scen nut_flat
+  step  90 look      tcp [-0.656, -0.132, 0.115] part [-0.656, -0.132, 0.0] fj 0.595 scen nut_flat
+  step  95 descend   tcp [-0.656, -0.132, 0.106] part [-0.656, -0.132, 0.0] fj 0.595 scen nut_flat
+  step 100 descend   tcp [-0.656, -0.131, 0.05] part [-0.656, -0.132, 0.0] fj 0.597 scen nut_flat
+  step 105 descend   tcp [-0.655, -0.132, 0.023] part [-0.656, -0.132, 0.0] fj 0.596 scen nut_flat
+  step 110 close     tcp [-0.656, -0.131, 0.02] part [-0.656, -0.132, 0.0] fj 0.579 scen nut_flat
+  step 115 close     tcp [-0.656, -0.131, 0.02] part [-0.656, -0.132, 0.0] fj 0.579 scen nut_flat
+  step 120 close     tcp [-0.656, -0.131, 0.02] part [-0.656, -0.132, 0.0] fj 0.579 scen nut_flat
+  step 125 close     tcp [-0.656, -0.131, 0.02] part [-0.656, -0.132, 0.0] fj 0.578 scen nut_flat
+  step 130 close     tcp [-0.656, -0.131, 0.02] part [-0.656, -0.132, 0.0] fj 0.578 scen nut_flat
+  step 135 close     tcp [-0.656, -0.131, 0.02] part [-0.656, -0.132, 0.0] fj 0.578 scen nut_flat
+  step 140 lift      tcp [-0.656, -0.132, 0.04] part [-0.657, -0.131, 0.006] fj 0.670 scen nut_flat
+  step 145 lift      tcp [-0.658, -0.134, 0.095] part [-0.656, -0.127, 0.0] fj 0.782 scen nut_flat
+  step 150 approach  tcp [-0.66, -0.13, 0.129] part [-0.656, -0.127, 0.0] fj 0.731 scen nut_flat
+  step 155 look      tcp [-0.656, -0.127, 0.115] part [-0.656, -0.127, 0.0] fj 0.594 scen nut_flat
+  step 160 descend   tcp [-0.656, -0.127, 0.115] part [-0.656, -0.127, 0.0] fj 0.595 scen nut_flat
+  step 165 descend   tcp [-0.654, -0.127, 0.061] part [-0.656, -0.127, 0.0] fj 0.597 scen nut_flat
+  step 170 descend   tcp [-0.655, -0.127, 0.026] part [-0.656, -0.127, 0.0] fj 0.596 scen nut_flat
+  step 175 close     tcp [-0.656, -0.126, 0.02] part [-0.656, -0.127, 0.0] fj 0.580 scen nut_flat
+  step 180 close     tcp [-0.656, -0.126, 0.02] part [-0.656, -0.127, 0.0] fj 0.580 scen nut_flat
+  step 185 close     tcp [-0.656, -0.126, 0.02] part [-0.656, -0.127, 0.0] fj 0.580 scen nut_flat
+  step 190 close     tcp [-0.656, -0.126, 0.02] part [-0.656, -0.127, 0.0] fj 0.580 scen nut_flat
+  step 195 close     tcp [-0.656, -0.126, 0.02] part [-0.656, -0.127, 0.0] fj 0.580 scen nut_flat
+  step 200 close     tcp [-0.656, -0.126, 0.02] part [-0.656, -0.127, 0.0] fj 0.580 scen nut_flat
+  step 205 lift      tcp [-0.656, -0.127, 0.041] part [-0.656, -0.126, 0.007] fj 0.673 scen nut_flat
+  step 210 lift      tcp [-0.659, -0.128, 0.096] part [-0.58, -0.113, 0.012] fj 0.782 scen nut_flat
+[batch 0] wall 11.2s steps 215 success 6/8 grasped 7 gpu 1778 MB 53 C
+[event] SUMMARY {"episodes": 8, "success": 6, "success_first_try": 4, "grasped": 7, "empty_closes": 0, "drops": 0, "insert_blocked": 0, "regrasps": 0, "fails": {"fail_after_retries": 1, "lift_low": 1}, "by_scenario": {"nut_flat": {"n": 8, "success": 6}}, "by_size": {"M16": {"n": 4, "success": 3}, "M20": {"n": 4, "success": 3}}, "by_material": {"nylon": {"n": 2, "success": 1}, "aluminum": {"n": 2, "success": 1}, "brass": {"n": 2, "success": 2}, "stainless_steel": {"n": 2, "success": 2}}, "batch_wall_s": [11.25], "total_wall_s": 11.8, "episodes_per_hour": 2448.4, "policy_steps": 215, "policy_steps_per_s_wall": 19.1, "env_steps_x_realtime": 7.6, "t_success_s_median": 5.38, "t_success_s_p90": 7.55, "t_grasp_s_median": 3.85, "t_grasp_s_p90": 6.01, "lift_rise_mm_median": 94.5, "lift_rise_mm_p90": 107.6, "gpu_mem_mb_end": 1778, "gpu_temp_end": 53, "parts": ["nut_iso4032_m16x2_nylon", "nut_iso4032_m16x2_aluminum", "nut_iso4032_m16x2_brass", "nut_iso4032_m16x2_stainless_steel", "nut_iso4032_m20x2p5_nylon", "nut_iso4032_m20x2p5_aluminum", "nut_iso4032_m20x2p5_brass", "nut_iso4032_m20x2p5_stainless_steel", "nut_iso4032_m24x3_nylon", "nut_iso4032_m24x3_aluminum", "nut_iso4032_m24x3_brass", "nut_iso4032_m24x3_stainless_steel"]}

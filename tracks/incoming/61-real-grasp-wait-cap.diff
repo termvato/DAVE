@@ -1,0 +1,13 @@
+diff --git a/rcpolicy/agent.py b/rcpolicy/agent.py
+index 9a725da..2da0240 100644
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -1453,7 +1453,7 @@ class Agent:
+                 rg = os.environ.get('RCP_REALGRIP', '0')
+                 if rg == '1':
+                     g_was, g_cmd, waited = (was['proprio']['gripper'], chunk[-1][1], 0)
+-                    while i in checks and waited < 16 and (abs(g - g_was) > 0.005):
++                    while i in checks and waited < 28 and (abs(g - g_was) > 0.005):
+                         g_was, waited = (g, waited + 2)
+                         yield self.motion.hold(2, grip=g_cmd)
+                         obs = (yield OBS)

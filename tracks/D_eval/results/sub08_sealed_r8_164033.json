@@ -1,0 +1,498 @@
+{
+ "report": {
+  "build": "sub08",
+  "set": "sealed",
+  "reps": 8,
+  "round": null,
+  "wall_s": 5,
+  "variants": {
+   "normal": {
+    "proxy": "INVALID (18 tasks errored)",
+    "public": {
+     "bolt_to_tray": 0.0,
+     "bolt_and_nut_to_fixture": 0.0
+    },
+    "groups": {
+     "H1": 0.0,
+     "H2": 0.0,
+     "H3": 0.0,
+     "H4": 0.0
+    },
+    "tasks": {
+     "bolt_to_tray": {
+      "group": "public",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "bolt_and_nut_to_fixture": {
+      "group": "public",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_b16_hole_d30": {
+      "group": "H1",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_b24_hole_d16": {
+      "group": "H1",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_b30_hole": {
+      "group": "H1",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_b24_hole": {
+      "group": "H1",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_n24_pocket_d36": {
+      "group": "H2",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_n30_pocket_d24": {
+      "group": "H2",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_n36_pocket": {
+      "group": "H2",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_n24_pocket": {
+      "group": "H2",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_n36_tray": {
+      "group": "H3",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_b24_tray": {
+      "group": "H3",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_w33_m16": {
+      "group": "H3",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_b16_tray_dn": {
+      "group": "H3",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_b24n24": {
+      "group": "H4",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_b30n36_nf": {
+      "group": "H4",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_b16n30_bf": {
+      "group": "H4",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_b30n24": {
+      "group": "H4",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     }
+    },
+    "errors": [
+     {
+      "task": "bolt_to_tray",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "bolt_and_nut_to_fixture",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_b16_hole_d30",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_b24_hole_d16",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_b30_hole",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_b24_hole",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_n24_pocket_d36",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_n30_pocket_d24",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_n36_pocket",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_n24_pocket",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_n36_tray",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_b24_tray",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_w33_m16",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_b16_tray_dn",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_b24n24",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_b30n36_nf",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_b16n30_bf",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     },
+     {
+      "task": "s_b30n24",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     }
+    ]
+   }
+  }
+ },
+ "raw": [
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  }
+ ]
+}

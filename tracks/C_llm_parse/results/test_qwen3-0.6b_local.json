@@ -1,0 +1,46 @@
+{
+ "split": "test",
+ "results": [
+  {
+   "name": "qwen3-0.6b LLM only",
+   "n": 312,
+   "correct": 36,
+   "acc": 0.1154,
+   "by_cat": {
+    "public": "5/12",
+    "hand": "2/28",
+    "single": "28/112",
+    "two_unordered": "0/80",
+    "two_ordered": "1/80"
+   },
+   "lat_mean_s": 1.4277,
+   "lat_p50_s": 0.5818,
+   "lat_max_s": 7.7319,
+   "model": "qwen3-0.6b",
+   "device": "cuda",
+   "load_s": 2.01,
+   "first_call_s": 0.801,
+   "invalid_json_or_schema": 229,
+   "torch": "2.11.0+cu128",
+   "params_M": 596.0,
+   "gpu_peak_GB": 1.82,
+   "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU"
+  },
+  {
+   "name": "qwen3-0.6b LLM + rule fallback",
+   "n": 312,
+   "correct": 251,
+   "acc": 0.8045,
+   "by_cat": {
+    "public": "11/12",
+    "hand": "16/28",
+    "single": "98/112",
+    "two_unordered": "66/80",
+    "two_ordered": "60/80"
+   },
+   "lat_mean_s": 1.4277,
+   "lat_p50_s": 0.5818,
+   "lat_max_s": 7.7319
+  }
+ ]
+}

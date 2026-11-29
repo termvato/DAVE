@@ -1,0 +1,1753 @@
+{
+ "kind": "expert",
+ "label": "expert",
+ "bank": "full",
+ "scorer": "engine-v2",
+ "summary": {
+  "tasks": {
+   "bolt_and_nut_to_fixture": {
+    "safety_over": {
+     "tcp_force_n": 3,
+     "momentum_kg_m_s": 0,
+     "power_w": 0
+    },
+    "n": 100,
+    "success": 97,
+    "rate": 0.97,
+    "wilson95": [
+     0.915,
+     0.99
+    ],
+    "points_mean": 87.42,
+    "points_ci95": [
+     84.4,
+     90.44
+    ],
+    "steps_success_mean": 329.9,
+    "q_success_mean": 0.824,
+    "q_limits": {
+     "bolt_m16x50 position": 63,
+     "none": 34
+    },
+    "end_reasons": {
+     "done": 97,
+     "step_limit": 3
+    },
+    "failed_seeds": [
+     1054,
+     1056,
+     1084
+    ]
+   }
+  },
+  "est_total": 87.42
+ },
+ "episodes": [
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1000,
+   "success": true,
+   "score": 85.13804737663231,
+   "steps": 395,
+   "quality": 0.7197934713263227,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 2.91,
+   "safety_peaks": {
+    "tcp_force_n": 36.5,
+    "momentum_kg_m_s": 5.5,
+    "power_w": 52.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1001,
+   "success": true,
+   "score": 82.1808792789297,
+   "steps": 264,
+   "quality": 0.45376127941521877,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.99,
+   "safety_peaks": {
+    "tcp_force_n": 18.3,
+    "momentum_kg_m_s": 9.4,
+    "power_w": 68.5
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1002,
+   "success": true,
+   "score": 96.30786607535354,
+   "steps": 274,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.97,
+   "safety_peaks": {
+    "tcp_force_n": 39.6,
+    "momentum_kg_m_s": 7.6,
+    "power_w": 61.6
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1003,
+   "success": true,
+   "score": 83.60956656224462,
+   "steps": 398,
+   "quality": 0.6504925502706997,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 2.87,
+   "safety_peaks": {
+    "tcp_force_n": 19.9,
+    "momentum_kg_m_s": 5.7,
+    "power_w": 51.1
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1004,
+   "success": true,
+   "score": 96.5200309344505,
+   "steps": 270,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.83,
+   "safety_peaks": {
+    "tcp_force_n": 42.5,
+    "momentum_kg_m_s": 7.8,
+    "power_w": 65.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1005,
+   "success": true,
+   "score": 86.55726014253435,
+   "steps": 489,
+   "quality": 0.9223442459089022,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.69,
+   "safety_peaks": {
+    "tcp_force_n": 52.2,
+    "momentum_kg_m_s": 5.8,
+    "power_w": 49.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1006,
+   "success": true,
+   "score": 95.79071570991198,
+   "steps": 284,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.01,
+   "safety_peaks": {
+    "tcp_force_n": 32.9,
+    "momentum_kg_m_s": 7.4,
+    "power_w": 56.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1007,
+   "success": true,
+   "score": 87.7788378005668,
+   "steps": 238,
+   "quality": 0.6273405781206999,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.84,
+   "safety_peaks": {
+    "tcp_force_n": 31.3,
+    "momentum_kg_m_s": 8.4,
+    "power_w": 66.0
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1008,
+   "success": true,
+   "score": 94.86085075747852,
+   "steps": 295,
+   "quality": 0.9848816450052335,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.99,
+   "safety_peaks": {
+    "tcp_force_n": 15.1,
+    "momentum_kg_m_s": 7.5,
+    "power_w": 61.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1009,
+   "success": true,
+   "score": 97.10170295257984,
+   "steps": 226,
+   "quality": 0.9317655497493762,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.67,
+   "safety_peaks": {
+    "tcp_force_n": 5.0,
+    "momentum_kg_m_s": 9.2,
+    "power_w": 69.8
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1010,
+   "success": true,
+   "score": 84.62250718565875,
+   "steps": 432,
+   "quality": 0.7407809994639133,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.26,
+   "safety_peaks": {
+    "tcp_force_n": 25.0,
+    "momentum_kg_m_s": 6.4,
+    "power_w": 53.8
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1011,
+   "success": true,
+   "score": 95.12090649517847,
+   "steps": 240,
+   "quality": 0.8902036356167743,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.66,
+   "safety_peaks": {
+    "tcp_force_n": 13.2,
+    "momentum_kg_m_s": 9.0,
+    "power_w": 68.0
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1012,
+   "success": true,
+   "score": 87.97615219411324,
+   "steps": 273,
+   "quality": 0.6819321876988963,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.8,
+   "safety_peaks": {
+    "tcp_force_n": 37.5,
+    "momentum_kg_m_s": 7.8,
+    "power_w": 63.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1013,
+   "success": true,
+   "score": 96.5200309344505,
+   "steps": 270,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.98,
+   "safety_peaks": {
+    "tcp_force_n": 35.4,
+    "momentum_kg_m_s": 8.8,
+    "power_w": 63.8
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1014,
+   "success": true,
+   "score": 88.18110773244229,
+   "steps": 279,
+   "quality": 0.6980122866230599,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.04,
+   "safety_peaks": {
+    "tcp_force_n": 36.4,
+    "momentum_kg_m_s": 6.9,
+    "power_w": 55.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1015,
+   "success": true,
+   "score": 86.14268971366533,
+   "steps": 430,
+   "quality": 0.8150297436429357,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.56,
+   "safety_peaks": {
+    "tcp_force_n": 5.4,
+    "momentum_kg_m_s": 6.0,
+    "power_w": 59.6
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1016,
+   "success": true,
+   "score": 97.74622380109005,
+   "steps": 248,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.91,
+   "safety_peaks": {
+    "tcp_force_n": 40.4,
+    "momentum_kg_m_s": 7.8,
+    "power_w": 63.5
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1017,
+   "success": true,
+   "score": 85.86117929955235,
+   "steps": 442,
+   "quality": 0.8172006531022427,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.58,
+   "safety_peaks": {
+    "tcp_force_n": 26.5,
+    "momentum_kg_m_s": 6.0,
+    "power_w": 45.7
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1018,
+   "success": true,
+   "score": 95.68947353717492,
+   "steps": 286,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.05,
+   "safety_peaks": {
+    "tcp_force_n": 79.5,
+    "momentum_kg_m_s": 7.2,
+    "power_w": 59.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1019,
+   "success": true,
+   "score": 99.08639728080693,
+   "steps": 226,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.81,
+   "safety_peaks": {
+    "tcp_force_n": 7.7,
+    "momentum_kg_m_s": 8.7,
+    "power_w": 65.5
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1020,
+   "success": true,
+   "score": 81.30577225140023,
+   "steps": 432,
+   "quality": 0.5727541222422957,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.55,
+   "safety_peaks": {
+    "tcp_force_n": 15.1,
+    "momentum_kg_m_s": 5.6,
+    "power_w": 46.6
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1021,
+   "success": true,
+   "score": 86.92668761547077,
+   "steps": 222,
+   "quality": 0.5768358548522816,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.83,
+   "safety_peaks": {
+    "tcp_force_n": 3.2,
+    "momentum_kg_m_s": 6.4,
+    "power_w": 45.1
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1022,
+   "success": true,
+   "score": 80.81260525623142,
+   "steps": 577,
+   "quality": 0.6947228551742552,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 2.28,
+   "safety_peaks": {
+    "tcp_force_n": 21.2,
+    "momentum_kg_m_s": 6.6,
+    "power_w": 52.7
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1023,
+   "success": true,
+   "score": 88.84086820303351,
+   "steps": 298,
+   "quality": 0.7507368328861691,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.07,
+   "safety_peaks": {
+    "tcp_force_n": 46.5,
+    "momentum_kg_m_s": 6.6,
+    "power_w": 48.8
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1024,
+   "success": true,
+   "score": 93.09018648126914,
+   "steps": 256,
+   "quality": 0.8461605221955292,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.9,
+   "safety_peaks": {
+    "tcp_force_n": 43.5,
+    "momentum_kg_m_s": 7.5,
+    "power_w": 57.7
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1025,
+   "success": true,
+   "score": 92.48929296144507,
+   "steps": 235,
+   "quality": 0.7884612141509123,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.84,
+   "safety_peaks": {
+    "tcp_force_n": 3.2,
+    "momentum_kg_m_s": 9.2,
+    "power_w": 66.0
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1026,
+   "success": true,
+   "score": 95.63911763820192,
+   "steps": 287,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.06,
+   "safety_peaks": {
+    "tcp_force_n": 31.6,
+    "momentum_kg_m_s": 7.7,
+    "power_w": 63.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1027,
+   "success": true,
+   "score": 85.635889600715,
+   "steps": 440,
+   "quality": 0.8028867249893328,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.6,
+   "safety_peaks": {
+    "tcp_force_n": 142.6,
+    "momentum_kg_m_s": 6.1,
+    "power_w": 50.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1028,
+   "success": true,
+   "score": 94.44263456436028,
+   "steps": 254,
+   "quality": 0.892023329192801,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.93,
+   "safety_peaks": {
+    "tcp_force_n": 81.5,
+    "momentum_kg_m_s": 7.9,
+    "power_w": 60.6
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1029,
+   "success": true,
+   "score": 89.70595475769156,
+   "steps": 433,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.51,
+   "safety_peaks": {
+    "tcp_force_n": 42.6,
+    "momentum_kg_m_s": 5.5,
+    "power_w": 52.6
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1030,
+   "success": true,
+   "score": 83.54047362374546,
+   "steps": 260,
+   "quality": 0.5003036905815198,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.94,
+   "safety_peaks": {
+    "tcp_force_n": 71.0,
+    "momentum_kg_m_s": 7.4,
+    "power_w": 60.9
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1031,
+   "success": true,
+   "score": 95.79071570991198,
+   "steps": 284,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.04,
+   "safety_peaks": {
+    "tcp_force_n": 34.3,
+    "momentum_kg_m_s": 8.5,
+    "power_w": 63.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1032,
+   "success": true,
+   "score": 85.61247154534922,
+   "steps": 417,
+   "quality": 0.7710185683281822,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.48,
+   "safety_peaks": {
+    "tcp_force_n": 14.4,
+    "momentum_kg_m_s": 5.5,
+    "power_w": 56.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1033,
+   "success": true,
+   "score": 97.63034405833794,
+   "steps": 250,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.89,
+   "safety_peaks": {
+    "tcp_force_n": 39.3,
+    "momentum_kg_m_s": 7.1,
+    "power_w": 58.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1034,
+   "success": true,
+   "score": 82.63356037426533,
+   "steps": 424,
+   "quality": 0.6313944481227665,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.61,
+   "safety_peaks": {
+    "tcp_force_n": 15.0,
+    "momentum_kg_m_s": 5.8,
+    "power_w": 51.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1035,
+   "success": true,
+   "score": 93.29076573829957,
+   "steps": 270,
+   "quality": 0.8782329777769607,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.0,
+   "safety_peaks": {
+    "tcp_force_n": 45.2,
+    "momentum_kg_m_s": 7.8,
+    "power_w": 55.5
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1036,
+   "success": true,
+   "score": 90.99886673993649,
+   "steps": 264,
+   "quality": 0.7822483434890848,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.96,
+   "safety_peaks": {
+    "tcp_force_n": 46.4,
+    "momentum_kg_m_s": 7.5,
+    "power_w": 60.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1037,
+   "success": true,
+   "score": 99.27918790575576,
+   "steps": 223,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.81,
+   "safety_peaks": {
+    "tcp_force_n": 7.8,
+    "momentum_kg_m_s": 8.7,
+    "power_w": 65.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1038,
+   "success": true,
+   "score": 90.6507819518317,
+   "steps": 392,
+   "quality": 0.9768078870293543,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.34,
+   "safety_peaks": {
+    "tcp_force_n": 83.8,
+    "momentum_kg_m_s": 7.6,
+    "power_w": 58.6
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1039,
+   "success": true,
+   "score": 84.27456386637822,
+   "steps": 447,
+   "quality": 0.7416561187549271,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.59,
+   "safety_peaks": {
+    "tcp_force_n": 50.7,
+    "momentum_kg_m_s": 6.5,
+    "power_w": 64.1
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1040,
+   "success": true,
+   "score": 96.62729500038108,
+   "steps": 268,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.97,
+   "safety_peaks": {
+    "tcp_force_n": 82.8,
+    "momentum_kg_m_s": 7.7,
+    "power_w": 58.1
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1041,
+   "success": true,
+   "score": 85.56815678756669,
+   "steps": 243,
+   "quality": 0.5552112138822779,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.89,
+   "safety_peaks": {
+    "tcp_force_n": 20.4,
+    "momentum_kg_m_s": 7.9,
+    "power_w": 53.6
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1042,
+   "success": true,
+   "score": 97.40134003723715,
+   "steps": 254,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.94,
+   "safety_peaks": {
+    "tcp_force_n": 31.5,
+    "momentum_kg_m_s": 7.8,
+    "power_w": 63.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1043,
+   "success": true,
+   "score": 90.96337578841026,
+   "steps": 254,
+   "quality": 0.7650492917471191,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.96,
+   "safety_peaks": {
+    "tcp_force_n": 18.0,
+    "momentum_kg_m_s": 9.0,
+    "power_w": 68.5
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1044,
+   "success": true,
+   "score": 79.03348353952627,
+   "steps": 421,
+   "quality": 0.44917178092389776,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.56,
+   "safety_peaks": {
+    "tcp_force_n": 21.5,
+    "momentum_kg_m_s": 6.6,
+    "power_w": 73.9
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1045,
+   "success": true,
+   "score": 97.45825115801571,
+   "steps": 253,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.92,
+   "safety_peaks": {
+    "tcp_force_n": 39.1,
+    "momentum_kg_m_s": 8.7,
+    "power_w": 62.0
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1046,
+   "success": true,
+   "score": 80.18002175112146,
+   "steps": 395,
+   "quality": 0.48404612643293876,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.55,
+   "safety_peaks": {
+    "tcp_force_n": 10.9,
+    "momentum_kg_m_s": 5.5,
+    "power_w": 49.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1047,
+   "success": true,
+   "score": 97.45825115801571,
+   "steps": 253,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.94,
+   "safety_peaks": {
+    "tcp_force_n": 19.0,
+    "momentum_kg_m_s": 8.8,
+    "power_w": 63.0
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1048,
+   "success": true,
+   "score": 96.30786607535354,
+   "steps": 274,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.03,
+   "safety_peaks": {
+    "tcp_force_n": 80.3,
+    "momentum_kg_m_s": 7.1,
+    "power_w": 60.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1049,
+   "success": true,
+   "score": 97.86304185156641,
+   "steps": 246,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.88,
+   "safety_peaks": {
+    "tcp_force_n": 22.8,
+    "momentum_kg_m_s": 7.7,
+    "power_w": 54.0
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1050,
+   "success": true,
+   "score": 92.71974292435785,
+   "steps": 260,
+   "quality": 0.8394662956387352,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.92,
+   "safety_peaks": {
+    "tcp_force_n": 56.1,
+    "momentum_kg_m_s": 6.5,
+    "power_w": 42.7
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1051,
+   "success": true,
+   "score": 86.12474729258412,
+   "steps": 555,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 2.14,
+   "safety_peaks": {
+    "tcp_force_n": 10.8,
+    "momentum_kg_m_s": 5.9,
+    "power_w": 58.0
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1052,
+   "success": true,
+   "score": 91.17793893188528,
+   "steps": 391,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.47,
+   "safety_peaks": {
+    "tcp_force_n": 147.3,
+    "momentum_kg_m_s": 7.8,
+    "power_w": 85.9
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1053,
+   "success": true,
+   "score": 88.49108123702754,
+   "steps": 266,
+   "quality": 0.6916338315024745,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.99,
+   "safety_peaks": {
+    "tcp_force_n": 44.7,
+    "momentum_kg_m_s": 8.0,
+    "power_w": 54.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1054,
+   "success": false,
+   "score": 2.0006686012557493,
+   "steps": 1200,
+   "quality": 0.0,
+   "quality_limit": null,
+   "end_reason": "step_limit",
+   "error": null,
+   "wall_s": 4.0,
+   "safety_peaks": {
+    "tcp_force_n": 109.1,
+    "momentum_kg_m_s": 7.1,
+    "power_w": 56.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1055,
+   "success": true,
+   "score": 97.9218075149331,
+   "steps": 245,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.91,
+   "safety_peaks": {
+    "tcp_force_n": 26.7,
+    "momentum_kg_m_s": 9.0,
+    "power_w": 64.9
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1056,
+   "success": false,
+   "score": 8.137464591407234,
+   "steps": 1200,
+   "quality": 0.0,
+   "quality_limit": null,
+   "end_reason": "step_limit",
+   "error": null,
+   "wall_s": 4.31,
+   "safety_peaks": {
+    "tcp_force_n": 144.5,
+    "momentum_kg_m_s": 6.4,
+    "power_w": 53.5
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1057,
+   "success": true,
+   "score": 91.05936710531087,
+   "steps": 233,
+   "quality": 0.7351507311428606,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.83,
+   "safety_peaks": {
+    "tcp_force_n": 9.3,
+    "momentum_kg_m_s": 9.1,
+    "power_w": 68.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1058,
+   "success": true,
+   "score": 80.67569826764603,
+   "steps": 398,
+   "quality": 0.510263288715361,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.46,
+   "safety_peaks": {
+    "tcp_force_n": 14.5,
+    "momentum_kg_m_s": 5.7,
+    "power_w": 47.1
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1059,
+   "success": true,
+   "score": 92.7429296857464,
+   "steps": 245,
+   "quality": 0.8145221140709841,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.87,
+   "safety_peaks": {
+    "tcp_force_n": 33.9,
+    "momentum_kg_m_s": 9.1,
+    "power_w": 69.0
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1060,
+   "success": true,
+   "score": 94.49087727870852,
+   "steps": 286,
+   "quality": 0.9533429030092068,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.97,
+   "safety_peaks": {
+    "tcp_force_n": 79.4,
+    "momentum_kg_m_s": 7.5,
+    "power_w": 54.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1061,
+   "success": true,
+   "score": 89.31157164642121,
+   "steps": 445,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.33,
+   "safety_peaks": {
+    "tcp_force_n": 48.5,
+    "momentum_kg_m_s": 6.5,
+    "power_w": 49.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1062,
+   "success": true,
+   "score": 84.7709678214268,
+   "steps": 383,
+   "quality": 0.6877837247915434,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.11,
+   "safety_peaks": {
+    "tcp_force_n": 139.5,
+    "momentum_kg_m_s": 7.6,
+    "power_w": 87.1
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1063,
+   "success": true,
+   "score": 79.0323030011949,
+   "steps": 584,
+   "quality": 0.5868965199829225,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.77,
+   "safety_peaks": {
+    "tcp_force_n": 27.0,
+    "momentum_kg_m_s": 9.3,
+    "power_w": 60.8
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1064,
+   "success": true,
+   "score": 83.42376189722272,
+   "steps": 385,
+   "quality": 0.6272480941476722,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.04,
+   "safety_peaks": {
+    "tcp_force_n": 87.0,
+    "momentum_kg_m_s": 7.5,
+    "power_w": 57.8
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1065,
+   "success": true,
+   "score": 96.36061549576029,
+   "steps": 273,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.02,
+   "safety_peaks": {
+    "tcp_force_n": 20.7,
+    "momentum_kg_m_s": 8.3,
+    "power_w": 56.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1066,
+   "success": true,
+   "score": 92.2044746908914,
+   "steps": 273,
+   "quality": 0.8423352138519932,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.99,
+   "safety_peaks": {
+    "tcp_force_n": 3.7,
+    "momentum_kg_m_s": 7.6,
+    "power_w": 60.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1067,
+   "success": true,
+   "score": 85.60745083521319,
+   "steps": 236,
+   "quality": 0.5483656949925446,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.86,
+   "safety_peaks": {
+    "tcp_force_n": 3.6,
+    "momentum_kg_m_s": 9.2,
+    "power_w": 65.9
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1068,
+   "success": true,
+   "score": 89.47458976971221,
+   "steps": 440,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.62,
+   "safety_peaks": {
+    "tcp_force_n": 86.6,
+    "momentum_kg_m_s": 5.7,
+    "power_w": 48.1
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1069,
+   "success": true,
+   "score": 86.66980740198625,
+   "steps": 262,
+   "quality": 0.6184549255707941,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.98,
+   "safety_peaks": {
+    "tcp_force_n": 20.8,
+    "momentum_kg_m_s": 9.2,
+    "power_w": 65.7
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1070,
+   "success": true,
+   "score": 83.2744462284184,
+   "steps": 565,
+   "quality": 0.836601052814049,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 2.25,
+   "safety_peaks": {
+    "tcp_force_n": 30.0,
+    "momentum_kg_m_s": 5.4,
+    "power_w": 49.7
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1071,
+   "success": true,
+   "score": 92.7558108043801,
+   "steps": 224,
+   "quality": 0.7789181248872601,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.82,
+   "safety_peaks": {
+    "tcp_force_n": 5.2,
+    "momentum_kg_m_s": 8.7,
+    "power_w": 64.7
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1072,
+   "success": true,
+   "score": 94.34197941604253,
+   "steps": 314,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.12,
+   "safety_peaks": {
+    "tcp_force_n": 86.9,
+    "momentum_kg_m_s": 7.0,
+    "power_w": 55.8
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1073,
+   "success": true,
+   "score": 89.57329220995283,
+   "steps": 437,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.59,
+   "safety_peaks": {
+    "tcp_force_n": 44.8,
+    "momentum_kg_m_s": 6.6,
+    "power_w": 55.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1074,
+   "success": true,
+   "score": 94.34197941604253,
+   "steps": 314,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.14,
+   "safety_peaks": {
+    "tcp_force_n": 184.6,
+    "momentum_kg_m_s": 6.9,
+    "power_w": 117.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1075,
+   "success": true,
+   "score": 88.72297893619137,
+   "steps": 403,
+   "quality": 0.9026677967902615,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.41,
+   "safety_peaks": {
+    "tcp_force_n": 96.8,
+    "momentum_kg_m_s": 5.7,
+    "power_w": 46.9
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1076,
+   "success": true,
+   "score": 95.74000581443777,
+   "steps": 285,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.0,
+   "safety_peaks": {
+    "tcp_force_n": 87.2,
+    "momentum_kg_m_s": 7.0,
+    "power_w": 59.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1077,
+   "success": true,
+   "score": 95.48437730233259,
+   "steps": 279,
+   "quality": 0.9784006967971716,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.93,
+   "safety_peaks": {
+    "tcp_force_n": 26.3,
+    "momentum_kg_m_s": 9.2,
+    "power_w": 63.9
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1078,
+   "success": true,
+   "score": 87.25771644316092,
+   "steps": 410,
+   "quality": 0.8421115241293708,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.51,
+   "safety_peaks": {
+    "tcp_force_n": 69.0,
+    "momentum_kg_m_s": 8.2,
+    "power_w": 60.7
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1079,
+   "success": true,
+   "score": 94.37018746019191,
+   "steps": 246,
+   "quality": 0.8746420290368212,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.88,
+   "safety_peaks": {
+    "tcp_force_n": 36.1,
+    "momentum_kg_m_s": 7.1,
+    "power_w": 45.8
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1080,
+   "success": true,
+   "score": 89.94109070270042,
+   "steps": 426,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.54,
+   "safety_peaks": {
+    "tcp_force_n": 34.9,
+    "momentum_kg_m_s": 5.9,
+    "power_w": 47.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1081,
+   "success": true,
+   "score": 97.33362640716959,
+   "steps": 246,
+   "quality": 0.9809993665724958,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.9,
+   "safety_peaks": {
+    "tcp_force_n": 24.2,
+    "momentum_kg_m_s": 8.8,
+    "power_w": 65.1
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1082,
+   "success": true,
+   "score": 83.82413573757607,
+   "steps": 317,
+   "quality": 0.571132076174527,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.16,
+   "safety_peaks": {
+    "tcp_force_n": 50.1,
+    "momentum_kg_m_s": 8.1,
+    "power_w": 62.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1083,
+   "success": true,
+   "score": 84.8000131773875,
+   "steps": 250,
+   "quality": 0.5356434630759271,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.9,
+   "safety_peaks": {
+    "tcp_force_n": 34.6,
+    "momentum_kg_m_s": 9.1,
+    "power_w": 68.8
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1084,
+   "success": false,
+   "score": 7.5,
+   "steps": 1200,
+   "quality": 0.0,
+   "quality_limit": null,
+   "end_reason": "step_limit",
+   "error": null,
+   "wall_s": 3.61,
+   "safety_peaks": {
+    "tcp_force_n": 154.8,
+    "momentum_kg_m_s": 7.8,
+    "power_w": 106.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1085,
+   "success": true,
+   "score": 88.9592867633114,
+   "steps": 456,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.58,
+   "safety_peaks": {
+    "tcp_force_n": 34.7,
+    "momentum_kg_m_s": 6.0,
+    "power_w": 60.0
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1086,
+   "success": true,
+   "score": 90.71997694806112,
+   "steps": 289,
+   "quality": 0.8113095138752988,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.04,
+   "safety_peaks": {
+    "tcp_force_n": 54.1,
+    "momentum_kg_m_s": 7.9,
+    "power_w": 60.9
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1087,
+   "success": true,
+   "score": 82.12855160567386,
+   "steps": 406,
+   "quality": 0.5877709163626551,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.43,
+   "safety_peaks": {
+    "tcp_force_n": 4.2,
+    "momentum_kg_m_s": 5.5,
+    "power_w": 46.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1088,
+   "success": true,
+   "score": 85.58313996525317,
+   "steps": 288,
+   "quality": 0.6089795770693681,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.96,
+   "safety_peaks": {
+    "tcp_force_n": 64.4,
+    "momentum_kg_m_s": 7.4,
+    "power_w": 59.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1089,
+   "success": true,
+   "score": 91.38356106893423,
+   "steps": 232,
+   "quality": 0.7448544062046275,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.69,
+   "safety_peaks": {
+    "tcp_force_n": 24.1,
+    "momentum_kg_m_s": 8.5,
+    "power_w": 67.1
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1090,
+   "success": true,
+   "score": 88.43122317156485,
+   "steps": 473,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.41,
+   "safety_peaks": {
+    "tcp_force_n": 117.4,
+    "momentum_kg_m_s": 6.7,
+    "power_w": 52.4
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1091,
+   "success": true,
+   "score": 85.21195882471044,
+   "steps": 225,
+   "quality": 0.5218443614695779,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.82,
+   "safety_peaks": {
+    "tcp_force_n": 6.1,
+    "momentum_kg_m_s": 8.6,
+    "power_w": 65.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1092,
+   "success": true,
+   "score": 90.92194069952232,
+   "steps": 398,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.46,
+   "safety_peaks": {
+    "tcp_force_n": 40.3,
+    "momentum_kg_m_s": 5.9,
+    "power_w": 45.8
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1093,
+   "success": true,
+   "score": 81.28649222533414,
+   "steps": 351,
+   "quality": 0.4964387319379017,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.27,
+   "safety_peaks": {
+    "tcp_force_n": 83.3,
+    "momentum_kg_m_s": 8.7,
+    "power_w": 70.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1094,
+   "success": true,
+   "score": 87.71716648933595,
+   "steps": 497,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.77,
+   "safety_peaks": {
+    "tcp_force_n": 52.7,
+    "momentum_kg_m_s": 7.9,
+    "power_w": 76.9
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1095,
+   "success": true,
+   "score": 97.06450877467427,
+   "steps": 260,
+   "quality": 1.0,
+   "quality_limit": null,
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 0.96,
+   "safety_peaks": {
+    "tcp_force_n": 45.5,
+    "momentum_kg_m_s": 9.3,
+    "power_w": 70.9
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1096,
+   "success": true,
+   "score": 81.48167184365167,
+   "steps": 292,
+   "quality": 0.45221340611545674,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.06,
+   "safety_peaks": {
+    "tcp_force_n": 85.1,
+    "momentum_kg_m_s": 7.8,
+    "power_w": 56.3
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1097,
+   "success": true,
+   "score": 86.42793666570168,
+   "steps": 440,
+   "quality": 0.8435575208496133,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.56,
+   "safety_peaks": {
+    "tcp_force_n": 43.4,
+    "momentum_kg_m_s": 6.3,
+    "power_w": 55.5
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1098,
+   "success": true,
+   "score": 94.48813301024865,
+   "steps": 288,
+   "quality": 0.9569812577600993,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.06,
+   "safety_peaks": {
+    "tcp_force_n": 150.0,
+    "momentum_kg_m_s": 6.7,
+    "power_w": 91.2
+   }
+  },
+  {
+   "task": "bolt_and_nut_to_fixture",
+   "seed": 1099,
+   "success": true,
+   "score": 84.63059465660216,
+   "steps": 446,
+   "quality": 0.758880235418745,
+   "quality_limit": "bolt_m16x50 position",
+   "end_reason": "done",
+   "error": null,
+   "wall_s": 1.66,
+   "safety_peaks": {
+    "tcp_force_n": 254.7,
+    "momentum_kg_m_s": 6.6,
+    "power_w": 95.7
+   }
+  }
+ ],
+ "params": {
+  "servo_tol_pre": 0.002,
+  "servo_max_pre": 20,
+  "servo_max_ins": 12
+ },
+ "wall_s": 22.9
+}

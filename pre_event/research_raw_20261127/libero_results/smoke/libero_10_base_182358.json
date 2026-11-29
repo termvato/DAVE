@@ -1,0 +1,150 @@
+{
+ "policy": "lerobot/smolvla_libero",
+ "suite": "libero_10",
+ "seed": 1000,
+ "n_episodes_per_task": 10,
+ "task_ids": [
+  0
+ ],
+ "wall_s": 181.9,
+ "rows": [
+  {
+   "suite": "libero_10",
+   "task_id": 0,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "condition": "base",
+   "episode": 0,
+   "success": false,
+   "alt_task_id": null,
+   "alt_task": null,
+   "alt_success": null,
+   "steps": 520,
+   "n_action_steps": 50
+  },
+  {
+   "suite": "libero_10",
+   "task_id": 0,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "condition": "base",
+   "episode": 1,
+   "success": true,
+   "alt_task_id": null,
+   "alt_task": null,
+   "alt_success": null,
+   "steps": 263,
+   "n_action_steps": 50
+  },
+  {
+   "suite": "libero_10",
+   "task_id": 0,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "condition": "base",
+   "episode": 2,
+   "success": true,
+   "alt_task_id": null,
+   "alt_task": null,
+   "alt_success": null,
+   "steps": 245,
+   "n_action_steps": 50
+  },
+  {
+   "suite": "libero_10",
+   "task_id": 0,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "condition": "base",
+   "episode": 3,
+   "success": false,
+   "alt_task_id": null,
+   "alt_task": null,
+   "alt_success": null,
+   "steps": 520,
+   "n_action_steps": 50
+  },
+  {
+   "suite": "libero_10",
+   "task_id": 0,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "condition": "base",
+   "episode": 4,
+   "success": false,
+   "alt_task_id": null,
+   "alt_task": null,
+   "alt_success": null,
+   "steps": 520,
+   "n_action_steps": 50
+  },
+  {
+   "suite": "libero_10",
+   "task_id": 0,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "condition": "base",
+   "episode": 5,
+   "success": false,
+   "alt_task_id": null,
+   "alt_task": null,
+   "alt_success": null,
+   "steps": 520,
+   "n_action_steps": 50
+  },
+  {
+   "suite": "libero_10",
+   "task_id": 0,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "condition": "base",
+   "episode": 6,
+   "success": false,
+   "alt_task_id": null,
+   "alt_task": null,
+   "alt_success": null,
+   "steps": 520,
+   "n_action_steps": 50
+  },
+  {
+   "suite": "libero_10",
+   "task_id": 0,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "condition": "base",
+   "episode": 7,
+   "success": false,
+   "alt_task_id": null,
+   "alt_task": null,
+   "alt_success": null,
+   "steps": 520,
+   "n_action_steps": 50
+  },
+  {
+   "suite": "libero_10",
+   "task_id": 0,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "condition": "base",
+   "episode": 8,
+   "success": false,
+   "alt_task_id": null,
+   "alt_task": null,
+   "alt_success": null,
+   "steps": 520,
+   "n_action_steps": 50
+  },
+  {
+   "suite": "libero_10",
+   "task_id": 0,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "condition": "base",
+   "episode": 9,
+   "success": false,
+   "alt_task_id": null,
+   "alt_task": null,
+   "alt_success": null,
+   "steps": 520,
+   "n_action_steps": 50,
+   "_timing": {
+    "cond_s": 147.2,
+    "reset_s": 53.6,
+    "policy_s": 11.2,
+    "sim_s": 79.9,
+    "steps": 520,
+    "load_s": 19.3
+   }
+  }
+ ]
+}

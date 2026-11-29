@@ -1,0 +1,36 @@
+[
+ {
+  "outcome": "Completed",
+  "reason": "",
+  "steps": 200,
+  "duration_s": 10.05,
+  "late": 0,
+  "retries": 0,
+  "timeouts": 0,
+  "conn_errors": 0,
+  "latency_ms": {
+   "p50": 0.71,
+   "p90": 0.89,
+   "p99": 1.13,
+   "max": 1.65,
+   "n": 200,
+   "over_50ms": 0,
+   "over_100ms": 0
+  },
+  "chunk_sizes": {
+   "1": 200
+  },
+  "max_tracking_error": 0.2,
+  "dup_checks": 0,
+  "dup_mismatch": 0,
+  "action_sources": {
+   "plan": 200
+  },
+  "warnings": [],
+  "server_handle_ms": {
+   "p50": 0.15,
+   "p99": 0.3,
+   "max": 0.64
+  }
+ }
+]

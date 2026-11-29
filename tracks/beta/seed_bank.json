@@ -1,0 +1,10 @@
+{
+  "note": "Shared seed banks for local scoring (track B referee). Same bank + same script for every track. 'public' = the practice seeds; 'dev'/'full' = fresh seeds the practice runner never shows by default. Judged starts are unpublished, within the public ranges (some vary more).",
+  "banks": {
+    "public": "0-3",
+    "smoke": "1000-1003",
+    "dev": "1000-1019",
+    "full": "1000-1099",
+    "big": "1000-1999"
+  }
+}

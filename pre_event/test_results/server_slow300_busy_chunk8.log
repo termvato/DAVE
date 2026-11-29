@@ -1,0 +1,6 @@
+2026-11-27 18:27:18,589 INFO replay: 560 steps (28.0 s at 20 Hz) from /home/termvato/VatoLabs/reality-check-hack/test_results/replay_recording.json
+2026-11-27 18:27:18,595 INFO serving on http://0.0.0.0:8106 (healthz up, not ready yet); policy slow(replay,300ms,busy); ServerConfig(reply_chunk=8, execute_n=8, wait_ms=25.0, max_delta=0.05, track_cap=0.2, cap_lag_steps=-1, blend_steps=0, gripper_hysteresis=False, grip_close_below=0.4, grip_open_above=0.6, grip_closed_level=0.0, grip_open_level=1.0, debug_fields=True, decimals=6)
+2026-11-27 18:27:18,896 INFO warmup 0: chunk (50, 6) in 300.2 ms
+2026-11-27 18:27:19,197 INFO warmup 1: chunk (50, 6) in 300.1 ms
+2026-11-27 18:27:19,197 INFO ready after 0.6 s
+2026-11-27 18:27:21,702 INFO episode 1795800441700 started at [-3.1477, -1.6507, -2.4943, -0.617, 1.4267, -4.5194]

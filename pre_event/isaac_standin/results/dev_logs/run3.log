@@ -1,0 +1,128 @@
+[3gH    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H   [INFO] Using python from: /home/termvato/IsaacLab/_isaac_sim/python.sh
+[INFO][AppLauncher]: Using device: cuda:0
+[INFO][AppLauncher]: Loading experience file: /home/termvato/IsaacLab/apps/isaaclab.python.headless.rendering.kit
+Loading user config located at: '/home/termvato/isaacsim/kit/data/Kit/Isaac-Sim/5.1/user.config.json'
+[Info] [carb] Logging to file: /home/termvato/isaacsim/kit/logs/Kit/Isaac-Sim/5.1/kit_20261127_183016.log
+2026-11-27T17:30:16Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] preventing upload of minidump due to user opt-out: '/home/termvato/isaacsim/kit/data/Kit/Isaac-Sim/5.1/db8ef53f-0a1f-4591-3b4f1b9d-890de42c.dmp'
+2026-11-27T17:30:16Z [670ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: Intel(R) Graphics (RPL-S)
+2026-11-27T17:30:16Z [670ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: Intel(R) Graphics (RPL-S)
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 580.173.02    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 4070 Laptop.. | Yes: 0 |     | 8188    MB | 10de      | 0          |
+|     |                                  |        |     |            | 2820      | f5dea723.. |
+|     |                                  |        |     |            | 1         |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | Intel(R) Graphics (RPL-S)        |        |     | 47993   MB | 8086      | 0          |
+|     |                                  |        |     |            | a788      | 868088a7.. |
+|     |                                  |        |     |            | 0         |            |
+|=============================================================================================|
+| OS: 24.04.4 LTS (Noble Numbat) ubuntu, Version: 24.04.4, Kernel: 7.0.0-43-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12302006 (1.23.2.6)
+| Processor: 13th Gen Intel(R) Core(TM) i9-13980HX
+| Bare Metal Cores: 24 | Bare Metal Logical Cores: 48
+| Available Cores:  32 
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 63991 | Free Memory: 55214
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 7622
+|---------------------------------------------------------------------------------------------|
+2026-11-27T17:30:17Z [1,039ms] [Warning] [gpu.foundation.plugin] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-11-27T17:30:17Z [1,048ms] [Warning] [gpu.foundation.plugin] IOMMU is enabled.
+2026-11-27T17:30:17Z [1,048ms] [Warning] [gpu.foundation.plugin] Detected IOMMU is enabled. Running CUDA peer-to-peer bandwidth and latency validation.
+Unidirectional P2P=Enabled Bandwidth (P2P Writes) Matrix (GB/s)
+   D\D     0 
+     0 225.83 
+P2P=Enabled Latency (P2P Writes) Matrix (us)
+   GPU     0 
+     0   1.63 
+
+   CPU     0 
+     0   3.03 
+2026-11-27T17:30:18Z [2,325ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+2026-11-27T17:30:19Z [2,838ms] [Warning] [carb] Acquiring non optional plugin interface which is not listed as dependency: [omni::physx::IPhysxBenchmarks v1.0] (plugin: <default plugin>), by client: omni.physics.physx.plugin. Add it to CARB_PLUGIN_IMPL_DEPS() macro of a client.
+2026-11-27T17:30:19Z [2,842ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+2026-11-27T17:30:23Z [6,802ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-11-27T17:30:23Z [6,996ms] [Warning] [omni.graph.core.plugin] Found duplicate of category 'Replicator' - was 'Annotators', adding 'Fabric Reader'
+2026-11-27T17:30:23Z [6,996ms] [Warning] [omni.graph.core.plugin] Category 'Replicator' not accepted on node type 'omni.replicator.core.FabricReader' in extension 'omni.replicator.core'
+2026-11-27T17:30:23Z [6,998ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+2026-11-27T17:30:27Z [10,954ms] [Warning] [omni.fabric.plugin] Warning: attribute viewportHandle not found for bucket id 7
+
+
+[36m======================================================================================[0m
+[36m[1m[INFO][IsaacLab]: Logging to file: /tmp/isaaclab/logs/isaaclab_2026-11-27_18-30-27.log[0m
+[36m======================================================================================[0m
+
+[33m18:30:27 [simulation_context.py] WARNING: The `enable_external_forces_every_iteration` parameter in the PhysxCfg is set to False. If you are experiencing noisy velocities, consider enabling this flag. You may need to slightly increase the number of velocity iterations (setting it to 1 or 2 rather than 0), together with this flag, to improve the accuracy of velocity updates.[0m
+[33m18:30:29 [prims.py] WARNING: Could not perform 'modify_collision_properties' on any prims under: '/World/envs/env_0/Robot'. This might be because of the following reasons:
+	(1) The desired attribute does not exist on any of the prims.
+	(2) The desired attribute exists on an instanced prim.
+		Discovered list of instanced prim paths: ['/World/envs/env_0/Robot/ee_link/left_outer_knuckle', '/World/envs/env_0/Robot/ee_link/left_outer_finger', '/World/envs/env_0/Robot/ee_link/left_inner_knuckle', '/World/envs/env_0/Robot/ee_link/right_outer_knuckle', '/World/envs/env_0/Robot/ee_link/right_outer_finger', '/World/envs/env_0/Robot/ee_link/right_inner_knuckle', '/World/envs/env_0/Robot/base_link/visuals', '/World/envs/env_0/Robot/base_link/collisions', '/World/envs/env_0/Robot/shoulder_link/visuals', '/World/envs/env_0/Robot/shoulder_link/collisions', '/World/envs/env_0/Robot/upper_arm_link/visuals', '/World/envs/env_0/Robot/upper_arm_link/collisions', '/World/envs/env_0/Robot/forearm_link/visuals', '/World/envs/env_0/Robot/forearm_link/collisions', '/World/envs/env_0/Robot/wrist_1_link/visuals', '/World/envs/env_0/Robot/wrist_1_link/collisions', '/World/envs/env_0/Robot/wrist_2_link/visuals', '/World/envs/env_0/Robot/wrist_2_link/collisions', '/World/envs/env_0/Robot/wrist_3_link/visuals', '/World/envs/env_0/Robot/wrist_3_link/collisions', '/World/envs/env_0/Robot/ee_link/left_inner_finger/Fingertip_01', '/World/envs/env_0/Robot/ee_link/left_inner_finger/Finger4_01', '/World/envs/env_0/Robot/ee_link/right_inner_finger/Finger4_01', '/World/envs/env_0/Robot/ee_link/right_inner_finger/Fingertip_01', '/World/envs/env_0/Robot/ee_link/robotiq_base_link/_F_Body_01'][0m
+2026-11-27T17:30:31Z [15,494ms] [Warning] [omni.fabric.plugin] getAttributeCount called on non-existent path /World/envs/env_1/Robot/wrist_3_link/collisions/wrist3
+2026-11-27T17:30:31Z [15,494ms] [Warning] [omni.fabric.plugin] getTypes called on non-existent path /World/envs/env_1/Robot/wrist_3_link/collisions/wrist3
+2026-11-27T17:30:32Z [16,248ms] [Warning] [rtx.postprocessing.plugin] DLSS increasing input dimensions: Render resolution of (260, 130) is below minimal input resolution of 300.
+[fixture prim] /World/envs/env_0/Fixture Xform  rigid
+[fixture prim] /World/envs/env_0/Fixture/base Cube collision 
+[fixture prim] /World/envs/env_0/Fixture/wall_px Cube collision 
+[fixture prim] /World/envs/env_0/Fixture/wall_nx Cube collision 
+[fixture prim] /World/envs/env_0/Fixture/wall_py Cube collision 
+[fixture prim] /World/envs/env_0/Fixture/wall_ny Cube collision 
+[standin] envs=2 physics=120Hz decim=6 cameras=True part=square 30x50mm clearance=3.0mm part_iters=16 robot_iters=16 gripper=asset arm_gains=stiff
+[standin] home q [2.89, -1.579, 1.749, -1.741, -1.571, -0.251] tcp err 3.247776874104602e-07
+  step   0 env0 approach  tcp [-0.685, -0.024, 0.382] part [-0.672, -0.271, 0.025] fj 0.002 fix [-0.765, 0.152, 0.0]
+  step   5 env0 approach  tcp [-0.673, -0.104, 0.303] part [-0.672, -0.271, 0.025] fj 0.011 fix [-0.765, 0.152, 0.0]
+  step  10 env0 approach  tcp [-0.668, -0.176, 0.235] part [-0.672, -0.271, 0.025] fj 0.008 fix [-0.765, 0.152, 0.0]
+  step  15 env0 approach  tcp [-0.67, -0.256, 0.166] part [-0.672, -0.271, 0.025] fj 0.008 fix [-0.765, 0.152, 0.0]
+  step  20 env0 look      tcp [-0.669, -0.274, 0.147] part [-0.672, -0.271, 0.025] fj 0.003 fix [-0.765, 0.152, 0.0]
+  step  25 env0 descend   tcp [-0.671, -0.273, 0.15] part [-0.672, -0.271, 0.025] fj 0.005 fix [-0.765, 0.152, 0.0]
+  step  30 env0 descend   tcp [-0.67, -0.268, 0.094] part [-0.672, -0.271, 0.025] fj 0.004 fix [-0.765, 0.152, 0.0]
+  step  35 env0 descend   tcp [-0.672, -0.269, 0.051] part [-0.672, -0.271, 0.025] fj 0.011 fix [-0.765, 0.152, 0.0]
+2026-11-27T17:30:36Z [20,279ms] [Warning] [carb] Client gpu.foundation.plugin has acquired [gpu::unstable::IMemoryBudgetManagerFactory v0.1] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+  step  40 env0 descend   tcp [-0.674, -0.268, 0.036] part [-0.672, -0.271, 0.025] fj 0.004 fix [-0.765, 0.152, 0.0]
+  step  45 env0 close     tcp [-0.669, -0.27, 0.029] part [-0.672, -0.271, 0.025] fj 0.102 fix [-0.765, 0.152, 0.0]
+  step  50 env0 close     tcp [-0.669, -0.27, 0.028] part [-0.672, -0.271, 0.025] fj 0.352 fix [-0.765, 0.152, 0.0]
+  step  55 env0 close     tcp [-0.669, -0.269, 0.028] part [-0.672, -0.271, 0.025] fj 0.602 fix [-0.765, 0.152, 0.0]
+  step  60 env0 close     tcp [-0.669, -0.274, 0.028] part [-0.673, -0.268, 0.028] fj 0.657 fix [-0.765, 0.152, 0.0]
+  step  65 env0 lift      tcp [-0.664, -0.282, 0.043] part [-0.668, -0.275, 0.044] fj 0.662 fix [-0.765, 0.152, 0.0]
+  step  70 env0 lift      tcp [-0.657, -0.284, 0.086] part [-0.661, -0.277, 0.087] fj 0.663 fix [-0.765, 0.152, 0.0]
+  step  75 env0 transit   tcp [-0.664, -0.283, 0.144] part [-0.668, -0.277, 0.144] fj 0.662 fix [-0.765, 0.152, 0.0]
+  step  80 env0 transit   tcp [-0.691, -0.187, 0.151] part [-0.694, -0.18, 0.152] fj 0.664 fix [-0.765, 0.152, 0.0]
+  step  85 env0 transit   tcp [-0.714, -0.088, 0.149] part [-0.717, -0.08, 0.15] fj 0.663 fix [-0.765, 0.152, 0.0]
+  step  90 env0 transit   tcp [-0.736, 0.016, 0.147] part [-0.739, 0.023, 0.148] fj 0.664 fix [-0.765, 0.152, 0.0]
+  step  95 env0 transit   tcp [-0.759, 0.121, 0.139] part [-0.762, 0.129, 0.14] fj 0.664 fix [-0.765, 0.152, 0.0]
+  step 100 env0 pause     tcp [-0.764, 0.145, 0.142] part [-0.767, 0.152, 0.142] fj 0.662 fix [-0.765, 0.152, 0.0]
+  step 105 env0 insert    tcp [-0.765, 0.141, 0.138] part [-0.768, 0.148, 0.139] fj 0.663 fix [-0.765, 0.152, 0.0]
+  step 110 env0 insert    tcp [-0.771, 0.137, 0.115] part [-0.774, 0.144, 0.114] fj 0.661 fix [-0.765, 0.152, 0.0]
+  step 115 env0 insert    tcp [-0.77, 0.136, 0.099] part [-0.773, 0.143, 0.1] fj 0.662 fix [-0.765, 0.152, 0.0]
+  step 120 env0 insert    tcp [-0.761, 0.141, 0.077] part [-0.764, 0.148, 0.077] fj 0.662 fix [-0.765, 0.152, 0.0]
+  step 125 env0 insert    tcp [-0.766, 0.137, 0.062] part [-0.769, 0.144, 0.063] fj 0.663 fix [-0.765, 0.152, 0.0]
+  step 130 env0 insert    tcp [-0.763, 0.144, 0.044] part [-0.766, 0.152, 0.047] fj 0.665 fix [-0.765, 0.152, 0.0]
+  step 135 env0 insert    tcp [-0.766, 0.14, 0.034] part [-0.769, 0.151, 0.044] fj 0.642 fix [-0.765, 0.152, 0.0]
+  step 140 env0 insert    tcp [-0.767, 0.139, 0.027] part [-0.769, 0.152, 0.043] fj 0.670 fix [-0.765, 0.152, 0.0]
+  step 145 env0 insert    tcp [-0.766, 0.136, 0.016] part [-0.767, 0.152, 0.042] fj 0.683 fix [-0.765, 0.152, 0.0]
+  step 150 env0 insert    tcp [-0.766, 0.139, 0.009] part [-0.766, 0.151, 0.042] fj 0.677 fix [-0.765, 0.152, 0.0]
+  step 155 env0 insert    tcp [-0.769, 0.146, 0.008] part [-0.767, 0.158, 0.044] fj 0.685 fix [-0.765, 0.152, 0.0]
+  step 160 env0 insert    tcp [-0.772, 0.139, 0.004] part [-0.767, 0.155, 0.04] fj 0.500 fix [-0.765, 0.152, 0.0]
+  step 165 env0 release   tcp [-0.772, 0.128, 0.005] part [-0.766, 0.152, 0.041] fj 0.501 fix [-0.765, 0.152, 0.0]
+  step 170 env0 release   tcp [-0.772, 0.128, 0.005] part [-0.766, 0.153, 0.04] fj 0.243 fix [-0.765, 0.152, 0.0]
+  step 175 env0 retreat   tcp [-0.769, 0.13, 0.027] part [-0.766, 0.156, 0.037] fj 0.013 fix [-0.765, 0.152, 0.0]
+  step 180 env0 retreat   tcp [-0.772, 0.129, 0.097] part [-0.766, 0.159, 0.035] fj -0.000 fix [-0.765, 0.152, 0.0]
+  step 185 env0 retreat   tcp [-0.773, 0.122, 0.158] part [-0.766, 0.159, 0.035] fj -0.000 fix [-0.765, 0.152, 0.0]
+  step 190 env0 retreat   tcp [-0.771, 0.121, 0.221] part [-0.766, 0.159, 0.035] fj 0.002 fix [-0.765, 0.152, 0.0]
+  step 195 env0 home      tcp [-0.739, 0.013, 0.346] part [-0.766, 0.159, 0.035] fj -0.000 fix [-0.765, 0.152, 0.0]
+  step 200 env0 done      tcp [-0.699, 0.001, 0.378] part [-0.766, 0.159, 0.035] fj 0.000 fix [-0.765, 0.152, 0.0]
+  step 205 env0 done      tcp [-0.698, 0.001, 0.378] part [-0.766, 0.159, 0.035] fj 0.002 fix [-0.765, 0.152, 0.0]
+  step 210 env0 done      tcp [-0.698, 0.001, 0.378] part [-0.766, 0.159, 0.035] fj 0.002 fix [-0.765, 0.152, 0.0]
+  step 215 env0 done      tcp [-0.698, 0.001, 0.377] part [-0.766, 0.159, 0.035] fj 0.002 fix [-0.765, 0.152, 0.0]
+  step 220 env0 done      tcp [-0.698, 0.001, 0.377] part [-0.766, 0.159, 0.035] fj 0.002 fix [-0.765, 0.152, 0.0]
+  step 225 env0 done      tcp [-0.698, 0.0, 0.376] part [-0.766, 0.159, 0.035] fj 0.002 fix [-0.765, 0.152, 0.0]
+  step 230 env0 done      tcp [-0.698, 0.0, 0.376] part [-0.766, 0.159, 0.035] fj 0.002 fix [-0.765, 0.152, 0.0]
+  step 235 env0 done      tcp [-0.698, 0.0, 0.375] part [-0.766, 0.159, 0.035] fj 0.002 fix [-0.765, 0.152, 0.0]
+    env0 not seated: xy 7.3mm z 0.3mm yaw 0.2
+    env1 not seated: xy 8.0mm z 1.2mm yaw 6.1
+[batch 0] wall 11.7s steps 236 success 0/2 grasped 2 states ['done', 'done']
+[standin] SUMMARY {"episodes": 2, "success": 0, "grasp": 2, "first_try_grasp": 2, "empty_closes": 0, "drops": 0, "retries": 0, "fail_reasons": {"not_seated": 2}, "batch_wall_s": [11.671560049057007], "total_wall_s": 12.1, "episodes_per_hour": 595.7, "successes_per_hour": 0.0, "sim_wall_only_eps_per_hour": 616.9}

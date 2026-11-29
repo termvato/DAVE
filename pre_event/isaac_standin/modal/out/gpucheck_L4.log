@@ -1,0 +1,153 @@
+✓ Initialized. View run at 
+https://modal.com/apps/termvato/main/ap-rDTohN6q1D2xEZJVrDkWvy
+✓ Created objects.
+├── ✓ Uploaded /home/termvato/VatoLabs/reality-check-hack/modal_isaac.py
+├── ✓ Uploaded 
+│   /home/termvato/VatoLabs/reality-check-hack/isaac_standin/contact_sheet.py
+├── ✓ Uploaded 
+│   /home/termvato/VatoLabs/reality-check-hack/isaac_standin/standin_gen.py
+├── ✓ Created Function check_gpu.
+└── ✓ Created Function run_standin.
+--- nvidia-smi
+name, driver_version, memory.total [MiB]
+NVIDIA L4, 620.70.06, 23034 MiB
+--- env
+{
+ "NVIDIA_VISIBLE_DEVICES": "GPU-597b6795-2ed2-77ad-d58c-1362e8e6636b",
+ "VK_DRIVER_FILES": "/etc/vulkan/icd.d/nvidia_icd.json",
+ "NVIDIA_DRIVER_CAPABILITIES": "all"
+}
+--- icd_files
+ls: cannot access '/usr/share/vulkan/icd.d': No such file or directory
+/etc/glvnd/egl_vendor.d:
+total 1
+drwxr-xr-x 1 root root 10 Apr  8  2024 .
+drwxr-xr-x 1 root root 34 Oct 17  2025 ..
+
+/etc/vulkan/icd.d:
+total 2
+drwxr-xr-x  1 root root  37 Oct 17  2025 .
+drwxr-xr-x  1 root root  83 Oct 17  2025 ..
+-rw-r--r--. 1 root root 140 Nov 26 20:56 nvidia_icd.json
+
+/usr/share/glvnd/egl_vendor.d:
+total 2
+drwxr-xr-x  1 root root  60 Oct 17  2025 .
+drwxr-xr-x  1 root root  34 Oct 17  2025 ..
+-rw-r--r--. 1 root root 107 Nov 26 20:56 10_nvidia.json
+-rw-r--r--  1 root root 105 Oct 17  2025 50_mesa.json
+{
+    "file_format_version" : "1.0.1",
+    "ICD": {
+        "library_path": "libGLX_nvidia.so.0",
+        "api_version" : "1.4.357"
+    }
+}
+--- nvidia_libs
+libEGL_nvidia.so.0
+libGLESv1_CM_nvidia.so.1
+libGLESv2_nvidia.so.2
+libGLX_nvidia.so.0
+libcuda.so.1
+libcudadebugger.so.1
+libnvidia-allocator.so.1
+libnvidia-cfg.so.1
+libnvidia-eglcore.so.620.70.06
+libnvidia-encode.so.1
+libnvidia-fbc.so.1
+libnvidia-glcore.so.620.70.06
+libnvidia-glsi.so.620.70.06
+libnvidia-glvkspirv.so.620.70.06
+libnvidia-gpucomp.so.620.70.06
+libnvidia-ml.so.1
+libnvidia-ngx.so.1
+libnvidia-nvvm.so.4
+libnvidia-opencl.so.1
+libnvidia-opticalflow.so.1
+libnvidia-pkcs11-openssl3.so.620.70.06
+libnvidia-pkcs11.so.620.70.06
+libnvidia-ptxjitcompiler.so.1
+libnvidia-rtcore.so.620.70.06
+libnvidia-tls.so.620.70.06
+libvdpau_nvidia.so.1
+--- libs_found
+/usr/lib/x86_64-linux-gnu/libnvidia-glcore.so.620.70.06
+/usr/lib/x86_64-linux-gnu/libnvidia-glsi.so.620.70.06
+/usr/lib/x86_64-linux-gnu/libnvidia-rtcore.so.620.70.06
+/usr/lib/x86_64-linux-gnu/libnvoptix.so.620.70.06
+/usr/lib/x86_64-linux-gnu/libGLX_nvidia.so.620.70.06
+/usr/lib/x86_64-linux-gnu/libEGL_nvidia.so.620.70.06
+/usr/lib/x86_64-linux-gnu/libnvidia-glvkspirv.so.620.70.06
+/usr/lib/x86_64-linux-gnu/libEGL_nvidia.so.0
+/usr/lib/x86_64-linux-gnu/libGLX_nvidia.so.0
+/usr/lib/x86_64-linux-gnu/libnvoptix.so.1
+--- mounts
+/etc/vulkan/icd.d/nvidia_icd.json
+/usr/share/glvnd/egl_vendor.d/10_nvidia.json
+/usr/share/egl/egl_external_platform.d/15_nvidia_gbm.json
+--- vulkaninfo
+'DISPLAY' environment variable not set... skipping surface info
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+==========
+VULKANINFO
+==========
+
+Vulkan Instance Version: 1.3.275
+
+
+Instance Extensions: count = 23
+-------------------------------
+VK_EXT_acquire_drm_display             : extension revision 1
+VK_EXT_acquire_xlib_display            : extension revision 1
+VK_EXT_debug_report                    : extension revision 10
+VK_EXT_debug_utils                     : extension revision 2
+VK_EXT_direct_mode_display             : extension revision 1
+VK_EXT_display_surface_counter         : extension revision 1
+VK_EXT_surface_maintenance1            : extension revision 1
+VK_EXT_swapchain_colorspace            : extension revision 5
+VK_KHR_device_group_creation           : extension revision 1
+VK_KHR_display                         : extension revision 23
+VK_KHR_external_fence_capabilities     : extension revision 1
+VK_KHR_external_memory_capabilities    : extension revision 1
+VK_KHR_external_semaphore_capabilities : extension revision 1
+VK_KHR_get_display_properties2         : extension revision 1
+VK_KHR_get_physical_device_properties2 : extension revision 2
+VK_KHR_get_surface_capabilities2       : extension revision 1
+VK_KHR_portability_enumeration         : extension revision 1
+VK_KHR_surface                         : extension revision 25
+VK_KHR_surface_protected_capabilities  : extension revision 1
+VK_KHR_wayland_surface                 : extension revision 6
+VK_KHR_xcb_surface                     : extension revision 6
+VK_KHR_xlib_surface                    : extension revision 6
+VK_LUNARG_direct_driver_loading        : extension revision 1
+
+Instance Layers: count = 1
+--------------------------
+VK_LAYER_NV_optimus NVIDIA Optimus layer 1.3.194  version 1
+
+Devices:
+========
+GPU0:
+	apiVersion         = 1.4.357
+	driverVersion      = 620.70.6.0
+	vendorID           = 0x10de
+	deviceID           = 0x27b8
+	deviceType         = PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
+	deviceName         = NVIDIA L4
+	driverID           = DRIVER_ID_NVIDIA_PROPRIETARY
+	driverName         = NVIDIA
+	driverInfo         = 620.70.06
+	conformanceVersion = 1.4.3.3
+	deviceUUID         = 597b6795-2ed2-77ad-d58c-1362e8e6636b
+	driverUUID         = 9cd63ab9-fec8-5d20-bf18-59fc6f56e433
+--- uname
+Linux modal 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 x86_64 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 24.04.2 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+8
+               total        used        free      shared  buff/cache   available
+Mem:             339           0         339           0           0         339
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/termvato/main/ap-rDTohN6q1D2xEZJVrDkWvy

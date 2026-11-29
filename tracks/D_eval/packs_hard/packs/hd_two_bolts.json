@@ -1,0 +1,76 @@
+{
+ "task_id": "hd_two_bolts",
+ "kind": "tabletop",
+ "visibility": "public",
+ "instructions": [
+  "Insert both bolts into their matching holes.",
+  "Each bolt goes into the hole of its size."
+ ],
+ "clutter": [
+  {
+   "part": "washer_m12"
+  },
+  {
+   "part": "washer_m16"
+  },
+  {
+   "part": "washer_m20"
+  }
+ ],
+ "ordered": false,
+ "description": "track D hard calibration task hd_two_bolts",
+ "parts": [
+  {
+   "id": "b1",
+   "part": "bolt_m16x50",
+   "spawn": {
+    "xy": [
+     0.7,
+     -0.15
+    ],
+    "jitter": [
+     0.03,
+     0.012
+    ],
+    "yaw_deg": 0,
+    "yaw_jitter_deg": 30,
+    "pose": {
+     "lying": 1,
+     "leaning": 1,
+     "standing": 1
+    }
+   }
+  },
+  {
+   "id": "b2",
+   "part": "bolt_m24x70",
+   "spawn": {
+    "xy": [
+     0.66,
+     -0.4
+    ],
+    "jitter": [
+     0.02,
+     0.012
+    ],
+    "yaw_deg": 0,
+    "yaw_jitter_deg": 30,
+    "pose": {
+     "lying": 1,
+     "leaning": 1,
+     "standing": 1
+    }
+   }
+  }
+ ],
+ "goals": [
+  {
+   "part": "b1",
+   "seat": "bore_m16"
+  },
+  {
+   "part": "b2",
+   "seat": "bore_m24"
+  }
+ ]
+}

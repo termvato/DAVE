@@ -1,0 +1,13 @@
+diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
+index 7a8ba5b..5d4c8d6 100644
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -311,7 +311,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+         cands.append((pg, Rg))
+         pres.append(pg + np.array([0, 0, X.P.bolt_pre_h]))
+     heavy = sc.env.mass(name) > 0.02
+-    rot_step = _f("SK_ROTSTEP", 0.02) if heavy else 0.049
++    rot_step = _f("SK_ROTSTEP", 0.049) if heavy else 0.049
+     # candidates by joint distance; the first whose pre pose is feasible and whose transit is clear
+     scored = []
+     for i, (pg, Rg) in enumerate(cands):

@@ -1,0 +1,816 @@
+{
+ "model": "Qwen3-4B",
+ "split": "dev",
+ "info": {
+  "model": "qwen3-4b",
+  "device": "cuda",
+  "load_s": 9.42,
+  "first_call_s": 1.295,
+  "invalid_json_or_schema": 1,
+  "torch": "2.14.1+cu130",
+  "params_M": 4022.5,
+  "gpu_peak_GB": 8.45,
+  "gpu": "NVIDIA L40S",
+  "download_s": 30.9,
+  "transformers": "5.22.2",
+  "size_GB": 8.06
+ },
+ "llm_only": {
+  "name": "qwen3-4b LLM only",
+  "n": 168,
+  "correct": 158,
+  "acc": 0.9405,
+  "by_cat": {
+   "public": "13/13",
+   "hand": "12/12",
+   "single": "62/63",
+   "two_unordered": "32/40",
+   "two_ordered": "39/40"
+  },
+  "lat_mean_s": 1.0944,
+  "lat_p50_s": 1.2835,
+  "lat_max_s": 1.441
+ },
+ "llm_fallback": {
+  "name": "qwen3-4b LLM + rule fallback",
+  "n": 168,
+  "correct": 159,
+  "acc": 0.9464,
+  "by_cat": {
+   "public": "13/13",
+   "hand": "12/12",
+   "single": "62/63",
+   "two_unordered": "33/40",
+   "two_ordered": "39/40"
+  },
+  "lat_mean_s": 1.0944,
+  "lat_p50_s": 1.2835,
+  "lat_max_s": 1.441
+ },
+ "wrong_llm_only": [
+  {
+   "id": "dev-041",
+   "instruction": "Seat the longer bolt into its hole",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": null,
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "largest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   },
+   "raw": "{\"ordered\":false,\"goals\":[{\"part_kind\":\"bolt\",\"size\":null,\"selector\":null,\"seat\":\"hole\",\"seat_size\":null}]}"
+  },
+  {
+   "id": "dev-088",
+   "instruction": "Drop the bigger bolt in its matching hole and put the nut nearer the tray in the hex pocket that matches its size.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "largest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest tray",
+      "seat": "pocket",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "largest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest tray",
+      "seat": "pocket",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   },
+   "raw": "{\"ordered\":true,\"goals\":[{\"part_kind\":\"bolt\",\"size\":\"largest\",\"selector\":null,\"seat\":\"hole\",\"seat_size\":null},{\"part_kind\":\"nut\",\"size\":null,\"selector\":\"nearest tray\",\"seat\":\"pocket\",\"seat_size\":null}]}"
+  },
+  {
+   "id": "dev-112",
+   "instruction": "Insert the shorter bolt into its hole and the M30x100 bolt in its matching hole.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "smallest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "bolt",
+      "size": "M30",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "smallest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "bolt",
+      "size": "M30",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   },
+   "raw": "{\"ordered\":true,\"goals\":[{\"part_kind\":\"bolt\",\"size\":\"smallest\",\"selector\":null,\"seat\":\"hole\",\"seat_size\":null},{\"part_kind\":\"bolt\",\"size\":\"M30\",\"selector\":null,\"seat\":\"hole\",\"seat_size\":null}]}"
+  },
+  {
+   "id": "dev-120",
+   "instruction": "Seat the smaller of the two nuts in the hex pocket that matches its size and drop the nut nearest the robot into the tray.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "nut",
+      "size": "smallest",
+      "selector": null,
+      "seat": "pocket",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest robot",
+      "seat": "tray",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "nut",
+      "size": "smallest",
+      "selector": null,
+      "seat": "pocket",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest robot",
+      "seat": "tray",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   },
+   "raw": "{\"ordered\":true,\"goals\":[{\"part_kind\":\"nut\",\"size\":\"smallest\",\"selector\":null,\"seat\":\"pocket\",\"seat_size\":null},{\"part_kind\":\"nut\",\"size\":null,\"selector\":\"nearest robot\",\"seat\":\"tray\",\"seat_size\":null}]}"
+  },
+  {
+   "id": "dev-121",
+   "instruction": "Put the nut nearest the robot in its matching hex pocket and place the largest nut into the tray.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest robot",
+      "seat": "pocket",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": "largest",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest robot",
+      "seat": "pocket",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": "largest",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   },
+   "raw": "{\"ordered\":true,\"goals\":[{\"part_kind\":\"nut\",\"size\":null,\"selector\":\"nearest robot\",\"seat\":\"pocket\",\"seat_size\":null},{\"part_kind\":\"nut\",\"size\":\"largest\",\"selector\":null,\"seat\":\"tray\",\"seat_size\":null}]}"
+  },
+  {
+   "id": "dev-122",
+   "instruction": "Seat the nut nearer the tray in its hex pocket and the nut closest to the fixture in the hex pocket that matches its size.",
+   "pred": null,
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest tray",
+      "seat": "pocket",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest fixture",
+      "seat": "pocket",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   },
+   "raw": "{\"ordered\":true,\"goals\":[{\"part_kind\":\"nut\",\"size\":null,\"selector\":\"nearest tray\",\"seat\":\"pocket\",\"seat_size\":null},{\"part_kind\":\"nut\",\"size\":null,\"selector\":\"closest fixture\",\"seat\":\"pocket\",\"seat_size\":null}]}"
+  },
+  {
+   "id": "dev-128",
+   "instruction": "Place the M16 bolt into the hole that matches its size and put the M33 washer on the middle hole.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "M16",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": "M33",
+      "selector": null,
+      "seat": "on_bolt",
+      "seat_size": "middle"
+     }
+    ],
+    "ordered": false
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "M16",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": "M33",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": "middle"
+     }
+    ],
+    "ordered": false
+   },
+   "raw": "{\"ordered\":false,\"goals\":[{\"part_kind\":\"bolt\",\"size\":\"M16\",\"selector\":null,\"seat\":\"hole\",\"seat_size\":null},{\"part_kind\":\"washer\",\"size\":\"M33\",\"selector\":null,\"seat\":\"on_bolt\",\"seat_size\":\"middle\"}]}"
+  },
+  {
+   "id": "dev-131",
+   "instruction": "Seat the smaller of the two bolts into the hole that matches its size and place the washer over the largest hole.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "smallest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": null,
+      "selector": null,
+      "seat": "hole",
+      "seat_size": "largest"
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "smallest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": null,
+      "selector": null,
+      "seat": "hole",
+      "seat_size": "largest"
+     }
+    ],
+    "ordered": false
+   },
+   "raw": "{\"ordered\":true,\"goals\":[{\"part_kind\":\"bolt\",\"size\":\"smallest\",\"selector\":null,\"seat\":\"hole\",\"seat_size\":null},{\"part_kind\":\"washer\",\"size\":null,\"selector\":null,\"seat\":\"hole\",\"seat_size\":\"largest\"}]}"
+  },
+  {
+   "id": "dev-132",
+   "instruction": "Drop the M24x70 bolt in the tray and seat the M33 washer on the middle hole.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "M24",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": "M33",
+      "selector": null,
+      "seat": "on_bolt",
+      "seat_size": "middle"
+     }
+    ],
+    "ordered": false
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "M24",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": "M33",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": "middle"
+     }
+    ],
+    "ordered": false
+   },
+   "raw": "{\"ordered\":false,\"goals\":[{\"part_kind\":\"bolt\",\"size\":\"M24\",\"selector\":null,\"seat\":\"tray\",\"seat_size\":null},{\"part_kind\":\"washer\",\"size\":\"M33\",\"selector\":null,\"seat\":\"on_bolt\",\"seat_size\":\"middle\"}]}"
+  },
+  {
+   "id": "dev-133",
+   "instruction": "First put the longer bolt in the tray, then place the washer over the standing bolt.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "largest",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": null,
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "largest",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": null,
+      "selector": null,
+      "seat": "on_bolt",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   },
+   "raw": "{\"ordered\":true,\"goals\":[{\"part_kind\":\"bolt\",\"size\":\"largest\",\"selector\":null,\"seat\":\"tray\",\"seat_size\":null},{\"part_kind\":\"washer\",\"size\":null,\"selector\":null,\"seat\":\"hole\",\"seat_size\":null}]}"
+  }
+ ],
+ "wrong_fallback": [
+  {
+   "id": "dev-041",
+   "instruction": "Seat the longer bolt into its hole",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": null,
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "largest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   }
+  },
+  {
+   "id": "dev-088",
+   "instruction": "Drop the bigger bolt in its matching hole and put the nut nearer the tray in the hex pocket that matches its size.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "largest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest tray",
+      "seat": "pocket",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "largest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest tray",
+      "seat": "pocket",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   }
+  },
+  {
+   "id": "dev-112",
+   "instruction": "Insert the shorter bolt into its hole and the M30x100 bolt in its matching hole.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "smallest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "bolt",
+      "size": "M30",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "smallest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "bolt",
+      "size": "M30",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   }
+  },
+  {
+   "id": "dev-120",
+   "instruction": "Seat the smaller of the two nuts in the hex pocket that matches its size and drop the nut nearest the robot into the tray.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "nut",
+      "size": "smallest",
+      "selector": null,
+      "seat": "pocket",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest robot",
+      "seat": "tray",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "nut",
+      "size": "smallest",
+      "selector": null,
+      "seat": "pocket",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest robot",
+      "seat": "tray",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   }
+  },
+  {
+   "id": "dev-121",
+   "instruction": "Put the nut nearest the robot in its matching hex pocket and place the largest nut into the tray.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest robot",
+      "seat": "pocket",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": "largest",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "nut",
+      "size": null,
+      "selector": "nearest robot",
+      "seat": "pocket",
+      "seat_size": null
+     },
+     {
+      "part_kind": "nut",
+      "size": "largest",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     }
+    ],
+    "ordered": false
+   }
+  },
+  {
+   "id": "dev-128",
+   "instruction": "Place the M16 bolt into the hole that matches its size and put the M33 washer on the middle hole.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "M16",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": "M33",
+      "selector": null,
+      "seat": "on_bolt",
+      "seat_size": "middle"
+     }
+    ],
+    "ordered": false
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "M16",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": "M33",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": "middle"
+     }
+    ],
+    "ordered": false
+   }
+  },
+  {
+   "id": "dev-131",
+   "instruction": "Seat the smaller of the two bolts into the hole that matches its size and place the washer over the largest hole.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "smallest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": null,
+      "selector": null,
+      "seat": "hole",
+      "seat_size": "largest"
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "smallest",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": null,
+      "selector": null,
+      "seat": "hole",
+      "seat_size": "largest"
+     }
+    ],
+    "ordered": false
+   }
+  },
+  {
+   "id": "dev-132",
+   "instruction": "Drop the M24x70 bolt in the tray and seat the M33 washer on the middle hole.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "M24",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": "M33",
+      "selector": null,
+      "seat": "on_bolt",
+      "seat_size": "middle"
+     }
+    ],
+    "ordered": false
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "M24",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": "M33",
+      "selector": null,
+      "seat": "hole",
+      "seat_size": "middle"
+     }
+    ],
+    "ordered": false
+   }
+  },
+  {
+   "id": "dev-133",
+   "instruction": "First put the longer bolt in the tray, then place the washer over the standing bolt.",
+   "pred": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "largest",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": null,
+      "selector": null,
+      "seat": "hole",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   },
+   "gold": {
+    "goals": [
+     {
+      "part_kind": "bolt",
+      "size": "largest",
+      "selector": null,
+      "seat": "tray",
+      "seat_size": null
+     },
+     {
+      "part_kind": "washer",
+      "size": null,
+      "selector": null,
+      "seat": "on_bolt",
+      "seat_size": null
+     }
+    ],
+    "ordered": true
+   }
+  }
+ ]
+}

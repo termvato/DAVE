@@ -1,0 +1,75 @@
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -1025,6 +1025,16 @@
+                         self.log(f"[agent] {n_} -> {sg} finished before the divergence: counted as placed")
+             elif not diverged and plan.get("success") and plan.get("goals"):
+                 self._placed.update(sg for _n, sg in plan["goals"])
++            if not diverged and plan.get("checkpoint") and plan.get("met") and plan.get("goals"):
++                # a plan that stopped on purpose (bolt laid down, nut toppled) after it had already seated a part:
++                # the twin says which goals are met; without this the seated part is searched for on the table
++                from .twin import safe_name as _sn2
++                for n_, sg in plan["goals"]:
++                    if _sn2(n_) in plan["met"]:
++                        key_ = (sg, _pid(n_)) if os.environ.get("RCP_F1", "1") == "1" else sg
++                        if key_ not in self._placed:
++                            self._placed.add(key_)
++                            self.log(f"[agent] {n_} -> {sg} already met in the twin when the plan stopped: counted as placed")
+             self.FLANGE_CAP = type(self).FLANGE_CAP
+             if not diverged and not plan.get("checkpoint"):
+                 self.log("[agent] plan finished but episode continues: re-survey")
+--- a/rcpolicy/twin.py
++++ b/rcpolicy/twin.py
+@@ -200,6 +200,13 @@
+                 pred.append((o.joint_pos.copy(), float(o.gripper), env.target.copy()))
+ 
+         ctl = el.Ctl(env, on_step=on_step, max_steps=1200)
++
++        def _met():
++            try:
++                return [g.part for g in env.task.goals if env._goal_ok(g)]
++            except Exception:  # noqa: BLE001
++                return []
++
+         inhand = []
+         if os.environ.get("RCP_INHAND", "0") == "1":
+             # in-hand check points: at the start of each transit (part just grasped and lifted) keep the twin's
+@@ -225,7 +232,7 @@
+             pass
+         except Checkpoint as exc:
+             ctl.hold(4, grip=1.0)
+-            return dict(actions=actions, pred=pred, ok=True, err=None, success=False, checkpoint=str(exc),
++            return dict(actions=actions, pred=pred, ok=True, err=None, success=False, checkpoint=str(exc), met=_met(),
+                         force=float(getattr(env, "safety_peaks", {}).get("tcp_force_n", 0.0)),
+                         phases=ctl.log.phases)
+         except Exception as exc:  # noqa: BLE001 - ExpertFailure or IK trouble: keep what was planned
+@@ -242,7 +249,7 @@
+                 final["_seats"] = {k: np.array(v.xy, float) for k, v in env.seats.items()}
+             except Exception:  # noqa: BLE001
+                 final = {}
+-        return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=ctl.log.phases, inhand=inhand,
++        return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=ctl.log.phases, inhand=inhand, met=_met(),
+                     final=final,
+                     force=float(getattr(env, "safety_peaks", {}).get("tcp_force_n", 0.0)))
+ 
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -33,7 +33,7 @@
+ # ----------------------------------------------------------------------------- params (speed knobs)
+ 
+ class P:
+-    v_free = 1.2      # m/s cap for free-space lines (joint clamp usually binds first)
++    v_free = 0.50     # m/s: just under the 0.52 flange cap (1.2 was split into three sub-steps of 0.40)
+     v_near = 0.25     # m/s for approach / descent near parts
+     v_place = 0.2
+     approach_h = 0.06  # pre-grasp height above grasp pose
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -311,7 +311,7 @@
+         cands.append((pg, Rg))
+         pres.append(pg + np.array([0, 0, X.P.bolt_pre_h]))
+     heavy = sc.env.mass(name) > 0.02
+-    rot_step = _f("SK_ROTSTEP", 0.02) if heavy else 0.049
++    rot_step = _f("SK_ROTSTEP", 0.049) if heavy else 0.049
+     # candidates by joint distance; the first whose pre pose is feasible and whose transit is clear
+     scored = []
+     for i, (pg, Rg) in enumerate(cands):

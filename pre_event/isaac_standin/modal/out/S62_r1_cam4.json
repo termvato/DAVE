@@ -1,0 +1,15 @@
+{
+ "name": "cam4",
+ "args": "--cameras --num_envs 4 --num_batches 1 --save_dir /tmp/raw4 --save_max 1",
+ "rc": 0,
+ "launch_to_exit_s": 32.7,
+ "marks_s": {},
+ "peak_gpu_mem_mib": 758,
+ "gpu": "NVIDIA L40S, 620.70.06",
+ "stats": null,
+ "container_timing": {
+  "called_to_entry_s": 140.9,
+  "entry_to_end_s": 32.7
+ },
+ "local_call_total_s": 173.9
+}

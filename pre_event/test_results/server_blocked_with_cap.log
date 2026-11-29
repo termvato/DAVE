@@ -1,0 +1,5 @@
+2026-11-27 18:28:56,992 INFO serving on http://0.0.0.0:8109 (healthz up, not ready yet); policy dummy; ServerConfig(reply_chunk=1, execute_n=10, wait_ms=25.0, max_delta=0.05, track_cap=0.2, cap_lag_steps=-1, blend_steps=0, gripper_hysteresis=False, grip_close_below=0.4, grip_open_above=0.6, grip_closed_level=0.0, grip_open_level=1.0, debug_fields=True, decimals=6)
+2026-11-27 18:28:56,994 INFO warmup 0: chunk (50, 6) in 0.1 ms
+2026-11-27 18:28:56,994 INFO warmup 1: chunk (50, 6) in 0.1 ms
+2026-11-27 18:28:56,994 INFO ready after 0.0 s
+2026-11-27 18:28:58,841 INFO episode 1795800538840 started at [-3.1477, -1.6507, -2.4943, -0.617, 1.4267, -4.5194]

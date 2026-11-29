@@ -1,0 +1,516 @@
+    0.0 [3g
+    0.0 H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H
+    0.0 [INFO] Using python from: /workspace/isaaclab/_isaac_sim/python.sh
+    0.3 [INFO][AppLauncher]: Using device: cuda:0
+    0.3 [INFO][AppLauncher]: Loading experience file: /workspace/isaaclab/apps/isaaclab.python.headless.rendering.kit
+    0.3 Loading user config located at: '/isaac-sim/kit/data/Kit/Isaac-Sim/5.1/user.config.json'
+    0.3 [Info] [carb] Logging to file: /isaac-sim/kit/logs/Kit/Isaac-Sim/5.1/kit_20261127_231512.log
+    0.3 2026-11-27T23:15:12Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] preventing upload of minidump due to user opt-out: '/isaac-sim/kit/data/Kit/Isaac-Sim/5.1/d0bbd9eb-abdc-407a-a326cebc-706914a4.dmp'
+    0.3 2026-11-27T23:15:12Z [4ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] preventing upload of minidump due to user opt-out: '/isaac-sim/kit/data/Kit/Isaac-Sim/5.1/2a3be722-423e-4b58-676f12b0-6232f0e5.dmp'
+    2.7 2026-11-27T23:15:14Z [2,347ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+    2.7 2026-11-27T23:15:14Z [2,347ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+    2.7 2026-11-27T23:15:14Z [2,385ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+    5.2 
+    5.2 |---------------------------------------------------------------------------------------------|
+    5.2 | Driver Version: 620.70.06     | Graphics API: Vulkan
+    5.2 |=============================================================================================|
+    5.2 | GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+    5.2 |     |                                  |        |     |            | Device-ID | UUID       |
+    5.2 |     |                                  |        |     |            | Bus-ID    |            |
+    5.2 |---------------------------------------------------------------------------------------------|
+    5.2 | 0   | NVIDIA L40S                      | Yes: 0 |     | 46068   MB | 10de      | 0          |
+    5.2 |     |                                  |        |     |            | 26b9      | 4b3eb5e9.. |
+    5.2 |     |                                  |        |     |            | ca        |            |
+    5.2 |=============================================================================================|
+    5.2 | OS: 24.04.2 LTS (Noble Numbat) ubuntu, Version: 24.04.2, Kernel: 4.19.0-gvisor
+    5.2 | Processor: unknown
+    5.2 | Bare Metal Cores: 24 | Bare Metal Logical Cores: 24
+    5.2 | Core Usage Quota: 24
+    5.2 |---------------------------------------------------------------------------------------------|
+    5.2 | Total Memory (MB): 1048576 | Free Memory: 1047383
+    5.2 | Total Page/Swap (MB): 0 | Free Page/Swap: 0
+    5.2 |---------------------------------------------------------------------------------------------|
+    5.2 cat: '/sys/devices/system/cpu/cpu*/cpufreq/scaling_governor': No such file or directory
+    5.2 2026-11-27T23:15:16Z [4,856ms] [Warning] [gpu.foundation.plugin] ECC is enabled on physical device 0
+    5.2 2026-11-27T23:15:16Z [4,857ms] [Warning] [gpu.foundation.plugin] PCIe link width current (8) and maximum (16) for device 0 don't match.
+    5.2 2026-11-27T23:15:16Z [4,857ms] [Warning] [gpu.foundation.plugin] validateIommu. A failure occurred when cheking IOMMU status.
+    6.5 2026-11-27T23:15:18Z [6,184ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+    6.5 2026-11-27T23:15:18Z [6,184ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+    6.6 2026-11-27T23:15:18Z [6,238ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+    6.6 2026-11-27T23:15:18Z [6,238ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+    6.6 2026-11-27T23:15:18Z [6,260ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+    6.6 2026-11-27T23:15:18Z [6,260ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+    6.6 2026-11-27T23:15:18Z [6,289ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+    6.6 2026-11-27T23:15:18Z [6,289ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+    6.6 2026-11-27T23:15:18Z [6,293ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+    6.6 2026-11-27T23:15:18Z [6,293ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+    6.6 2026-11-27T23:15:18Z [6,295ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+    6.6 2026-11-27T23:15:18Z [6,295ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+    7.1 2026-11-27T23:15:18Z [6,783ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+    7.8 2026-11-27T23:15:19Z [7,461ms] [Warning] [carb] Acquiring non optional plugin interface which is not listed as dependency: [omni::physx::IPhysxBenchmarks v1.0] (plugin: <default plugin>), by client: omni.physics.physx.plugin. Add it to CARB_PLUGIN_IMPL_DEPS() macro of a client.
+    7.8 2026-11-27T23:15:19Z [7,473ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+   12.6 2026-11-27T23:15:24Z [12,237ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+   12.8 2026-11-27T23:15:24Z [12,417ms] [Warning] [omni.graph.core.plugin] Found duplicate of category 'Replicator' - was 'Annotators', adding 'Fabric Reader'
+   12.8 2026-11-27T23:15:24Z [12,417ms] [Warning] [omni.graph.core.plugin] Category 'Replicator' not accepted on node type 'omni.replicator.core.FabricReader' in extension 'omni.replicator.core'
+   12.8 2026-11-27T23:15:24Z [12,419ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+   15.1 2026-11-27T23:15:26Z [14,710ms] [Warning] [rtx.neuraylib.plugin] [GPU:RENDER]   0.1   GPU    rend warn : It appears that the "nvidia" kernel module is not loaded.
+   17.3 2026-11-27T23:15:28Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash] A crash has occurred.  If a debugger should be attached, please set the '/crashreporter/debuggerAttachTimeoutMs' setting to a timeout in milliseconds.  This can be used to allow the crash reporter to wait for up to that long for a debugger to attach before processing or sending the crash report.
+   17.3 2026-11-27T23:15:29Z [76ms] [Error] [carb.crashreporter-breakpad.plugin] [crash] Wrote dump file '/isaac-sim/kit/data/Kit/Isaac-Sim/5.1/7843a14c-8650-4a8f-60a453a5-b554b562.dmp'
+   17.3 2026-11-27T23:15:29Z [76ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash] preventing upload of minidump due to user opt-out: '/isaac-sim/kit/data/Kit/Isaac-Sim/5.1/7843a14c-8650-4a8f-60a453a5-b554b562.dmp'
+   17.3 2026-11-27T23:15:29Z [76ms] [Error] [carb.crashreporter-breakpad.plugin] [crash]     dump file size is 3428224 bytes, file is readable.
+   17.3 2026-11-27T23:15:29Z [81ms] [Fatal] [carb.crashreporter-breakpad.plugin] [crash] Crash detected in pid 1137 thread 1137
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash] Crash metadata:
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  BuildGitlabJobID = '209507876'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  CarbSdkVersion = '206.6+release.9587.07f17b1b.gl'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  CrashTime = 'Fri Nov 27 23:15:29 2026 GMT'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  DriverShaderCacheWrapper = 'disabled'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  DumpId = '7843a14c-8650-4a8f-60a453a5-b554b562'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  LastUploadStatus = '0'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  ProductName = 'OmniverseKit'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  PythonTracebackStatus = ''py-spy' successfully wrote info to '/isaac-sim/kit/data/Kit/Isaac-Sim/5.1/7843a14c-8650-4a8f-60a453a5-b554b562.py.txt''
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  RetryCount = '0'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  StartupTime = '1795821312'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  UploadSuccessful = '0'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  UptimeSeconds = '17'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  UserStory = ''
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  UserStoryStatus = 'Running in headless mode; not gathering user story'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  Version = '107.3.3+production.229672.69cbf6ad.gl'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  aftermath_enabled = '1'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  aftermath_flags = '3'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  aftermath_status = 'auto-enabled'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  aftermath_version = '2024.1'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  appName = 'Isaac-Sim'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  appState = 'started'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  appVersion = '5.1.0'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  autoloadExts = ''
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildBranch = 'production'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildCi = 'gl'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildConfig = 'release'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildGitlabJobName = 'kit-build-release-linux-x86_64'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildGitlabJobStage = 'kit-build'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildGitlabPipelineID = '34875094'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildHash = '69cbf6ad'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildMajor = '107'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildMinor = '3'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildNumber = '229672'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildPatch = '3'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildVersion = '107.3.3'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  carboniteFrameworkVersion = '206.6+release.9587.07f17b1b.gl'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  carboniteSdkVersion = '206.6+release.9587.07f17b1b.gl'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  commandLine = '/workspace/isaaclab/_isaac_sim/kit/python/bin/python3 /rc/isaac_standin/standin_gen.py --headless --cameras --num_envs 4 --num_batches 1 --kit_args --/ngx/enabled=false\ --/rtx/verifyDriverVersion/enabled=false\ --/rtx/post/dlss/execMode=0\ --/renderer/multiGpu/enabled=false --stats_json /tmp/stats_camC.json'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuCoreLimited = '24'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuId = 'Intel64 Family 25 Model 1 Stepping unknown'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuLogicalCoresBareMetal = '24'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuName = 'unknown'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuPhysicalCoresBareMetal = '24'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuUsageQuota = '24.000000'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuVendor = 'AuthenticAMD'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  environmentName = 'Individual'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  experience = 'Isaac Sim'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  externalBuild = '1'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  gpuDriver_0 = '620.70'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  gpuVRAM_0 = '48305799168'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  gpu_0 = 'NVIDIA L40S'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  kitRendererDriverVersion = '620.70'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_isaacSim_buildBranch = 'release'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_isaacSim_buildDate = 'Fri Oct 17 03:55:10 2025 +0000'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_isaacSim_buildHash = '9c81211'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_isaacSim_buildRepo = 'https://gitlab-master.nvidia.com/omniverse/isaac/omni_isaac_sim.git'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_isaacSim_buildVersion = '5.1.0-rc.19'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_physx_buildBranch = 'HEAD'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_physx_buildDate = 'Oct-03-2025'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_physx_buildHash = '3a61992'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_physx_buildRepo = 'gitlab-master.nvidia.com/omniverse/physics'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_physx_buildVersion = '107.3.26'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  memoryStats = '(avail/total) RAM: 1016.1/1024GB, Swap: 0/0GB, VM: 1.71799e+10/1.71799e+10GB'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  nvidia-smi = '
+   17.3 ==============NVSMI LOG==============
+   17.3 
+   17.3 Timestamp                                              : Fri Nov 27 23:15:16 2026
+   17.3 Driver Version                                         : 620.70.06 [Deprecated; will be removed in CUDA 14.0. Use KMD Version instead]
+   17.3 CUDA Version                                           : 13.5 [Deprecated; will be removed in CUDA 14.0. Use CUDA UMD Version instead]
+   17.3 KMD Version                                            : 620.70.06
+   17.3 CUDA UMD Version                                       : 13.5
+   17.3 
+   17.3 Attached GPUs                                          : 1
+   17.3 GPU 00000000:CA:00.0
+   17.3     Product Name                                       : NVIDIA L40S
+   17.3     Product Brand                                      : NVIDIA
+   17.3     Product Architecture                               : Ada Lovelace
+   17.3     Display Mode                                       : Requested functionality has been deprecated
+   17.3     Display Attached                                   : Yes
+   17.3     Display Active                                     : Disabled
+   17.3     Persistence Mode                                   : Enabled
+   17.3     Addressing Mode                                    : None
+   17.3     MIG Mode
+   17.3         Current                                        : N/A
+   17.3         Pending                                        : N/A
+   17.3     Accounting Mode                                    : Disabled
+   17.3     Accounting Mode Buffer Size                        : 4000
+   17.3     Driver Model
+   17.3         Current                                        : N/A
+   17.3         Pending                                        : N/A
+   17.3     Serial Number                                      : 1651924046154
+   17.3     GPU UUID                                           : GPU-4b3eb5e9-2920-1315-de18-268c6d9dbef1
+   17.3     GPU PDI                                            : 0x971de13c88b71344
+   17.3     Minor Number                                       : 3
+   17.3     VBIOS Version                                      : 95.02.66.00.15
+   17.3     MultiGPU Board                                     : No
+   17.3     Board ID                                           : 0xca00
+   17.3     Board Part Number                                  : 900-2G133-A880-000
+   17.3     GPU Part Number                                    : 26B9-896-A1
+   17.3     FRU Part Number                                    : N/A
+   17.3     Platform Info
+   17.3         Chassis Serial Number                          : N/A
+   17.3         Slot Number                                    : N/A
+   17.3         Tray Index                                     : N/A
+   17.3         Host ID                                        : N/A
+   17.3         Peer Type                                      : N/A
+   17.3         Module Id                                      : 1
+   17.3         GPU Fabric GUID                                : N/A
+   17.3     Inforom Version
+   17.3         Image Version                                  : G133.0242.00.03
+   17.3         OEM Object                                     : 2.1
+   17.3         ECC Object                                     : 6.16
+   17.3         Power Management Object                        : N/A
+   17.3     Inforom BBX Object Flush
+   17.3         Latest Timestamp                               : 1970/01/01 21:45:34.948
+   17.3         Latest Duration                                : 60647 us
+   17.3     Inforom Time Data
+   17.3         Time Run                                       : 19850241 seconds
+   17.3     GPU Uptime                                         : 162035 seconds
+   17.3     GPU Operation Mode
+   17.3         Current                                        : N/A
+   17.3         Pending                                        : N/A
+   17.3     GPU C2C Mode                                       : N/A
+   17.3     GPU Virtualization Mode
+   17.3         Virtualization Mode                            : Pass-Through
+   17.3         Host VGPU Mode                                 : N/A
+   17.3         vGPU Heterogeneous Mode                        : N/A
+   17.3     GPU Recovery Action                                : None
+   17.3     GSP Firmware Version                               : 620.70.06
+   17.3     IBMNPU
+   17.3         Relaxed Ordering Mode                          : N/A
+   17.3     PCI
+   17.3         Bus                                            : 0xCA
+   17.3         Device                                         : 0x00
+   17.3         Domain                                         : 0x0000
+   17.3         Base Classcode                                 : 0x3
+   17.3         Sub Classcode                                  : 0x2
+   17.3         Device Id                                      : 0x26B910DE
+   17.3         Bus Id                                         : 00000000:CA:00.0
+   17.3         CXL Device                                     : No
+   17.3         Sub System Id                                  : 0x185110DE
+   17.3         GPU Link Info
+   17.3             PCIe Generation
+   17.3                 Max                                    : 4
+   17.3                 Current                                : 4
+   17.3                 Device Current                         : 4
+   17.3                 Device Max                             : 4
+   17.3                 Host Max                               : N/A
+   17.3             Link Width
+   17.3                 Max                                    : 16x
+   17.3                 Current                                : 8x
+   17.3         Bridge Chip
+   17.3             Type                                       : N/A
+   17.3             Firmware                                   : N/A
+   17.3         Replays Since Reset                            : 0
+   17.3         Replay Number Rollovers                        : 0
+   17.3         Tx Throughput                                  : 1074 KB/s
+   17.3         Rx Throughput                                  : 341 KB/s
+   17.3         Atomic Caps Outbound                           : N/A
+   17.3         Atomic Caps Inbound                            : N/A
+   17.3     Fan Speed                                          : N/A
+   17.3     Performance State                                  : P0
+   17.3     Clocks Event Reasons
+   17.3         Idle                                           : Not Active
+   17.3         Applications Clocks Setting                    : Not Active
+   17.3         SW Power Cap                                   : Not Active
+   17.3         HW Slowdown                                    : Not Active
+   17.3             HW Thermal Slowdown                        : Not Active
+   17.3             HW Power Brake Slowdown                    : Not Active
+   17.3         Sync Boost                                     : Not Active
+   17.3         SW Thermal Slowdown                            : Not Active
+   17.3         Display Clock Setting                          : Not Active
+   17.3         Board Limit                                    : Not Active
+   17.3         Reliability                                    : Not Active
+   17.3     Clocks Event Reasons Counters
+   17.3         SW Power Capping                               : 38265438578 us
+   17.3         Sync Boost                                     : 0 us
+   17.3         SW Thermal Slowdown                            : 0 us
+   17.3         HW Thermal Slowdown                            : 0 us
+   17.3         HW Power Braking                               : 0 us
+   17.3     Sparse Operation Mode                              : N/A
+   17.3     FB Memory Usage
+   17.3         Total                                          : 46068 MiB
+   17.3         Reserved                                       : 560 MiB
+   17.3         Used                                           : 533 MiB
+   17.3         Free                                           : 44977 MiB
+   17.3     BAR1 Memory Usage
+   17.3         Total                                          : 65536 MiB
+   17.3         Used                                           : 533 MiB
+   17.3         Free                                           : 65003 MiB
+   17.3     Conf Compute Protected Memory Usage
+   17.3         Total                                          : 0 MiB
+   17.3         Used                                           : 0 MiB
+   17.3         Free                                           : 0 MiB
+   17.3     Compute Mode                                       : Default
+   17.3     Utilization
+   17.3         GPU                                            : 0 %
+   17.3         Memory                                         : 0 %
+   17.3         Encoder                                        : 0 %
+   17.3         Decoder                                        : 0 %
+   17.3         JPEG                                           : 0 %
+   17.3         OFA                                            : 0 %
+   17.3     Encoder Stats
+   17.3         Active Sessions                                : 0
+   17.3         Average FPS                                    : 0
+   17.3         Average Latency                                : 0
+   17.3     FBC Stats
+   17.3         Active Sessions                                : 0
+   17.3         Average FPS                                    : 0
+   17.3         Average Latency                                : 0
+   17.3     DRAM Encryption Mode
+   17.3         Current                                        : N/A
+   17.3         Pending                                        : N/A
+   17.3     ECC Mode
+   17.3         Current                                        : Enabled
+   17.3         Pending                                        : Enabled
+   17.3     ECC Errors
+   17.3         Volatile
+   17.3             SRAM Correctable                           : 0
+   17.3             SRAM Uncorrectable Parity                  : 0
+   17.3             SRAM Uncorrectable SEC-DED                 : 0
+   17.3             DRAM Correctable                           : 0
+   17.3             DRAM Uncorrectable                         : 0
+   17.3         Aggregate
+   17.3             SRAM Correctable                           : 0
+   17.3             SRAM Uncorrectable Parity                  : 0
+   17.3             SRAM Uncorrectable SEC-DED                 : 0
+   17.3             DRAM Correctable                           : 0
+   17.3             DRAM Uncorrectable                         : 0
+   17.3             SRAM Threshold Exceeded                    : No
+   17.3         Aggregate Uncorrectable SRAM Sources
+   17.3             SRAM L2                                    : 0
+   17.3             SRAM SM                                    : 0
+   17.3             SRAM Microcontroller                       : 0
+   17.3             SRAM PCIE                                  : 0
+   17.3             SRAM Other                                 : 0
+   17.3         Channel Repair Pending                         : No
+   17.3         TPC Repair Pending                             : No
+   17.3         Unrepairable Memory                            : N/A
+   17.3     Retired Pages
+   17.3         Single Bit ECC                                 : N/A
+   17.3         Double Bit ECC                                 : N/A
+   17.3         Pending Page Blacklist                         : N/A
+   17.3     Remapped Rows
+   17.3         Correctable Error                              : 0
+   17.3         Inactive Correctable Error                     : 0
+   17.3         Uncorrectable Error                            : 0
+   17.3         Inactive Uncorrectable Error                   : 0
+   17.3         Pending                                        : No
+   17.3         Remapping Failure Occurred                     : No
+   17.3         Bank Remap Availability Histogram
+   17.3             Max                                        : 192 bank(s)
+   17.3             High                                       : 0 bank(s)
+   17.3             Partial                                    : 0 bank(s)
+   17.3             Low                                        : 0 bank(s)
+   17.3             None                                       : 0 bank(s)
+   17.3     Remapped Banks                                     : N/A
+   17.3     Temperature
+   17.3         GPU Current Temp                               : 43.73 C
+   17.3         GPU Current Max Temp                           : N/A
+   17.3         GPU Current T.Limit Temp                       : 44 C
+   17.3         GPU Shutdown T.Limit Temp Specification        : -5 C
+   17.3         GPU Slowdown T.Limit Temp Specification        : -2 C
+   17.3         GPU Max Operating T.Limit Temp Specification   : 0 C
+   17.3         GPU Target Temperature Specification           : N/A
+   17.3         Memory Current Temp                            : N/A
+   17.3         Memory Max Operating T.Limit Temp Specification: N/A
+   17.3     GPU Power Readings
+   17.3         Average Power Draw                             : 82.48 W
+   17.3         Instantaneous Power Draw                       : 81.50 W
+   17.3         GPU Ceiling Power Limit
+   17.3             Current Power Limit                        : 350.00 W
+   17.3             Requested Power Limit                      : 350.00 W
+   17.3             Default Power Limit                        : 350.00 W
+   17.3         GPU Base Power
+   17.3             Current Base Power                         : N/A
+   17.3             Requested Base Power                       : N/A
+   17.3             Default Base Power                         : N/A
+   17.3         Min Power Limit                                : 100.00 W
+   17.3         Max Power Limit                                : 350.00 W
+   17.3     GPU Memory Power Readings
+   17.3         Average Power Draw                             : N/A
+   17.3         Instantaneous Power Draw                       : N/A
+   17.3     Module Power Readings
+   17.3         Average Power Draw                             : N/A
+   17.3         Instantaneous Power Draw                       : N/A
+   17.3         Current Power Limit                            : N/A
+   17.3         Requested Power Limit                          : N/A
+   17.3         Default Power Limit                            : N/A
+   17.3         Min Power Limit                                : N/A
+   17.3         Max Power Limit                                : N/A
+   17.3     Power Smoothing                                    : N/A
+   17.3     Workload Power Profiles
+   17.3         Requested Profiles                             : N/A
+   17.3         Enforced Profiles                              : N/A
+   17.3     EDPp Multiplier                                    : N/A
+   17.3     Clocks
+   17.3         Graphics                                       : 2520 MHz
+   17.3         SM                                             : 2520 MHz
+   17.3         Memory                                         : 9001 MHz
+   17.3         Video                                          : 1965 MHz
+   17.3     Applications Clocks
+   17.3         Graphics                                       : Requested functionality has been deprecated
+   17.3         Memory                                         : Requested functionality has been deprecated
+   17.3     Default Applications Clocks
+   17.3         Graphics                                       : Requested functionality has been deprecated
+   17.3         Memory                                         : Requested functionality has been deprecated
+   17.3     Deferred Clocks
+   17.3         Memory                                         : N/A
+   17.3     Max Clocks
+   17.3         Graphics                                       : 2520 MHz
+   17.3         SM                                             : 2520 MHz
+   17.3         Memory                                         : 9001 MHz
+   17.3         Video                                          : 1965 MHz
+   17.3     Max Customer Boost Clocks
+   17.3         Graphics                                       : 2520 MHz
+   17.3     Clock Policy
+   17.3         Auto Boost                                     : N/A
+   17.3         Auto Boost Default                             : N/A
+   17.3     DLA Clocks
+   17.3         Engine                                         : N/A
+   17.3         Max Engine                                     : N/A
+   17.3     Fabric
+   17.3         State                                          : N/A
+   17.3         Status                                         : N/A
+   17.3         CliqueId                                       : N/A
+   17.3         ClusterUUID                                    : N/A
+   17.3         Health
+   17.3             Summary                                    : N/A
+   17.3             Bandwidth                                  : N/A
+   17.3             Route Recovery in progress                 : N/A
+   17.3             Route Unhealthy                            : N/A
+   17.3             Access Timeout Recovery                    : N/A
+   17.3             Incorrect Configuration                    : N/A
+   17.3             Partition Assigned                         : N/A
+   17.3             Global Fabric Manager State                : N/A
+   17.3         Cliques                                        :
+   17.3     Processes
+   17.3         GPU instance ID                   : N/A
+   17.3         Compute instance ID               : N/A
+   17.3         Process ID                        : 1
+   17.3             Type                          : C+G
+   17.3             Name                          : /bin/dumb-init
+   17.3             Used GPU Memory               : 478 MiB
+   17.3         GPU instance ID                   : N/A
+   17.3         Compute instance ID               : N/A
+   17.3         Process ID                        : 1
+   17.3             Type                          : C
+   17.3             Name                          : /bin/dumb-init
+   17.3             Used GPU Memory               : 478 MiB
+   17.3     Capabilities
+   17.3         EGM                                            : disabled
+   17.3 
+   17.3 '
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  osDistro = 'ubuntu'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  osName = '24.04.2 LTS (Noble Numbat)'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  osVersion = '24.04.2'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  portableMode = '1'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  runEnvironment = 'Individual'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  runningInContainer = '0'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  shaderdb_debugSymbols = '0'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  shaderdb_dumpIncludeOverrides = '0'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  shaderdb_dumpIntermediates = '0'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  shaderdb_obfuscateCode = '1'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  shaderdb_optimizationLevel = '1'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  systemInfo = '
+   17.3 |---------------------------------------------------------------------------------------------|
+   17.3 | Driver Version: 620.70.06     | Graphics API: Vulkan
+   17.3 |=============================================================================================|
+   17.3 | GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+   17.3 |     |                                  |        |     |            | Device-ID | UUID       |
+   17.3 |     |                                  |        |     |            | Bus-ID    |            |
+   17.3 |---------------------------------------------------------------------------------------------|
+   17.3 | 0   | NVIDIA L40S                      | Yes: 0 |     | 46068   MB | 10de      | 0          |
+   17.3 |     |                                  |        |     |            | 26b9      | 4b3eb5e9.. |
+   17.3 |     |                                  |        |     |            | ca        |            |
+   17.3 |=============================================================================================|
+   17.3 | OS: 24.04.2 LTS (Noble Numbat) ubuntu, Version: 24.04.2, Kernel: 4.19.0-gvisor
+   17.3 | Processor: unknown
+   17.3 | Bare Metal Cores: 24 | Bare Metal Logical Cores: 24
+   17.3 | Core Usage Quota: 24
+   17.3 |---------------------------------------------------------------------------------------------|
+   17.3 | Total Memory (MB): 1048576 | Free Memory: 1047383
+   17.3 | Total Page/Swap (MB): 0 | Free Page/Swap: 0
+   17.3 |---------------------------------------------------------------------------------------------|
+   17.3 '
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  telemetrySessionId = '4242244672145374745'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  terminatedByAbort = '0'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  totalRamBareMetalMB = '1048576'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  totalRamLimitedMB = '1048576'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  totalSwapBareMetalMB = '0'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  totalSwapLimitedMB = '0'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  userId = 'default'
+   17.3 2026-11-27T23:15:29Z [82ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  workingDirectory = '/rc'
+   17.3 2026-11-27T23:15:29Z [82ms] [Fatal] [carb.crashreporter-breakpad.plugin] [crash] Thread 1137 backtrace follows:
+   17.4 2026-11-27T23:15:29Z [99ms] [Fatal] [carb.crashreporter-breakpad.plugin] 000: libc.so.6!__sigaction+0x50 (??:?)
+   17.4 2026-11-27T23:15:29Z [114ms] [Fatal] [carb.crashreporter-breakpad.plugin] 001: librtx.scenedb.plugin.so!void std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > >::_M_realloc_insert<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> >(__gnu_cxx::__normal_iterator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>*, std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > > >, std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>&&)+0x123ef (??:?)
+   17.4 2026-11-27T23:15:29Z [128ms] [Fatal] [carb.crashreporter-breakpad.plugin] 002: librtx.scenedb.plugin.so!void std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > >::_M_realloc_insert<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> >(__gnu_cxx::__normal_iterator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>*, std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > > >, std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>&&)+0x12766 (??:?)
+   17.4 2026-11-27T23:15:29Z [144ms] [Fatal] [carb.crashreporter-breakpad.plugin] 003: librtx.scenedb.plugin.so!void std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > >::_M_realloc_insert<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> >(__gnu_cxx::__normal_iterator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>*, std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > > >, std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>&&)+0x14a14 (??:?)
+   17.4 2026-11-27T23:15:29Z [158ms] [Fatal] [carb.crashreporter-breakpad.plugin] 004: librtx.scenedb.plugin.so!carbOnPluginStartup+0x3b4de (??:?)
+   17.4 2026-11-27T23:15:29Z [180ms] [Fatal] [carb.crashreporter-breakpad.plugin] 005: librtx.scenedb.plugin.so!void std::vector<int, std::allocator<int> >::_M_realloc_insert<int>(__gnu_cxx::__normal_iterator<int*, std::vector<int, std::allocator<int> > >, int&&)+0x7ce1 (??:?)
+   17.5 2026-11-27T23:15:29Z [198ms] [Fatal] [carb.crashreporter-breakpad.plugin] 006: libcarb.scenerenderer-rtx.plugin.so!std::unordered_map<unsigned int, unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int>, std::allocator<std::pair<unsigned int const, unsigned int> > >::~unordered_map()+0x4655f (??:?)
+   17.5 2026-11-27T23:15:29Z [216ms] [Fatal] [carb.crashreporter-breakpad.plugin] 007: libcarb.scenerenderer-rtx.plugin.so!std::unordered_map<unsigned int, unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int>, std::allocator<std::pair<unsigned int const, unsigned int> > >::~unordered_map()+0x64486 (??:?)
+   17.5 2026-11-27T23:15:29Z [230ms] [Fatal] [carb.crashreporter-breakpad.plugin] 008: libcarb.scenerenderer-rtx.plugin.so!carbOnPluginShutdown+0xe4b (??:?)
+   17.5 2026-11-27T23:15:29Z [237ms] [Fatal] [carb.crashreporter-breakpad.plugin] 009: libomni.hydra.rtx.plugin.so!+0x4459
+   17.5 2026-11-27T23:15:29Z [252ms] [Fatal] [carb.crashreporter-breakpad.plugin] 010: libomni.usd.so!void std::vector<unsigned long, std::allocator<unsigned long> >::_M_realloc_insert<unsigned long>(__gnu_cxx::__normal_iterator<unsigned long*, std::vector<unsigned long, std::allocator<unsigned long> > >, unsigned long&&)+0x10da (??:?)
+   17.5 2026-11-27T23:15:29Z [270ms] [Fatal] [carb.crashreporter-breakpad.plugin] 011: libomni.usd.so!void std::vector<unsigned long, std::allocator<unsigned long> >::_M_realloc_insert<unsigned long>(__gnu_cxx::__normal_iterator<unsigned long*, std::vector<unsigned long, std::allocator<unsigned long> > >, unsigned long&&)+0x58ce (??:?)
+   17.6 2026-11-27T23:15:29Z [289ms] [Fatal] [carb.crashreporter-breakpad.plugin] 012: libomni.usd.so!omni::usd::UsdManager::destroyHydraEngine(unsigned int)+0x3b7 (??:?)
+   17.6 2026-11-27T23:15:29Z [310ms] [Fatal] [carb.crashreporter-breakpad.plugin] 013: libomni.usd.so!void std::vector<unsigned long, std::allocator<unsigned long> >::_M_realloc_insert<unsigned long>(__gnu_cxx::__normal_iterator<unsigned long*, std::vector<unsigned long, std::allocator<unsigned long> > >, unsigned long&&)+0x8807 (??:?)
+   17.6 2026-11-27T23:15:29Z [325ms] [Fatal] [carb.crashreporter-breakpad.plugin] 014: libomni.usd.so!omni::usd::UsdManager::createHydraEngine(char const*, omni::usd::UsdContext*)+0x85 (??:?)
+   17.6 2026-11-27T23:15:29Z [341ms] [Fatal] [carb.crashreporter-breakpad.plugin] 015: _usd.cpython-311-x86_64-linux-gnu.so!std::__detail::_Map_base<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*> >, std::__detail::_Select1st, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true>, true>::operator[](std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0x15ff4 (??:?)
+   17.6 2026-11-27T23:15:29Z [357ms] [Fatal] [carb.crashreporter-breakpad.plugin] 016: _usd.cpython-311-x86_64-linux-gnu.so!std::__detail::_Map_base<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*> >, std::__detail::_Select1st, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true>, true>::operator[](std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0x9cf2 (??:?)
+   17.7 2026-11-27T23:15:29Z [464ms] [Fatal] [carb.crashreporter-breakpad.plugin] 017: libpython3.11.so.1.0!cfunction_call+0x37 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Objects/methodobject.c:542)
+   17.8 2026-11-27T23:15:29Z [521ms] [Fatal] [carb.crashreporter-breakpad.plugin] 018: libpython3.11.so.1.0!_PyObject_MakeTpCall+0x95 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/./Include/internal/pycore_ceval.h:123)
+   18.0 2026-11-27T23:15:29Z [690ms] [Fatal] [carb.crashreporter-breakpad.plugin] 019: libpython3.11.so.1.0!_PyEval_EvalFrameDefault+0x8b8c (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Python/ceval.c:7285)
+   18.1 2026-11-27T23:15:29Z [862ms] [Fatal] [carb.crashreporter-breakpad.plugin] 020: libpython3.11.so.1.0!_PyEval_Vector+0xba (/builds/omniverse/externals/python-build/_build/Python-3.11.13/./Include/internal/pycore_ceval.h:73)
+   18.2 2026-11-27T23:15:29Z [919ms] [Fatal] [carb.crashreporter-breakpad.plugin] 021: libpython3.11.so.1.0!_PyObject_Call+0x9d (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Objects/call.c:349)
+   18.2 2026-11-27T23:15:29Z [935ms] [Fatal] [carb.crashreporter-breakpad.plugin] 022: _eventdispatcher.cpython-311-x86_64-linux-gnu.so!void std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >::_M_realloc_insert<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >(__gnu_cxx::__normal_iterator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > > >, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0xd7a (??:?)
+   18.2 2026-11-27T23:15:29Z [950ms] [Fatal] [carb.crashreporter-breakpad.plugin] 023: _eventdispatcher.cpython-311-x86_64-linux-gnu.so!std::__detail::_Map_base<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*> >, std::__detail::_Select1st, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true>, true>::operator[](std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0xa777 (??:?)
+   18.2 2026-11-27T23:15:29Z [966ms] [Fatal] [carb.crashreporter-breakpad.plugin] 024: _eventdispatcher.cpython-311-x86_64-linux-gnu.so!std::__detail::_Map_base<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*> >, std::__detail::_Select1st, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true>, true>::operator[](std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0xa9d6 (??:?)
+   18.2 2026-11-27T23:15:29Z [980ms] [Fatal] [carb.crashreporter-breakpad.plugin] 025: libcarb.eventdispatcher.plugin.so!carbOnPluginRegisterEx+0x3441 (??:?)
+   18.3 2026-11-27T23:15:29Z [997ms] [Fatal] [carb.crashreporter-breakpad.plugin] 026: libomni.usd.so!std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<omni::usd::UsdContext::Impl::spawnLoaderThread<omni::usd::UsdContext::Impl::attachStage(pxrInternal_v0_24__pxrReserved__::TfRefPtr<pxrInternal_v0_24__pxrReserved__::UsdStage>, bool)::{lambda()#1}>(omni::usd::UsdContext::Impl::attachStage(pxrInternal_v0_24__pxrReserved__::TfRefPtr<pxrInternal_v0_24__pxrReserved__::UsdStage>, bool)::{lambda()#1}&&, bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)+0x51d (??:?)
+   18.3 2026-11-27T23:15:29Z [1,016ms] [Fatal] [carb.crashreporter-breakpad.plugin] 027: libomni.usd.so!omni::usd::UsdContext::newStage()+0x17c (??:?)
+   18.3 2026-11-27T23:15:29Z [1,033ms] [Fatal] [carb.crashreporter-breakpad.plugin] 028: _usd.cpython-311-x86_64-linux-gnu.so!PyInit__usd+0x1a78 (??:?)
+   18.3 2026-11-27T23:15:30Z [1,050ms] [Fatal] [carb.crashreporter-breakpad.plugin] 029: _usd.cpython-311-x86_64-linux-gnu.so!std::__detail::_Map_base<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*> >, std::__detail::_Select1st, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true>, true>::operator[](std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0x9cf2 (??:?)
+   18.4 2026-11-27T23:15:30Z [1,156ms] [Fatal] [carb.crashreporter-breakpad.plugin] 030: libpython3.11.so.1.0!cfunction_call+0x37 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Objects/methodobject.c:542)
+   18.5 2026-11-27T23:15:30Z [1,214ms] [Fatal] [carb.crashreporter-breakpad.plugin] 031: libpython3.11.so.1.0!_PyObject_Call+0x58 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/./Include/internal/pycore_ceval.h:123)
+   18.5 2026-11-27T23:15:30Z [1,272ms] [Fatal] [carb.crashreporter-breakpad.plugin] 032: libpython3.11.so.1.0!_PyObject_MakeTpCall+0x95 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/./Include/internal/pycore_ceval.h:123)
+   18.7 2026-11-27T23:15:30Z [1,449ms] [Fatal] [carb.crashreporter-breakpad.plugin] 033: libpython3.11.so.1.0!_PyEval_EvalFrameDefault+0x6cae (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Python/ceval.c:4769)
+   18.9 2026-11-27T23:15:30Z [1,623ms] [Fatal] [carb.crashreporter-breakpad.plugin] 034: libpython3.11.so.1.0!_PyEval_Vector+0xba (/builds/omniverse/externals/python-build/_build/Python-3.11.13/./Include/internal/pycore_ceval.h:73)
+   18.9 2026-11-27T23:15:30Z [1,682ms] [Fatal] [carb.crashreporter-breakpad.plugin] 035: libpython3.11.so.1.0!_PyObject_FastCallDictTstate+0xb9 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Objects/call.c:154)
+   19.0 2026-11-27T23:15:30Z [1,739ms] [Fatal] [carb.crashreporter-breakpad.plugin] 036: libpython3.11.so.1.0!_PyObject_Call_Prepend+0xe4 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Objects/call.c:489)
+   19.1 2026-11-27T23:15:30Z [1,866ms] [Fatal] [carb.crashreporter-breakpad.plugin] 037: libpython3.11.so.1.0!slot_tp_init+0xcc (/builds/omniverse/externals/python-build/_build/Python-3.11.13/./Include/object.h:537)
+   19.3 2026-11-27T23:15:30Z [1,997ms] [Fatal] [carb.crashreporter-breakpad.plugin] 038: libpython3.11.so.1.0!type_call+0x91 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Objects/typeobject.c:1104)
+   19.3 2026-11-27T23:15:31Z [2,057ms] [Fatal] [carb.crashreporter-breakpad.plugin] 039: libpython3.11.so.1.0!_PyObject_MakeTpCall+0x95 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/./Include/internal/pycore_ceval.h:123)
+   19.5 2026-11-27T23:15:31Z [2,234ms] [Fatal] [carb.crashreporter-breakpad.plugin] 040: libpython3.11.so.1.0!_PyEval_EvalFrameDefault+0x6cae (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Python/ceval.c:4769)
+   19.7 2026-11-27T23:15:31Z [2,417ms] [Fatal] [carb.crashreporter-breakpad.plugin] 041: libpython3.11.so.1.0!_PyEval_Vector+0xba (/builds/omniverse/externals/python-build/_build/Python-3.11.13/./Include/internal/pycore_ceval.h:73)
+   19.7 2026-11-27T23:15:31Z [2,471ms] [Fatal] [carb.crashreporter-breakpad.plugin] 042: libpython3.11.so.1.0!_PyObject_FastCallDictTstate+0x55 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Objects/call.c:141)
+   19.8 2026-11-27T23:15:31Z [2,527ms] [Fatal] [carb.crashreporter-breakpad.plugin] 043: libpython3.11.so.1.0!_PyObject_Call_Prepend+0xe4 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Objects/call.c:489)
+   19.9 2026-11-27T23:15:31Z [2,665ms] [Fatal] [carb.crashreporter-breakpad.plugin] 044: libpython3.11.so.1.0!slot_tp_init+0xcc (/builds/omniverse/externals/python-build/_build/Python-3.11.13/./Include/object.h:537)
+   20.1 2026-11-27T23:15:31Z [2,790ms] [Fatal] [carb.crashreporter-breakpad.plugin] 045: libpython3.11.so.1.0!type_call+0x91 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Objects/typeobject.c:1104)
+   20.1 2026-11-27T23:15:31Z [2,848ms] [Fatal] [carb.crashreporter-breakpad.plugin] 046: libpython3.11.so.1.0!_PyObject_MakeTpCall+0x95 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/./Include/internal/pycore_ceval.h:123)
+   20.3 2026-11-27T23:15:31Z [3,018ms] [Fatal] [carb.crashreporter-breakpad.plugin] 047: libpython3.11.so.1.0!_PyEval_EvalFrameDefault+0x6cae (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Python/ceval.c:4769)
+   20.5 2026-11-27T23:15:32Z [3,197ms] [Fatal] [carb.crashreporter-breakpad.plugin] 048: libpython3.11.so.1.0!PyEval_EvalCode+0x4ba (/builds/omniverse/externals/python-build/_build/Python-3.11.13/./Include/internal/pycore_ceval.h:73)
+   20.7 2026-11-27T23:15:32Z [3,429ms] [Fatal] [carb.crashreporter-breakpad.plugin] 049: libpython3.11.so.1.0!run_mod+0xa5 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Python/pythonrun.c:1742)
+   20.9 2026-11-27T23:15:32Z [3,646ms] [Fatal] [carb.crashreporter-breakpad.plugin] 050: libpython3.11.so.1.0!_PyRun_SimpleFileObject+0x130 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Python/pythonrun.c:1662)
+   21.1 2026-11-27T23:15:32Z [3,861ms] [Fatal] [carb.crashreporter-breakpad.plugin] 051: libpython3.11.so.1.0!_PyRun_AnyFileObject+0x3c (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Python/pythonrun.c:79)
+   21.4 2026-11-27T23:15:33Z [4,110ms] [Fatal] [carb.crashreporter-breakpad.plugin] 052: libpython3.11.so.1.0!Py_RunMain+0x793 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Modules/main.c:361)
+   21.6 2026-11-27T23:15:33Z [4,351ms] [Fatal] [carb.crashreporter-breakpad.plugin] 053: libpython3.11.so.1.0!Py_BytesMain+0x43 (/builds/omniverse/externals/python-build/_build/Python-3.11.13/Modules/main.c:739)
+   21.6 2026-11-27T23:15:33Z [4,366ms] [Fatal] [carb.crashreporter-breakpad.plugin] 054: libc.so.6!__libc_init_first+0x8a (??:?)
+   21.6 2026-11-27T23:15:33Z [4,384ms] [Fatal] [carb.crashreporter-breakpad.plugin] 055: libc.so.6!__libc_start_main+0x8b (??:?)
+   21.7 2026-11-27T23:15:33Z [4,396ms] [Fatal] [carb.crashreporter-breakpad.plugin] 056: python3!_start+0x29 (??:?)
+   22.2 /workspace/isaaclab/_isaac_sim/python.sh: line 73:  1137 Segmentation fault      $python_exe "${filtered_args[@]}" $args
+   22.2 There was an error running python

@@ -1,0 +1,29 @@
+{
+ "run_id": "20261128-163529_X_eren_beta-failure-map-sweep-flange-le",
+ "track": "X",
+ "kind": "eval",
+ "owner": "eren",
+ "what": "beta: failure map sweep, flange lead 3/4/5 cm, 104 tasks x 50 seeds, clutter + wide",
+ "status": "done",
+ "device": "Modal CPU (erensckin)",
+ "data": "none",
+ "config": {},
+ "parent": null,
+ "started": "2026-11-28T16:35:29+00:00",
+ "ended": "2026-11-28T16:35:29+00:00",
+ "gpu_hours": null,
+ "cost_usd": 6.0,
+ "checkpoint": null,
+ "metrics": {
+  "stops": 0.0
+ },
+ "leaderboard": null,
+ "summary": "beta: lead 4 cm chosen: 0 stops (was 44), 4339/5200 (was 4295), all-bolts 19->47/50 after spawn fix",
+ "notes": [],
+ "git": {
+  "commit": "75f02ec",
+  "dirty": true
+ },
+ "extra": {},
+ "schema_version": 1
+}

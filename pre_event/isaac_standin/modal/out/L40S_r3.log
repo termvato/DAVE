@@ -1,0 +1,35 @@
+✓ Initialized. View run at 
+https://modal.com/apps/termvato/main/ap-mQywog4CjboIzyoJIuxeFP
+✓ Created objects.
+├── ✓ Uploaded /home/termvato/VatoLabs/reality-check-hack/modal_isaac.py
+├── ✓ Uploaded 
+│   /home/termvato/VatoLabs/reality-check-hack/isaac_standin/modal/render_smoke.
+│   py
+├── ✓ Uploaded 
+│   /home/termvato/VatoLabs/reality-check-hack/isaac_standin/contact_sheet.py
+├── ✓ Uploaded 
+│   /home/termvato/VatoLabs/reality-check-hack/isaac_standin/standin_gen.py
+├── ✓ Created Function smoke62.
+├── ✓ Created Function check_gpu.
+├── ✓ Created Function run_standin.
+├── ✓ Created Function smoke51.
+└── ✓ Created Function run_standin_s62.
+:: /workspace/isaaclab/isaaclab.sh -p /rc/isaac_standin/standin_gen.py --headless --num_envs 1024 --num_batches 1 --stats_json /tmp/stats_nocam1024.json
+   12.4 | Driver Version: 620.70.06     | Graphics API: Vulkan
+   12.4 | GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+   13.4 2026-11-27T23:43:00Z [12,725ms] [Warning] [rtx.neuraylib.plugin] [GPU:RENDER]   0.1   GPU    rend warn : It appears that the "nvidia" kernel module is not loaded.
+   35.1 [standin] gripper groups [{'inner': '10.0', 'pad': '0.0'}]
+   35.1 [standin] envs=1024 physics=120Hz decim=6 cameras=False part=square 30x50mm clearance=3.0mm part_iters=16 robot_iters=16 gripper=gear arm_gains=stiff
+   36.1 [standin] home q [2.89, -1.579, 1.749, -1.741, -1.571, -0.251] tcp err 7.697080945945345e-06
+   51.9 [batch 0] wall 15.2s steps 242 success 1024/1024 grasped 1024 states ['done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done'
+   51.9 [standin] SUMMARY {"episodes": 1024, "success": 1024, "grasp": 1024, "first_try_grasp": 1024, "empty_closes": 0, "drops": 0, "retries": 0, "fail_reasons": {}, "batch_wall_s": [15.245497941970825], "insert_blocked": 65, "regrasp_after_failed_seat": 0, "success_first_attempt": 1024, "groups": {"0": {"
+== nocam1024: rc=0 wall 52s marks {'envs_line': 35.1, 'home_q': 36.1, 'first_batch_done': 51.9, 'summary': 51.9} peak 2481 MiB success 1024/1024 eps/h 234406.3
+nocam1024: rc 0 success 1024/1024 eps/h 234406.3 sim-only eps/h 241802.5 launch->exit 52.2s marks {'envs_line': 35.1, 'home_q': 36.1, 'first_batch_done': 51.9, 'summary': 51.9} peak 2481 MiB
+container {'called_to_entry_s': 3.7, 'entry_to_end_s': 52.2} local total 56.1 s
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/termvato/main/ap-mQywog4CjboIzyoJIuxeFP
+
+real	0m59.658s
+user	0m0.553s
+sys	0m0.061s

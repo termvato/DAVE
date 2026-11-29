@@ -1,0 +1,7894 @@
+{
+"meta": {
+"mode": "eval",
+"ctrl": "cap",
+"tag": "cap_nominal",
+"bank": "isaac_standin/cap/bank_eval160.json",
+"num_envs": 32,
+"max_steps": 500,
+"weights": "data/cap/capnet.pt",
+"inhand": "nominal",
+"pocket_refine": 0,
+"cam_rot_jitter_deg": 0.0,
+"cam_trans_scale": 1.0,
+"part": "square",
+"jpeg_eval": 1,
+"success_def": "part seated (xy < clearance+2 mm, z within 4 mm, tilt < 8 deg) AND finger_joint < 0.4 rad; time = first such step (same as standin_gen.py run_eval)",
+"images_written": 0,
+"perception_ms_mean": 46.4
+},
+"episodes": [
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 0,
+"batch": 0,
+"env": 0,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.35,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.2,
+"lifted": true,
+"fingerprint": [
+-0.7311,
+-0.2613,
+-0.8115,
+0.285
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+3.13,
+2.55,
+0.12
+],
+"part_err_at_look": [
+0.49,
+-2.77,
+0.45
+],
+"cam_jitter": {
+"trans_mm": [
+-3.91,
+1.21,
+2.35
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 1,
+"batch": 0,
+"env": 1,
+"kind": "ood_fixture",
+"success": false,
+"t_success_s": null,
+"fail": "insert_fail",
+"seated_at_end": false,
+"xy_err_mm": 4.6,
+"lifted": true,
+"fingerprint": [
+-0.7354,
+-0.2035,
+-0.7839,
+0.3634
+],
+"final_phase": "descend",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+3.07,
+7.28,
+0.08
+],
+"part_err_at_look": [
+1.78,
+-3.59,
+0.0
+],
+"cam_jitter": {
+"trans_mm": [
+-0.66,
+-3.48,
+-1.85
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 2,
+"batch": 0,
+"env": 2,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 10.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.5,
+"lifted": true,
+"fingerprint": [
+-0.786,
+-0.2439,
+-0.8081,
+0.3449
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.52,
+1.71,
+0.02
+],
+"part_err_at_look": [
+1.45,
+-1.17,
+1.19
+],
+"cam_jitter": {
+"trans_mm": [
+2.29,
+4.07,
+-4.94
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 3,
+"batch": 0,
+"env": 3,
+"kind": "ood_part",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 5.2,
+"lifted": true,
+"fingerprint": [
+-0.8736,
+-0.1934,
+-0.6557,
+0.1453
+],
+"final_phase": "close",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+2.89,
+0.49,
+1.3
+],
+"part_err_at_look": [
+2.45,
+-3.98,
+1.06
+],
+"cam_jitter": {
+"trans_mm": [
+1.53,
+5.0,
+0.43
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 4,
+"batch": 0,
+"env": 4,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.9,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.9,
+"lifted": true,
+"fingerprint": [
+-0.6339,
+-0.296,
+-0.6738,
+0.2069
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.52,
+-0.47,
+0.6
+],
+"part_err_at_look": [
+1.85,
+4.54,
+0.04
+],
+"cam_jitter": {
+"trans_mm": [
+-3.31,
+-4.58,
+-1.54
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 5,
+"batch": 0,
+"env": 5,
+"kind": "nominal",
+"success": true,
+"t_success_s": 6.95,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.8,
+"lifted": true,
+"fingerprint": [
+-0.7859,
+-0.1235,
+-0.7605,
+0.1759
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.99,
+-1.09,
+1.02
+],
+"part_err_at_look": [
+3.28,
+-9.55,
+1.71
+],
+"cam_jitter": {
+"trans_mm": [
+4.96,
+3.92,
+3.85
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 6,
+"batch": 0,
+"env": 6,
+"kind": "nominal",
+"success": true,
+"t_success_s": 14.35,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.5,
+"lifted": true,
+"fingerprint": [
+-0.8054,
+-0.2637,
+-0.7842,
+0.1626
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.0,
+1.11,
+0.07
+],
+"part_err_at_look": [
+1.18,
+-4.45,
+0.96
+],
+"cam_jitter": {
+"trans_mm": [
+-0.86,
+-0.55,
+2.57
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 7,
+"batch": 0,
+"env": 7,
+"kind": "ood_part",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 2.2,
+"lifted": true,
+"fingerprint": [
+-0.5719,
+-0.2754,
+-0.632,
+0.2958
+],
+"final_phase": "insert",
+"retries": 2,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 2,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+3.32,
+4.03,
+0.41
+],
+"part_err_at_look": [
+1.5,
+-0.26,
+0.29
+],
+"cam_jitter": {
+"trans_mm": [
+1.47,
+1.71,
+-4.56
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 8,
+"batch": 0,
+"env": 8,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.15,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.2,
+"lifted": true,
+"fingerprint": [
+-0.6841,
+-0.2182,
+-0.7466,
+0.276
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.94,
+0.26,
+0.02
+],
+"part_err_at_look": [
+1.61,
+-1.13,
+2.06
+],
+"cam_jitter": {
+"trans_mm": [
+-4.98,
+-2.32,
+1.26
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 9,
+"batch": 0,
+"env": 9,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 7.3,
+"lifted": true,
+"fingerprint": [
+-0.6057,
+-0.1914,
+-0.8167,
+0.2707
+],
+"final_phase": "close",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.72,
+4.68,
+0.29
+],
+"part_err_at_look": [
+4.39,
+-7.43,
+0.14
+],
+"cam_jitter": {
+"trans_mm": [
+-2.49,
+-4.18,
+-0.9
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 10,
+"batch": 0,
+"env": 10,
+"kind": "nominal",
+"success": true,
+"t_success_s": 7.0,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.1,
+"lifted": true,
+"fingerprint": [
+-0.6266,
+-0.1893,
+-0.6689,
+0.1564
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.19,
+1.01,
+0.47
+],
+"part_err_at_look": [
+2.1,
+4.72,
+0.17
+],
+"cam_jitter": {
+"trans_mm": [
+2.0,
+-2.21,
+0.39
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 11,
+"batch": 0,
+"env": 11,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.75,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.2,
+"lifted": true,
+"fingerprint": [
+-0.654,
+-0.1809,
+-0.7117,
+0.2742
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.77,
+-0.51,
+0.41
+],
+"part_err_at_look": [
+0.24,
+-0.63,
+0.94
+],
+"cam_jitter": {
+"trans_mm": [
+1.47,
+1.44,
+-2.53
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 12,
+"batch": 0,
+"env": 12,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.1,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.5,
+"lifted": true,
+"fingerprint": [
+-0.6744,
+-0.2976,
+-0.646,
+0.1305
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.8,
+0.94,
+0.36
+],
+"part_err_at_look": [
+1.47,
+4.93,
+0.19
+],
+"cam_jitter": {
+"trans_mm": [
+1.54,
+3.19,
+3.44
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 13,
+"batch": 0,
+"env": 13,
+"kind": "nominal",
+"success": true,
+"t_success_s": 6.7,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.8,
+"lifted": true,
+"fingerprint": [
+-0.7447,
+-0.1739,
+-0.7547,
+0.1204
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.64,
+1.53,
+0.44
+],
+"part_err_at_look": [
+1.3,
+-3.17,
+1.12
+],
+"cam_jitter": {
+"trans_mm": [
+-3.23,
+2.33,
+-3.73
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 14,
+"batch": 0,
+"env": 14,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 12.85,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.7,
+"lifted": true,
+"fingerprint": [
+-0.814,
+-0.2883,
+-0.6651,
+0.3558
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.06,
+1.06,
+0.58
+],
+"part_err_at_look": [
+1.94,
+7.14,
+2.06
+],
+"cam_jitter": {
+"trans_mm": [
+-2.84,
+2.84,
+-4.18
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 15,
+"batch": 0,
+"env": 15,
+"kind": "nominal",
+"success": true,
+"t_success_s": 17.2,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.6,
+"lifted": true,
+"fingerprint": [
+-0.601,
+-0.2105,
+-0.6037,
+0.1368
+],
+"final_phase": "done",
+"retries": 1,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 1,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.18,
+0.24,
+0.52
+],
+"part_err_at_look": [
+4.41,
+-8.89,
+0.61
+],
+"cam_jitter": {
+"trans_mm": [
+-1.66,
+-3.61,
+-1.47
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 16,
+"batch": 0,
+"env": 16,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.1,
+"lifted": true,
+"fingerprint": [
+-0.7521,
+-0.1691,
+-0.798,
+0.2149
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.62,
+-0.25,
+0.02
+],
+"part_err_at_look": [
+0.73,
+-1.15,
+1.45
+],
+"cam_jitter": {
+"trans_mm": [
+4.7,
+4.75,
+0.83
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 17,
+"batch": 0,
+"env": 17,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 2.9,
+"lifted": true,
+"fingerprint": [
+-0.8143,
+-0.1355,
+-0.6771,
+0.2682
+],
+"final_phase": "pause",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.84,
+2.01,
+0.96
+],
+"part_err_at_look": [
+3.26,
+-8.75,
+0.23
+],
+"cam_jitter": {
+"trans_mm": [
+4.54,
+-4.59,
+2.7
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 18,
+"batch": 0,
+"env": 18,
+"kind": "nominal",
+"success": true,
+"t_success_s": 10.05,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.1,
+"lifted": true,
+"fingerprint": [
+-0.6351,
+-0.2316,
+-0.6172,
+0.1781
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.72,
+-2.28,
+0.29
+],
+"part_err_at_look": [
+1.2,
+0.89,
+1.97
+],
+"cam_jitter": {
+"trans_mm": [
+1.64,
+4.56,
+-4.2
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 19,
+"batch": 0,
+"env": 19,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 9.85,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.8,
+"lifted": true,
+"fingerprint": [
+-0.5852,
+-0.2521,
+-0.7342,
+0.1643
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+2.74,
+2.76,
+0.53
+],
+"part_err_at_look": [
+1.43,
+-1.54,
+1.12
+],
+"cam_jitter": {
+"trans_mm": [
+-3.26,
+1.81,
+4.72
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 20,
+"batch": 0,
+"env": 20,
+"kind": "nominal",
+"success": true,
+"t_success_s": 7.65,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.7,
+"lifted": true,
+"fingerprint": [
+-0.7536,
+-0.1654,
+-0.8034,
+0.2825
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.78,
+3.49,
+0.83
+],
+"part_err_at_look": [
+1.52,
+-4.28,
+0.36
+],
+"cam_jitter": {
+"trans_mm": [
+3.78,
+4.42,
+-2.52
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 21,
+"batch": 0,
+"env": 21,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 9.6,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.7,
+"lifted": true,
+"fingerprint": [
+-0.8709,
+-0.2375,
+-0.7105,
+0.3143
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.74,
+3.65,
+0.55
+],
+"part_err_at_look": [
+4.16,
+-11.85,
+0.37
+],
+"cam_jitter": {
+"trans_mm": [
+-1.31,
+3.2,
+-3.39
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 22,
+"batch": 0,
+"env": 22,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.7,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.6,
+"lifted": true,
+"fingerprint": [
+-0.6433,
+-0.2591,
+-0.6663,
+0.2754
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.08,
+-1.67,
+0.81
+],
+"part_err_at_look": [
+0.56,
+-3.67,
+0.2
+],
+"cam_jitter": {
+"trans_mm": [
+-2.66,
+0.86,
+4.46
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 23,
+"batch": 0,
+"env": 23,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.3,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.8,
+"lifted": true,
+"fingerprint": [
+-0.8053,
+-0.1459,
+-0.6943,
+0.1739
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.31,
+2.38,
+0.59
+],
+"part_err_at_look": [
+1.47,
+-4.56,
+2.18
+],
+"cam_jitter": {
+"trans_mm": [
+3.57,
+2.47,
+4.58
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 24,
+"batch": 0,
+"env": 24,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 3.4,
+"lifted": true,
+"fingerprint": [
+-0.792,
+-0.1332,
+-0.6639,
+0.1745
+],
+"final_phase": "insert",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+2.87,
+3.71,
+0.53
+],
+"part_err_at_look": [
+1.17,
+-4.24,
+2.89
+],
+"cam_jitter": {
+"trans_mm": [
+3.22,
+4.21,
+1.15
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 25,
+"batch": 0,
+"env": 25,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 10.65,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.0,
+"lifted": true,
+"fingerprint": [
+-0.7982,
+-0.1433,
+-0.7961,
+0.3696
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.6,
+-0.91,
+0.45
+],
+"part_err_at_look": [
+2.38,
+-4.22,
+0.86
+],
+"cam_jitter": {
+"trans_mm": [
+1.77,
+2.24,
+1.78
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 26,
+"batch": 0,
+"env": 26,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 5.4,
+"lifted": true,
+"fingerprint": [
+-0.6515,
+-0.2173,
+-0.769,
+0.1415
+],
+"final_phase": "insert",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.4,
+0.82,
+0.04
+],
+"part_err_at_look": [
+4.72,
+-6.48,
+0.54
+],
+"cam_jitter": {
+"trans_mm": [
+4.04,
+2.17,
+-3.26
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 27,
+"batch": 0,
+"env": 27,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "insert_fail",
+"seated_at_end": false,
+"xy_err_mm": 9.7,
+"lifted": true,
+"fingerprint": [
+-0.8059,
+-0.2108,
+-0.8076,
+0.2313
+],
+"final_phase": "fail",
+"retries": 4,
+"empty_closes": 0,
+"drops": 2,
+"verify_fail": 2,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+3.27,
+5.19,
+0.65
+],
+"part_err_at_look": [
+0.23,
+-3.2,
+1.17
+],
+"cam_jitter": {
+"trans_mm": [
+0.56,
+2.3,
+-3.14
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 28,
+"batch": 0,
+"env": 28,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.3,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.3,
+"lifted": true,
+"fingerprint": [
+-0.7269,
+-0.1323,
+-0.7387,
+0.2348
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.59,
+-1.0,
+0.24
+],
+"part_err_at_look": [
+2.03,
+-2.29,
+0.84
+],
+"cam_jitter": {
+"trans_mm": [
+-1.29,
+-0.75,
+3.02
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 29,
+"batch": 0,
+"env": 29,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.0,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.9,
+"lifted": true,
+"fingerprint": [
+-0.788,
+-0.139,
+-0.6192,
+0.3086
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.31,
+1.11,
+0.15
+],
+"part_err_at_look": [
+0.52,
+1.19,
+1.18
+],
+"cam_jitter": {
+"trans_mm": [
+-3.39,
+0.87,
+2.73
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 30,
+"batch": 0,
+"env": 30,
+"kind": "ood_fixture",
+"success": false,
+"t_success_s": null,
+"fail": "drop",
+"seated_at_end": false,
+"xy_err_mm": 240.9,
+"lifted": true,
+"fingerprint": [
+-0.6071,
+-0.1517,
+-0.607,
+0.3544
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 1,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+239.27,
+8.27,
+12.03
+],
+"part_err_at_look": [
+3.17,
+-2.47,
+1.31
+],
+"cam_jitter": {
+"trans_mm": [
+-4.39,
+-4.94,
+-2.56
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 31,
+"batch": 0,
+"env": 31,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 8.95,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.9,
+"lifted": true,
+"fingerprint": [
+-0.5788,
+-0.2215,
+-0.7074,
+0.2475
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+2.26,
+3.26,
+0.73
+],
+"part_err_at_look": [
+1.09,
+-1.25,
+0.64
+],
+"cam_jitter": {
+"trans_mm": [
+-1.18,
+-0.73,
+-4.99
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 32,
+"batch": 1,
+"env": 0,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.6,
+"lifted": true,
+"fingerprint": [
+-0.6021,
+-0.2433,
+-0.6511,
+0.1567
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.06,
+-1.47,
+0.33
+],
+"part_err_at_look": [
+1.09,
+-4.27,
+2.0
+],
+"cam_jitter": {
+"trans_mm": [
+-3.91,
+1.21,
+2.35
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 33,
+"batch": 1,
+"env": 1,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.7,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.9,
+"lifted": true,
+"fingerprint": [
+-0.7531,
+-0.3065,
+-0.6542,
+0.2958
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.51,
+-0.26,
+0.78
+],
+"part_err_at_look": [
+1.04,
+-5.69,
+1.35
+],
+"cam_jitter": {
+"trans_mm": [
+-0.66,
+-3.48,
+-1.85
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 34,
+"batch": 1,
+"env": 2,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 9.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.4,
+"lifted": true,
+"fingerprint": [
+-0.5586,
+-0.291,
+-0.8095,
+0.1428
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.91,
+-1.84,
+0.06
+],
+"part_err_at_look": [
+0.96,
+-0.25,
+0.51
+],
+"cam_jitter": {
+"trans_mm": [
+2.29,
+4.07,
+-4.94
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 35,
+"batch": 1,
+"env": 3,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 8.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.8,
+"lifted": true,
+"fingerprint": [
+-0.7173,
+-0.218,
+-0.7204,
+0.3349
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.87,
+-2.8,
+0.3
+],
+"part_err_at_look": [
+0.84,
+0.71,
+0.59
+],
+"cam_jitter": {
+"trans_mm": [
+1.53,
+5.0,
+0.43
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 36,
+"batch": 1,
+"env": 4,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.9,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.1,
+"lifted": true,
+"fingerprint": [
+-0.7257,
+-0.1718,
+-0.7149,
+0.2117
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.7,
+-3.58,
+0.55
+],
+"part_err_at_look": [
+2.35,
+-0.44,
+0.04
+],
+"cam_jitter": {
+"trans_mm": [
+-3.31,
+-4.58,
+-1.54
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 37,
+"batch": 1,
+"env": 5,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 8.5,
+"lifted": true,
+"fingerprint": [
+-0.7039,
+-0.2143,
+-0.7813,
+0.2475
+],
+"final_phase": "lift",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.26,
+-1.47,
+0.32
+],
+"part_err_at_look": [
+1.12,
+0.42,
+0.49
+],
+"cam_jitter": {
+"trans_mm": [
+4.96,
+3.92,
+3.85
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 38,
+"batch": 1,
+"env": 6,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.6,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.3,
+"lifted": true,
+"fingerprint": [
+-0.7409,
+-0.1883,
+-0.8152,
+0.1886
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.91,
+-1.97,
+0.03
+],
+"part_err_at_look": [
+1.84,
+-3.03,
+2.78
+],
+"cam_jitter": {
+"trans_mm": [
+-0.86,
+-0.55,
+2.57
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 39,
+"batch": 1,
+"env": 7,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 9.3,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.0,
+"lifted": true,
+"fingerprint": [
+-0.6497,
+-0.1697,
+-0.7925,
+0.348
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.42,
+-0.7,
+0.55
+],
+"part_err_at_look": [
+1.59,
+1.99,
+0.75
+],
+"cam_jitter": {
+"trans_mm": [
+1.47,
+1.71,
+-4.56
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 40,
+"batch": 1,
+"env": 8,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 10.3,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.1,
+"lifted": true,
+"fingerprint": [
+-0.6602,
+-0.2763,
+-0.802,
+0.3608
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.84,
+-1.91,
+0.36
+],
+"part_err_at_look": [
+0.99,
+-1.11,
+1.3
+],
+"cam_jitter": {
+"trans_mm": [
+-4.98,
+-2.32,
+1.26
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 41,
+"batch": 1,
+"env": 9,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.05,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.7,
+"lifted": true,
+"fingerprint": [
+-0.7571,
+-0.1645,
+-0.759,
+0.1543
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.62,
+-2.22,
+0.51
+],
+"part_err_at_look": [
+0.85,
+-4.16,
+0.25
+],
+"cam_jitter": {
+"trans_mm": [
+-2.49,
+-4.18,
+-0.9
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 42,
+"batch": 1,
+"env": 10,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 8.15,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.3,
+"lifted": true,
+"fingerprint": [
+-0.5491,
+-0.213,
+-0.703,
+0.2882
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.94,
+0.67,
+0.63
+],
+"part_err_at_look": [
+1.2,
+-2.49,
+0.2
+],
+"cam_jitter": {
+"trans_mm": [
+2.0,
+-2.21,
+0.39
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 43,
+"batch": 1,
+"env": 11,
+"kind": "nominal",
+"success": true,
+"t_success_s": 10.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.2,
+"lifted": true,
+"fingerprint": [
+-0.6227,
+-0.2267,
+-0.6074,
+0.234
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.21,
+-1.76,
+0.03
+],
+"part_err_at_look": [
+0.92,
+-0.48,
+1.25
+],
+"cam_jitter": {
+"trans_mm": [
+1.47,
+1.44,
+-2.53
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 44,
+"batch": 1,
+"env": 12,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.1,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.1,
+"lifted": true,
+"fingerprint": [
+-0.7055,
+-0.1233,
+-0.6697,
+0.1877
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+2.67,
+1.19,
+0.65
+],
+"part_err_at_look": [
+1.34,
+-1.39,
+0.91
+],
+"cam_jitter": {
+"trans_mm": [
+1.54,
+3.19,
+3.44
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 45,
+"batch": 1,
+"env": 13,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.75,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.8,
+"lifted": true,
+"fingerprint": [
+-0.6818,
+-0.2152,
+-0.7919,
+0.2531
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.01,
+-2.96,
+0.3
+],
+"part_err_at_look": [
+2.0,
+-7.21,
+4.27
+],
+"cam_jitter": {
+"trans_mm": [
+-3.23,
+2.33,
+-3.73
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 46,
+"batch": 1,
+"env": 14,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.35,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.0,
+"lifted": true,
+"fingerprint": [
+-0.728,
+-0.1736,
+-0.6635,
+0.1864
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.67,
+-1.95,
+0.42
+],
+"part_err_at_look": [
+1.1,
+-1.08,
+3.52
+],
+"cam_jitter": {
+"trans_mm": [
+-2.84,
+2.84,
+-4.18
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 47,
+"batch": 1,
+"env": 15,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 5.6,
+"lifted": true,
+"fingerprint": [
+-0.8073,
+-0.1546,
+-0.6118,
+0.1603
+],
+"final_phase": "close",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.08,
+-1.26,
+0.11
+],
+"part_err_at_look": [
+3.54,
+-2.95,
+2.09
+],
+"cam_jitter": {
+"trans_mm": [
+-1.66,
+-3.61,
+-1.47
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 48,
+"batch": 1,
+"env": 16,
+"kind": "nominal",
+"success": true,
+"t_success_s": 7.9,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.0,
+"lifted": true,
+"fingerprint": [
+-0.7061,
+-0.229,
+-0.7007,
+0.1346
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.01,
+-1.05,
+0.28
+],
+"part_err_at_look": [
+1.04,
+-0.65,
+0.92
+],
+"cam_jitter": {
+"trans_mm": [
+4.7,
+4.75,
+0.83
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 49,
+"batch": 1,
+"env": 17,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.8,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.0,
+"lifted": true,
+"fingerprint": [
+-0.6348,
+-0.3168,
+-0.7882,
+0.1461
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.36,
+-0.3,
+0.43
+],
+"part_err_at_look": [
+1.55,
+-3.31,
+0.91
+],
+"cam_jitter": {
+"trans_mm": [
+4.54,
+-4.59,
+2.7
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 50,
+"batch": 1,
+"env": 18,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 12.15,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.0,
+"lifted": true,
+"fingerprint": [
+-0.559,
+-0.2629,
+-0.731,
+0.2736
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.8,
+-2.49,
+0.56
+],
+"part_err_at_look": [
+1.3,
+-1.99,
+0.67
+],
+"cam_jitter": {
+"trans_mm": [
+1.64,
+4.56,
+-4.2
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 51,
+"batch": 1,
+"env": 19,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.5,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.7,
+"lifted": true,
+"fingerprint": [
+-0.7353,
+-0.2573,
+-0.6722,
+0.155
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.95,
+-0.39,
+0.07
+],
+"part_err_at_look": [
+1.56,
+-2.58,
+0.94
+],
+"cam_jitter": {
+"trans_mm": [
+-3.26,
+1.81,
+4.72
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 52,
+"batch": 1,
+"env": 20,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 10.65,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.8,
+"lifted": true,
+"fingerprint": [
+-0.6425,
+-0.2259,
+-0.7022,
+0.3617
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.69,
+-2.75,
+0.13
+],
+"part_err_at_look": [
+1.69,
+-4.47,
+1.14
+],
+"cam_jitter": {
+"trans_mm": [
+3.78,
+4.42,
+-2.52
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 53,
+"batch": 1,
+"env": 21,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.05,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.3,
+"lifted": true,
+"fingerprint": [
+-0.7439,
+-0.1797,
+-0.725,
+0.2937
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.46,
+-3.43,
+0.75
+],
+"part_err_at_look": [
+1.78,
+-2.89,
+0.19
+],
+"cam_jitter": {
+"trans_mm": [
+-1.31,
+3.2,
+-3.39
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 54,
+"batch": 1,
+"env": 22,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.7,
+"lifted": true,
+"fingerprint": [
+-0.6648,
+-0.3128,
+-0.7096,
+0.1839
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.35,
+-1.37,
+0.5
+],
+"part_err_at_look": [
+2.66,
+-6.46,
+1.85
+],
+"cam_jitter": {
+"trans_mm": [
+-2.66,
+0.86,
+4.46
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 55,
+"batch": 1,
+"env": 23,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 2.9,
+"lifted": true,
+"fingerprint": [
+-0.8158,
+-0.1671,
+-0.6179,
+0.1588
+],
+"final_phase": "release",
+"retries": 2,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 2,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+2.33,
+1.59,
+0.55
+],
+"part_err_at_look": [
+5.85,
+-10.4,
+0.6
+],
+"cam_jitter": {
+"trans_mm": [
+3.57,
+2.47,
+4.58
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 56,
+"batch": 1,
+"env": 24,
+"kind": "nominal",
+"success": true,
+"t_success_s": 10.55,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.3,
+"lifted": true,
+"fingerprint": [
+-0.6631,
+-0.192,
+-0.7163,
+0.3098
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.3,
+-2.24,
+0.45
+],
+"part_err_at_look": [
+1.7,
+-3.23,
+2.41
+],
+"cam_jitter": {
+"trans_mm": [
+3.22,
+4.21,
+1.15
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 57,
+"batch": 1,
+"env": 25,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 9.4,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.2,
+"lifted": true,
+"fingerprint": [
+-0.5533,
+-0.2166,
+-0.7978,
+0.2814
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.7,
+-2.62,
+0.55
+],
+"part_err_at_look": [
+0.9,
+0.85,
+2.8
+],
+"cam_jitter": {
+"trans_mm": [
+1.77,
+2.24,
+1.78
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 58,
+"batch": 1,
+"env": 26,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.65,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.0,
+"lifted": true,
+"fingerprint": [
+-0.6744,
+-0.1543,
+-0.6157,
+0.31
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.77,
+-2.05,
+0.23
+],
+"part_err_at_look": [
+1.97,
+-3.15,
+0.96
+],
+"cam_jitter": {
+"trans_mm": [
+4.04,
+2.17,
+-3.26
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 59,
+"batch": 1,
+"env": 27,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.5,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.8,
+"lifted": true,
+"fingerprint": [
+-0.7008,
+-0.2072,
+-0.7002,
+0.1826
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.86,
+-1.5,
+0.33
+],
+"part_err_at_look": [
+1.93,
+-2.68,
+2.43
+],
+"cam_jitter": {
+"trans_mm": [
+0.56,
+2.3,
+-3.14
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 60,
+"batch": 1,
+"env": 28,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 10.55,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.2,
+"lifted": true,
+"fingerprint": [
+-0.5565,
+-0.3107,
+-0.6273,
+0.2533
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.89,
+0.03,
+0.95
+],
+"part_err_at_look": [
+1.35,
+2.03,
+2.05
+],
+"cam_jitter": {
+"trans_mm": [
+-1.29,
+-0.75,
+3.02
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 61,
+"batch": 1,
+"env": 29,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.9,
+"lifted": true,
+"fingerprint": [
+-0.6199,
+-0.2338,
+-0.6348,
+0.2004
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.87,
+-2.74,
+0.29
+],
+"part_err_at_look": [
+1.25,
+-1.63,
+1.35
+],
+"cam_jitter": {
+"trans_mm": [
+-3.39,
+0.87,
+2.73
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 62,
+"batch": 1,
+"env": 30,
+"kind": "ood_fixture",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 3.4,
+"lifted": true,
+"fingerprint": [
+-0.7961,
+-0.1953,
+-0.701,
+0.3513
+],
+"final_phase": "insert",
+"retries": 3,
+"empty_closes": 0,
+"drops": 1,
+"verify_fail": 2,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.12,
+-0.91,
+0.55
+],
+"part_err_at_look": [
+4.26,
+-5.38,
+0.42
+],
+"cam_jitter": {
+"trans_mm": [
+-4.39,
+-4.94,
+-2.56
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 63,
+"batch": 1,
+"env": 31,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.5,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.8,
+"lifted": true,
+"fingerprint": [
+-0.6587,
+-0.1834,
+-0.677,
+0.2103
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.59,
+-2.52,
+0.58
+],
+"part_err_at_look": [
+0.48,
+1.56,
+1.2
+],
+"cam_jitter": {
+"trans_mm": [
+-1.18,
+-0.73,
+-4.99
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 64,
+"batch": 2,
+"env": 0,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 9.25,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.4,
+"lifted": true,
+"fingerprint": [
+-0.8478,
+-0.1714,
+-0.7192,
+0.3115
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.93,
+-0.78,
+0.56
+],
+"part_err_at_look": [
+0.85,
+-2.83,
+0.75
+],
+"cam_jitter": {
+"trans_mm": [
+-3.91,
+1.21,
+2.35
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 65,
+"batch": 2,
+"env": 1,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.35,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.1,
+"lifted": true,
+"fingerprint": [
+-0.718,
+-0.2721,
+-0.799,
+0.3043
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.5,
+-1.08,
+0.38
+],
+"part_err_at_look": [
+0.47,
+0.24,
+0.22
+],
+"cam_jitter": {
+"trans_mm": [
+-0.66,
+-3.48,
+-1.85
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 66,
+"batch": 2,
+"env": 2,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 9.95,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.9,
+"lifted": true,
+"fingerprint": [
+-0.6418,
+-0.2985,
+-0.7354,
+0.3519
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.07,
+0.84,
+0.82
+],
+"part_err_at_look": [
+0.38,
+0.37,
+2.18
+],
+"cam_jitter": {
+"trans_mm": [
+2.29,
+4.07,
+-4.94
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 67,
+"batch": 2,
+"env": 3,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.3,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.1,
+"lifted": true,
+"fingerprint": [
+-0.6445,
+-0.1708,
+-0.7773,
+0.158
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.53,
+-1.33,
+0.26
+],
+"part_err_at_look": [
+0.2,
+-1.83,
+1.24
+],
+"cam_jitter": {
+"trans_mm": [
+1.53,
+5.0,
+0.43
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 68,
+"batch": 2,
+"env": 4,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.75,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.2,
+"lifted": true,
+"fingerprint": [
+-0.7852,
+-0.2667,
+-0.7069,
+0.1833
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.84,
+0.98,
+0.52
+],
+"part_err_at_look": [
+2.02,
+-3.37,
+0.1
+],
+"cam_jitter": {
+"trans_mm": [
+-3.31,
+-4.58,
+-1.54
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 69,
+"batch": 2,
+"env": 5,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.2,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.7,
+"lifted": true,
+"fingerprint": [
+-0.7218,
+-0.2808,
+-0.7955,
+0.2005
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.89,
+-1.43,
+0.27
+],
+"part_err_at_look": [
+2.56,
+-2.5,
+1.98
+],
+"cam_jitter": {
+"trans_mm": [
+4.96,
+3.92,
+3.85
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 70,
+"batch": 2,
+"env": 6,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.8,
+"lifted": true,
+"fingerprint": [
+-0.728,
+-0.2413,
+-0.6259,
+0.1364
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.2,
+-1.67,
+0.15
+],
+"part_err_at_look": [
+1.11,
+1.45,
+0.44
+],
+"cam_jitter": {
+"trans_mm": [
+-0.86,
+-0.55,
+2.57
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 71,
+"batch": 2,
+"env": 7,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.5,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.7,
+"lifted": true,
+"fingerprint": [
+-0.638,
+-0.1273,
+-0.6755,
+0.21
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.41,
+-2.62,
+0.47
+],
+"part_err_at_look": [
+0.38,
+-0.52,
+0.28
+],
+"cam_jitter": {
+"trans_mm": [
+1.47,
+1.71,
+-4.56
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 72,
+"batch": 2,
+"env": 8,
+"kind": "nominal",
+"success": true,
+"t_success_s": 7.6,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.4,
+"lifted": true,
+"fingerprint": [
+-0.6294,
+-0.2036,
+-0.659,
+0.24
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.63,
+-1.66,
+0.34
+],
+"part_err_at_look": [
+0.88,
+1.84,
+1.08
+],
+"cam_jitter": {
+"trans_mm": [
+-4.98,
+-2.32,
+1.26
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 73,
+"batch": 2,
+"env": 9,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 9.55,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.9,
+"lifted": true,
+"fingerprint": [
+-0.7465,
+-0.2483,
+-0.7925,
+0.3507
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.64,
+-0.68,
+0.25
+],
+"part_err_at_look": [
+1.06,
+-4.05,
+1.55
+],
+"cam_jitter": {
+"trans_mm": [
+-2.49,
+-4.18,
+-0.9
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 74,
+"batch": 2,
+"env": 10,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.8,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.5,
+"lifted": true,
+"fingerprint": [
+-0.7249,
+-0.1844,
+-0.7139,
+0.2458
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.05,
+-0.59,
+0.64
+],
+"part_err_at_look": [
+0.25,
+-0.95,
+0.44
+],
+"cam_jitter": {
+"trans_mm": [
+2.0,
+-2.21,
+0.39
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 75,
+"batch": 2,
+"env": 11,
+"kind": "nominal",
+"success": true,
+"t_success_s": 10.35,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.0,
+"lifted": true,
+"fingerprint": [
+-0.6839,
+-0.174,
+-0.7058,
+0.2936
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.09,
+-1.02,
+0.2
+],
+"part_err_at_look": [
+0.19,
+-2.29,
+1.58
+],
+"cam_jitter": {
+"trans_mm": [
+1.47,
+1.44,
+-2.53
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 76,
+"batch": 2,
+"env": 12,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.4,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.0,
+"lifted": true,
+"fingerprint": [
+-0.7339,
+-0.2372,
+-0.6398,
+0.2394
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.4,
+-0.12,
+0.01
+],
+"part_err_at_look": [
+2.22,
+1.38,
+1.6
+],
+"cam_jitter": {
+"trans_mm": [
+1.54,
+3.19,
+3.44
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 77,
+"batch": 2,
+"env": 13,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.05,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.3,
+"lifted": true,
+"fingerprint": [
+-0.6676,
+-0.2884,
+-0.7868,
+0.1727
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.3,
+-1.24,
+0.66
+],
+"part_err_at_look": [
+1.23,
+-2.41,
+0.96
+],
+"cam_jitter": {
+"trans_mm": [
+-3.23,
+2.33,
+-3.73
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 78,
+"batch": 2,
+"env": 14,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.8,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.5,
+"lifted": true,
+"fingerprint": [
+-0.7638,
+-0.3056,
+-0.635,
+0.2543
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.98,
+-1.57,
+0.37
+],
+"part_err_at_look": [
+0.96,
+0.08,
+1.03
+],
+"cam_jitter": {
+"trans_mm": [
+-2.84,
+2.84,
+-4.18
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 79,
+"batch": 2,
+"env": 15,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 8.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.9,
+"lifted": true,
+"fingerprint": [
+-0.8487,
+-0.1993,
+-0.7273,
+0.1659
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.29,
+-1.28,
+0.28
+],
+"part_err_at_look": [
+2.06,
+-1.44,
+1.11
+],
+"cam_jitter": {
+"trans_mm": [
+-1.66,
+-3.61,
+-1.47
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 80,
+"batch": 2,
+"env": 16,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 9.25,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.2,
+"lifted": true,
+"fingerprint": [
+-0.5464,
+-0.2739,
+-0.7933,
+0.2046
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.56,
+-1.47,
+0.07
+],
+"part_err_at_look": [
+2.47,
+-5.4,
+2.66
+],
+"cam_jitter": {
+"trans_mm": [
+4.7,
+4.75,
+0.83
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 81,
+"batch": 2,
+"env": 17,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 9.1,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.4,
+"lifted": true,
+"fingerprint": [
+-0.7624,
+-0.1584,
+-0.7994,
+0.3339
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.34,
+-1.08,
+0.21
+],
+"part_err_at_look": [
+1.68,
+-3.07,
+1.32
+],
+"cam_jitter": {
+"trans_mm": [
+4.54,
+-4.59,
+2.7
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 82,
+"batch": 2,
+"env": 18,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.1,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.8,
+"lifted": true,
+"fingerprint": [
+-0.7525,
+-0.2186,
+-0.6485,
+0.2345
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.82,
+-0.04,
+0.3
+],
+"part_err_at_look": [
+0.53,
+0.22,
+0.42
+],
+"cam_jitter": {
+"trans_mm": [
+1.64,
+4.56,
+-4.2
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 83,
+"batch": 2,
+"env": 19,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.3,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 4.2,
+"lifted": true,
+"fingerprint": [
+-0.6711,
+-0.1752,
+-0.6777,
+0.185
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+2.93,
+1.07,
+0.59
+],
+"part_err_at_look": [
+0.83,
+-1.9,
+1.21
+],
+"cam_jitter": {
+"trans_mm": [
+-3.26,
+1.81,
+4.72
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 84,
+"batch": 2,
+"env": 20,
+"kind": "nominal",
+"success": true,
+"t_success_s": 10.25,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.4,
+"lifted": true,
+"fingerprint": [
+-0.6131,
+-0.2785,
+-0.6897,
+0.128
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.94,
+-2.06,
+0.33
+],
+"part_err_at_look": [
+2.67,
+-1.85,
+0.97
+],
+"cam_jitter": {
+"trans_mm": [
+3.78,
+4.42,
+-2.52
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 85,
+"batch": 2,
+"env": 21,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 4.1,
+"lifted": true,
+"fingerprint": [
+-0.6584,
+-0.2682,
+-0.7896,
+0.1781
+],
+"final_phase": "close",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.21,
+-2.46,
+0.37
+],
+"part_err_at_look": [
+2.67,
+-2.45,
+1.59
+],
+"cam_jitter": {
+"trans_mm": [
+-1.31,
+3.2,
+-3.39
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 86,
+"batch": 2,
+"env": 22,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.85,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.2,
+"lifted": true,
+"fingerprint": [
+-0.6782,
+-0.3122,
+-0.8019,
+0.2797
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.56,
+-2.62,
+0.65
+],
+"part_err_at_look": [
+0.58,
+-3.34,
+0.58
+],
+"cam_jitter": {
+"trans_mm": [
+-2.66,
+0.86,
+4.46
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 87,
+"batch": 2,
+"env": 23,
+"kind": "ood_part",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 2.3,
+"lifted": true,
+"fingerprint": [
+-0.8497,
+-0.1699,
+-0.6963,
+0.129
+],
+"final_phase": "insert",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+2.54,
+1.93,
+0.4
+],
+"part_err_at_look": [
+2.63,
+-5.13,
+2.27
+],
+"cam_jitter": {
+"trans_mm": [
+3.57,
+2.47,
+4.58
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 88,
+"batch": 2,
+"env": 24,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 9.55,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.8,
+"lifted": true,
+"fingerprint": [
+-0.7992,
+-0.202,
+-0.674,
+0.3435
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.49,
+-1.75,
+0.45
+],
+"part_err_at_look": [
+1.99,
+-5.43,
+2.42
+],
+"cam_jitter": {
+"trans_mm": [
+3.22,
+4.21,
+1.15
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 89,
+"batch": 2,
+"env": 25,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.65,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.8,
+"lifted": true,
+"fingerprint": [
+-0.6766,
+-0.2267,
+-0.7318,
+0.2062
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.21,
+-1.97,
+0.54
+],
+"part_err_at_look": [
+2.57,
+-5.8,
+1.14
+],
+"cam_jitter": {
+"trans_mm": [
+1.77,
+2.24,
+1.78
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 90,
+"batch": 2,
+"env": 26,
+"kind": "nominal",
+"success": true,
+"t_success_s": 7.4,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.9,
+"lifted": true,
+"fingerprint": [
+-0.7412,
+-0.2464,
+-0.6577,
+0.1607
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.69,
+1.31,
+0.29
+],
+"part_err_at_look": [
+0.23,
+-1.31,
+0.37
+],
+"cam_jitter": {
+"trans_mm": [
+4.04,
+2.17,
+-3.26
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 91,
+"batch": 2,
+"env": 27,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 9.9,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.0,
+"lifted": true,
+"fingerprint": [
+-0.7808,
+-0.1978,
+-0.6082,
+0.3635
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.95,
+-0.34,
+0.43
+],
+"part_err_at_look": [
+0.16,
+-1.37,
+0.77
+],
+"cam_jitter": {
+"trans_mm": [
+0.56,
+2.3,
+-3.14
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 92,
+"batch": 2,
+"env": 28,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.55,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.9,
+"lifted": true,
+"fingerprint": [
+-0.6347,
+-0.1729,
+-0.7022,
+0.1446
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.72,
+-1.53,
+0.11
+],
+"part_err_at_look": [
+3.26,
+-5.07,
+0.72
+],
+"cam_jitter": {
+"trans_mm": [
+-1.29,
+-0.75,
+3.02
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 93,
+"batch": 2,
+"env": 29,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.95,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.9,
+"lifted": true,
+"fingerprint": [
+-0.8037,
+-0.2487,
+-0.6179,
+0.1349
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.69,
+-1.98,
+0.11
+],
+"part_err_at_look": [
+1.5,
+-4.27,
+0.13
+],
+"cam_jitter": {
+"trans_mm": [
+-3.39,
+0.87,
+2.73
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 94,
+"batch": 2,
+"env": 30,
+"kind": "ood_part",
+"success": false,
+"t_success_s": null,
+"fail": "insert_fail",
+"seated_at_end": false,
+"xy_err_mm": 8.4,
+"lifted": true,
+"fingerprint": [
+-0.8802,
+-0.1578,
+-0.6912,
+0.1544
+],
+"final_phase": "fail",
+"retries": 4,
+"empty_closes": 0,
+"drops": 2,
+"verify_fail": 2,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.9,
+2.41,
+0.47
+],
+"part_err_at_look": [
+3.62,
+-6.29,
+1.13
+],
+"cam_jitter": {
+"trans_mm": [
+-4.39,
+-4.94,
+-2.56
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 95,
+"batch": 2,
+"env": 31,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "insert_fail",
+"seated_at_end": false,
+"xy_err_mm": 5.4,
+"lifted": true,
+"fingerprint": [
+-0.7939,
+-0.1383,
+-0.7093,
+0.255
+],
+"final_phase": "retreat",
+"retries": 3,
+"empty_closes": 0,
+"drops": 1,
+"verify_fail": 2,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.67,
+-0.82,
+0.53
+],
+"part_err_at_look": [
+3.76,
+-2.49,
+0.51
+],
+"cam_jitter": {
+"trans_mm": [
+-1.18,
+-0.73,
+-4.99
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 96,
+"batch": 3,
+"env": 0,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.4,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.3,
+"lifted": true,
+"fingerprint": [
+-0.6935,
+-0.2039,
+-0.6522,
+0.1564
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.24,
+-0.48,
+0.04
+],
+"part_err_at_look": [
+2.01,
+-4.73,
+2.46
+],
+"cam_jitter": {
+"trans_mm": [
+-3.91,
+1.21,
+2.35
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 97,
+"batch": 3,
+"env": 1,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.55,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.0,
+"lifted": true,
+"fingerprint": [
+-0.6272,
+-0.2363,
+-0.6172,
+0.1685
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.52,
+-1.53,
+0.55
+],
+"part_err_at_look": [
+0.59,
+1.37,
+1.0
+],
+"cam_jitter": {
+"trans_mm": [
+-0.66,
+-3.48,
+-1.85
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 98,
+"batch": 3,
+"env": 2,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 10.1,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.9,
+"lifted": true,
+"fingerprint": [
+-0.6052,
+-0.3019,
+-0.6001,
+0.3591
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.24,
+0.22,
+0.06
+],
+"part_err_at_look": [
+1.53,
+-1.37,
+1.28
+],
+"cam_jitter": {
+"trans_mm": [
+2.29,
+4.07,
+-4.94
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 99,
+"batch": 3,
+"env": 3,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.8,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.9,
+"lifted": true,
+"fingerprint": [
+-0.812,
+-0.305,
+-0.7461,
+0.3098
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.81,
+1.0,
+0.46
+],
+"part_err_at_look": [
+1.15,
+-2.16,
+1.28
+],
+"cam_jitter": {
+"trans_mm": [
+1.53,
+5.0,
+0.43
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 100,
+"batch": 3,
+"env": 4,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.0,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.6,
+"lifted": true,
+"fingerprint": [
+-0.6263,
+-0.2641,
+-0.6514,
+0.2207
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.19,
+-1.82,
+1.04
+],
+"part_err_at_look": [
+2.99,
+-5.56,
+0.77
+],
+"cam_jitter": {
+"trans_mm": [
+-3.31,
+-4.58,
+-1.54
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 101,
+"batch": 3,
+"env": 5,
+"kind": "ood_fixture",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 4.8,
+"lifted": true,
+"fingerprint": [
+-0.7611,
+-0.245,
+-0.6299,
+0.3582
+],
+"final_phase": "lift",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.54,
+0.38,
+0.62
+],
+"part_err_at_look": [
+4.05,
+-7.45,
+2.15
+],
+"cam_jitter": {
+"trans_mm": [
+4.96,
+3.92,
+3.85
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 102,
+"batch": 3,
+"env": 6,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 5.5,
+"lifted": true,
+"fingerprint": [
+-0.7449,
+-0.1345,
+-0.7305,
+0.2359
+],
+"final_phase": "close",
+"retries": 3,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 3,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.81,
+-1.79,
+0.27
+],
+"part_err_at_look": [
+3.94,
+-5.78,
+1.17
+],
+"cam_jitter": {
+"trans_mm": [
+-0.86,
+-0.55,
+2.57
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 103,
+"batch": 3,
+"env": 7,
+"kind": "nominal",
+"success": true,
+"t_success_s": 7.9,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.0,
+"lifted": true,
+"fingerprint": [
+-0.626,
+-0.1413,
+-0.6085,
+0.2883
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.93,
+0.48,
+0.15
+],
+"part_err_at_look": [
+0.44,
+-1.09,
+0.72
+],
+"cam_jitter": {
+"trans_mm": [
+1.47,
+1.71,
+-4.56
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 104,
+"batch": 3,
+"env": 8,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.55,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.3,
+"lifted": true,
+"fingerprint": [
+-0.7966,
+-0.2402,
+-0.7361,
+0.2288
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.87,
+-0.67,
+0.1
+],
+"part_err_at_look": [
+0.5,
+-1.15,
+0.05
+],
+"cam_jitter": {
+"trans_mm": [
+-4.98,
+-2.32,
+1.26
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 105,
+"batch": 3,
+"env": 9,
+"kind": "nominal",
+"success": true,
+"t_success_s": 18.95,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.2,
+"lifted": true,
+"fingerprint": [
+-0.7516,
+-0.2225,
+-0.7884,
+0.2561
+],
+"final_phase": "done",
+"retries": 1,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 1,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.74,
+1.1,
+0.74
+],
+"part_err_at_look": [
+3.73,
+-2.86,
+0.38
+],
+"cam_jitter": {
+"trans_mm": [
+-2.49,
+-4.18,
+-0.9
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 106,
+"batch": 3,
+"env": 10,
+"kind": "nominal",
+"success": true,
+"t_success_s": 7.8,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.3,
+"lifted": true,
+"fingerprint": [
+-0.6194,
+-0.1705,
+-0.6403,
+0.2889
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.86,
+-1.62,
+0.68
+],
+"part_err_at_look": [
+1.19,
+3.81,
+0.11
+],
+"cam_jitter": {
+"trans_mm": [
+2.0,
+-2.21,
+0.39
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 107,
+"batch": 3,
+"env": 11,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.8,
+"lifted": true,
+"fingerprint": [
+-0.7635,
+-0.2214,
+-0.6666,
+0.1797
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.86,
+-0.55,
+0.39
+],
+"part_err_at_look": [
+1.03,
+-4.32,
+0.27
+],
+"cam_jitter": {
+"trans_mm": [
+1.47,
+1.44,
+-2.53
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 108,
+"batch": 3,
+"env": 12,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.1,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.1,
+"lifted": true,
+"fingerprint": [
+-0.6347,
+-0.1262,
+-0.7511,
+0.1938
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.03,
+-1.35,
+0.44
+],
+"part_err_at_look": [
+1.92,
+-3.47,
+0.77
+],
+"cam_jitter": {
+"trans_mm": [
+1.54,
+3.19,
+3.44
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 109,
+"batch": 3,
+"env": 13,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 9.1,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.9,
+"lifted": true,
+"fingerprint": [
+-0.8584,
+-0.265,
+-0.6592,
+0.2134
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.51,
+-2.41,
+0.48
+],
+"part_err_at_look": [
+0.98,
+-1.55,
+2.1
+],
+"cam_jitter": {
+"trans_mm": [
+-3.23,
+2.33,
+-3.73
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 110,
+"batch": 3,
+"env": 14,
+"kind": "nominal",
+"success": true,
+"t_success_s": 6.95,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.4,
+"lifted": true,
+"fingerprint": [
+-0.6508,
+-0.1503,
+-0.7538,
+0.1789
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.42,
+-2.57,
+0.61
+],
+"part_err_at_look": [
+0.76,
+2.62,
+0.17
+],
+"cam_jitter": {
+"trans_mm": [
+-2.84,
+2.84,
+-4.18
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 111,
+"batch": 3,
+"env": 15,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 14.3,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.5,
+"lifted": true,
+"fingerprint": [
+-0.5581,
+-0.1259,
+-0.7268,
+0.3175
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.06,
+-0.67,
+0.53
+],
+"part_err_at_look": [
+2.2,
+-1.26,
+1.81
+],
+"cam_jitter": {
+"trans_mm": [
+-1.66,
+-3.61,
+-1.47
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 112,
+"batch": 3,
+"env": 16,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 8.5,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.0,
+"lifted": true,
+"fingerprint": [
+-0.8885,
+-0.1464,
+-0.8139,
+0.2384
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.13,
+-1.44,
+0.05
+],
+"part_err_at_look": [
+3.54,
+-4.79,
+0.86
+],
+"cam_jitter": {
+"trans_mm": [
+4.7,
+4.75,
+0.83
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 113,
+"batch": 3,
+"env": 17,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.25,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.3,
+"lifted": true,
+"fingerprint": [
+-0.7261,
+-0.3102,
+-0.7818,
+0.2245
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.25,
+0.9,
+0.89
+],
+"part_err_at_look": [
+1.76,
+3.55,
+0.72
+],
+"cam_jitter": {
+"trans_mm": [
+4.54,
+-4.59,
+2.7
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 114,
+"batch": 3,
+"env": 18,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.3,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.8,
+"lifted": true,
+"fingerprint": [
+-0.6056,
+-0.2441,
+-0.6987,
+0.2711
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.66,
+-1.41,
+0.48
+],
+"part_err_at_look": [
+0.58,
+-0.05,
+0.47
+],
+"cam_jitter": {
+"trans_mm": [
+1.64,
+4.56,
+-4.2
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 115,
+"batch": 3,
+"env": 19,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.65,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.0,
+"lifted": true,
+"fingerprint": [
+-0.6051,
+-0.2935,
+-0.6915,
+0.1513
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.93,
+-2.17,
+0.36
+],
+"part_err_at_look": [
+0.4,
+-2.97,
+1.84
+],
+"cam_jitter": {
+"trans_mm": [
+-3.26,
+1.81,
+4.72
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 116,
+"batch": 3,
+"env": 20,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "insert_fail",
+"seated_at_end": false,
+"xy_err_mm": 6.5,
+"lifted": true,
+"fingerprint": [
+-0.7412,
+-0.2839,
+-0.7689,
+0.2217
+],
+"final_phase": "retreat",
+"retries": 2,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 2,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.18,
+0.07,
+0.17
+],
+"part_err_at_look": [
+3.79,
+-0.23,
+0.56
+],
+"cam_jitter": {
+"trans_mm": [
+3.78,
+4.42,
+-2.52
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 117,
+"batch": 3,
+"env": 21,
+"kind": "nominal",
+"success": true,
+"t_success_s": 10.7,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.2,
+"lifted": true,
+"fingerprint": [
+-0.6148,
+-0.3086,
+-0.6365,
+0.2875
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.36,
+-0.26,
+0.34
+],
+"part_err_at_look": [
+1.52,
+-1.14,
+1.06
+],
+"cam_jitter": {
+"trans_mm": [
+-1.31,
+3.2,
+-3.39
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 118,
+"batch": 3,
+"env": 22,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.55,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.4,
+"lifted": true,
+"fingerprint": [
+-0.7249,
+-0.2356,
+-0.622,
+0.1354
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.79,
+-2.61,
+0.01
+],
+"part_err_at_look": [
+1.02,
+-3.49,
+0.7
+],
+"cam_jitter": {
+"trans_mm": [
+-2.66,
+0.86,
+4.46
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 119,
+"batch": 3,
+"env": 23,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 9.2,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.2,
+"lifted": true,
+"fingerprint": [
+-0.5356,
+-0.1886,
+-0.6593,
+0.239
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.82,
+1.21,
+0.39
+],
+"part_err_at_look": [
+3.42,
+-5.59,
+2.85
+],
+"cam_jitter": {
+"trans_mm": [
+3.57,
+2.47,
+4.58
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 120,
+"batch": 3,
+"env": 24,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 8.7,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.7,
+"lifted": true,
+"fingerprint": [
+-0.8737,
+-0.3032,
+-0.8055,
+0.1261
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.33,
+-3.18,
+0.32
+],
+"part_err_at_look": [
+1.45,
+-6.61,
+1.75
+],
+"cam_jitter": {
+"trans_mm": [
+3.22,
+4.21,
+1.15
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 121,
+"batch": 3,
+"env": 25,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.4,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.8,
+"lifted": true,
+"fingerprint": [
+-0.7902,
+-0.1959,
+-0.6313,
+0.2884
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.19,
+-0.69,
+0.34
+],
+"part_err_at_look": [
+0.33,
+1.1,
+0.59
+],
+"cam_jitter": {
+"trans_mm": [
+1.77,
+2.24,
+1.78
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 122,
+"batch": 3,
+"env": 26,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 8.5,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.9,
+"lifted": true,
+"fingerprint": [
+-0.6868,
+-0.2088,
+-0.6914,
+0.3486
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.42,
+-0.43,
+0.58
+],
+"part_err_at_look": [
+1.23,
+4.14,
+0.6
+],
+"cam_jitter": {
+"trans_mm": [
+4.04,
+2.17,
+-3.26
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 123,
+"batch": 3,
+"env": 27,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.1,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.1,
+"lifted": true,
+"fingerprint": [
+-0.7501,
+-0.2956,
+-0.7816,
+0.2405
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.15,
+-1.99,
+0.07
+],
+"part_err_at_look": [
+0.69,
+-0.52,
+1.09
+],
+"cam_jitter": {
+"trans_mm": [
+0.56,
+2.3,
+-3.14
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 124,
+"batch": 3,
+"env": 28,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.05,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.0,
+"lifted": true,
+"fingerprint": [
+-0.7926,
+-0.2216,
+-0.719,
+0.2668
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.49,
+-2.67,
+0.2
+],
+"part_err_at_look": [
+1.34,
+0.73,
+2.05
+],
+"cam_jitter": {
+"trans_mm": [
+-1.29,
+-0.75,
+3.02
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 125,
+"batch": 3,
+"env": 29,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 9.65,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.1,
+"lifted": true,
+"fingerprint": [
+-0.7564,
+-0.1829,
+-0.6379,
+0.3317
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.13,
+0.21,
+0.29
+],
+"part_err_at_look": [
+0.6,
+1.98,
+0.77
+],
+"cam_jitter": {
+"trans_mm": [
+-3.39,
+0.87,
+2.73
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 126,
+"batch": 3,
+"env": 30,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 9.55,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.9,
+"lifted": true,
+"fingerprint": [
+-0.7497,
+-0.1571,
+-0.7804,
+0.3588
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.14,
+-1.16,
+0.62
+],
+"part_err_at_look": [
+1.96,
+1.95,
+0.61
+],
+"cam_jitter": {
+"trans_mm": [
+-4.39,
+-4.94,
+-2.56
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 127,
+"batch": 3,
+"env": 31,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.9,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.0,
+"lifted": true,
+"fingerprint": [
+-0.7177,
+-0.2783,
+-0.6955,
+0.3143
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.34,
+-0.2,
+0.92
+],
+"part_err_at_look": [
+1.03,
+-1.09,
+0.86
+],
+"cam_jitter": {
+"trans_mm": [
+-1.18,
+-0.73,
+-4.99
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 128,
+"batch": 4,
+"env": 0,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 9.4,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.5,
+"lifted": true,
+"fingerprint": [
+-0.7437,
+-0.1957,
+-0.7705,
+0.3307
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.98,
+-1.78,
+0.22
+],
+"part_err_at_look": [
+1.38,
+1.68,
+0.55
+],
+"cam_jitter": {
+"trans_mm": [
+-3.91,
+1.21,
+2.35
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 129,
+"batch": 4,
+"env": 1,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.65,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.3,
+"lifted": true,
+"fingerprint": [
+-0.7351,
+-0.2814,
+-0.6057,
+0.1343
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.69,
+0.74,
+0.17
+],
+"part_err_at_look": [
+0.77,
+-0.94,
+0.84
+],
+"cam_jitter": {
+"trans_mm": [
+-0.66,
+-3.48,
+-1.85
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 130,
+"batch": 4,
+"env": 2,
+"kind": "nominal",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 4.7,
+"lifted": true,
+"fingerprint": [
+-0.6565,
+-0.1894,
+-0.72,
+0.1431
+],
+"final_phase": "retreat",
+"retries": 3,
+"empty_closes": 0,
+"drops": 1,
+"verify_fail": 2,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.76,
+-0.93,
+0.3
+],
+"part_err_at_look": [
+4.07,
+-5.33,
+2.96
+],
+"cam_jitter": {
+"trans_mm": [
+2.29,
+4.07,
+-4.94
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 131,
+"batch": 4,
+"env": 3,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.05,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.9,
+"lifted": true,
+"fingerprint": [
+-0.7243,
+-0.1807,
+-0.6343,
+0.1271
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.57,
+0.75,
+0.11
+],
+"part_err_at_look": [
+0.76,
+1.43,
+1.05
+],
+"cam_jitter": {
+"trans_mm": [
+1.53,
+5.0,
+0.43
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 132,
+"batch": 4,
+"env": 4,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.7,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.1,
+"lifted": true,
+"fingerprint": [
+-0.6581,
+-0.2288,
+-0.778,
+0.1485
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.37,
+-0.22,
+0.68
+],
+"part_err_at_look": [
+1.24,
+-0.3,
+1.59
+],
+"cam_jitter": {
+"trans_mm": [
+-3.31,
+-4.58,
+-1.54
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 133,
+"batch": 4,
+"env": 5,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 8.25,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.0,
+"lifted": true,
+"fingerprint": [
+-0.7655,
+-0.1582,
+-0.7871,
+0.3331
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.21,
+-0.28,
+0.83
+],
+"part_err_at_look": [
+2.14,
+1.89,
+1.74
+],
+"cam_jitter": {
+"trans_mm": [
+4.96,
+3.92,
+3.85
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 134,
+"batch": 4,
+"env": 6,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.9,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.8,
+"lifted": true,
+"fingerprint": [
+-0.7958,
+-0.2437,
+-0.6525,
+0.1751
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.41,
+-0.37,
+0.28
+],
+"part_err_at_look": [
+1.02,
+-0.3,
+0.73
+],
+"cam_jitter": {
+"trans_mm": [
+-0.86,
+-0.55,
+2.57
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 135,
+"batch": 4,
+"env": 7,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 9.3,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.9,
+"lifted": true,
+"fingerprint": [
+-0.8611,
+-0.2792,
+-0.7426,
+0.2263
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.26,
+-0.0,
+0.23
+],
+"part_err_at_look": [
+1.35,
+-5.98,
+2.18
+],
+"cam_jitter": {
+"trans_mm": [
+1.47,
+1.71,
+-4.56
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 136,
+"batch": 4,
+"env": 8,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 8.35,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.1,
+"lifted": true,
+"fingerprint": [
+-0.6443,
+-0.1742,
+-0.6975,
+0.345
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.53,
+0.24,
+0.03
+],
+"part_err_at_look": [
+0.87,
+2.43,
+0.11
+],
+"cam_jitter": {
+"trans_mm": [
+-4.98,
+-2.32,
+1.26
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 137,
+"batch": 4,
+"env": 9,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.75,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.8,
+"lifted": true,
+"fingerprint": [
+-0.6475,
+-0.1765,
+-0.7716,
+0.2656
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.9,
+-1.75,
+0.3
+],
+"part_err_at_look": [
+0.52,
+-1.74,
+0.98
+],
+"cam_jitter": {
+"trans_mm": [
+-2.49,
+-4.18,
+-0.9
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 138,
+"batch": 4,
+"env": 10,
+"kind": "nominal",
+"success": true,
+"t_success_s": 6.85,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.0,
+"lifted": true,
+"fingerprint": [
+-0.6062,
+-0.1308,
+-0.6934,
+0.1525
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.85,
+0.52,
+0.07
+],
+"part_err_at_look": [
+0.93,
+-0.67,
+0.14
+],
+"cam_jitter": {
+"trans_mm": [
+2.0,
+-2.21,
+0.39
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 139,
+"batch": 4,
+"env": 11,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.15,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.6,
+"lifted": true,
+"fingerprint": [
+-0.798,
+-0.1337,
+-0.6589,
+0.2192
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.01,
+-1.17,
+0.02
+],
+"part_err_at_look": [
+3.56,
+-8.67,
+1.22
+],
+"cam_jitter": {
+"trans_mm": [
+1.47,
+1.44,
+-2.53
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 140,
+"batch": 4,
+"env": 12,
+"kind": "nominal",
+"success": true,
+"t_success_s": 10.4,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.6,
+"lifted": true,
+"fingerprint": [
+-0.6931,
+-0.2323,
+-0.8173,
+0.2613
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.45,
+0.34,
+0.06
+],
+"part_err_at_look": [
+1.17,
+-0.44,
+3.0
+],
+"cam_jitter": {
+"trans_mm": [
+1.54,
+3.19,
+3.44
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 141,
+"batch": 4,
+"env": 13,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.55,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.6,
+"lifted": true,
+"fingerprint": [
+-0.7182,
+-0.268,
+-0.7754,
+0.1544
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.49,
+0.32,
+0.15
+],
+"part_err_at_look": [
+1.12,
+-2.18,
+2.25
+],
+"cam_jitter": {
+"trans_mm": [
+-3.23,
+2.33,
+-3.73
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 142,
+"batch": 4,
+"env": 14,
+"kind": "nominal",
+"success": true,
+"t_success_s": 7.2,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.2,
+"lifted": true,
+"fingerprint": [
+-0.7145,
+-0.2263,
+-0.8007,
+0.164
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.29,
+-1.12,
+0.1
+],
+"part_err_at_look": [
+1.36,
+-2.32,
+1.33
+],
+"cam_jitter": {
+"trans_mm": [
+-2.84,
+2.84,
+-4.18
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 143,
+"batch": 4,
+"env": 15,
+"kind": "ood_part",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 2.4,
+"lifted": true,
+"fingerprint": [
+-0.848,
+-0.1988,
+-0.6359,
+0.2615
+],
+"final_phase": "insert",
+"retries": 2,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 2,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.74,
+0.27,
+0.4
+],
+"part_err_at_look": [
+4.04,
+-6.37,
+0.47
+],
+"cam_jitter": {
+"trans_mm": [
+-1.66,
+-3.61,
+-1.47
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 144,
+"batch": 4,
+"env": 16,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 9.9,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.1,
+"lifted": true,
+"fingerprint": [
+-0.5398,
+-0.2134,
+-0.7735,
+0.2743
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.67,
+0.25,
+0.34
+],
+"part_err_at_look": [
+2.56,
+-5.18,
+2.37
+],
+"cam_jitter": {
+"trans_mm": [
+4.7,
+4.75,
+0.83
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 145,
+"batch": 4,
+"env": 17,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.75,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.6,
+"lifted": true,
+"fingerprint": [
+-0.7388,
+-0.1433,
+-0.6199,
+0.2702
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.81,
+1.39,
+1.1
+],
+"part_err_at_look": [
+2.76,
+-3.98,
+1.14
+],
+"cam_jitter": {
+"trans_mm": [
+4.54,
+-4.59,
+2.7
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 146,
+"batch": 4,
+"env": 18,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 10.9,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 0.8,
+"lifted": true,
+"fingerprint": [
+-0.686,
+-0.2822,
+-0.7475,
+0.3655
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.67,
+-1.88,
+0.33
+],
+"part_err_at_look": [
+0.92,
+-1.68,
+1.34
+],
+"cam_jitter": {
+"trans_mm": [
+1.64,
+4.56,
+-4.2
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 147,
+"batch": 4,
+"env": 19,
+"kind": "nominal",
+"success": true,
+"t_success_s": 10.1,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.6,
+"lifted": true,
+"fingerprint": [
+-0.6822,
+-0.3175,
+-0.6126,
+0.292
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+2.71,
+0.63,
+0.25
+],
+"part_err_at_look": [
+1.91,
+-0.14,
+2.14
+],
+"cam_jitter": {
+"trans_mm": [
+-3.26,
+1.81,
+4.72
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 148,
+"batch": 4,
+"env": 20,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.5,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.8,
+"lifted": true,
+"fingerprint": [
+-0.6893,
+-0.2809,
+-0.6585,
+0.1227
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.62,
+-0.76,
+0.17
+],
+"part_err_at_look": [
+1.25,
+-3.28,
+0.96
+],
+"cam_jitter": {
+"trans_mm": [
+3.78,
+4.42,
+-2.52
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 149,
+"batch": 4,
+"env": 21,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.5,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.8,
+"lifted": true,
+"fingerprint": [
+-0.7953,
+-0.1929,
+-0.8135,
+0.1832
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.88,
+0.42,
+0.13
+],
+"part_err_at_look": [
+1.51,
+-1.35,
+1.32
+],
+"cam_jitter": {
+"trans_mm": [
+-1.31,
+3.2,
+-3.39
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 150,
+"batch": 4,
+"env": 22,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.5,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.8,
+"lifted": true,
+"fingerprint": [
+-0.7846,
+-0.2078,
+-0.6151,
+0.1727
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.97,
+0.06,
+0.02
+],
+"part_err_at_look": [
+0.53,
+-0.28,
+1.56
+],
+"cam_jitter": {
+"trans_mm": [
+-2.66,
+0.86,
+4.46
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 151,
+"batch": 4,
+"env": 23,
+"kind": "ood_part",
+"success": true,
+"t_success_s": 8.75,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.1,
+"lifted": true,
+"fingerprint": [
+-0.5756,
+-0.2385,
+-0.6556,
+0.178
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.2,
+2.75,
+0.41
+],
+"part_err_at_look": [
+2.46,
+-6.17,
+3.48
+],
+"cam_jitter": {
+"trans_mm": [
+3.57,
+2.47,
+4.58
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 152,
+"batch": 4,
+"env": 24,
+"kind": "nominal",
+"success": true,
+"t_success_s": 7.45,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.0,
+"lifted": true,
+"fingerprint": [
+-0.6311,
+-0.1848,
+-0.7635,
+0.174
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.77,
+-1.92,
+0.25
+],
+"part_err_at_look": [
+1.38,
+-0.14,
+0.11
+],
+"cam_jitter": {
+"trans_mm": [
+3.22,
+4.21,
+1.15
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 153,
+"batch": 4,
+"env": 25,
+"kind": "nominal",
+"success": true,
+"t_success_s": 10.15,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 1.4,
+"lifted": true,
+"fingerprint": [
+-0.6633,
+-0.2327,
+-0.67,
+0.1853
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.41,
+-1.78,
+0.58
+],
+"part_err_at_look": [
+1.4,
+-1.66,
+0.52
+],
+"cam_jitter": {
+"trans_mm": [
+1.77,
+2.24,
+1.78
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 154,
+"batch": 4,
+"env": 26,
+"kind": "nominal",
+"success": true,
+"t_success_s": 9.3,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.5,
+"lifted": true,
+"fingerprint": [
+-0.7085,
+-0.2843,
+-0.6434,
+0.238
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.19,
+-0.06,
+0.03
+],
+"part_err_at_look": [
+2.35,
+-5.15,
+1.8
+],
+"cam_jitter": {
+"trans_mm": [
+4.04,
+2.17,
+-3.26
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 155,
+"batch": 4,
+"env": 27,
+"kind": "nominal",
+"success": true,
+"t_success_s": 7.4,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.1,
+"lifted": true,
+"fingerprint": [
+-0.7492,
+-0.2025,
+-0.6768,
+0.1624
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+1.09,
+-0.41,
+0.24
+],
+"part_err_at_look": [
+0.66,
+-1.49,
+0.53
+],
+"cam_jitter": {
+"trans_mm": [
+0.56,
+2.3,
+-3.14
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 156,
+"batch": 4,
+"env": 28,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.65,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 2.9,
+"lifted": true,
+"fingerprint": [
+-0.8114,
+-0.2011,
+-0.6088,
+0.136
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.64,
+0.34,
+0.16
+],
+"part_err_at_look": [
+1.95,
+-3.46,
+0.56
+],
+"cam_jitter": {
+"trans_mm": [
+-1.29,
+-0.75,
+3.02
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 157,
+"batch": 4,
+"env": 29,
+"kind": "ood_part",
+"success": false,
+"t_success_s": null,
+"fail": "timeout_holding",
+"seated_at_end": false,
+"xy_err_mm": 5.8,
+"lifted": true,
+"fingerprint": [
+-0.8785,
+-0.1345,
+-0.8175,
+0.2807
+],
+"final_phase": "release",
+"retries": 2,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 2,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.21,
+-1.8,
+0.16
+],
+"part_err_at_look": [
+4.88,
+-10.83,
+0.03
+],
+"cam_jitter": {
+"trans_mm": [
+-3.39,
+0.87,
+2.73
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 158,
+"batch": 4,
+"env": 30,
+"kind": "ood_fixture",
+"success": true,
+"t_success_s": 9.35,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.5,
+"lifted": true,
+"fingerprint": [
+-0.6651,
+-0.1381,
+-0.6477,
+0.3568
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.64,
+0.65,
+0.61
+],
+"part_err_at_look": [
+3.16,
+-3.03,
+0.26
+],
+"cam_jitter": {
+"trans_mm": [
+-4.39,
+-4.94,
+-2.56
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+},
+{
+"ctrl": "cap",
+"tag": "cap_nominal",
+"state_id": 159,
+"batch": 4,
+"env": 31,
+"kind": "nominal",
+"success": true,
+"t_success_s": 8.3,
+"fail": null,
+"seated_at_end": true,
+"xy_err_mm": 3.1,
+"lifted": true,
+"fingerprint": [
+-0.7545,
+-0.2134,
+-0.7757,
+0.1589
+],
+"final_phase": "done",
+"retries": 0,
+"empty_closes": 0,
+"drops": 0,
+"verify_fail": 0,
+"verify_fp": 0,
+"verify_fn": 0,
+"pocket_err_at_freeze": [
+0.91,
+0.21,
+0.43
+],
+"part_err_at_look": [
+1.7,
+-2.21,
+1.37
+],
+"cam_jitter": {
+"trans_mm": [
+-1.18,
+-0.73,
+-4.99
+],
+"rot_deg": [
+0,
+0,
+0
+]
+}
+}
+],
+"batches": [
+{
+"batch": 0,
+"steps": 500,
+"wall_s": 53.1,
+"success": 23
+},
+{
+"batch": 1,
+"steps": 500,
+"wall_s": 53.6,
+"success": 28
+},
+{
+"batch": 2,
+"steps": 500,
+"wall_s": 53.2,
+"success": 28
+},
+{
+"batch": 3,
+"steps": 500,
+"wall_s": 52.1,
+"success": 29
+},
+{
+"batch": 4,
+"steps": 500,
+"wall_s": 53.3,
+"success": 29
+}
+]
+}

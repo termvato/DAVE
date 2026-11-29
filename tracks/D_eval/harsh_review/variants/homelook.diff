@@ -1,0 +1,31 @@
+--- a/rcpolicy/perception.py
++++ b/rcpolicy/perception.py
+@@ -592,8 +592,11 @@
+         self.log(f"[perc] instruction: {obs.get('instruction')!r} -> {[(m['kind'], m['mod'], m['dest']) for m in mentions]}")
+         if not mentions:
+             self.log("[perc] instruction parsed to no goals: the goal view decides")
+-        yield agent.motion.joint_move(views.survey_q(self.robot), grip=1.0)
+-        obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
++        home_try = (int(obs.get("step", 0)) == 0 and bool(mentions)
++                    and getattr(self, "_home_failed", None) != obs.get("episode_id"))
++        if not home_try:
++            yield agent.motion.joint_move(views.survey_q(self.robot), grip=1.0)
++            obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
+         self.colour_gate(obs)
+         img, lab, cp, cR = self.look(obs)
+         K = self.robot.K_wrist
+@@ -636,6 +639,14 @@
+                 continue  # outside the reachable table area: phantom
+             parts[name] = st
+             self._inst_centroid[name] = inst["centroid"]
++        if home_try:
++            if self.fixture is not None and iou >= 0.9 and self._first_view_enough(mentions, parts):
++                self.log(f"[perc] EXP homelook: start-pose view is enough (fixture iou {iou:.3f}): no survey move")
++            else:
++                self._home_failed = obs.get("episode_id")
++                self.log(f"[perc] EXP homelook: start-pose view not enough (fixture iou {iou:.3f}, parts {list(parts)}): survey")
++                w = yield from self.initial(agent, obs)
++                return w
+         # second survey (mapping pass): the near strip of the table (x 0.30-0.50, incl. the +y side by the robot)
+         # is outside the first view; fuse its detections into the map (same place = same part)
+         if os.environ.get("RCP_SURVEY2", "1") == "1" and (self.goal_episode != obs.get("episode_id")
