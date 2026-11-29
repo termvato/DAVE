@@ -64,7 +64,6 @@ addEventListener('resize', () => { if (slides[cur].id === 's-title') layTitle(st
 
 // ---------- map (3D scene in map3d.js, HUD in mapui.js)
 window.deck = { setStep, go: (id) => go(idx(id)) };
-hooks['s-map'] = { step: (i) => window.Map3D?.setStep(i) };
 
 // ---------- tech tree
 const NODES = [  // same layout and colours as the poster (design space 1684 x 380)

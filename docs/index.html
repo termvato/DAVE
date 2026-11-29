@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DAVE at Reality Check</title>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="civui.css">
 </head>
 <body>
 <div id="deck">
@@ -36,126 +35,7 @@
     </div>
   </section>
 
-  <!-- 3 MAP -->
-  <section class="slide" id="s-map" data-steps="3" data-trans="zoom">
-    <div id="map3d"></div>
-    <div class="cv-vignette"></div>
-    <svg class="cv-defs" width="0" height="0" aria-hidden="true"><defs>
-      <linearGradient id="cv-g-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbeeb8"/><stop offset=".3" stop-color="#c79a45"/><stop offset=".55" stop-color="#6b4e1f"/><stop offset=".8" stop-color="#e2c273"/><stop offset="1" stop-color="#8a6628"/></linearGradient>
-      <radialGradient id="cv-g-gem" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d8fbff"/><stop offset=".4" stop-color="#3fb6c4"/><stop offset="1" stop-color="#0c3a55"/></radialGradient>
-      <radialGradient id="cv-g-sky" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".4" stop-color="#d98a4c"/><stop offset="1" stop-color="#3b2748"/></radialGradient>
-      <radialGradient id="cv-g-fog" cx=".72" cy=".78" r=".5"><stop offset="0" stop-color="#060b14" stop-opacity="0"/><stop offset=".55" stop-color="#060b14" stop-opacity="0"/><stop offset="1" stop-color="#060b14" stop-opacity=".6"/></radialGradient>
-    </defs></svg>
-
-    <header class="cv-top">
-      <div class="cv-yields">
-        <span class="cv-y" id="cv-y-science" data-tip="Science. Nothing yet: it is turn 1." data-tip-pos="down"><i data-ico="science"></i><b>0</b><em>+0</em></span>
-        <span class="cv-y" id="cv-y-caffeine" data-tip="Caffeine. The only resource that grows on its own." data-tip-pos="down"><i data-ico="caffeine"></i><b>100%</b><em>+25</em></span>
-        <span class="cv-y cv-y-bad" id="cv-y-sleep" data-tip="Sleep. Zero in stock. Zero planned." data-tip-pos="down"><i data-ico="moon"></i><b>0</b><em>&minus;1</em></span>
-        <span class="cv-y" id="cv-y-agents" data-tip="Agents. Nobody is sure of the exact count." data-tip-pos="down"><i data-ico="agent"></i><b>12</b><em>+3</em></span>
-        <span class="cv-y" id="cv-y-humans" data-tip="Humans: Dan, Aymeric, Vato, Eren." data-tip-pos="down"><i data-ico="humans"></i><b>4</b><em>+0</em></span>
-      </div>
-      <div class="cv-crest"><span class="cv-crest-in"><span class="cv-crest-a">Unclaimed Land</span><span class="cv-crest-b">Team DAVE</span></span></div>
-      <div class="cv-clock">
-        <span class="cv-turn"><i data-ico="turn"></i>Turn <b id="cv-turn">1</b></span>
-        <span class="cv-date" id="cv-date">Sat 28 Nov 12:00</span>
-      </div>
-    </header>
-
-    <div class="cv-banner cv-frame">
-      <div class="cv-over">Chapter I &nbsp;&middot;&nbsp; Landfall</div>
-      <div class="cv-rule"></div>
-      <p>A band of settlers reaches a new found land&hellip;</p>
-      <small>They carry four laptops and no plan.</small>
-    </div>
-
-    <div class="cv-mini">
-      <svg class="cv-mini-map" viewBox="0 0 100 100" aria-hidden="true">
-        <rect width="100" height="100" fill="#1d4660"/>
-        <path d="M0 30q12-4 24 0t24 0 24 0 28 0M0 52q12-4 24 0t24 0 24 0 28 0M0 74q12-4 24 0t24 0 24 0 28 0" fill="none" stroke="#3a6f8c" stroke-width=".8" opacity=".6"/>
-        <path d="M14 50q6-6 12-2 5 6 1 13-6 6-12 3-6-6-1-14z" fill="#587a48" stroke="#22361f" stroke-width="1"/>
-        <path d="M46 6l10 2-2 8 8 2-4 10 5 8 5 10 4 10 8 4 3 8-5 6 4 6-10 4H60l-10 3-10 3-8 4 6-8 8-6-6-2-6-2 2-8 6-4-2-6 8-4-2-8 4-6-6-4-4-8-4-4 4-8-2-6z" fill="#7da35a" stroke="#22361f" stroke-width="1.2" stroke-linejoin="round"/>
-        <path d="M48 12l4 6-3 6 5 6" fill="none" stroke="#a9967a" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
-        <rect width="100" height="100" fill="url(#cv-g-fog)"/>
-        <path d="M61 70h22l3 15H58z" fill="rgba(255,255,255,.08)" stroke="#fbeeb8" stroke-width=".9"/>
-        <circle class="cv-mini-ping" cx="72" cy="78" r="3" fill="none" stroke="#ffd866" stroke-width="1.2"/>
-        <circle cx="72" cy="78" r="2.2" fill="#ffd866" stroke="#3d2a0e" stroke-width=".7"/>
-      </svg>
-      <span class="cv-mini-ring"></span>
-      <span class="cv-mini-n">N</span>
-      <button class="cv-rb cv-mb1" data-tip="Reveal map: requires technology Budget." data-tip-pos="right"><i data-ico="eye"></i></button>
-      <button class="cv-rb cv-mb2" data-tip="Strategic view: there is no strategy yet." data-tip-pos="right"><i data-ico="move"></i></button>
-      <button class="cv-rb cv-mb3" data-tip="Diplomacy: 40 rival teams. All denounce you." data-tip-pos="right"><i data-ico="talk"></i></button>
-    </div>
-
-    <div class="cv-unit cv-frame">
-      <div class="cv-portrait">
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <rect width="100" height="100" fill="url(#cv-g-sky)"/>
-          <circle cx="50" cy="42" r="12" fill="#fff6d0" opacity=".9"/>
-          <path d="M0 68Q25 54 50 64T100 58V100H0z" fill="#51703f"/>
-          <path d="M0 82Q30 70 60 80T100 76V100H0z" fill="#2c4a2e"/>
-          <path d="M40 30v26" stroke="#1a1208" stroke-width="1.6"/><path d="M40 30h15l-4 5 4 5H40z" fill="#c8402f" stroke="#1a1208" stroke-width=".8"/>
-          <g fill="#101829" stroke="#0a0f18" stroke-width=".6">
-            <circle cx="22" cy="60" r="5.5"/><path d="M13 92q0-24 9-24t9 24z"/>
-            <circle cx="40" cy="56" r="6"/><path d="M30 92q0-28 10-28t10 28z"/>
-            <circle cx="59" cy="58" r="5.8"/><path d="M49 92q0-26 10-26t10 26z"/>
-            <circle cx="77" cy="61" r="5.4"/><path d="M68 92q0-23 9-23t9 23z"/>
-          </g>
-          <g fill="#a8f1f7"><rect x="17" y="78" width="10" height="6" rx="1"/><rect x="35" y="76" width="10" height="6" rx="1"/><rect x="54" y="77" width="10" height="6" rx="1"/><rect x="72" y="79" width="10" height="6" rx="1"/></g>
-        </svg>
-      </div>
-      <div class="cv-unit-main">
-        <div class="cv-unit-name">Settlers</div>
-        <div class="cv-unit-sub">4 hackers, 4 droids following</div>
-        <div class="cv-rule"></div>
-        <dl class="cv-stats">
-          <dt><i data-ico="move"></i>Movement</dt><dd><span class="cv-pips"><i class="on"></i><i class="on"></i></span>2/2</dd>
-          <dt><i data-ico="moon"></i>Sleep</dt><dd class="cv-bad"><span class="cv-pips"><i></i><i></i></span>0/2</dd>
-          <dt><i data-ico="laptop"></i>Laptops</dt><dd><span class="cv-pips"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>4/4</dd>
-        </dl>
-      </div>
-      <div class="cv-unit-acts">
-        <div class="cv-acts">
-          <button class="cv-rb cv-act" data-tip="Move: you are already in London."><i data-ico="move"></i></button>
-          <button class="cv-rb cv-act" data-tip="Fortify: sit at the desk until Sunday."><i data-ico="shield"></i></button>
-          <button class="cv-rb cv-act cv-off" data-tip="Sleep: requires technology Time Management."><i data-ico="zz"></i></button>
-          <button class="cv-rb cv-act" data-tip="Skip turn: there are only 24 of them."><i data-ico="skip"></i></button>
-          <button class="cv-rb cv-act" data-tip="Disband: ask again at 4 in the morning."><i data-ico="cross"></i></button>
-        </div>
-        <button class="cv-found" id="found-btn"><i data-ico="flag"></i><span>Found a Team</span></button>
-      </div>
-    </div>
-
-    <button class="cv-dial" id="cv-dial">
-      <span class="cv-dial-ring"></span>
-      <span class="cv-dial-face"><i data-ico="turn"></i></span>
-      <span class="cv-dial-label"><span>Unit needs orders</span><span>Found a team</span><span>Choose production</span></span>
-    </button>
-
-    <aside class="cv-city cv-frame">
-      <div class="cv-city-head">
-        <div class="cv-emblem"><i data-ico="castle"></i></div>
-        <div class="cv-city-id">
-          <div class="cv-city-name">DAVE<span>Capital</span></div>
-          <div class="cv-city-sub">Population 4 humans, droids uncounted</div>
-        </div>
-        <div class="cv-pop" data-tip="Population 4. Growth: none. Nobody is leaving either." data-tip-pos="down"><b>4</b><small>pop</small></div>
-      </div>
-      <div class="cv-city-yields">
-        <span><i data-ico="science"></i><b>+0</b>science</span>
-        <span><i data-ico="caffeine"></i><b>+25%</b>caffeine</span>
-        <span class="cv-bad"><i data-ico="moon"></i><b>&minus;1</b>sleep</span>
-        <span><i data-ico="talk"></i><b id="cv-msgs">+0</b>messages</span>
-        <small>per turn</small>
-      </div>
-      <div class="cv-choose"><b>Choose Production</b><span>What should the team work on?</span></div>
-      <div class="cv-list" id="cv-list"></div>
-      <div class="cv-advisor" id="cv-advisor"><span class="cv-adv-ico"><i data-ico="agent"></i></span><p id="cv-toast">Choose wisely.</p></div>
-    </aside>
-    <div class="cv-card cv-frame" id="cv-card"></div>
-  </section>
-
+  
   <!-- 4 TREE -->
   <section class="slide" id="s-tree" data-steps="1" data-trans="iris">
     <div class="tree-head"><span>Research Tree</span></div>
@@ -715,7 +595,5 @@
 </nav>
 <script src="data.js"></script>
 <script src="app.js"></script>
-<script src="mapui.js"></script>
-<script type="module" src="map3d.js"></script>
 </body>
 </html>
