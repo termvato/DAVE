@@ -235,6 +235,19 @@ class StepLog:
 class Ctl:
     """Drives the env one control step at a time with exact target tracking."""
 
+    def b1_preview(self, on_step):
+        """RC_B1_FAST: a Ctl on a copy of the env (own MjData) for trying a bolt route without touching the run."""
+        env = copy.copy(self.env)
+        env.__dict__.pop("step", None)
+        env.data = copy.copy(env.data)
+        env._first_met = env._first_met.copy()
+        env.safety_peaks = env.safety_peaks.copy()
+        env.render = False
+        preview = Ctl(env, on_step=on_step, max_steps=self.max_steps)
+        preview.grip = self.grip
+        preview.last_goto = self.last_goto
+        return preview
+
     def __init__(self, env: TabletopEnv, on_step=None, max_steps: int = 1200):
         self.env = env
         self.kin = Kin(env)
