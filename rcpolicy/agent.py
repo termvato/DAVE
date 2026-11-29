@@ -244,7 +244,77 @@ class Agent:
             w = (yield from w)
         if self.fixer is not None and w is not None:
             self.fixer.progress(len(w.goals), int((self.obs or {}).get('step', 0)))
+        if os.environ.get('RCP_ORACLE') and getattr(self, '_truth_env', None) is not None and (w is not None):
+            self._oracle(w, 'survey', log_only=True)
         return w
+
+    def _oracle(self, world, tag, log_only=False):
+        import json as _json
+        from rc_engine.cell import BASE_Z
+        te = self._truth_env
+        modes = set(os.environ.get('RCP_ORACLE', '').split('+'))
+        step = int((self.obs or {}).get('step', 0))
+        fp = te.fixture_pose
+        ft = (float(fp.x), float(fp.y), float(fp.yaw))
+        fe = tuple((float(v) for v in world.fixture))
+        rec = {'tag': tag, 'step': step, 'fix_dxy_mm': [round((fe[0] - ft[0]) * 1000.0, 2), round((fe[1] - ft[1]) * 1000.0, 2)], 'fix_dyaw_deg': round(math.degrees((fe[2] - ft[2] + math.pi) % (2 * math.pi) - math.pi), 3), 'seats': {}, 'parts': []}
+        se, st_ = (G.seats(fe), G.seats(ft))
+        for _n, seat in world.goals:
+            sid = seat.split('+')[0]
+            if sid in se:
+                rec['seats'][sid] = np.round((se[sid].xy - st_[sid].xy) * 1000.0, 2).tolist()
+        truth = []
+        for name, tp in te._parts.items():
+            pos, rot = te.part_pose(name)
+            if pos[2] < -0.1:
+                continue
+            truth.append((name, tp.part.part_id, np.asarray(pos, float) - np.array([0, 0, BASE_Z]), np.asarray(rot, float)))
+        goal_parts = {n for n, _s in world.goals}
+        for n, p in world.parts.items():
+            if p.part_id not in G.KIT:
+                continue
+            cand = [t for t in truth if G.KIT.get(t[1], {}).get('shape') == p.shape]
+            if not cand:
+                continue
+            t = min(cand, key=lambda t_: np.linalg.norm(t_[2][:2] - p.pos[:2]) + (0.0 if t_[1] == p.part_id else 0.01))
+            d = (np.asarray(p.pos, float) - t[2]) * 1000.0
+            if np.linalg.norm(d[:2]) > 40:
+                continue
+            ax = 0 if p.shape == 'bolt' else 2
+            ca = float(np.clip(np.dot(np.asarray(p.rot, float)[:, ax], t[3][:, ax]), -1, 1))
+            if p.shape != 'bolt':
+                ca = abs(ca)
+            ye = math.atan2(p.rot[1][0], p.rot[0][0])
+            yt = math.atan2(t[3][1][0], t[3][0][0])
+            per = 360.0 if p.shape == 'bolt' else 60.0
+            dy = (math.degrees(ye - yt) + per / 2) % per - per / 2
+            tz = float(t[3][2, 0])
+            tcls = ('standing' if tz < -0.95 else 'lying' if abs(tz) < 0.15 else 'leaning') if p.shape == 'bolt' else 'flat' if abs(t[3][2, 2]) > 0.9 else 'edge'
+            rec['parts'].append({'n': n, 'pid': p.part_id, 'tpid': t[1], 'goal': n in goal_parts, 'd_mm': np.round(d, 2).tolist(), 'axis_deg': round(math.degrees(math.acos(ca)), 2), 'yaw_deg': round(dy, 2), 'pose': p.extra.get('pose') or ('edge' if p.extra.get('on_edge') else None), 'tpose': tcls, 'unseen': bool(p.extra.get('unseen')), 'fix': bool(p.extra.get('on_fixture'))})
+            rec['parts'][-1].update(tilt=[round(math.degrees(math.asin(float(np.clip(p.rot[2][ax], -1, 1)))), 2), round(math.degrees(math.asin(float(np.clip(t[3][2][ax], -1, 1)))), 2)])
+            same = rec['parts'][-1]['pose'] in (tcls, None) or ((rec['parts'][-1]['pose'] == 'edge') == (tcls == 'edge') and p.shape != 'bolt')
+            if not log_only and t[1] == p.part_id and (not p.extra.get('on_fixture')) and same and ('snap' in modes or 'xyyaw' in modes):
+                dyr = math.radians(dy)
+                if p.shape == 'bolt' and tcls == 'standing' or p.shape == 'washer':
+                    dyr = 0.0
+                elif p.shape == 'nut' and tcls == 'edge':
+                    dyr = (math.atan2(p.rot[1][2], p.rot[0][2]) - math.atan2(t[3][1][2], t[3][0][2]) + math.pi / 2) % math.pi - math.pi / 2
+                c_, s_ = (math.cos(dyr), math.sin(dyr))
+                Rz = np.array([[c_, -s_, 0], [s_, c_, 0], [0, 0, 1.0]])
+                if 'snap' in modes:
+                    p.pos = np.array([p.pos[0], p.pos[1], t[2][2]])
+                    p.rot = Rz @ t[3]
+                else:
+                    p.pos = np.array([t[2][0], t[2][1], p.pos[2]])
+                    p.rot = Rz.T @ np.asarray(p.rot, float)
+            if not log_only and 'part' in modes and (t[1] == p.part_id) and (not p.extra.get('on_fixture')):
+                p.pos, p.rot = (t[2].copy(), t[3].copy())
+                if p.shape == 'bolt':
+                    p.extra['pose'] = tcls
+                    p.extra.pop('lean_fit', None)
+        if not log_only and 'fix' in modes:
+            world.fixture = ft
+        print('[oracle] ' + _json.dumps(rec), flush=True)
 
     def _wash_looks(self, world, lost_):
         from . import views
@@ -266,6 +336,8 @@ class Agent:
                 bx, by = (float(v) * 0.001 for v in os.environ.get('RCP_WASH_B0', '0.17:0.69').split(':'))
                 if float(np.abs(cR - views.DOWN_CAM_R).max()) > 0.05:
                     bx = by = 0.0
+                if st.extra.get('lc') is not None:
+                    bx = by = kk = 0.0
                 xy = np.asarray(st.pos[:2], float)
                 xy1 = (xy - np.array([bx, by]) - kk * np.asarray(cp[:2], float)) / (1.0 - kk)
                 if np.linalg.norm(xy1 - xy) < 0.004:
@@ -1205,6 +1277,9 @@ class Agent:
                     if force_ is None and os.environ.get('RCP_MV2', '0') == '1' and (wp_.extra.get('side_pose') == 'lying') and (wp_.extra.get('pose') == 'standing') and (not getattr(self, '_posealt', {}).get((getattr(self, '_placed_ep', None), seat))):
                         force_ = 'lying'
                         self.log(f'[mv2] {pname}: side views say lying, wrist said standing: close look as lying')
+                    if force_ is None and wp_.extra.get('lc_ok') and (os.environ.get('RCP_LEARNCORR', '0') == '1') and (os.environ.get('RCP_LC_SKIP', '1') == '1') and (not self.robot.real_cam) and (not getattr(self, '_posealt', {}).get((getattr(self, '_placed_ep', None), seat))) and (lay_div == 0) and (fails.get(seat, 0) == 0) and (not wp_.part_id.startswith('bolt') or seat == 'tray' or os.environ.get('RCP_LC_SKIPBOLT', '0') == '1'):
+                        self.log(f'[lc] {pname}: confident from the survey view, no close look')
+                        continue
                     st = (yield from self.perceiver.refine(self, wp_, force=force_, **kw_h))
                     nb = os.environ.get('RCP_NUTBIAS', '')
                     if nb and st.part_id.startswith('nut') and (not st.extra.get('on_edge')):
@@ -1257,6 +1332,8 @@ class Agent:
                     st.pos = np.array([st.pos[0], st.pos[1], TABLE_Z + 0.5 * tot])
                     st.extra['pose'] = 'standing'
                     world.parts[b] = st
+            if os.environ.get('RCP_ORACLE') and getattr(self, '_truth_env', None) is not None:
+                self._oracle(world, 'final')
             obs = (yield OBS)
             step0 = obs.get('step', 0)
             if os.environ.get('RCP_FORCEDBG') == '1':

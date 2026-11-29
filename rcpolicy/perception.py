@@ -519,6 +519,35 @@ class Perceiver:
         self.goal_episode = None
         self._inst_centroid = {}
 
+    def _lc_on(self, what: str='') -> bool:
+        if os.environ.get('RCP_LEARNCORR', '0') != '1' or self.robot.real_cam:
+            return False
+        if what and os.environ.get('RCP_LC_' + what, '1') != '1':
+            return False
+        from . import learncorr
+        return learncorr.get() is not None
+
+    def _lc_part(self, img, K, cp, cR, st, far: bool, tag: str=''):
+        try:
+            from . import learncorr
+            info = learncorr.correct_part(learncorr.get(), img, K, cp, cR, st, TABLE_Z, far=far)
+            if info is not None:
+                self.log(f'[lc] {tag or st.name} {st.part_id} {('survey' if far else 'close')}: {info}')
+            return info
+        except Exception as exc:
+            self.log(f'[lc] part correction skipped: {exc!r}'[:200])
+            return None
+
+    def _lc_fixture(self, img, K, cp, cR, fixture, far: bool):
+        try:
+            from . import learncorr
+            f2, info = learncorr.correct_fixture(learncorr.get(), img, K, cp, cR, fixture, TABLE_Z, far=far)
+            self.log(f'[lc] fixture {('survey' if far else 'close')}: {np.round(fixture, 4).tolist()} -> {np.round(f2, 4).tolist()} {info}')
+            return (f2, info)
+        except Exception as exc:
+            self.log(f'[lc] fixture correction skipped: {exc!r}'[:200])
+            return (fixture, None)
+
     def look(self, obs):
         q = np.array(obs['proprio']['joint_pos'])
         img = get_image(obs, 'wrist')
@@ -602,6 +631,9 @@ class Perceiver:
         if self.robot.real_cam:
             self.log(f'[perc] real arm: fixture fit {(np.round(fixture, 4) if fixture else None)} iou {iou:.3f}; using the nominal pose')
             fixture = G.NOMINAL
+        lc_fix = None
+        if fixture is not None and self._lc_on('FIX'):
+            fixture, lc_fix = self._lc_fixture(img, K, cp, cR, fixture, far=True)
         fr = getattr(self, '_fixture_fine', None)
         if not self.robot.real_cam and os.environ.get('RCP_RETARGET', '0') == '1' and (fr is not None) and (fr[0] == obs.get('episode_id')) and (fixture is not None) and (math.hypot(fixture[0] - fr[1][0], fixture[1] - fr[1][1]) < 0.006) and (abs(fixture[2] - fr[1][2]) < math.radians(1.5)):
             self.log(f'[perc] survey fixture {np.round(fixture, 4)} -> close-look fixture {np.round(fr[1], 4)}')
@@ -624,6 +656,12 @@ class Perceiver:
             if self.robot.real_cam and (not real_arm_keep(inst, hsv_img, K, cp, st.pos)):
                 dropped += 1
                 continue
+            if self._lc_on('FAR') and st.part_id in G.TARGET_PARTS:
+                ys_, xs_ = np.nonzero(inst['mask'])
+                inside = xs_.min() > 2 and ys_.min() > 2 and (xs_.max() < IMG_W - 3) and (ys_.max() < IMG_H - 3)
+                li = self._lc_part(img, K, cp, cR, st, far=True, tag=inst['cls']) if inside else None
+                if li is not None and li['ok'] and li.get('yaw_ok') and (li['exp'] == 0):
+                    st.extra['lc_ok'] = True
             st.extra['dims_mm'] = inst.get('dims_mm')
             name = inst['cls']
             i = 1
@@ -833,11 +871,16 @@ class Perceiver:
         self.log(f'[perc] goals {goals}')
         _no_fix = ('tray', 'on') if os.environ.get('RCP_WASHFIX', '0') == '1' and (not self.robot.real_cam) else ('tray',)
         if any((seat not in _no_fix for _n, seat in goals)) and (not getattr(self, '_fixture_refined', None) == obs.get('episode_id')):
-            f0 = fixture
-            fixture = (yield from self.refine_fixture(agent, fixture))
-            self._fixture_refined = obs.get('episode_id')
-            if fixture is not f0:
+            if lc_fix is not None and lc_fix.get('strong') and self._lc_on('FIXSKIP'):
+                self.log('[lc] fixture: confident from this view, no fixture close look')
+                self._fixture_refined = obs.get('episode_id')
                 self._fixture_fine = (obs.get('episode_id'), tuple(fixture))
+            else:
+                f0 = fixture
+                fixture = (yield from self.refine_fixture(agent, fixture))
+                self._fixture_refined = obs.get('episode_id')
+                if fixture is not f0:
+                    self._fixture_fine = (obs.get('episode_id'), tuple(fixture))
         self.debug.update(survey=(img, lab), fixture=fixture, parts=parts)
         return G.World(fixture, parts, goals)
 
@@ -1132,6 +1175,12 @@ class Perceiver:
             self.log(f'[perc] fixture refine rejected (iou {iou:.3f})')
             return fixture
         self.log(f'[perc] fixture refined {np.round(fixture, 4)} -> {np.round(f2, 4)} iou {iou:.3f}')
+        fb = os.environ.get('RCP_FIXBIAS', '')
+        if fb and fb != '0':
+            bx_, by_ = (0.37, -0.34) if fb == '1' else (float(v) for v in fb.split(':'))
+            f2 = (f2[0] - bx_ * 0.001, f2[1] - by_ * 0.001, f2[2])
+        if self._lc_on('FIX'):
+            f2, _li = self._lc_fixture(img, self.robot.K_wrist, cp, cR, f2, far=False)
         self.fixture = f2
         return f2
 
@@ -1277,6 +1326,8 @@ class Perceiver:
             fx_ = getattr(self, 'fixture', None)
             near = fx_ is not None and min_fixture_dist(fx_, mask_points(best['mask'], K, cp, cR, TABLE_Z)) < 0.02
             st = r2c.refine_state(st, best['mask'], lab, K, cp, cR, fx_, force=None, near_fixture=near, log=self.log)
+        if self._lc_on('PART'):
+            self._lc_part(img, K, cp, cR, st, far=False, tag=part.name)
         st.name = part.name
         if st.part_id != new_id and st.extra.get('lean_fit'):
             self.log(f'[perc] lean fit says {part.name} is {st.part_id}')

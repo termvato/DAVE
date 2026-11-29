@@ -185,7 +185,7 @@ def install_centre(ex, el) -> None:
     ctx = {}
     orig_sr = sk.soft_release
 
-    def soft_release(ctl, g_final=0.5):
+    def soft_release(ctl, g_final=0.5, **kw):
         if ctx:
             try:
                 sc, name, seat_id = (ctx['sc'], ctx['name'], ctx['seat'])
@@ -228,7 +228,7 @@ def install_centre(ex, el) -> None:
                     ctl.hold(3)
             except Exception:
                 pass
-        return orig_sr(ctl, g_final)
+        return orig_sr(ctl, g_final, **kw)
     sk.soft_release = soft_release
     orig_ins = ex.insert_bolt
 
