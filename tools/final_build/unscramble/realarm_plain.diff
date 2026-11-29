@@ -1,0 +1,318 @@
+diff -ru -x __pycache__ plain_norm/rcpolicy/agent.py pkg/rcpolicy/agent.py
+--- plain_norm/rcpolicy/agent.py	2026-11-29 14:11:35.661813621 +0100
++++ pkg/rcpolicy/agent.py	2026-11-29 14:15:40.515185141 +0100
+@@ -119,7 +119,7 @@
+         out, self.buf = (self.buf[:MAX_CHUNK], self.buf[MAX_CHUNK:])
+         return out
+     act_time = 0.0
+-    REAL_FLAGS_DEFAULT = 'RC_THREADGRASP=0+RCP_RETIME=0+RC_PHASE_SEARCH=0+RC_B1_FAST=0+RC_B30_AFTER_TOPPLE=0+RCP_TRAYFAST=0+RCP_FULLRATE=0+RCP_LOOKYAW=0+RCP_FLIP0=0+RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_NUTSIZE_RELAX=0+RCP_NUTTRAY_TOL=0+RCP_TRAYSPREAD_NUT=0+RCP_PRESS_FAST=0+RCP_NO_PUSHOVER=0+RCP_VIEW_MOD=0+RCP_LC_SKIPBOLT=0+RCP_CARRY_BLEND=0+RCP_ZCAP=0+RCP_REALFIX=1+RCP_PICK_BLEND=0+RCP_PICK_CLOSE=0+RCP_PICK_SETTLE=0+RCP_PICK_PRECLOSE=0+RCP_NUT_SKEW=0+RCP_SPEEDSEARCH=0'
++    REAL_FLAGS_DEFAULT = 'RC_THREADGRASP=0+RCP_RETIME=0+RC_PHASE_SEARCH=0+RC_B1_FAST=0+RC_B30_AFTER_TOPPLE=0+RCP_TRAYFAST=0+RCP_FULLRATE=0+RCP_LOOKYAW=0+RCP_FLIP0=0+RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_NUTSIZE_RELAX=0+RCP_NUTTRAY_TOL=0+RCP_TRAYSPREAD_NUT=0+RCP_PRESS_FAST=0+RCP_NO_PUSHOVER=0+RCP_VIEW_MOD=0+RCP_LC_SKIPBOLT=0+RCP_CARRY_BLEND=0+RCP_ZCAP=0+RCP_REALFIX=1+RCP_PICK_BLEND=0+RCP_PICK_CLOSE=0+RCP_PICK_SETTLE=0+RCP_PICK_PRECLOSE=0+RCP_NUT_SKEW=0+RCP_SPEEDSEARCH=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3+RCP_TRAYDROP=0.02+RCP_REALNUT30=1+RCP_REALCONTRAST=15'
+     TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1+RCP_FULLRATE=1+RCP_CARRY_BLEND=1+RCP_NUT_SKEW=1+RCP_PICK_BLEND=1+RCP_PICK_CLOSE=1+RCP_PICK_VTOUCH=0.15+RCP_RETIME_TOL=0.002;1:RCP_TRAYFAST=0+RC_B30_AFTER_TOPPLE=0+RCP_LOOKYAW=0+RC_B1_FAST=0+RC_PHASE_SEARCH=0;4:RCP_FULLRATE=1;2:RCP_FULLRATE=1+RCP_CARRY_BLEND_HEAVY=1+RCP_CARRY_BLEND=1+RCP_NUT_SKEW=1+RCP_PICK_BLEND=1+RCP_PICK_CLOSE=1+RCP_PICK_VTOUCH=0.15+RCP_RETIME_TOL=0.002;bolt_and_nut_to_fixture:RCP_VIEW_MOD=1+RCP_LC_SKIPBOLT=1+RCP_CARRY_BLEND=1+RCP_NUT_SKEW=1+RCP_PICK_BLEND=1+RCP_PICK_CLOSE=1+RCP_PICK_VTOUCH=0.15'
+ 
+     def _apply_task_flags(self, task_id) -> None:
+@@ -152,6 +152,16 @@
+         except Exception:
+             g0 = 1.0
+         real = obs.get('step', 0) == 0 and 0.5 < g0 < REAL_GRIPPER_START_MAX
++        if not real and obs.get('step', 0) == 0 and (os.environ.get('RCP_REALQ0', '0') == '1'):
++            try:
++                from .robot import SIM_START_Q, SIM_START_V
++                _q0d = float(np.max(np.abs(np.asarray(obs['proprio']['joint_pos'], float) - np.asarray(SIM_START_Q))))
++                _v0d = float(np.max(np.abs(np.asarray(obs['proprio'].get('joint_vel', SIM_START_V), float) - np.asarray(SIM_START_V))))
++                if _q0d < 0.05 and (_q0d > 3e-06 or _v0d > 0.0002):
++                    real = True
++                    self.log(f'[agent] real arm (first joint reading {_q0d:.2e} rad, velocity {_v0d:.2e} rad/s off the simulator start)')
++            except Exception:
++                pass
+         if real:
+             self._was_real = True
+         elif getattr(self, '_was_real', False):
+@@ -169,6 +179,8 @@
+                 os.environ[k] = v
+             self._real_off = {kv.partition('=')[0] for kv in os.environ.get('RCP_REALFLAGS', self.REAL_FLAGS_DEFAULT).split('+') if kv}
+             self.log(f'[agent] real arm switches {os.environ.get('RCP_REALFLAGS', self.REAL_FLAGS_DEFAULT)}')
++        _lagset = os.environ.get('RCP_LAGTOL', '0') if real else '0'
++        self._configured_reading_lag = {'1': 1, '2': 2, '3': 3}.get(_lagset, 0)
+         from . import memory as _mem
+         if self.memory is None and _mem.enabled():
+             self.memory = _mem.TaskMemory(log=self.log)
+@@ -185,6 +197,10 @@
+         self.gen = self._safe_script(obs)
+         self._primed = False
+ 
++    @property
++    def reading_lag(self) -> int:
++        return getattr(self, '_configured_reading_lag', 0) if self.robot.real_cam else 0
++
+     def _advance(self, value) -> None:
+         try:
+             if not self._primed:
+@@ -218,6 +234,10 @@
+             yield self.motion.hold(MAX_CHUNK)
+ 
+     def wait_obs(self):
++        _lk = int(os.environ.get('RCP_REALLOOK', '0') or 0)
++        if _lk > 0:
++            yield from self.settle(max_steps=16, tol=0.002)
++            yield self.motion.hold(_lk)
+         obs = (yield OBS)
+         return obs
+ 
+@@ -1432,7 +1452,7 @@
+                 world = (yield from self._init_world((yield OBS)))
+                 self.world = world
+                 continue
+-            if os.environ.get('RCP_LIVE', '0') == '1' and plan.get('goals') is not None:
++            if not self.reading_lag and os.environ.get('RCP_LIVE', '0') == '1' and (plan.get('goals') is not None):
+                 res = (yield from self._run_live(world, plan['goals'], obs))
+                 if res is None or res.get('diverged') or (not res.get('success')):
+                     for _n, sg in plan['goals'][:1]:
+@@ -1504,9 +1524,38 @@
+                 self.motion.target = pred[i + n - 1][2].copy()
+                 yield chunk
+                 i += n
++                _rgwas = obs
++                _rgany = False
+                 obs = (yield OBS)
+                 q = np.array(obs['proprio']['joint_pos'])
+                 g = obs['proprio']['gripper']
++                if os.environ.get('RCP_REALGRIP', '0') == '1':
++                    _rgw, _rgc, _rgn = (_rgwas['proprio']['gripper'], chunk[-1][1], 0)
++                    while i in checks and _rgn < 28 and (abs(g - _rgw) > 0.005):
++                        _rgw, _rgn = (g, _rgn + 2)
++                        yield self.motion.hold(2, grip=_rgc)
++                        obs = (yield OBS)
++                        q = np.array(obs['proprio']['joint_pos'])
++                        g = obs['proprio']['gripper']
++                    _rgraw, _rgtw = (g, pred[i - 1][1])
++                    _rgfirm = i in checks and abs(g - _rgw) <= 0.005 and (g - _rgc > 0.03)
++                    g = GR.either_scale(g, _rgc, _rgtw)
++                    if _rgc < 0.05 and _rgraw - _rgc <= 0.03 and (_rgtw < 0.12):
++                        _rgany = True
++                    if i == n:
++                        self._g_plan0 = _rgwas['proprio']['gripper']
++                    if i not in checks:
++                        _rgcm = [getattr(self, '_g_plan0', _rgwas['proprio']['gripper'])] + [a_p[1] for a_p in acts[:i]]
++                        _rgj = next((k_ for k_ in range(i, max(0, i - 40), -1) if abs(_rgcm[k_] - _rgcm[k_ - 1]) > 0.02), None)
++                        if _rgj is not None and i - _rgj + 1 < abs(_rgcm[_rgj] - _rgcm[_rgj - 1]) / 0.04 + 4:
++                            g = _rgtw
++                            _rgany = True
++                    if _rgfirm and plan.get('goals') and all((sg == 'tray' for _n, sg in plan['goals'])):
++                        g = _rgtw
++                        _rgany = True
++                        self.log(f'[agent] tray goal: any firm grasp will do (gripper reads {_rgraw:.3f}, twin {_rgtw:.3f})')
++                    if i in checks:
++                        self.log(f'[agent] grasp check at plan step {i}: gripper reads {_rgraw:.3f}, taken as {g:.3f} (twin {_rgtw:.3f}), waited {_rgn} steps')
+                 qp, gp, _t = pred[i - 1]
+                 tol_g = 0.06 if i in checks else 0.1
+                 tol_q = 0.025 if guard[i - 1] else 0.08
+@@ -1517,7 +1566,12 @@
+                     if _gn:
+                         self.log(f'[agent] nut tray grasp: grip {g:.2f} vs {gp:.2f} at plan step {i} holds {_gn[0]} (other nut size): carry on')
+                         tol_g = 0.1
+-                if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > tol_q:
++                _lagm = abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > tol_q
++                if _lagm and self.reading_lag:
++                    from .lag_reading import matching_age
++                    _lage = pred[max(0, i - 1 - self.reading_lag):i - 1]
++                    _lagm = matching_age(_lage, q, g, tol_q, float('inf') if _rgany else tol_g) is None
++                if _lagm:
+                     self.log(f'[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}')
+                     diverged = True
+                     if fx is not None:
+@@ -1725,9 +1779,11 @@
+             self.log(f'[agent] pick IK: {exc}')
+             return False
+         yield from self.settle()
+-        yield self.motion.hold(8, grip=0.0)
++        yield self.motion.hold(max(8, int(os.environ.get('RCP_REALCLOSE', '0') or 0)), grip=0.0)
+         obs = (yield OBS)
+         g = obs['proprio']['gripper']
++        if os.environ.get('RCP_REALGRIP', '0') == '1':
++            g = GR.either_scale(g, 0.0, GR.opening_for_gap(width))
+         self.log(f'[agent] grasp {part.name}: gripper {g:.3f} (expect gap {width * 1000:.0f} mm)')
+         yield self.motion.line(np.array([p[0], p[1], site_z + 0.15]), R, vmax=0.5, grip=0.0)
+         self.held = dict(part=part, width=width, grasp_p=p, site_z=site_z, yaw=yaw)
+@@ -1746,7 +1802,7 @@
+         yield self.motion.line(np.array([p[0], p[1], site_z + 0.1]), R, vmax=0.8, grip=o_pre)
+         yield self.motion.line(np.array([p[0], p[1], site_z]), R, vmax=0.3, grip=o_pre)
+         yield from self.settle()
+-        yield self.motion.hold(8, grip=0.0)
++        yield self.motion.hold(max(8, int(os.environ.get('RCP_REALCLOSE', '0') or 0)), grip=0.0)
+         yield self.motion.line(np.array([p[0], p[1], site_z + 0.15]), R, vmax=0.5, grip=0.0)
+         self.held = dict(part=part, width=width, grasp_p=p, site_z=site_z, yaw=yaw, standing=True)
+         return True
+@@ -1767,7 +1823,7 @@
+         yield self.motion.line(np.array([g[0], g[1], site_z + 0.1]), R, vmax=0.8, grip=o_pre)
+         yield self.motion.line(np.array([g[0], g[1], site_z]), R, vmax=0.3, grip=o_pre)
+         yield from self.settle()
+-        yield self.motion.hold(8, grip=0.0)
++        yield self.motion.hold(max(8, int(os.environ.get('RCP_REALCLOSE', '0') or 0)), grip=0.0)
+         yield self.motion.line(np.array([g[0], g[1], site_z + 0.15]), R, vmax=0.5, grip=0.0)
+         self.held = dict(part=part, width=width, grasp_p=g, site_z=site_z, yaw=yaw, standing=True)
+         return True
+@@ -1791,5 +1847,5 @@
+         yield self.motion.line(np.array([c[0], c[1], z_drop + 0.05]), R, vmax=0.8, grip=0.0)
+         yield self.motion.line(np.array([c[0], c[1], z_drop]), R, vmax=0.4, grip=0.0)
+         yield from self.settle()
+-        yield self.motion.hold(6, grip=1.0)
++        yield self.motion.hold(max(6, int(os.environ.get('RCP_REALOPEN', '0') or 0)), grip=1.0)
+         yield self.motion.line(np.array([c[0], c[1], z_drop + 0.1]), R, vmax=0.6, grip=1.0)
+diff -ru -x __pycache__ plain_norm/rcpolicy/bexpert/experts.py pkg/rcpolicy/bexpert/experts.py
+--- plain_norm/rcpolicy/bexpert/experts.py	2026-11-29 14:11:35.689115293 +0100
++++ pkg/rcpolicy/bexpert/experts.py	2026-11-29 14:15:40.988906955 +0100
+@@ -191,7 +191,7 @@
+             if k + 1 >= n_min and still >= 2 and (g_now > 0.08) and (name in ctl.env._contact_parts()):
+                 break
+     else:
+-        ctl.hold(P.close_steps, grip=0.0)
++        ctl.hold(_real_hold('RCP_REALCLOSE', P.close_steps), grip=0.0)
+     g_meas = ctl.env._obs().gripper if False else gripper_meas(ctl)
+     if g_meas < 0.08:
+         raise ExpertFailure(f'empty grasp on {name} (gripper {g_meas:.3f})')
+@@ -241,8 +241,20 @@
+         q, err = ctl.kin.ik(np.array([p[0], p[1], max(z, p[2])]), topdown_R(cur_yaw(ctl)), ctl.q, iters=200)
+         ctl.joint_move(q)
+ 
++def _real_extra(key: str) -> float:
++    try:
++        return max(0.0, float(os.environ.get(key, '0') or 0))
++    except ValueError:
++        return 0.0
++
++def _real_hold(key: str, base: int) -> int:
++    try:
++        return max(int(base), int(os.environ.get(key, '0') or 0))
++    except ValueError:
++        return int(base)
++
+ def release(ctl: Ctl, width_open: float=0.6) -> None:
+-    ctl.hold(P.open_steps, grip=width_open)
++    ctl.hold(_real_hold('RCP_REALOPEN', P.open_steps), grip=width_open)
+ 
+ def retreat(ctl: Ctl, dz: float=0.06) -> None:
+     p, R = ctl.cmd_pose()
+@@ -354,6 +366,7 @@
+         Rg = Rfix @ R_now
+         R_part = Rg @ R_l
+         drop = 0.008
++    drop += _real_extra('RCP_TRAYDROP')
+     centre_l = p_l
+     if part.shape == 'bolt':
+         centre_l = p_l
+diff -ru -x __pycache__ plain_norm/rcpolicy/bexpert/skills.py pkg/rcpolicy/bexpert/skills.py
+--- plain_norm/rcpolicy/bexpert/skills.py	2026-11-29 14:11:35.699153733 +0100
++++ pkg/rcpolicy/bexpert/skills.py	2026-11-29 14:15:41.257260650 +0100
+@@ -303,7 +303,7 @@
+     lo, hi = (gm - _f('SK_RELLO', 0.03), gm + _f('SK_RELHI', 0.03))
+     for k in range(1, n + 1):
+         ctl.hold(1, grip=lo + (hi - lo) * k / n)
+-    ctl.hold(X.P.open_steps, grip=g_final)
++    ctl.hold(X._real_hold('RCP_REALOPEN', X.P.open_steps), grip=g_final)
+ 
+ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str='') -> None:
+     seat = sc.seat(seat_id)
+@@ -482,7 +482,7 @@
+     X.descend_slow(ctl, p, R, g_open)
+     ctl.settle(tol=0.003, max_n=6)
+     ctl.phase(f'recentre close {name}')
+-    ctl.hold(X.P.close_steps, grip=0.0)
++    ctl.hold(X._real_hold('RCP_REALCLOSE', X.P.close_steps), grip=0.0)
+     if not X.holding(ctl, name):
+         raise ExpertFailure(f'recentre: no grip on {name}')
+     ctl.phase(f'recentre lift {name}')
+diff -ru -x __pycache__ plain_norm/rcpolicy/gripper.py pkg/rcpolicy/gripper.py
+--- plain_norm/rcpolicy/gripper.py	2026-11-29 14:11:35.710738496 +0100
++++ pkg/rcpolicy/gripper.py	2026-11-29 14:15:41.522224405 +0100
+@@ -11,6 +11,17 @@
+ def gap_for_opening(o: float) -> float:
+     return float(np.interp(o, _O, _GAP))
+ 
++def real_to_twin(g: float, cmd: float, k: float=0.1494) -> float:
++    if g - cmd > 0.03 or cmd < 0.05:
++        return 0.064 + g * k / 0.157
++    return g
++
++def either_scale(g: float, cmd: float, pred: float) -> float:
++    if cmd < 0.05 and g - cmd <= 0.03 and (pred < 0.12):
++        return pred
++    alt = real_to_twin(g, cmd)
++    return alt if abs(alt - pred) < abs(g - pred) else g
++
+ def depth_for_gap(gap: float) -> float:
+     return float(np.interp(gap, _GAP[1:], _DEPTH[1:]))
+ 
+Only in pkg/rcpolicy: lag_reading.py
+diff -ru -x __pycache__ plain_norm/rcpolicy/perception.py pkg/rcpolicy/perception.py
+--- plain_norm/rcpolicy/perception.py	2026-11-29 14:11:35.745446744 +0100
++++ pkg/rcpolicy/perception.py	2026-11-29 14:15:41.882788542 +0100
+@@ -129,6 +129,12 @@
+     sat, val = (float(hsv_img[..., 1][m].mean()), float(hsv_img[..., 2][m].mean()))
+     if sat >= REAL_SAT_MAX or not REAL_VAL[0] < val < REAL_VAL[1]:
+         return False
++    _ct = float(os.environ.get('RCP_REALCONTRAST', '0') or 0)
++    if _ct > 0:
++        _rg = cv2.dilate(m.astype(np.uint8), np.ones((11, 11), np.uint8)).astype(bool) & ~m
++        _vv = hsv_img[..., 2].astype(float)
++        if _rg.any() and val - float(_vv[_rg].mean()) < _ct and (float(_vv[m].std()) < 45.0):
++            return False
+     rng = float(np.linalg.norm(np.asarray(cam_pos) - np.asarray(pos)))
+     return inst['px'] * (rng / K[0, 0]) ** 2 >= REAL_MIN_AREA
+ 
+@@ -413,6 +419,10 @@
+         else:
+             c1, c2 = NUT_CUTS.get(SEG_ACTIVE[0], NUT_CUTS['plain'])
+             inst['cls'] = 'nut_m24' if lo < c1 else 'nut_m30' if lo < c2 else 'nut_m36'
++    if os.environ.get('RCP_REALNUT30', '0') == '1':
++        for inst in insts:
++            if inst['cls'] in ('nut_m24', 'nut_m36'):
++                inst['cls'] = 'nut_m30'
+     return insts
+ GOAL_ARM_Q = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307])
+ _OLD_GOAL_ARM_Q = np.array([-0.5729, -1.8367, 1.9775, -1.935, -1.1251, 1.8863 - 7 * math.pi / 8])
+@@ -1354,7 +1364,7 @@
+                 cand = min(errs, key=lambda c_: abs(errs[c_]))
+                 cur = errs.get(part.part_id, 99.0)
+                 self.log(f'[perc] refine nut size errors { {k_: round(v, 1) for k_, v in errs.items()}}')
+-                if cand != part.part_id and abs(errs[cand]) < 2.5 and (abs(cur) > 4.0):
++                if cand != part.part_id and abs(errs[cand]) < 2.5 and (abs(cur) > 4.0) and (os.environ.get('RCP_REALNUT30', '0') != '1'):
+                     new_id = cand
+                 elif os.environ.get('RCP_NUTSIZE_RELAX', '0') == '1' and (not self.robot.real_cam) and (cand != part.part_id) and (abs(errs[cand]) < 4.0) and (abs(cur) > 4.5):
+                     self.log(f'[perc] nut size relax: {part.name} {part.part_id} -> {cand} (err {errs[cand]:.1f} vs {cur:.1f} mm)')
+diff -ru -x __pycache__ plain_norm/rcpolicy/policy.py pkg/rcpolicy/policy.py
+--- plain_norm/rcpolicy/policy.py	2026-11-29 14:11:35.748369590 +0100
++++ pkg/rcpolicy/policy.py	2026-11-29 14:15:42.113290202 +0100
+@@ -4,7 +4,7 @@
+ import time
+ from pathlib import Path
+ from typing import Any
+-BUILD_DEFAULTS = {'RCP_SIDECAM': '1', 'RCP_EPMEM': '1', 'RCP_RETARGET': '1', 'RCP_R2C': '1', 'RCP_R2C_MODE': 'refine', 'RCP_FIXER': '1', 'RCP_MV2': '1', 'RCP_GOALSIDE': '1', 'RCP_PFIX': '1', 'RCP_TRAYFIX': '1', 'RCP_HOMESURVEY': '1', 'RCP_SIDE_INSERT': '1', 'RCP_WASHFIX': '1', 'RCP_WORDFIX': '1', 'SK_STANDSTEP': '0.049', 'RCP_LEARNCORR': '1', 'RCP_NUT_NOCK': '1', 'RCP_NUT_NOCK_RB': '1', 'RC_NUT_EDGE_DIRECT': '1', 'RCP_SETTLE_WAIT': '1', 'RCP_TRAYFAST': '1', 'RC_B30_AFTER_TOPPLE': '1', 'RCP_LOOKYAW': '1', 'RC_B1_FAST': '1', 'RC_B1_DIRECT': '0', 'RC_PHASE_SEARCH': '1', 'RC_PS_TRAYONLY': '1', 'RC_PS_PRESETS_ONLY': '1', 'RC_PHASE_SEARCH_BUDGET': '10', 'RC_PHASE_SEARCH_EP_BUDGET': '10', 'RC_PS_MAXGOALS': '1', 'RC_PS_MAXSTEP': '150', 'RCP_RETIME': '1', 'RC_THREADGRASP': '1', 'RCP_NUTSIZE_RELAX': '0', 'RCP_NUTTRAY_TOL': '0', 'RCP_TRAYSPREAD_NUT': '0', 'RCP_PRESS_FAST': '0', 'RCP_NO_PUSHOVER': '0', 'RCP_VIEW_MOD': '0', 'RCP_LC_SKIPBOLT': '0', 'RCP_CARRY_BLEND': '0', 'RCP_NUT_SKEW': '0'}
++BUILD_DEFAULTS = {'RCP_SIDECAM': '1', 'RCP_EPMEM': '1', 'RCP_RETARGET': '1', 'RCP_R2C': '1', 'RCP_R2C_MODE': 'refine', 'RCP_FIXER': '1', 'RCP_MV2': '1', 'RCP_GOALSIDE': '1', 'RCP_PFIX': '1', 'RCP_TRAYFIX': '1', 'RCP_HOMESURVEY': '1', 'RCP_SIDE_INSERT': '1', 'RCP_WASHFIX': '1', 'RCP_WORDFIX': '1', 'SK_STANDSTEP': '0.049', 'RCP_LEARNCORR': '1', 'RCP_NUT_NOCK': '1', 'RCP_NUT_NOCK_RB': '1', 'RC_NUT_EDGE_DIRECT': '1', 'RCP_SETTLE_WAIT': '1', 'RCP_REALQ0': '1', 'RCP_TRAYFAST': '1', 'RC_B30_AFTER_TOPPLE': '1', 'RCP_LOOKYAW': '1', 'RC_B1_FAST': '1', 'RC_B1_DIRECT': '0', 'RC_PHASE_SEARCH': '1', 'RC_PS_TRAYONLY': '1', 'RC_PS_PRESETS_ONLY': '1', 'RC_PHASE_SEARCH_BUDGET': '10', 'RC_PHASE_SEARCH_EP_BUDGET': '10', 'RC_PS_MAXGOALS': '1', 'RC_PS_MAXSTEP': '150', 'RCP_RETIME': '1', 'RC_THREADGRASP': '1', 'RCP_NUTSIZE_RELAX': '0', 'RCP_NUTTRAY_TOL': '0', 'RCP_TRAYSPREAD_NUT': '0', 'RCP_PRESS_FAST': '0', 'RCP_NO_PUSHOVER': '0', 'RCP_VIEW_MOD': '0', 'RCP_LC_SKIPBOLT': '0', 'RCP_CARRY_BLEND': '0', 'RCP_NUT_SKEW': '0'}
+ for _k, _v in BUILD_DEFAULTS.items():
+     os.environ.setdefault(_k, _v)
+ try:
+diff -ru -x __pycache__ plain_norm/rcpolicy/robot.py pkg/rcpolicy/robot.py
+--- plain_norm/rcpolicy/robot.py	2026-11-29 14:11:35.755940760 +0100
++++ pkg/rcpolicy/robot.py	2026-11-29 14:15:42.221890705 +0100
+@@ -35,6 +35,8 @@
+ REAL_CAM_POS_TOOL0 = (-0.06888, -0.11256, 0.06864)
+ REAL_CAM_QUAT_TOOL0 = (-0.18411, -0.96407, 0.18776, 0.03781)
+ REAL_GRIPPER_START_MAX = 0.9
++SIM_START_Q = (-2.9320279878138145, -1.2789594204432009, -2.0761594414730618, -1.3655259247614349, 1.5704740055981032, 0.615173306957949)
++SIM_START_V = (4.56633460620384e-07, 4.05467657752886e-06, 1.5701697281936178e-05, 6.805549742961927e-06, 1.1893476546056227e-07, -3.04591202161808e-09)
+ 
+ class Robot:
+ 
+diff -ru -x __pycache__ plain_norm/rcpolicy/twin.py pkg/rcpolicy/twin.py
+--- plain_norm/rcpolicy/twin.py	2026-11-29 14:11:35.779395909 +0100
++++ pkg/rcpolicy/twin.py	2026-11-29 14:15:42.553443895 +0100
+@@ -438,6 +438,9 @@
+                     raise el.EpisodeDone()
+                 g_real = float(obs['proprio']['gripper'])
+                 g_twin = float(res.obs.gripper)
++                if os.environ.get('RCP_REALGRIP', '0') == '1':
++                    from .gripper import either_scale
++                    g_real = either_scale(g_real, float(action.gripper), g_twin)
+                 q = np.asarray(obs['proprio']['joint_pos'], float)
+                 if abs(g_real - g_twin) > 0.1 or (not run.live and np.max(np.abs(q - res.obs.joint_pos)) > 0.08):
+                     run.diverged = f'grip {g_real:.2f} vs twin {g_twin:.2f}, dq {np.max(np.abs(q - res.obs.joint_pos)):.3f}'

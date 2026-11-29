@@ -1,0 +1,7 @@
+Repo termvato/DAVE, branch main. Our scripted expert is tracks/B_data (experts.py, skills.py, expert_lib.py).
+Engine: reality-check-contestant-pack/reality-check-practice/engine (PYTHONPATH=<engine>, MUJOCO_GL=egl).
+Measure BEFORE and AFTER with the expert alone, seeds 0-31 per task: success count, mean steps of successes, mean env.goal_measures precision, peak tcp force (must stay under 135 N). Use the pattern in tracks/B_data/diag_task.py (experts.run_expert(Ctl(env))). Task packs: tracks/B_data/tasks_gen, tracks/D_eval/packs_hard/packs, tracks/D_eval/packs_sweep/packs (RC_EXTRA_PACKS). A change ships only if successes and precision do not drop and mean steps fall. Put the change behind an env flag defaulting OFF, then open a PR adding tracks/incoming/NN-name.diff (paths start at rcpolicy/bexpert/) with the numbers in the PR text. Touch only the files named in your task. Score per repetition = 70 + Q*(5 + 10*log2(1200/steps)): halving steps is +10 points.
+
+Private repo: do not post code, results or approach anywhere public.
+
+TASK:
