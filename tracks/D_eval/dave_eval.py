@@ -77,6 +77,10 @@ VOL = modal.Volume.from_name("rc-track-d", create_if_missing=True)
 _GPU_PIN = [g.strip() for g in os.environ.get("RC_EVAL_GPU", "").split(",") if g.strip()]
 GPU_TASK = _GPU_PIN or ["L40S", "A10G", "L4", "A100-40GB"]
 GPU_BATCH = _GPU_PIN or ["L40S", "A100-40GB", "A10G"]
+# RC_EVAL_WIRE="task=id,task=id": the task id the policy sees for the named tasks (default: the group's number).
+# For a change that acts on one judged task id, name that id's look-alike tasks here (issue #46).
+builtins_set = set  # main() has an argument called `set`
+_WIRE = dict(kv.strip().split("=", 1) for kv in os.environ.get("RC_EVAL_WIRE", "").split(",") if "=" in kv)
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 GROUPS = ("H1", "H2", "H3", "H4")
 # dev set: group -> task ids in packs_dev (B's tasks_gen + C's packs, 28 Nov)
@@ -525,7 +529,11 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     jit += f"_{name_tag}" if name_tag else ""
     name = f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}"  # result file name
     picks: dict[str, tuple[list[int], list[int]]] = {}  # --only: task -> (public-profile seeds, eval-profile seeds)
+    whole = builtins_set()  # --only with a bare task name: that task with its usual seeds
     for item in only.split(",") if only else []:
+        if ":" not in item:
+            whole.add(item.strip())
+            continue
         t, seed, prof = item.split(":")
         picks.setdefault(t, ([], []))[prof == "eval"].append(int(seed))
     if bank:
@@ -537,19 +545,19 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     for safe in ([False, True] if safety else [False]):
         if public:
             for t in PUBLIC:
-                if only and t not in picks:
+                if only and t not in picks and t not in whole:
                     continue
-                s, ev = picks[t] if only else _seeds(set, t, reps, json.loads((PUBLIC_TASKS / f"{t}.json").read_text()))
+                s, ev = picks[t] if t in picks else _seeds(set, t, reps, json.loads((PUBLIC_TASKS / f"{t}.json").read_text()))
                 jobs.append((build, None, t, s, ev, safe, profile, fr, ncfg))
                 meta.append(("public", t, safe))
         for gi, g in enumerate(GROUPS):
             if g not in groups.split(","):
                 continue
             for t, spec in tasks[g]:
-                spec = {**spec, "visibility": "hidden", "wire_id": str(gi + 1)}
-                if only and t not in picks:
+                spec = {**spec, "visibility": "hidden", "wire_id": _WIRE.get(t, str(gi + 1))}
+                if only and t not in picks and t not in whole:
                     continue
-                s, ev = picks[t] if only else _seeds(set, t, reps, spec)
+                s, ev = picks[t] if t in picks else _seeds(set, t, reps, spec)
                 jobs.append((build, spec, t, s, ev, safe, profile, fr, ncfg))
                 meta.append((g, t, safe))
     t0 = time.time()
