@@ -119,8 +119,8 @@ class Agent:
         out, self.buf = (self.buf[:_a], self.buf[_a:])
         return out
     act_time = 0.0
-    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0'
-    TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1'
+    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_RETIME=0+RCP_LAGTOL=2'
+    TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1;bolt_to_tray:RCP_RETIME=1;2:RCP_RETIME=1'
 
     def _apply_task_flags(self, task_id) -> None:
         for k, v in getattr(self, '_flag_undo', {}).items():
@@ -164,6 +164,8 @@ class Agent:
                 os.environ[k] = v
             self._real_off = {kv.partition('=')[0] for kv in os.environ.get('RCP_REALFLAGS', self.REAL_FLAGS_DEFAULT).split('+') if kv}
             self.log(f'[agent] real arm switches {os.environ.get('RCP_REALFLAGS', self.REAL_FLAGS_DEFAULT)}')
+        _lagset = os.environ.get('RCP_LAGTOL', '0') if real else '0'
+        self._configured_reading_lag = {'1': 1, '2': 2}.get(_lagset, 0)
         from . import memory as _mem
         if self.memory is None and _mem.enabled():
             self.memory = _mem.TaskMemory(log=self.log)
@@ -179,6 +181,10 @@ class Agent:
         self.buf, self.waiting, self.finished = ([], False, False)
         self.gen = self._safe_script(obs)
         self._primed = False
+
+    @property
+    def reading_lag(self) -> int:
+        return getattr(self, '_configured_reading_lag', 0) if self.robot.real_cam else 0
 
     def _advance(self, value) -> None:
         try:
@@ -1011,7 +1017,7 @@ class Agent:
                 continue
             f0, f1 = (plan.get('final') or {}, r['final'])
             _he = max([float(np.linalg.norm(np.asarray(f1[n_]) - np.asarray(f0[n_]))) for n_, _s in plan.get('goals') or [] if n_ in f0 and n_ in f1] or [0.0])
-            if _he > tol and (not all((sg == 'tray' for _n, sg in plan.get('goals') or []))):
+            if _he > tol and (not all((sg in ('tray', 'tray:standing') for _n, sg in plan.get('goals') or []))):
                 continue
             alt = dict(plan)
             alt.update(actions=r['actions'], pred=r['pred'], phases=phases, final=dict(r['final'], _seats=f0.get('_seats', {})), force=r['force'], inhand=[], fcap=min(0.55, max(plan.get('fcap', type(self).FLANGE_CAP), _oe + 0.02)))
@@ -1024,7 +1030,7 @@ class Agent:
                 _je, _ = self.twin.build(_pe, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
                 fin.append(replay_rec(_je, _ge)['final'] if _je is not None else {})
             _ie = max([float(np.linalg.norm(np.asarray(fin[1][n_]) - np.asarray(fin[0][n_]))) for n_, _s in plan.get('goals') or [] if n_ in fin[0] and n_ in fin[1]] or [0.0])
-            if _ie > tol and (not all((sg == 'tray' for _n, sg in plan.get('goals') or []))):
+            if _ie > tol and (not all((sg in ('tray', 'tray:standing') for _n, sg in plan.get('goals') or []))):
                 continue
             self.log(f'[agent] retime level {_le}: {_me} -> {len(alt['actions'])} steps (peak flange {_oe:.2f} m/s, final shift {1000 * _he:.2f} mm, force {r['force']:.0f} N, holds {k}/{k}, {_t.time() - _ne:.1f}s)')
             return alt
@@ -1367,7 +1373,7 @@ class Agent:
                 world = (yield from self._init_world((yield _b)))
                 self.world = world
                 continue
-            if os.environ.get('RCP_LIVE', '0') == '1' and plan.get('goals') is not None:
+            if not self.reading_lag and os.environ.get('RCP_LIVE', '0') == '1' and plan.get('goals') is not None:
                 _mg = (yield from self._run_live(world, plan['goals'], obs))
                 if _mg is None or _mg.get('diverged') or (not _mg.get('success')):
                     for _n, sg in plan['goals'][:1]:
@@ -1445,7 +1451,12 @@ class Agent:
                 _lg, _2f, _of = pred[i - 1]
                 _tg = 0.06 if i in checks else 0.1
                 _ug = 0.025 if guard[i - 1] else 0.08
-                if abs(g - _2f) > _tg or np.max(np.abs(q - _lg)) > _ug:
+                _lagm = abs(g - _2f) > _tg or np.max(np.abs(q - _lg)) > _ug
+                if _lagm and self.reading_lag:
+                    from .lag_reading import matching_age
+                    _lage = pred[max(0, i - 1 - self.reading_lag):i - 1]
+                    _lagm = matching_age(_lage, q, g, _ug, _tg) is None
+                if _lagm:
                     self.log(f'[agent] diverged at plan step {i}: grip {g:.2f} vs {_2f:.2f}, dq {np.max(np.abs(q - _lg)):.3f}')
                     diverged = True
                     if _xf is not None:
