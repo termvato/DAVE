@@ -93,14 +93,20 @@ slides.filter((s) => s.dataset.node).forEach((s) => {
 });
 const treeBtn = document.createElement('button'); treeBtn.textContent = 'Tree'; treeBtn.onclick = () => go(idx('s-tree')); $('#strip').prepend(treeBtn);
 const introBtn = document.createElement('button'); introBtn.textContent = 'Intro'; introBtn.onclick = () => go(0); $('#strip').prepend(introBtn);
-function drawTree() {  // lines are redrawn on each visit so they draw themselves again, leftmost first, each from left to right
+function drawTree() {  // links spread like a shortest-path wave: every link advances at the same speed, and starts when the wave reaches its source
   const L = $('#tree-lines'); L.innerHTML = ''; L.setAttribute('viewBox', `0 0 ${TW} ${TH}`);
-  const edges = NODES.flatMap((n) => n.to.map((t) => [n, NODES.find((k) => k.id === t)])).sort((p, q) => p[0].x - q[0].x || p[1].x - q[1].x);
-  edges.forEach(([n, m], i) => {
-    const nw = n.w ?? NW, ay = n.y + (n.h ?? NH) / 2, by = m.y + (m.h ?? NH) / 2;
-    const d = n.x === m.x ? `M${n.x + NW / 2},${n.y < m.y ? n.y + NH : n.y} V${n.y < m.y ? m.y : m.y + NH}` : `M${n.x + nw},${ay} H${n.x + nw + 16 + Math.round(n.y / 100) * 14} V${by} H${m.x}`;
-    const p = svg('path', { d, pathLength: 1 }, L); p.style.animationDelay = `${0.3 + i * 0.18}s`; p.style.stroke = n.c[0];  // each link takes the colour of the brick it comes from
-  });
+  const SPEED = 520, T0 = 0.4, by = Object.fromEntries(NODES.map((n) => [n.id, n]));
+  const edges = NODES.flatMap((n) => n.to.map((t) => {
+    const m = by[t], nw = n.w ?? NW, ay = n.y + (n.h ?? NH) / 2, my = m.y + (m.h ?? NH) / 2, ex = n.x + nw + 16 + Math.round(n.y / 100) * 14;
+    return { n, m, d: `M${n.x + nw},${ay} H${ex} V${my} H${m.x}`, len: (ex - n.x - nw) + Math.abs(my - ay) + (m.x - ex) };
+  }));
+  const at = { [NODES.find((n) => !edges.some((e) => e.m === n)).id]: 0 };  // arrival time of the wave at each node
+  for (let pass = 0; pass < NODES.length; pass++) for (const e of edges) if (at[e.n.id] !== undefined) at[e.m.id] = Math.min(at[e.m.id] ?? Infinity, at[e.n.id] + e.len / SPEED);
+  for (const e of edges) {
+    const p = svg('path', { d: e.d, pathLength: 1 }, L);
+    Object.assign(p.style, { stroke: e.n.c[0], animationTimingFunction: 'linear', animationDuration: `${e.len / SPEED}s`, animationDelay: `${T0 + at[e.n.id]}s` });
+  }
+  for (const n of NODES) { const el = $('#node-' + n.id); el.style.transition = 'none'; el.style.opacity = n.id in at && at[n.id] === 0 ? 1 : 0.25; void el.offsetWidth; el.style.transition = `opacity .2s linear ${T0 + (at[n.id] ?? 0)}s, transform .15s, box-shadow .15s`; el.style.opacity = 1; }
 }
 function drawTreeLines() {}
 hooks['s-tree'] = { enter() { drawTree(); NODES.forEach((n) => $('#node-' + n.id).classList.toggle('seen', seen.has(n.id))); } };
