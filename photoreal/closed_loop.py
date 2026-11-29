@@ -10,11 +10,15 @@ drawn only when an observation is sent (once per policy call), never for the ste
 
 DAVE_PHOTOREAL (JSON), all optional:
   hour, renderer   lighting hour (default 15.75) and renderer (default 2, the fast one; 1 = path tracer)
-  real_like        what the audit measured on the real arm: pictures lag the joint state by one 20 Hz step, the
-                   gripper reading is scaled so fully open reads 0.80 (the policy's real-arm mode switches on between
-                   0.5 and 0.90 at step 0), the fixture stands at its nominal pose (no per-episode fixture draw)
-  gripper          with real_like: "scale" (default: reading x 0.80) or "clip" (reading capped at 0.80, same units
-                   below: the other reading of "the real gripper reads at most 0.80")
+  real_like        what was measured on the real arm: pictures lag the joint state by one 20 Hz step; the gripper
+                   starts at 0.80 open (89 of the 90 real episodes start with a reading of 0.802; the policy's
+                   real-arm mode switches on between 0.5 and 0.90 at step 0); the fixture stands at its nominal pose
+  gripper          with real_like. "start" (default): the fingers really start at 0.80 and the reading is in the
+                   engine's units. The real recordings (capture/rc_dataset, 22,410 frames) show reading = command
+                   when at rest (0.40 -> 0.396, 0.53 -> 0.533, 0.64 -> 0.639, 0.80 -> 0.802) and no command above
+                   0.80: same units, no scaling. "cap": also never opens past 0.80 (if the real driver refuses
+                   more; no recording tells). "scale": reading x 0.80 with fingers fully open (the first
+                   assumption, contradicted by the recordings; kept to reproduce the first runs)
   place            {"part id": [x, y]}: start that part there instead of where the seed puts it (scenario runs)
   goal             the three goal pictures: "photoreal" (default: the engine's finished state drawn by the viewer),
                    "engine" (MuJoCo's, as in the simulator) or "blank" (black pictures: goal withheld)
@@ -55,9 +59,9 @@ HERE = Path(__file__).resolve().parent
 WEB = HERE / "web"
 CAMS = ("left", "right", "wrist")  # web/loop.mjs order
 W, H = 640, 360
-REAL_OPEN = 0.80  # real gripper reading when fully open (audit, team: at most about 0.80)
+REAL_OPEN = 0.80  # gripper command and reading at the start of the real episodes (capture/rc_dataset)
 CFG = {"hour": 15.75, "renderer": 2, "real_like": False, "place": {}, "out": None, "pictures": "photoreal",
-       "goal": "photoreal", "gripper": "scale",
+       "goal": "photoreal", "gripper": "start",
        **json.loads(os.environ.get("DAVE_PHOTOREAL") or "{}")}
 BLANK = base64.b64encode((_b := io.BytesIO(), Image.new("RGB", (W, H)).save(_b, "JPEG", quality=80, subsampling=1),
                           _b.getvalue())[2]).decode("ascii")
@@ -139,6 +143,10 @@ def install() -> None:
     def new_reset(self, seed, options=None):
         raw = reset(self, seed, options)
         live.update(env=self, seed=seed, goal=None, before=None)
+        if CFG["real_like"] and CFG["gripper"] != "scale":  # close the fingers to 0.80 before the first reading
+            self.data.ctrl[self.grip_act] = self.grip_closed_ctrl + REAL_OPEN * (self.grip_open_ctrl - self.grip_closed_ctrl)
+            self._settle(400)
+            raw = self._obs()
         page.use(self)
         if out_dir():
             (out_dir() / "truth.json").write_text(json.dumps(
@@ -147,6 +155,8 @@ def install() -> None:
 
     def new_step(self, action):
         live["before"] = poses(self, self.data)  # the state one step before the reading: what a real picture shows
+        if CFG["real_like"] and CFG["gripper"] == "cap":
+            action = type(action)(action.values, min(action.gripper, REAL_OPEN))
         return step(self, action)
 
     def placed(self, *args):
@@ -182,8 +192,7 @@ def install() -> None:
     def new_proprio(raw):
         if not CFG["real_like"]:
             return proprio(raw)
-        g = raw.gripper * REAL_OPEN if CFG["gripper"] == "scale" else min(raw.gripper, REAL_OPEN)
-        return proprio(dataclasses.replace(raw, gripper=g))
+        return proprio(dataclasses.replace(raw, gripper=raw.gripper * REAL_OPEN) if CFG["gripper"] == "scale" else raw)
 
     TabletopEnv.reset, TabletopEnv.step = new_reset, new_step
     if CFG["pictures"] == "engine":
