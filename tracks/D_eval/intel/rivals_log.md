@@ -198,3 +198,259 @@ Appended by watch_rivals.py. Times UTC.
 - NEW commit https://github.com/AshuMaths1729/reality-check-policy : 2026-11-28T15:54:59Z Merge pull request #3 from AshuMaths1729/devin/1795876764-pi05-policy (+2 more)
 - NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T15:55:01Z Training: RC_CPU / RC_MEM env and --workers to speed up video decoding (data loading was ~ (+2 more)
 - NEW HF model (team) https://huggingface.co/chewyingying12/reality-check-xvla created 2026-11-28T16:01
+
+## 2026-11-28T16:19:49Z
+- NEW GitHub repo (team) https://github.com/chewyingying12/reality-check-policy : Reality Check offline policy + fine-tuning pipeline (X-VLA / FLUX 3 Action) | last: 2026-11-28T16:01:46Z Reality Check policy: offline X-VLA/FLUX backends + fine-tuning pipeline
+- NEW HF model revision https://huggingface.co/Stanleyhoo1/rc-scripted sha 28fbe259 at 2026-11-28T16:10
+- NEW HF model (team) https://huggingface.co/azarath-faisal/reality-check-ur12e-goalflow created 2026-11-28T16:04
+- NEW HF model revision https://huggingface.co/chewyingying12/reality-check-xvla sha 3cc40bd8 at 2026-11-28T16:03
+
+## 2026-11-28T16:36:58Z
+- NEW commit https://github.com/AshuMaths1729/RealityCheck : 2026-11-28T16:22:59Z Merge pull request #4 from AshuMaths1729/devin/1795877720-pi05-sim-ft (+3 more)
+- NEW commit https://github.com/AshuMaths1729/reality-check-policy : 2026-11-28T16:22:25Z Merge pull request #4 from AshuMaths1729/devin/1795882197-smolvla-gripper-state (+1 more)
+- NEW commit https://github.com/FHL-08/reality_check_brain : 2026-11-28T16:32:00Z Add one-command teammate setup, reproducible A/B rc_engine evaluator, submit publisher, an (+1 more)
+- NEW commit https://github.com/FHL-08/reality_check_learn : 2026-11-28T16:28:05Z Update README with SafetyBox multi-track results and GoalFlowVLA weights (+1 more)
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T16:24:57Z Exclude list for rc-mix-clean1: 8 failed real demos + 32 sim demos over the 0.6 m/s stop s (+1 more)
+- NEW commit https://github.com/snowcodeer/realitycheck-policy : 2026-11-28T16:20:21Z Merged camera-only policy: multi-goal instructions; tray (lying, standing, leaning bolts; 
+- NEW HF model revision https://huggingface.co/ashuMaths/reality-check-pi05 sha e4855a8e at 2026-11-28T16:35
+- NEW HF model revision https://huggingface.co/azarath-faisal/reality-check-brain-weights sha e24793ca at 2026-11-28T16:26
+- NEW HF model revision https://huggingface.co/komiljon123/rc-smolvla-kickoff sha 97f07ce8 at 2026-11-28T16:31
+
+## 2026-11-28T16:54:03Z
+- NEW commit https://github.com/FHL-08/reality_check_brain : 2026-11-28T16:46:44Z Document and automate separate submit-vlm and submit-novlm branches
+- NEW commit https://github.com/Harrishayy/rc-policy : 2026-11-28T16:44:56Z Submission snapshot of 9ee06095aed4
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T16:39:30Z STATUS: real-only vs real+sim results on the new engine; protective-stop cause and fix
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T16:49:10Z Record sealed kit and new size-conditioned data results (+9 more)
+- NEW HF model revision https://huggingface.co/digital-twins-rc/smolvla sha d4625aff at 2026-11-28T16:47
+
+## 2026-11-28T17:11:17Z
+- NEW commit https://github.com/AshuMaths1729/reality-check-policy : 2026-11-28T17:01:21Z Merge pull request #5 from AshuMaths1729/devin/1795885198-pin-pi05-5k (+1 more)
+- NEW commit https://github.com/Sahanave/rc-qwen-pi0-policy : 2026-11-28T17:01:28Z Document submission system onboarding and weights expectations (+2 more)
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T17:07:38Z STATUS: run #103 scored 6.88 (clean1: tray 55.08, 2 of 4 successes)
+- NEW commit https://github.com/snowcodeer/realitycheck-policy : 2026-11-28T17:01:39Z Camera-only bolt insertion (keanucodex), all-size standing/leaning grasps (Keanu), explici
+- NEW GitHub repo (team) https://github.com/tng4480/kestrel-loop :  | last: 2026-11-28T16:57:27Z Submission 3: safety governor, timeout and goal fixes, real-arm gripper fix, det_real_v2 (
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T16:57:27Z Submission 3: safety governor, timeout and goal fixes, real-arm gripper fix, det_real_v2 (
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T17:10:21Z Evaluate a blind visual teacher on paired size and posture requests (+9 more)
+- NEW HF model (team) https://huggingface.co/JobSeekers/flux-droid-ur12e-lora created 2026-11-28T17:05
+- NEW HF model (team) https://huggingface.co/jimmytyt28/rc-smolvla-v1-plain-10k created 2026-11-28T16:57
+- NEW HF model revision https://huggingface.co/nfc22/realitycheck-policy sha 8488f02b at 2026-11-28T17:01
+- NEW HF model (team) https://huggingface.co/nibagon/rc-modular-perception created 2026-11-28T17:02
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__act-3ep__SFT created 2026-11-28T16:54
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__act-6ep__SFT created 2026-11-28T16:54
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__flux-action-3__SFT created 2026-11-28T16:54
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__groot__SFT created 2026-11-28T16:54
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__molmoact2__SFT created 2026-11-28T16:54
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__openvla__SFT created 2026-11-28T16:54
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__pi05__SFT created 2026-11-28T16:54
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__smolvla__SFT created 2026-11-28T16:54
+- NEW HF model revision https://huggingface.co/tng4480/reality-check-submission sha 7f85d5c7 at 2026-11-28T16:57
+
+## 2026-11-28T17:28:23Z
+- NEW commit https://github.com/AshuMaths1729/RealityCheck : 2026-11-28T17:23:19Z Merge pull request #5 from AshuMaths1729/devin/1795882986-pi05-sim-finetune (+4 more)
+- NEW commit https://github.com/FHL-08/reality_check_learn : 2026-11-28T17:16:27Z Add scripts/publish_submit.sh for dereferenced rc_checks-verified submit branches
+- NEW commit https://github.com/snowcodeer/realitycheck-policy : 2026-11-28T17:19:58Z Keanu's standing/lying fit fix for mask-derived pixels (bolt_strategies @8711f1b) on top o
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T17:10:46Z Make the frozen screening decision reproducible from Git evidence (+4 more)
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha 052f2424 at 2026-11-28T17:18
+- NEW HF model (team) https://huggingface.co/JobSeekers/perception-fixture-v1 created 2026-11-28T17:24
+- NEW HF model (team) https://huggingface.co/JobSeekers/rc-policy-weights created 2026-11-28T12:38
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__act-20ep__SFT created 2026-11-28T17:25
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__act-3ep__SFT sha bf12f1b8 at 2026-11-28T17:18
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__act-40ep__SFT created 2026-11-28T17:19
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__act-6ep__SFT sha 287395c3 at 2026-11-28T17:19
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__flux-action-3-10ep__SFT created 2026-11-28T17:25
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__flux-action-3-20ep__SFT created 2026-11-28T17:19
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__groot-10ep__SFT created 2026-11-28T17:25
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__groot-20ep__SFT created 2026-11-28T17:19
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__groot__SFT sha 40705915 at 2026-11-28T17:19
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__molmoact2-10ep__SFT created 2026-11-28T17:25
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__molmoact2-20ep__SFT created 2026-11-28T17:19
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__molmoact2__SFT sha b93fce04 at 2026-11-28T17:19
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__openvla-10ep__SFT created 2026-11-28T17:25
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__openvla-20ep__SFT created 2026-11-28T17:19
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__openvla__SFT sha bafcc883 at 2026-11-28T17:19
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__pi05-10ep__SFT created 2026-11-28T17:25
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__pi05-20ep__SFT created 2026-11-28T17:19
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__pi05__SFT sha 45515010 at 2026-11-28T17:19
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__smolvla-10ep__SFT created 2026-11-28T17:25
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__smolvla-20ep__SFT created 2026-11-28T17:19
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__smolvla__SFT sha 4237e0ca at 2026-11-28T17:19
+- NEW HF dataset (team) https://huggingface.co/datasets/RA-1-618/reality-check-m1-bolt-to-tray created 2026-11-28T17:25
+
+## 2026-11-28T17:45:29Z
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T17:28:28Z Estimate-mode policy: classical detector -> scene estimate -> arm twin -> scripted expert,
+- NEW GitHub repo (team) https://github.com/chewyingying12/reality-check-practice : Reality Check hackathon practice bundle | last: 2026-11-28T16:48:39Z Initial commit: Reality Check practice bundle
+- NEW commit https://github.com/snowcodeer/realitycheck-policy : 2026-11-28T17:33:02Z Hidden-pattern skills (stand a bolt in the tray, washer over a bore + bolt through it, was
+- NEW commit https://github.com/tng4480/kestrel-loop : 2026-11-28T17:39:54Z Submission 4: + planner decoy-tail scope fix (#93) (dev repo 938d9cb) (+1 more)
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T17:39:54Z Submission 4: + planner decoy-tail scope fix (#93) (dev repo 938d9cb) (+1 more)
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T17:36:33Z Verify all 64 native reset pairs and hash only applied motion separately (+9 more)
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha d6bd92e3 at 2026-11-28T17:44
+- NEW HF model revision https://huggingface.co/ashuMaths/reality-check-pi05 sha 28dae756 at 2026-11-28T17:39
+- NEW HF model revision https://huggingface.co/nibagon/rc-modular-perception sha 806fd586 at 2026-11-28T17:35
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__openvla-20ep__SFT sha 5698da84 at 2026-11-28T17:45
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__smolvla-10ep__SFT sha 16347c2f at 2026-11-28T17:43
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__smolvla-20ep__SFT sha 2d69ae4f at 2026-11-28T17:44
+- NEW HF model revision https://huggingface.co/tng4480/reality-check-submission sha 651f5513 at 2026-11-28T17:30
+- NEW HF dataset (team) https://huggingface.co/datasets/PinkyyyC/reality-check-sim-mixed created 2026-11-28T15:54
+
+## 2026-11-28T18:02:45Z
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T17:55:58Z Engine-twin policy: classical detector, goals from the instruction text, twin of the cell,
+- NEW commit https://github.com/vikkash27/reality-check-hack : 2026-11-28T17:56:38Z Run and verify blind development clip pre-labels in Encord
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__act-20ep__SFT sha e5005814 at 2026-11-28T18:02
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__act-40ep__SFT sha c75a8155 at 2026-11-28T18:02
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__groot-10ep__SFT sha c75a5a53 at 2026-11-28T17:55
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__groot-20ep__SFT sha c3b4e488 at 2026-11-28T17:58
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__openvla-10ep__SFT sha d35a70df at 2026-11-28T17:59
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__pi05-10ep__SFT sha 59949202 at 2026-11-28T17:58
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__smolvla-10ep__SFT sha 2bd26e6b at 2026-11-28T17:53
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__smolvla-20ep__SFT sha 6ab858a9 at 2026-11-28T18:02
+- NEW HF dataset (team) https://huggingface.co/datasets/RA-1-618/reality-check-public-task2-fixture created 2026-11-28T17:49
+
+## 2026-11-28T18:19:59Z
+- NEW commit https://github.com/Harrishayy/rc-policy : 2026-11-28T18:07:22Z Submission snapshot of 91fd7a857e92
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T18:17:14Z STATUS: main track is now the camera-based scripted policy (tray 7/8 locally, submitted)
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha c2108365 at 2026-11-28T18:06
+- NEW HF model (team) https://huggingface.co/Zakee47/rc-devin-visionik-policy created 2026-11-28T18:02
+- NEW HF model revision https://huggingface.co/ashuMaths/reality-check-pi05 sha 4a3a89f1 at 2026-11-28T18:03
+- NEW HF model (team) https://huggingface.co/digital-twins-rc/scripted created 2026-11-28T18:14
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__act-40ep__SFT sha 47bf82ae at 2026-11-28T18:10
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__openvla-10ep__SFT sha 0a0bc48b at 2026-11-28T18:16
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__smolvla-10ep__SFT sha 21808ddc at 2026-11-28T18:12
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__smolvla-20ep__SFT sha 77f92f1a at 2026-11-28T18:18
+- NEW HF dataset (team) https://huggingface.co/datasets/RA-1-618/reality-check-kit-skills created 2026-11-28T18:03
+
+## 2026-11-28T18:37:16Z
+- NEW commit https://github.com/AshuMaths1729/RealityCheck : 2026-11-28T18:10:24Z update hackathon rules
+- NEW GitHub repo (team) https://github.com/Zakee47/rc-devin-visionik-policy : Reality Check submission: organiser CV+IK policy ported to the current engine with safety governor (weights: HF Zakee47/rc-devin-visionik-policy) | last: 2026-11-28T18:20:18Z Publish VisionIK policy and document pinned weights
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T18:25:35Z STATUS: run #124 scored 13.00 (tray 4/4 at 100% precision) (+1 more)
+- NEW commit https://github.com/snowcodeer/realitycheck-policy : 2026-11-28T18:24:55Z Metric bolt-size check (head/shank width, model shipped next to the detector), Keanu's cla
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha 2c6a8c19 at 2026-11-28T18:21
+- NEW HF model revision https://huggingface.co/JobSeekers/rc-policy-weights sha c5bf1347 at 2026-11-28T18:29
+- NEW HF model (team) https://huggingface.co/Kazybek/cosmos3-edge-ur12e-43ep created 2026-11-28T18:21
+- NEW HF model revision https://huggingface.co/azarath-faisal/reality-check-brain-weights sha 8241484d at 2026-11-28T18:35
+- NEW HF model revision https://huggingface.co/nfc22/realitycheck-policy sha 9f4e5857 at 2026-11-28T18:24
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__flux-action-3-RAplusReal__SFT created 2026-11-28T18:30
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__groot-10ep__SFT sha 96a81554 at 2026-11-28T18:26
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__groot-20ep__SFT sha 64245a79 at 2026-11-28T18:29
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__groot-RAplusReal__SFT created 2026-11-28T18:30
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__molmoact2-20ep__SFT sha 300faa0f at 2026-11-28T18:33
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__molmoact2-RAplusReal__SFT created 2026-11-28T18:30
+- NEW HF model revision https://huggingface.co/shng2025/reality-check-hackathon__openvla-20ep__SFT sha 6b2fc62b at 2026-11-28T18:21
+- NEW HF model (team) https://huggingface.co/shng2025/reality-check-hackathon__pi05-RAplusReal__SFT created 2026-11-28T18:30
+- NEW HF dataset revision https://huggingface.co/datasets/RA-1-618/reality-check-kit-skills sha 3271b238 at 2026-11-28T18:29
+- NEW HF dataset (team) https://huggingface.co/datasets/RA-1-618/reality-check-public-task1-tray created 2026-11-28T18:19
+- NEW HF dataset (team) https://huggingface.co/datasets/shng2025/reality-check-hackathon__collate-RA-plus-real created 2026-11-28T18:22
+
+## 2026-11-28T18:54:40Z
+- NEW commit https://github.com/AshuMaths1729/RealityCheck : 2026-11-28T18:50:46Z Merge pull request #6 from AshuMaths1729/devin/1795890628-mixed-data-eval (+1 more)
+- NEW commit https://github.com/AshuMaths1729/reality-check-policy : 2026-11-28T18:43:48Z Merge pull request #6 from AshuMaths1729/devin/1795891351-pin-sim-2500 (+1 more)
+- NEW GitHub repo (team) https://github.com/BillTheTsar/reality-check-policy :  | last: 2026-11-28T18:22:07Z Policy snapshot from reality-hack 2e34ae0
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T18:41:05Z Arm-twin policy: classical detector with the organisers' part detector, goals from the ins
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T18:47:08Z STATUS: scripted policy on main, hidden-style tray results, parallel skill work (+6 more)
+- NEW commit https://github.com/tng4480/kestrel-loop : 2026-11-28T18:45:46Z Submission 5b: sub4 + planner round 2 (#45), touch probes, endgame release (#101), on-edge (+1 more)
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T18:45:46Z Submission 5b: sub4 + planner round 2 (#45), touch probes, endgame release (#101), on-edge (+1 more)
+- NEW HF model (team) https://huggingface.co/Kazybek/dexterous-visionik-v1 created 2026-11-28T13:09
+- NEW HF model revision https://huggingface.co/ashuMaths/reality-check-pi05 sha afb66730 at 2026-11-28T18:49
+- NEW HF model (team) https://huggingface.co/king1atilade/rc-ur12e-pi05-v4ft created 2026-11-28T18:50
+- NEW HF dataset revision https://huggingface.co/datasets/RA-1-618/reality-check-kit-skills sha 54221f15 at 2026-11-28T18:52
+- NEW HF dataset revision https://huggingface.co/datasets/RA-1-618/reality-check-m1-bolt-to-tray sha 3097f146 at 2026-11-28T18:51
+- NEW HF dataset revision https://huggingface.co/datasets/RA-1-618/reality-check-public-task2-fixture sha dcd220f4 at 2026-11-28T18:51
+
+## 2026-11-28T19:11:42Z
+- NEW commit https://github.com/Sahanave/rc-qwen-pi0-policy : 2026-11-28T19:04:36Z Keep pi0 default and document the optional pi0.5 actor (+1 more)
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T18:58:22Z Policy update: goal-view hole/pocket goals merged with the instruction-text goals, grasp-r
+- NEW HF model revision https://huggingface.co/ashuMaths/reality-check-pi05 sha 9bfe5cfb at 2026-11-28T19:08
+- NEW HF model revision https://huggingface.co/tng4480/reality-check-submission sha 4a9cc251 at 2026-11-28T18:58
+
+## 2026-11-28T19:28:57Z
+- NEW commit https://github.com/Harrishayy/rc-policy : 2026-11-28T19:11:12Z Submission snapshot of 7f25a684de39
+- NEW commit https://github.com/Zakee47/rc-devin-visionik-policy : 2026-11-28T19:24:36Z Improve fixture tracking with measured-velocity speed control
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T19:26:38Z Engine-twin policy update: instruction-text goals merged with the goal views, part relabel
+- NEW commit https://github.com/tng4480/kestrel-loop : 2026-11-28T19:17:21Z Submission 6: goal views (#91), lying-bolt rest tilt (#109) on sub5b (dev repo d69c030)
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T19:17:21Z Submission 6: goal views (#91), lying-bolt rest tilt (#109) on sub5b (dev repo d69c030)
+- NEW HF dataset revision https://huggingface.co/datasets/PinkyyyC/reality-check-sim-mixed sha 6220582a at 2026-11-28T19:15
+
+## 2026-11-28T19:46:05Z
+- NEW commit https://github.com/FHL-08/reality_check_brain : 2026-11-28T19:29:11Z feat: real SymSkill (16 Lyapunov SE(3) LPV-DS + 21 STRIPS ops + A* TAMP), low-angle multi-
+
+## 2026-11-28T20:03:13Z
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T19:50:21Z STATUS: planner + hole + pocket skills on main, local results (+9 more)
+- NEW HF model revision https://huggingface.co/ashuMaths/reality-check-pi05 sha 819146f0 at 2026-11-28T19:52
+
+## 2026-11-28T20:20:18Z
+- NEW commit https://github.com/snowcodeer/realitycheck-policy : 2026-11-28T20:13:19Z Router policy (policy.router:RouterPolicy): ring instructions to Joon's ring ACT, everythi
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha 04cf9190 at 2026-11-28T20:14
+- NEW HF model revision https://huggingface.co/ashuMaths/reality-check-pi05 sha fc334fe8 at 2026-11-28T20:03
+- NEW HF model revision https://huggingface.co/nfc22/realitycheck-policy sha 09674841 at 2026-11-28T20:13
+
+## 2026-11-28T20:37:20Z
+- NEW commit https://github.com/Harrishayy/rc-policy : 2026-11-28T20:33:47Z Submission snapshot of 036f415cef64
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T20:33:22Z Merge pull request #6 from neomatrix369/devin/1795891974-train-on-outpost (+2 more)
+- NEW commit https://github.com/tng4480/kestrel-loop : 2026-11-28T20:27:27Z Submission 7: corrections set (#100: ladder, hold check, verify seat, insert search), orde
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T20:27:27Z Submission 7: corrections set (#100: ladder, hold check, verify seat, insert search), orde
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha d45a3b15 at 2026-11-28T20:36
+- NEW HF model revision https://huggingface.co/Shawn404/realitycheck-policy sha 97c43f46 at 2026-11-28T20:31
+- NEW HF model revision https://huggingface.co/Stanleyhoo1/rc-scripted sha 976dad65 at 2026-11-28T20:28
+- NEW HF model (team) https://huggingface.co/azarath-faisal/reality-check-ur12e-flux3-simreal-v2 created 2026-11-28T20:26
+
+## 2026-11-28T20:54:31Z
+- NEW commit https://github.com/tng4480/kestrel-loop : 2026-11-28T20:41:11Z Submission 7b: sub7 + push-prediction refutation (#132), phantom bolt reach (#111), touch 
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T20:41:11Z Submission 7b: sub7 + push-prediction refutation (#132), phantom bolt reach (#111), touch 
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha f789c798 at 2026-11-28T20:52
+- NEW HF model revision https://huggingface.co/JobSeekers/rc-policy-weights sha 8c3cd1cc at 2026-11-28T20:45
+
+## 2026-11-28T21:11:49Z
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T20:56:28Z Merge remote-tracking branch 'origin/main' into emilija/integrate2 (+8 more)
+- NEW commit https://github.com/tng4480/kestrel-loop : 2026-11-28T21:07:22Z Submission 8: probe gate + teacher restart + public trace (#141), soft then + watchdog, to
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T21:07:22Z Submission 8: probe gate + teacher restart + public trace (#141), soft then + watchdog, to
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha 3bd049b1 at 2026-11-28T20:56
+- NEW HF model (team) https://huggingface.co/RA-1-618/reality-check-perception-stage-a created 2026-11-28T21:07
+- NEW HF model revision https://huggingface.co/azarath-faisal/reality-check-ur12e-flux3 sha 68de043b at 2026-11-28T20:55
+- NEW HF model revision https://huggingface.co/tng4480/reality-check-submission sha 2b16b2e3 at 2026-11-28T21:11
+
+## 2026-11-28T21:28:58Z
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T21:22:19Z Arm-twin policy with the keypoint-network detector, instruction-text goals, close looks at
+- NEW commit https://github.com/snowcodeer/realitycheck-policy : 2026-11-28T21:22:19Z Router 21:48: goal reader back in rc_v1 (with the refined fixture pose), keanudevin's time
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha d58ec373 at 2026-11-28T21:26
+- NEW HF model (team) https://huggingface.co/keanucz/realitycheck-joon-policy created 2026-11-28T21:20
+- NEW HF model revision https://huggingface.co/nfc22/realitycheck-policy sha b8a4275f at 2026-11-28T21:25
+
+## 2026-11-28T21:46:12Z
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T21:33:08Z Engine-twin policy: close looks re-measure part size, phantom parts dropped, set-down befo
+- NEW commit https://github.com/tng4480/kestrel-loop : 2026-11-28T21:45:40Z Submission 9.5: on-edge reacquire (#135) + servo guard (#137) on sub9 (dev repo cacb762) (+1 more)
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T21:45:40Z Submission 9.5: on-edge reacquire (#135) + servo guard (#137) on sub9 (dev repo cacb762) (+1 more)
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha c8a9b81b at 2026-11-28T21:44
+- NEW HF model revision https://huggingface.co/keanucz/realitycheck-joon-policy sha 6731fc55 at 2026-11-28T21:34
+
+## 2026-11-28T22:03:26Z
+- NEW commit https://github.com/Harrishayy/rc-policy : 2026-11-28T21:46:13Z Submission snapshot of 0102f73eabda
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T22:02:14Z STATUS: run #158 26.79; washer skills, speed-up, retries, planner crash guard on main (+9 more)
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha 14bde0cd at 2026-11-28T22:02
+- NEW HF model (team) https://huggingface.co/vikkash27/reality-check-adaptive-policy created 2026-11-28T21:52
+
+## 2026-11-28T22:20:37Z
+- NEW commit https://github.com/AshuMaths1729/RealityCheck : 2026-11-28T22:17:38Z Merge pull request #7 from AshuMaths1729/devin/1795892793-practice-policy-dir (+1 more)
+- NEW commit https://github.com/AshuMaths1729/reality-check-policy : 2026-11-28T22:17:15Z Merge pull request #7 from AshuMaths1729/devin/1795890628-safety-limits (+4 more)
+- NEW commit https://github.com/tng4480/kestrel-loop : 2026-11-28T22:15:27Z Submission 10: leaning-bolt top-down grasp + goal step cap (#154) on sub9.5 (dev repo 8b20
+- NEW commit https://github.com/tng4480/reality-check-submission : 2026-11-28T22:15:27Z Submission 10: leaning-bolt top-down grasp + goal step cap (#154) on sub9.5 (dev repo 8b20
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha cdc32c11 at 2026-11-28T22:13
+- NEW HF model revision https://huggingface.co/digital-twins-rc/scripted sha bf748435 at 2026-11-28T22:09
+
+## 2026-11-28T22:37:50Z
+- NEW commit https://github.com/AshuMaths1729/reality-check-policy : 2026-11-28T22:26:20Z Merge pull request #8 from AshuMaths1729/devin/1795904344-pin-sim-5000 (+1 more)
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T22:26:37Z Engine-twin policy update: seat check and re-seat, size and part-kind re-read at the look, (+1 more)
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T22:26:28Z STATUS: Qwen backup planner, new model revision for submissions (+7 more)
+- NEW HF model revision https://huggingface.co/JobSeekers/flux-droid-ur12e-lora sha ea1eb32b at 2026-11-28T22:30
+- NEW HF model revision https://huggingface.co/JobSeekers/rc-policy-weights sha beb73915 at 2026-11-28T22:24
+- NEW HF model revision https://huggingface.co/ashuMaths/reality-check-pi05 sha 8fbdc5b3 at 2026-11-28T22:25
+
+## 2026-11-28T22:55:04Z
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T22:43:22Z Engine-twin policy update: the keypoint network's look as a second opinion, table survey f
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T22:41:22Z Merge pull request #7 from neomatrix369/devin/1795905000-modal-train-dataset-arg (+1 more)
+- NEW HF model (team) https://huggingface.co/vikkash27/reality-check-learned-vla created 2026-11-28T22:37
+
+## 2026-11-28T23:12:21Z
+- NEW GitHub repo (team) https://github.com/Hajuj/rc-dev :  | last: 2026-11-28T23:11:18Z [Devin] board: log B42 compute and continuation status
+- NEW commit https://github.com/Harrishayy/rc-policy : 2026-11-28T23:07:42Z Submission snapshot of 13502c10b817
+- NEW commit https://github.com/abyyworld/sim2real-squad-policy : 2026-11-28T23:10:08Z Engine-twin policy update: goal views decide where on a size disagreement, a second look b
+- NEW commit https://github.com/neomatrix369/digital-twins : 2026-11-28T23:03:56Z Merge pull request #8 from neomatrix369/devin/1795905901-run137-142-fixes (+7 more)
+- NEW HF model revision https://huggingface.co/azarath-faisal/reality-check-brain-weights sha 12c4d62a at 2026-11-28T23:11

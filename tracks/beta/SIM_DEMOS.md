@@ -64,7 +64,7 @@ which the evaluator (`tracks/D_eval/dave_eval.py --noise`) uses too. The recorde
    40 % get a pile of 3-5 settled by physics. Any of the 51 SimReady sizes (the kit's 13 + 38 converted into
    `data/beta_parts/`, git-ignored, rebuild with `convert_simready.py`), bolts about 1 in 5, 40 % of draws from
    the judged pool; one of 4 metal looks or grey PLA (30 %). Visual only: mass stays PLA.
-3. **Fixture colour** (`jig_colour`): half the episodes a random hue, half the real print's cyan.
+3. **Fixture colour:** always the real print's cyan (the `jig_colour` axis, random hue, is off since 28 Nov night; `eren_beta_t1k` still has it in half its episodes). Its brightness and the light's colour vary with the profile.
 4. **Start state** (`start_arm`, `start_recovery`; the expert acts before step 0, unrecorded): 20 % from a random
    collision-free arm pose near home; 15 % after a mishap, split evenly: arm at a random pose with a random
    gripper opening, goal part picked and dropped part way to the tray, goal part knocked to a new pose.

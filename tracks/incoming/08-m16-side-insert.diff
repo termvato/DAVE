@@ -1,0 +1,158 @@
+diff --git a/rcpolicy/agent.py b/rcpolicy/agent.py
+index 5249226..88b69b5 100644
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -672,6 +672,42 @@ class Agent:
+             return alt
+         return plan
+ 
++    def _try_side_insert(self, plan, world, pr, step, ordered, expert):
++        """Try one complete M16 insertion from a side grasp before committing to the regrasp checkpoint."""
++        if (plan.get("checkpoint") != "bolt laid down" or self.robot.real_cam or getattr(self, "_real_off", None)
++                or self.budget_left() < 30.0 or os.environ.get("RCP_SIDE_INSERT", "0") != "1"):
++            return plan
++        from .twin import safe_name
++        m16_names = {safe_name(n): n for n, seat in world.goals if n in world.parts
++                     and world.parts[n].part_id == "bolt_m16x50" and seat.startswith("bore")}
++        target = next((m16_names[n] for _, phase in plan["phases"] for n in m16_names
++                       if phase == f"laydown {n}"), None)
++        if target is None:
++            return plan
++        key = (self.episode, tuple(world.goals))
++        if getattr(self, "_last_side_try", None) == key:
++            return plan
++        self._last_side_try = key
++        env, _ = self.twin.build(world, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
++        if env is None:
++            return plan
++
++        def side_expert(ctl):
++            ctl.try_side_grasp = True
++            expert(ctl)
++
++        alt = self.twin.plan(env, side_expert)
++        if not alt["success"] or alt["err"] or alt["force"] > 90.0:
++            return plan
++        phases = [phase for _, phase in alt["phases"]]
++        if f"side shank {safe_name(target)}" not in phases or any(p.startswith("retry") for p in phases):
++            return plan
++        if self._robust(alt, world, pr, step, ordered, side_expert, verify_bolt=target) is None:
++            return plan
++        self.log(f"[agent] M16 side insert: one grasp, {len(alt['actions'])} steps, peak {alt['force']:.0f} N")
++        alt["goals"], alt["ctx"] = plan["goals"], plan["ctx"]
++        return alt
++
+     def _twin_plan_raw(self, world, pr, step, tried):
+         """Full plan if the twin says it succeeds; else (unordered) the shortest single-goal plan that succeeds,
+         (ordered) only the first goal. A plan the twin predicts to fail runs at most once per goal set."""
+@@ -714,7 +750,7 @@ class Agent:
+                 self.log(f"[agent] twin phases {str(plan.get('phases'))[-300:]}")
+             if plan.get("checkpoint"):
+                 self.log(f"[agent] twin checkpoint: {plan['checkpoint']}")
+-                return plan
++                return self._try_side_insert(plan, w, pr, step, ordered, expert)
+             if plan["success"]:
+                 if goals == options[0]:
+                     rb = self._robust(plan, w, pr, step, ordered, expert)
+@@ -824,16 +860,35 @@ class Agent:
+         finally:
+             run.stop()
+ 
+-    def _robust(self, plan, world, pr, step, ordered, expert, k: int = 3):
++    def _robust(self, plan, world, pr, step, ordered, expert, k: int = 3, verify_bolt=None):
+         """Parallel-twin check: replay the plan in k twins with perception-sized pose noise; if it fails in some,
+         plan in those twins too and keep the plan that succeeds in the most twins (nominal + perturbed)."""
+         import time as _t
+         from .twin import perturb_world, replay
+         if self.budget_left() < 25.0:
+-            return plan
++            return None if verify_bolt is not None else plan
+         t0 = _t.time()
+         rng = np.random.default_rng(int(step) + 7)
+         worlds = [perturb_world(world, rng) for _ in range(k)]
++        if verify_bolt is not None:
++            import copy
++            from .robot import rot_y, rot_z
++            # Rotate about the horizontal axis perpendicular to the bolt's projected shaft.
++            for degrees in (-3.0, 3.0):
++                w = copy.deepcopy(world)
++                part = w.parts[verify_bolt]
++                az = math.atan2(part.rot[1, 0], part.rot[0, 0])
++                part.rot = rot_z(az) @ rot_y(math.radians(degrees)) @ rot_z(-az) @ part.rot
++                worlds.append(w)
++            for i, w in enumerate(worlds):
++                if self.budget_left() < 25.0:
++                    return None
++                env, _ = self.twin.build(w, pr["joint_pos"], pr["gripper"], self.motion.target, step, ordered=ordered)
++                if (env is None or not replay(env, plan["actions"])
++                        or env.safety_peaks["tcp_force_n"] > 90.0):
++                    self.log(f"[agent] side grip rejected on pose check {i + 1}/{len(worlds)}")
++                    return None
++            return plan
+ 
+         def score(p):
+             n = 0
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index f519409..57be153 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -997,6 +997,42 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
+     safe_retreat(ctl, 0.25)
+ 
+ 
++def pick_standing_side(ctl, sc, name):
++    tilt = math.radians(25)
++    part = sc.part(name)
++    pos, rot = sc.pose(name)
++    axis = rot[:, 0]
++    # Centre the pad patch on the shank, above the head and clear of the tip.
++    centre = pos + axis * (part.under_head_x + 0.50 * (part.tip_x - part.under_head_x))
++    candidates = []
++    for yaw in np.arange(12) * math.pi / 6:
++        approach = np.array([math.cos(tilt) * math.cos(yaw), math.cos(tilt) * math.sin(yaw), -math.sin(tilt)])
++        closing = np.cross(axis, approach)
++        norm = np.linalg.norm(closing)
++        if norm < 1e-8:
++            continue
++        closing /= norm
++        rz = np.column_stack((np.cross(closing, approach), closing, approach))
++        pg = centre - approach * (tip_depth(g_for_gap(part.diameter)) - 0.010)
++        for tool in (rz, rz @ np.diag([-1., -1., 1.])):
++            pre = pg - approach * P.approach_h
++            q0 = feasible(ctl, pre, tool)
++            if q0 is None:
++                continue
++            q = feasible(ctl, pg, tool, q_seed=q0)
++            if q is not None:
++                candidates.append((float(np.max(np.abs(q0 - ctl.q))), pg, tool))
++    if not candidates:
++        return False
++    _, pg, rg = min(candidates, key=lambda c: c[0])
++    ctl.phase(f"side shank {name}")
++    grasp(ctl, sc, name, pg, rg, part.diameter, pre_open=0.02)
++    lift(ctl, 0.07, v=P.v_near)
++    if not holding(ctl, name):
++        raise ExpertFailure(f"side grip lost {name}")
++    return True
++
++
+ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
+     """One goal of any task: part -> seat, for the seat kinds the expert knows."""
+     name = goal.part
+@@ -1028,9 +1064,14 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
+         retreat(ctl)
+     elif seat.kind == "hole_vertical" and part.shape == "bolt":
+         _p, R = sc.pose(name)
++        side = False
+         if abs(R[2, 0]) > math.sin(math.radians(45)):
+-            lay_down_leaning_bolt(ctl, sc, name)
+-        pick_bolt_tilted(ctl, sc, name)
++            if getattr(ctl, "try_side_grasp", False) and part.diameter <= 0.0161:
++                side = pick_standing_side(ctl, sc, name)
++            if not side:
++                lay_down_leaning_bolt(ctl, sc, name)
++        if not side:
++            pick_bolt_tilted(ctl, sc, name)
+         insert_bolt(ctl, sc, name, goal.seat, on=goal.on)
+     elif seat.kind == "hole_vertical" and part.shape == "washer":
+         pick_washer(ctl, sc, name)

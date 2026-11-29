@@ -72,7 +72,7 @@ def test_settings_file_is_consistent() -> None:
 
 @pytest.mark.parametrize("cfg,error", [
     ({"gravity": 1}, ValueError), ({"pixel": 3}, ValueError), ({"mass": -1}, ValueError), ({"spawn_m": 0.1}, ValueError),
-    ({"clutter_heavy": 0.2}, ValueError), ({"clutter_pile": 1}, ValueError),
+    ({"clutter_heavy": 0.2}, ValueError), ({"clutter_pile": 1}, ValueError), ({"clutter_looks": 0.7}, ValueError),
 ])
 def test_configure_rejects_bad_settings(cfg: dict, error: type) -> None:
     before = dict(vary.CFG)
@@ -162,6 +162,24 @@ def test_clutter_plan(heavy: float, pile: float, counts: range) -> None:
     assert all(set(p["parts"]) <= set(vary.KIT_CLUTTER) and set(p["looks"]) <= {"pla"} for p in plans)  # no converted parts asked
     assert all((3 <= len(p["pile"]) <= 5 and set(p["pile"]) <= set(range(len(p["parts"])))) if pile else not p["pile"] for p in plans)
     assert len({tuple(p["parts"]) for p in plans}) > 10
+    vary.configure({})
+
+
+def test_clutter_looks_use_the_engine_manifest_materials() -> None:
+    vary.configure({"clutter": 1, "clutter_heavy": 1.0, "clutter_looks": 1.0})
+    plan = vary.clutter_plan(7)
+    assert set(plan["looks"]) <= {"aluminum", "brass", "nylon", "stainless_steel"} and len(set(plan["looks"])) >= 2
+    env = vary.make_env(TASK, 7)
+    env.reset(7)
+    grey = np.array(T.PART_LOOK["rgba"])
+    pool = env.clutter_pool[len(env.task.clutter):]
+    for tp, look in zip(pool, plan["looks"]):  # every clutter part wears its drawn look; the task parts stay grey
+        assert np.allclose(env.model.mat_rgba[env.model.material(f"mat_{tp.name}").id], vary._looks()[look]["rgba"])
+    for name in ("small_bolt", "nut"):
+        assert np.allclose(env.model.mat_rgba[env.model.material(f"mat_{name}").id][:3], grey[:3], atol=0.12)
+    env.close()
+    vary.configure({"clutter": 1, "clutter_heavy": 1.0})
+    assert set(vary.clutter_plan(7)["looks"]) == {"pla"} and vary.clutter_plan(7)["parts"] == plan["parts"]
     vary.configure({})
 
 
