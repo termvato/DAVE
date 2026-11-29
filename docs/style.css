@@ -410,3 +410,4 @@ html { font-size: 1.111vw; }
 .credits-cap { font: 600 1.3rem var(--head); font-style: normal; }
 /* one accent colour, set once as --accent-color; peach (--peach) is kept only for Vato's forecast on the evaluation slide */
 [data-theme="anthropic"] #s-eval .card.key, [data-theme="anthropic"] #s-eval .card.key b { color: var(--peach); } [data-theme="anthropic"] #s-eval .card.key::before { background: var(--peach); }
+#s-policy .nn { width: 2.1em; height: 2.1em; vertical-align: -.62em; margin: -.35em .35em -.35em -.1em; stroke-width: .8; }
