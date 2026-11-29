@@ -122,7 +122,7 @@ def configure(cfg: dict[str, float], log: str | None = None) -> None:
         raise ValueError("variation values must be >= 0")
     if cfg.get("spawn_m", 0.0) > SPAWN_MAX:
         raise ValueError(f"spawn_m is at most {SPAWN_MAX} m: the engine refuses a wider start-position spread")
-    orphans = {"clutter_heavy", "clutter_pile", "clutter_sizes"} & set(cfg)
+    orphans = {"clutter_heavy", "clutter_pile", "clutter_sizes", "clutter_looks"} & set(cfg)
     if orphans and "clutter" not in cfg:
         raise ValueError(f"{sorted(orphans)} need clutter = 1")
     if "clutter_sizes" in cfg and not PARTS_MANIFEST.exists():
@@ -323,8 +323,9 @@ def _patch_spawns(target: float) -> None:
 # ------------------------------------------------------------------------------------------------- clutter
 def clutter_plan(seed: int) -> dict:
     """{"heavy", "parts", "looks", "pile"}: 0-4 parts (5-12 when heavy); with clutter_sizes any of the 51 sizes
-    (bolts about 1 in 5, 40 % still from the kit's small nuts and washers) in a metal look or grey PLA (30 %),
-    else the kit's small parts in PLA; with 4+ parts maybe a pile of 3-5 of them."""
+    (bolts about 1 in 5, 40 % still from the kit's small nuts and washers), else the kit's small parts; a share
+    clutter_looks of them in one of the dataset's four looks, the rest grey PLA; with 4+ parts maybe a pile of
+    3-5 of them (clutter parts stacked at the START of the episode; nothing to do with the task's goal)."""
     rng = np.random.default_rng([seed, 0xC1])
     kit = _kit()
     bolts = sorted(p for p in kit if kit[p].shape == "bolt")
@@ -340,13 +341,20 @@ def clutter_plan(seed: int) -> dict:
         else:
             parts.append(str(rng.choice(others)))
     looks = ["pla"] * n
-    if "clutter_sizes" in CFG:
-        mats = sorted(json.loads(PARTS_MANIFEST.read_text())["materials"])
-        looks = ["pla" if rng.random() < 0.30 else str(rng.choice(mats)) for _ in parts]
+    if "clutter_looks" in CFG:
+        mats = sorted(_looks())
+        looks = ["pla" if rng.random() < 1.0 - CFG["clutter_looks"] else str(rng.choice(mats)) for _ in parts]
     pile: list[int] = []
     if n >= 4 and rng.random() < CFG.get("clutter_pile", 0.0):
         pile = sorted(int(i) for i in rng.choice(n, size=int(rng.integers(3, min(n, 5) + 1)), replace=False))
     return {"heavy": heavy, "parts": parts, "looks": looks, "pile": pile}
+
+
+def _looks() -> dict:
+    """The four material looks of the organisers' parts dataset, as the engine's own kit manifest keeps them."""
+    from rc_engine.tasks import tabletop as T
+
+    return json.loads((Path(T.__file__).parents[1] / "assets" / "fasteners" / "manifest.json").read_text())["materials"]
 
 
 def _kit() -> dict:
@@ -468,9 +476,7 @@ def _clutter_env() -> type:
         def _apply_episode(self, ep: Any) -> None:
             super()._apply_episode(ep)
             DRAWN["clutter"] = {**self.plan, "placed": len(ep.clutter_pose)}
-            if "clutter_sizes" not in CFG:
-                return
-            mats = json.loads(PARTS_MANIFEST.read_text())["materials"]
+            mats = _looks()
             for tp, look in zip(self._pool(), self.plan["looks"]):
                 if look != "pla":
                     mid = self.model.material(f"mat_{tp.name}").id

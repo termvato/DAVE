@@ -98,8 +98,17 @@
    "max": 1,
    "where": "engine",
    "scaled": false,
-   "label": "All 51 part sizes and metal looks as clutter (0 or 1)",
-   "basis": "track beta's data setting; needs data/beta_parts (tracks/beta/convert_simready.py). Off: the kit's small nuts and washers, grey. Needs clutter = 1"
+   "label": "All 51 part sizes as clutter (0 or 1)",
+   "basis": "track beta's data setting; needs data/beta_parts (tracks/beta/convert_simready.py). Off: the kit's small nuts and washers. Needs clutter = 1"
+  },
+  "clutter_looks": {
+   "sd": 0.7,
+   "max": 1.0,
+   "step": 0.05,
+   "where": "engine",
+   "scaled": false,
+   "label": "Share of clutter parts with a metal or nylon look",
+   "basis": "track beta's data setting: the four looks of the organisers' parts dataset (brass, steel, aluminium, nylon; in the engine's own kit manifest). Visual only, mass stays PLA; judged parts are all grey. Needs clutter = 1"
   },
   "jig_colour": {
    "sd": 0.5,
@@ -216,9 +225,19 @@
    "clutter_heavy": 0.2,
    "clutter_pile": 0.4,
    "clutter_sizes": 1,
+   "clutter_looks": 0.7,
    "start_arm": 0.2,
    "start_recovery": 0.15,
    "exec_noise": 0.5
+  },
+  "diverse": {
+   "clutter": 1,
+   "clutter_heavy": 0.05,
+   "clutter_pile": 0.4,
+   "clutter_looks": 0.7,
+   "spawn_m": 0.06,
+   "start_recovery": 0.15,
+   "start_home": 1
   }
  },
  "wide_profile": {

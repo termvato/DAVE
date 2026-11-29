@@ -11,7 +11,10 @@ starts. --no-stratified gives the plain hashed seeds used until 28 Nov 19:00 Lon
 Tasks: the 2 public tasks + 4 hidden-like GROUPS of engine task packs (hidden visibility, wire ids "1".."4", so the
 policy sees task_id "1".."4" exactly as in judging):
   H1 bolt -> hole   H2 nut -> pocket   H3 tray / washer   H4 two-part (both orders)
-Sets: "dev" = tracks/D_eval/packs_dev (built from Track B's and C's task packs, visible to everyone);
+Sets: "cal" (DEFAULT since 29 Nov) = tracks/D_eval/cal_set.json: bolt to hole and two-part tasks from dev, plus two
+      groups of hard-set tasks the rules allow. Chosen because the dev set read 5.6 points above the judged totals of
+      sub-10 to sub-22 (too many fast single-placement tasks); this one is within 1.8 (root mean square), no bias.
+      "dev" = tracks/D_eval/packs_dev (built from Track B's and C's task packs, visible to everyone);
       "sealed" = ~/VatoLabs/dave_sealed (outside the repo; only track D runs it; own tasks, own seeds);
       "blind" = ~/VatoLabs/dave_sealed/blind (sealed too): instructions worded outside the public pool (size names,
       hexagon, middle/medium, both/each, "after ...", pocket called a hole, ordered, decoys). Gates submissions.
@@ -369,6 +372,8 @@ def _seeds(set_name: str, task_id: str, reps: int, task: dict) -> tuple[list[int
     """Deterministic per-task seeds (like the judged plan: hash of a secret + task id), stratified by start pose
     unless --no-stratified; 1 of every 4 on 'eval'."""
     secret = (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists() else "dave-sealed-v1"
+    if set_name == "cal":  # every task keeps the seeds of the set it comes from, so dev and hard runs stay comparable
+        set_name = "hard" if task_id.startswith("hd_") else "dev"
     salt = {"dev": "dave-dev-v1", "sealed": secret, "blind": secret + ":blind",
             "practice": f"dave-practice-r{ROUND}", "hard": "dave-hard-v1", "sweep": "dave-sweep-v1",
             "holdout": "dave-holdout-v1", "mix": f"dave-mix-r{ROUND}"}[set_name]
@@ -403,6 +408,11 @@ def _load_set(set_name: str) -> dict[str, list[tuple[str, dict]]]:
         return {g: [(t, json.loads(Path(f).read_text())) for t, f in
                     sorted(ts, key=lambda tf: hashlib.sha256(f"mix-r{ROUND}:{tf[0]}".encode()).hexdigest())[:PER_GROUP]]
                 for g, ts in pool.items()}
+    if set_name == "cal":  # the default: the composition that agrees with the judged totals (cal_set.json)
+        roots = {"dev": HERE / "packs_dev", "hard": HERE / "packs_hard" / "packs"}
+        cal = json.loads((HERE / "cal_set.json").read_text())["groups"]
+        return {g: [(t, json.loads((roots[v["set"]] / f"{t}.json").read_text())) for t in v["tasks"]]
+                for g, v in cal.items()}
     if set_name == "holdout":  # tasks kept out of the trained models' data (tracks/F_train/holdout.json)
         groups = json.loads((ROOT / "tracks" / "F_train" / "holdout.json").read_text())["groups"]
         return {g: [(t, json.loads((TASKS_GEN / f"{t}.json").read_text())) for t in ts] for g, ts in groups.items()}
@@ -471,7 +481,7 @@ def _summarise(eps: list[dict]) -> dict:
 
 @app.local_entrypoint()
 def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = "", hf: str = "", revision: str = "",
-         set: str = "dev", reps: int = 8, safety: bool = False, groups: str = "H1,H2,H3,H4", public: bool = True,
+         set: str = "cal", reps: int = 8, safety: bool = False, groups: str = "H1,H2,H3,H4", public: bool = True,
          post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = "",
          practice_round: int = 0, per_group: int = 4, phrasing_arm: str = "", frames: bool = False,
          stratified: bool = True, noise: str = "", only: str = "", name_tag: str = "", bank: bool = False,

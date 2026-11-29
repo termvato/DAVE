@@ -4,6 +4,7 @@ the real frame. Image metrics (PSNR, SSIM, LPIPS-VGG vs real) and blind triplets
     uv run python h2h.py <out dir> --policy <real dir> <splat dir> <model dir> --frames 0,6 --cameras left,right,wrist
                          [--capture <capture dir> <splat dir> <model dir> --cframes 120,500]
     uv run python h2h.py <out dir> --score '<judge json>'     # judge answers -> per-method grades
+    uv run python h2h.py - --pair <dir a> <dir b>              # PSNR / SSIM between same-named PNGs (browser vs gsplat)
 
 Policy renders: render.mjs names (base_<kkkk>_<cam>.png), real frames real_<k>_<cam>.png (replay_real.py).
 Capture renders: capture_compare.mjs names (sim_<frame>.png); real frames read from <capture dir>/rgb.mp4.
@@ -65,7 +66,14 @@ def main() -> None:
     ap.add_argument("--cframes", action="append", default=[])
     ap.add_argument("--score")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--pair", nargs=2, type=Path)
     a = ap.parse_args()
+    if a.pair:
+        for p in sorted(a.pair[0].glob("*.png")):
+            x, y = rgb(p), rgb(a.pair[1] / p.name)
+            mse = ((x.astype(np.float64) - y) ** 2).mean()
+            print(f"{p.name}: PSNR {10 * np.log10(255 ** 2 / mse):.2f} dB, SSIM {ssim(x, y):.3f}")
+        return
     key_path = a.out.parent / f"{a.out.name}_key.json"
     if a.score:
         key = json.loads(key_path.read_text())

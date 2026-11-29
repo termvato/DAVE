@@ -4,11 +4,12 @@
 import * as THREE from 'three/webgpu';
 import {
   pass, mrt, output, normalView, diffuseColor, velocity, packNormalToRGB, unpackRGBToNormal, sample,
-  vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, dot, mix, smoothstep,
+  vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, dot, mix, smoothstep, perspectiveDepthToViewZ,
 } from 'three/tsl';
 import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { buildVenue } from './venue.js';
 import { robotMaterial, addRobotExtras } from './robot_look.js';
 import { loadSplat } from './splat.js';
@@ -114,6 +115,10 @@ export const DEFAULTS = {
   fastSamples: 1024,     // fast renderer: paths per irradiance probe of a bake
   fastEnvSamples: 64,    // fast renderer: paths per pixel of the baked environment map (1024 x 512)
   fastShadowSoft: 0.35,  // fast renderer: penumbra width of the dynamic shadow per metre of occluder height
+  fastAoRadius: 0.04,    // fast renderer: ambient occlusion radius (m): the fixture holes are 20 to 30 mm wide
+  fastAoScale: 0.8,      // fast renderer: ambient occlusion strength; 0 = no occlusion pass (set before the first draw)
+  fastSupersample: 1,    // fast renderer: 1 = 4x multisampling at the image's resolution (H100: 28 ms per step), 2 = drawn at
+                         // twice the resolution (45 ms per step; same image metrics). Set before the first draw.
   ptSamples: 64,         // path tracer: samples per pixel for capture()
   ptBounces: 3,          // path tracer: bounces after the first hit
   ptAdaptive: 0.5,       // path tracer: extra adaptive samples, as a fraction of ptSamples, for noisy pixels only
@@ -474,9 +479,34 @@ export class CellSim {
       pipeline.outputNode = vec4(cameraModel(texture(this.pt.hdr).rgb, name, this).rgb, 1);
       return pipeline;
     }
-    if (this.params.renderer === 2) {  // fast: one forward draw with 4x multisampling, then the camera model
-      const fastPass = pass(this.scene, this.active, { samples: 4 });
-      pipeline.outputNode = vec4(cameraModel(fastPass.getTextureNode('output'), name, this).rgb, 1);
+    if (this.params.renderer === 2) {
+      // Fast: one forward draw with 4 samples per pixel for the edges (multisampling, or twice the resolution with
+      // fastSupersample 2), ambient occlusion from
+      // its depth and normals for what the probes and the one shadow map cannot resolve (holes of the fixture,
+      // threads, creases and contacts within a few centimetres), then the camera model on the 2 x 2 average.
+      const p = this.params;
+      if (p.fastAoScale === 0) {  // without the occlusion: 4x multisampling (fastSupersample 1) or the 2 x 2 average
+        const plain = pass(this.scene, this.active, p.fastSupersample === 1 ? { samples: 4 } : {});
+        plain.setResolutionScale(p.fastSupersample);
+        pipeline.outputNode = vec4(cameraModel(plain.getTextureNode('output'), name, this).rgb, 1);
+        return pipeline;
+      }
+      const fastPass = pass(this.scene, this.active, p.fastSupersample === 1 ? { samples: 4 } : {});
+      fastPass.setResolutionScale(p.fastSupersample);
+      fastPass.setMRT(mrt({ output, normal: packNormalToRGB(normalView) }));
+      fastPass.getTexture('normal').type = THREE.UnsignedByteType;
+      const fastColor = fastPass.getTextureNode('output'), fastNormal = fastPass.getTextureNode('normal');
+      const occlusion = ao(fastPass.getTextureNode('depth'), sample((c) => unpackRGBToNormal(fastNormal.sample(c))), this.active);
+      occlusion.radius.value = this.params.fastAoRadius;
+      occlusion.scale.value = this.params.fastAoScale;
+      occlusion.samples.value = 24;
+      this.fastAo ??= [];
+      this.fastAo.push(occlusion);
+      // The cell only: beyond 1.5 to 2.5 m the occlusion is left out (at that distance it is depth-buffer noise
+      // on the walls, and the room's own occlusion is in the baked probes).
+      const dist = perspectiveDepthToViewZ(fastPass.getTextureNode('depth'), float(this.active.near), float(this.active.far)).negate();
+      const occ = mix(occlusion.getTextureNode().r, float(1), smoothstep(1.5, 2.5, dist));
+      pipeline.outputNode = vec4(cameraModel(vec4(fastColor.rgb.mul(occ), 1), name, this).rgb, 1);
       return pipeline;
     }
     const scenePass = pass(this.scene, this.active);
@@ -505,7 +535,7 @@ export class CellSim {
     if (!cam) throw new Error(`no camera ${name}`);
     this.active = cam;
     this.pipelines ??= {};
-    const key = `${this.params.renderer}:${name}`;
+    const key = `${this.params.renderer}:${name}:${this.params.renderer === 2 ? `${this.params.fastSupersample}:${this.params.fastAoScale === 0}` : ''}`;
     this.activeName = name;
     this.pipelines[key] ??= this.buildPipeline(name);
     this.pipeline = this.pipelines[key];
@@ -600,6 +630,7 @@ export class CellSim {
     this.scene.environmentIntensity = 0.5 * u.interiorGain.value + 0.5 * u.skyGain.value;
     this.envDirty ??= true;
     if (this.fast) this.fast.lighting.u.shadowSoft.value = p.fastShadowSoft;
+    for (const o of this.fastAo || []) { o.radius.value = p.fastAoRadius; o.scale.value = p.fastAoScale; }
     this.pt?.invalidate();  // materials, lights and visibility may have changed
     this.probeDirty = p.renderer === 0 && p.background !== 2;
     if (p.background === 2) { this.probe.intensity = 0; this.hemi.visible = true; }
@@ -757,6 +788,7 @@ export class CellSim {
   // Viewer: the rasteriser draws a frame; the path tracer adds one sample per pixel to a still image (restarts
   // when the camera, the robot or the lights move) and shows it denoised.
   async render() {
+    this.newFrame();
     this.uniforms.frame.value = (this.uniforms.frame.value + 1) % 1000;
     if (this.params.renderer === 1) {
       if (this.ptBusy) return;  // the animation loop does not wait for a rebuild
@@ -782,6 +814,13 @@ export class CellSim {
     else this.pipeline.render();
   }
 
+  // three.js redraws a scene pass (and every other per-frame node) once per "frame", and only its own
+  // requestAnimationFrame callback starts a new frame. Renders issued faster than the display's frames, as every
+  // headless batch does, then reuse the scene image of the previous render: the output showed the previous pose
+  // or lighting ("the same state renders differently depending on what was rendered before"). Each render of this
+  // class starts a new frame itself.
+  newFrame() { this.renderer._nodes.nodeFrame.update(); }
+
   // Fast renderer, once per lighting variation: bake (or take from the cache) the static lighting of the current
   // params and load it; world matrices of the whole scene are brought up to date (fastStep only updates what moves).
   async prepareFast() {
@@ -793,6 +832,7 @@ export class CellSim {
   // Fast renderer, once per sim step (before the cameras are drawn): world matrices of what moves, then the
   // dynamic shadow map. The static scene's matrices are frozen: pipelines draw with matrixWorldAutoUpdate off.
   fastStep() {
+    this.newFrame();
     this.robotRoot.updateMatrixWorld(true);
     for (const id of this.states.bodies) this.bodies[id].updateMatrixWorld(true);
     for (const cam of Object.values(this.cameras)) cam.updateMatrixWorld(true);
@@ -828,6 +868,7 @@ export class CellSim {
       await this.renderer.backend.device.queue.onSubmittedWorkDone();
       const t2 = performance.now();
       this.uniforms.frame.value = (this.uniforms.frame.value + 1) % 1000;
+      this.newFrame();
       this.pipeline.render();
       this.lastCapture = { prepareMs: Math.round(t1 - t0), traceMs: Math.round(t2 - t1), msPerBaseSample: +((t2 - t1) / this.params.ptSamples).toFixed(2), ...pt.stats };
       console.log(`path tracer ${this.activeName}: ${JSON.stringify(this.lastCapture)}`);

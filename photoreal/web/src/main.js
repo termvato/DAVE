@@ -98,6 +98,8 @@ window.randomVariation = randomVariation;
 if (!headless) {
   sim.renderer.setAnimationLoop(() => {
     if (view.play) sim.setFrame(view.frame++);
+    // Fast renderer: the first image of a lighting waits for its bake (about 5 s on an H100, 20 to 60 s on a laptop).
+    status.textContent = sim.fastBusy ? `baking the lighting: ${sim.fast.bake.stage}` : `${sim.backend} | ${sim.meta.task}`;
     sim.render();
   });
 }

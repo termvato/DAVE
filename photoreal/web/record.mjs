@@ -141,11 +141,17 @@ async function recordEpisode({ id, count, bodies, params, lag, format, cams, W, 
     });
   }
   let chain = Promise.resolve(), queued = 0;
+  const T = { poses: 0, shadow: 0, draw: 0, wait: 0 };  // CPU ms in the page, summed over the episode
   for (let t = 0; t < count; t++) {
+    const a = performance.now();
     sim.setFrame(Math.max(t - lag, 0));
     sim.uniforms.frame.value = t % 1000;  // sensor noise seed: a function of the step, not of what was drawn before
+    const b = performance.now();
     sim.fastStep();
+    const c0 = performance.now();
     const reads = cams.map((c, i) => { sim.fastDraw(c, rec.rts[i]); return R.readRenderTargetPixelsAsync(rec.rts[i], 0, 0, W, H); });
+    const d = performance.now();
+    T.poses += b - a; T.shadow += c0 - b; T.draw += d - c0;
     queued++;
     // Frames leave in step order; at most 3 steps wait for their read-back or their encoder.
     chain = chain.then(async () => {
@@ -158,7 +164,7 @@ async function recordEpisode({ id, count, bodies, params, lag, format, cams, W, 
       }
       queued--;
     });
-    if (queued >= 3) await chain;
+    if (queued >= 3) { const w = performance.now(); await chain; T.wait += performance.now() - w; }
   }
   await chain;
   const t2 = performance.now();
@@ -171,7 +177,7 @@ async function recordEpisode({ id, count, bodies, params, lag, format, cams, W, 
     }));
   }
   return { loadMs: tb - t0, bakeMs: t1 - tb, renderMs: t2 - t1, flushMs: performance.now() - t2, bake: sim.fast.bake.cache.get(sim.fast.bake.key(sim.params)).ms,
-    shadow: sim.fast.lighting.u.shadowStrength.value };
+    shadow: sim.fast.lighting.u.shadowStrength.value, phases: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, +(v / count).toFixed(2)])) };
 }
 
 const queue = episodes.map((e, k) => ({ ...e, k }));
@@ -202,12 +208,17 @@ async function instance(ii) {
     const params = { ...(variations ? variations[e.k % N_VAR] : {}), ...fixed, ...(e.params || {}) };
     if (FORMAT === 'delivery') openStreams(e.id);
     const ts = Date.now();
-    const r = await page.evaluate(recordEpisode, { id: String(e.id), count: e.count, bodies: header.bodies, params, lag: LAG, format: FORMAT, cams: CAMS, W, H });
+    // An episode that stalls (seen once on Modal: 2 browsers, no step after the pages loaded) stops the run
+    // instead of holding the GPU: 3 minutes for load and bake plus 1 s per step.
+    let timer;
+    const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`episode ${e.id} (instance ${ii}) stalled`)), 180000 + 1000 * e.count); });
+    const r = await Promise.race([limit, page.evaluate(recordEpisode, { id: String(e.id), count: e.count, bodies: header.bodies, params, lag: LAG, format: FORMAT, cams: CAMS, W, H })]);
+    clearTimeout(timer);
     if (FORMAT === 'delivery') await closeStreams(e.id);
     const row = { id: e.id, steps: e.count, params, instance: ii, files: Object.fromEntries(CAMS.map((c) => [c, `${e.id}_${c}.mp4`])),
-      ms_per_step: +(r.renderMs / e.count).toFixed(2), bake_ms: Math.round(r.bakeMs), bake: r.bakeMs > 50 ? r.bake : 'cached', wall_s: +((Date.now() - ts) / 1000).toFixed(2) };
+      ms_per_step: +(r.renderMs / e.count).toFixed(2), phases_ms: r.phases, bake_ms: Math.round(r.bakeMs), bake: r.bakeMs > 50 ? r.bake : 'cached', wall_s: +((Date.now() - ts) / 1000).toFixed(2) };
     results.push(row);
-    console.log(`episode ${e.id}: ${e.count} steps, ${row.ms_per_step} ms per step, bake ${row.bake_ms} ms, wall ${row.wall_s} s (instance ${ii})`);
+    console.log(`episode ${e.id}: ${e.count} steps, ${row.ms_per_step} ms per step ${JSON.stringify(r.phases)}, bake ${row.bake_ms} ms, wall ${row.wall_s} s (instance ${ii})`);
   }
   await browser.close();
 }

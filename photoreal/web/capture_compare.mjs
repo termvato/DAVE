@@ -22,6 +22,7 @@ page.on("pageerror", (e) => { throw new Error(`page error: ${e?.message} ${e?.st
 page.on('console', (m) => { if (m.type() === 'error') console.log('[page]', m.text()); });
 await page.goto(`http://127.0.0.1:${port}/?headless=1`);
 await page.waitForFunction(() => window.simReady === true, null, { timeout: 120000 });
+if (fixed.background === 2) await page.evaluate(() => window.sim.useSplat());  // the splat loads on demand
 await page.evaluate(([p, w, h]) => { window.sim.setParams(p); window.sim.resize(w, h); }, [fixed, w, h]);
 for (const f of frames) {
   const c = cams.frames[f];

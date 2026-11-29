@@ -1,2 +1,4 @@
 {"time": "2026-11-28 22:36", "note": "first log (user: keep this contained, north star)", "characters": 844170, "files": 116, "by_area": {"web/src": 322355, "(top level)": 229695, "web": 70228, "splat": 69013, "camera": 62054, "audit": 60604, "lidar": 30221}}
 {"time": "2026-11-28 22:54", "note": "after splat wrap-up, old Brush scripts removed", "characters": 827123, "files": 112, "by_area": {"web/src": 321955, "(top level)": 231055, "web": 70228, "camera": 62054, "audit": 60604, "splat": 51006, "lidar": 30221}}
+{"time": "2026-11-29 00:06", "note": "fast render mode added", "characters": 836402, "files": 112, "by_area": {"web/src": 327380, "(top level)": 231038, "web": 70639, "camera": 62054, "audit": 60604, "splat": 54466, "lidar": 30221}}
+{"time": "2026-11-29 02:31", "note": "splat closed", "characters": 837228, "files": 112, "by_area": {"web/src": 327835, "(top level)": 231038, "web": 70855, "camera": 62054, "audit": 60604, "splat": 54621, "lidar": 30221}}

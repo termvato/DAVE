@@ -162,11 +162,15 @@ function addCables(sim, bodyOf) {
     ['wrist_2_link', 'y', [0, -0.004], -0.06, 0.071, 0.056, 0.056],
     ['wrist_3_link', 'z', [0, 0], -0.052, 0.003, 0.054, 0.054],
   ];
-  const inv = new THREE.Matrix4(), lp = new THREE.Vector3();
+  // World-to-body matrix of each housing, computed once per pose update (it was inverted for every point of the
+  // route: 21,000 inversions per frame, most of setFrame's time).
+  const lp = new THREE.Vector3();
+  const housingInv = HOUSINGS.map(() => new THREE.Matrix4());
   const pushOut = (p) => {
-    for (const [name, axis, c, a0, a1, r0, r1] of HOUSINGS) {
+    for (let hi = 0; hi < HOUSINGS.length; hi++) {
+      const [name, axis, c, a0, a1, r0, r1] = HOUSINGS[hi];
       const body = B(name);
-      lp.copy(p).applyMatrix4(inv.copy(body.matrix).invert());
+      lp.copy(p).applyMatrix4(housingInv[hi]);
       const [u, w, h] = { z: ['x', 'y', 'z'], x: ['y', 'z', 'x'], y: ['x', 'z', 'y'] }[axis];  // radial plane (u, w), axis h
       if (lp[h] < a0 - CABLE_R || lp[h] > a1 + CABLE_R) continue;
       const du = lp[u] - c[0], dw = lp[w] - c[1], d = Math.hypot(du, dw);
@@ -183,6 +187,7 @@ function addCables(sim, bodyOf) {
     }
   };
   const update = () => {
+    HOUSINGS.forEach(([name], hi) => housingInv[hi].copy(B(name).matrix).invert());
     for (const { strand, mesh } of strands) {
       const dz = strand ? 0.012 : -0.012;
       const ua = (f) => at(B('upper_arm_link'), tubeClip(UA, f, strand));
