@@ -119,13 +119,27 @@ def _near_fixture(sc: Scene, p0: np.ndarray, p1: np.ndarray, margin: float = 0.0
     return any(fp.distance(p0[:2] + t * (p1[:2] - p0[:2])) < margin for t in np.linspace(0, 1, 9))
 
 
+def _two_fast(ctl: Ctl | None = None) -> bool:
+    if os.environ.get("RC_TWO_FAST", "0") != "1":
+        return False
+    return True if ctl is None else len(ctl.env.task.goals) >= 2
+
+
 def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray, grip: float) -> None:
     """Free move to p_target, coming down vertically; over or near the fixture the pads first clear its top
     (contact with the block edge costs hundreds of newtons of TCP force)."""
     p_now, _R = ctl.cmd_pose()
+    tf = _two_fast(ctl)
     z_clear = BLOCK_TOP + P.pad_clear + tip_depth(grip)
+    near = _near_fixture(sc, p_now, p_target)
+    if tf and not near and p_now[2] >= p_target[2] + 0.03 and np.linalg.norm(p_now[:2] - p_target[:2]) > 0.08:
+        if not ctl.goto(p_target, R, grip=grip):
+            safe_retreat(ctl, max(0.30, p_target[2] + 0.03))
+            if not ctl.goto(p_target, R, grip=grip):
+                ctl.line(p_target, R, vmax=P.v_free, grip=grip)
+        return
     high = p_target.copy()
-    if _near_fixture(sc, p_now, p_target):
+    if near:
         high[2] = max(p_target[2] + 0.03, z_clear)
     else:
         high[2] = p_target[2] + 0.03
@@ -136,7 +150,7 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
         if not ctl.goto(high, R, grip=grip):
             ctl.line(high, R, vmax=P.v_free, grip=grip)
     if _near_fixture(sc, high, high, 0.03):
-        ctl.settle(tol=P.corner_tol, max_n=8)  # no corner cutting down onto the block edge
+        ctl.settle(tol=P.corner_tol, max_n=(4 if tf else 8))  # no corner cutting down onto the block edge
     ctl.line(p_target, R, vmax=P.v_free, grip=grip)
 
 
@@ -200,13 +214,14 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
 
 def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None) -> None:
     """Up to z_travel, across, down to p_goal (lines)."""
+    tf = _two_fast(ctl)
     p, R = ctl.cmd_pose()
     if p[2] < z_travel - 1e-3:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free, grip=grip)
-        ctl.settle(tol=P.corner_tol, max_n=6)  # no corner cutting over the block edge
+        ctl.settle(tol=P.corner_tol, max_n=(3 if tf else 6))  # no corner cutting over the block edge
     ctl.line(np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])]), R_goal, vmax=P.v_free, grip=grip)
     if p_goal[2] < z_travel - 1e-3:
-        ctl.settle(tol=P.corner_tol, max_n=6)
+        ctl.settle(tol=P.corner_tol, max_n=(4 if tf else 6))
         descend_slow(ctl, p_goal, R_goal, grip)
 
 
@@ -403,7 +418,10 @@ def pick_washer(ctl: Ctl, sc: Scene, name: str) -> None:
     g = g_for_gap(part.outer_diameter)
     z = 0.0012 + tip_depth(g)
     grasp(ctl, sc, name, np.array([pos[0], pos[1], z]), topdown_R(yaw), part.outer_diameter, pre_open=0.02)
-    lift(ctl, P.lift_h)
+    if _two_fast(ctl):
+        lift(ctl, 0.02, v=P.v_free)
+    else:
+        lift(ctl, P.lift_h)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped on lift")
 
@@ -526,12 +544,13 @@ def pick_nut(ctl: Ctl, sc: Scene, name: str) -> None:
     tip_z = top - 0.011
     p = np.array([pos[0], pos[1], tip_z + tip_depth(g)])
     grasp(ctl, sc, name, p, topdown_R(yaw), part.across_flats, pre_open=0.022)
-    lift(ctl, 0.05, v=P.v_free)
+    lift(ctl, 0.02 if _two_fast(ctl) else 0.05, v=P.v_free)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped on lift")
 
 
 def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+    tf = _two_fast(ctl)
     seat = sc.seat(seat_id)
     part = sc.part(name)
     p_l, R_l = in_hand(ctl, sc, name)
@@ -547,13 +566,18 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     if i is None:
         raise ExpertFailure("no feasible nut placement")
     pg, Rg = cands[i]
-    z_travel = max(pg[2] + 0.04, BLOCK_TOP + P.clear + (pg[2] - target_z) + 0.5 * part.thickness)
+    clr = 0.025 if tf else P.clear
+    z_travel = max(pg[2] + (0.03 if tf else 0.04), BLOCK_TOP + clr + (pg[2] - target_z) + 0.5 * part.thickness)
     ctl.phase(f"transit {name}")
     transit_to(ctl, pg, Rg, z_travel)
-    ctl.settle(tol=0.002, max_n=8)
+    ctl.settle(tol=(0.0015 if tf else 0.002), max_n=(6 if tf else 8))
     ctl.phase(f"release {name}")
-    release(ctl, 0.75)
-    retreat(ctl, 0.05)
+    if tf:
+        ctl.hold(3, grip=0.75)
+        retreat(ctl, 0.03)
+    else:
+        release(ctl, 0.75)
+        retreat(ctl, 0.05)
 
 
 def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
@@ -726,7 +750,11 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
     pg, Rg = cands[i]
     grasp(ctl, sc, name, pg, Rg, part.diameter, pre_open=0.02)
     p, Rn = ctl.cmd_pose()
-    ctl.line(p + np.array([0, 0, 0.05]), Rn, vmax=P.v_near)
+    if _two_fast(ctl):
+        dz = 0.04 if sc.env.mass(name) > 0.02 else 0.03
+        ctl.line(p + np.array([0, 0, dz]), Rn, vmax=0.35)
+    else:
+        ctl.line(p + np.array([0, 0, 0.05]), Rn, vmax=P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped on lift")
 
