@@ -1,7 +1,7 @@
 @import url("fonts.css");
 :root, [data-theme="anthropic"] {
-  --bg: #f0eee6; --bg2: #e8e6dc; --fg: #1f1e1d; --dim: #6b6a65; --accent: #d2694b; --accent2: #3d6fc4;
-  --panel: #faf9f5; --panel2: #1f1e1d; --panel2fg: #faf9f5; --line: #c9c7bd; --gold: #d2694b;
+  --bg: #f0eee6; --bg2: #e8e6dc; --fg: #1f1e1d; --dim: #6b6a65; --accent: #3a94dd; --accent2: #1f3f8f;
+  --panel: #faf9f5; --panel2: #1f1e1d; --panel2fg: #faf9f5; --line: #c9c7bd; --gold: #3a94dd;
   --head: "Styrene A", "Styrene B", "Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif; --body: "Tiempos Text", "Source Serif 4", Georgia, serif;
   --radius: 12px; --glow: 0 0 0 rgba(0,0,0,0);
 }
@@ -216,7 +216,7 @@ svg text { fill: var(--dim); font-family: var(--body); }
 #s-title:not([data-step="0"]) .poster-thumb { opacity: 0; pointer-events: none; }
 
 /* ---------- Anthropic research-figure look: mono content, grey labels, thin rounded cards, blue dashed boxes, coral highlights */
-[data-theme="anthropic"] { --blue: #3d6fc4; --bluefill: #cfdcf2; --ink2: #55534e; }
+[data-theme="anthropic"] { --blue: #1f3f8f; --bluefill: #cfdcf2; --ink2: #55534e; }
 [data-theme="anthropic"] .brick h2 { justify-content: center; font-size: 2.6vw; letter-spacing: -0.02em; margin: 3vh 0 3vh; }
 [data-theme="anthropic"] .card { border: 2px solid var(--line); border-radius: 14px; box-shadow: none; font-size: 1rem; line-height: 1.45; }
 [data-theme="anthropic"] .card b, [data-theme="anthropic"] .tbl .win { color: var(--accent); font-weight: 500; }
@@ -232,7 +232,7 @@ svg text { fill: var(--dim); font-family: var(--body); }
 [data-theme="anthropic"] #tree-lines path { stroke: var(--ink2); stroke-width: 2; }
 [data-theme="anthropic"] .tree-head { border-bottom: 0; font-size: 2.8vw; letter-spacing: -0.02em; padding-top: 4vh; }
 [data-theme="anthropic"] .stats div { background: none; border: 0; } [data-theme="anthropic"] .stats span { font-family: var(--body); }
-[data-theme="anthropic"] .chips span { background: #fff; border: 1.5px solid #e6b5a6; color: var(--accent); }
+[data-theme="anthropic"] .chips span { background: #fff; border: 1.5px solid #a9d0f2; color: var(--accent); }
 [data-theme="anthropic"] .posters span { background: #fff; border: 1.5px solid var(--ink2); font-family: var(--body); }
 [data-theme="anthropic"] .tbl { border: 2px solid var(--line); border-radius: 14px; border-collapse: separate; border-spacing: 0; overflow: hidden; } [data-theme="anthropic"] .tbl th { background: #f5f4ee; color: var(--dim); font-weight: 400; border-bottom: 1.5px solid var(--line); }
 [data-theme="anthropic"] #nav button, [data-theme="anthropic"] .civ-btn, [data-theme="anthropic"] .link-btn { background: #fff; color: var(--fg); border: 2px solid var(--ink2); box-shadow: none; font-family: var(--body); letter-spacing: 0; }
@@ -242,7 +242,7 @@ svg text { fill: var(--dim); font-family: var(--body); }
 [data-theme="anthropic"] .big, [data-theme="anthropic"] .names, [data-theme="anthropic"] .quote, [data-theme="anthropic"] .thanks { letter-spacing: -0.02em; font-weight: 700; }
 [data-theme="anthropic"] .names .fade { font-weight: 400; } [data-theme="anthropic"] .sub { font-family: var(--body); letter-spacing: 0; font-size: 1rem; }
 [data-theme="anthropic"] .bar-name { font-family: var(--body); font-size: .85rem; } [data-theme="anthropic"] .bar-fill { border-radius: 0 8px 8px 0; background: var(--bluefill) !important; border: 1.5px dashed var(--blue); border-left: 0; color: var(--blue); text-shadow: none; font-family: var(--body); }
-[data-theme="anthropic"] .bar-row.dave .bar-fill { background: #fbe3da !important; border: 2px solid var(--accent); border-left: 0; color: var(--accent); box-shadow: none; }
+[data-theme="anthropic"] .bar-row.dave .bar-fill { background: #dcecfa !important; border: 2px solid var(--accent); border-left: 0; color: var(--accent); box-shadow: none; }
 [data-theme="anthropic"] #nav button { font: 500 1rem var(--body); padding: .5em 1.3em; border-radius: 999px; transition: background .15s, color .15s, border-color .15s; }
 [data-theme="anthropic"] #nav button:hover { transform: none; background: var(--bluefill); color: var(--blue); border: 2px dashed var(--blue); box-shadow: none; }
 [data-theme="anthropic"] #nav button:active { transform: scale(.97); }
@@ -268,7 +268,7 @@ svg text { fill: var(--dim); font-family: var(--body); }
 [data-theme="anthropic"] .col { gap: 2vh; }
 [data-theme="anthropic"] code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: .85em; }
 [data-theme="anthropic"] #nav button, [data-theme="anthropic"] #count, [data-theme="anthropic"] #theme-pick, [data-theme="anthropic"] #theme, [data-theme="anthropic"] .civ-btn, [data-theme="anthropic"] .link-btn, [data-theme="anthropic"] .stats span, [data-theme="anthropic"] .posters span, [data-theme="anthropic"] .bar-name, [data-theme="anthropic"] .bar-fill, [data-theme="anthropic"] .sub, [data-theme="anthropic"] .stage, [data-theme="anthropic"] .stage b, [data-theme="anthropic"] .chips span, [data-theme="anthropic"] #tree .node { font-family: var(--head); }
-[data-theme="anthropic"] .stage { color: var(--fg); } [data-theme="anthropic"] .stage span { color: #2f4f8f; }
+[data-theme="anthropic"] .stage { color: var(--fg); } [data-theme="anthropic"] .stage span { color: #1f3f8f; }
 [data-theme="anthropic"] .brick h2, [data-theme="anthropic"] .tree-head, [data-theme="anthropic"] .big, [data-theme="anthropic"] .names, [data-theme="anthropic"] .quote, [data-theme="anthropic"] .thanks { font-weight: 700; letter-spacing: -0.025em; }
 
 /* ---------- charts share the look of the UltiBench figure */
@@ -293,7 +293,7 @@ svg text { fill: var(--dim); font-family: var(--body); }
 [data-theme="anthropic"] .tree-head, .tree-head { text-align: left; padding-left: 5vw; }
 /* leaderboard race: one colour per team, solid; DAVE is the dashed one */
 .bar-fill, [data-theme="anthropic"] .bar-fill { background: var(--tc) !important; border: 0; color: #fff; text-shadow: none; border-radius: 0 8px 8px 0; }
-.bar-row.dave .bar-fill, [data-theme="anthropic"] .bar-row.dave .bar-fill { background: #fbe3da !important; border: 2.5px dashed var(--accent); border-left: 0; color: var(--accent); box-shadow: none; }
+.bar-row.dave .bar-fill, [data-theme="anthropic"] .bar-row.dave .bar-fill { background: #dcecfa !important; border: 2.5px dashed var(--accent); border-left: 0; color: var(--accent); box-shadow: none; }
 [data-theme="anthropic"] #nav button:hover { border: 2px solid var(--fg); background: var(--bg2); color: var(--fg); }
 
 /* ---------- visual quality pass: type follows the viewport width (16 px at 1440), columns are centred vertically */

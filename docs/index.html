@@ -84,7 +84,7 @@
     <h2>Solid simulation: ultisim</h2>
     <svg id="ub-chart" viewBox="0 0 1100 600"></svg>
     <div class="ub-cap st1"><b>Scored on six kinds of contact, five of them recorded on real hardware.</b> Each simulator replays the recorded commands; the score is how close it lands to what really happened. Settings are fitted on a training share and scored on the rest.</div>
-    <div class="ub-src st1"><div class="ub-s" style="--c:#3d6fc4;--t:#e3ebf8"><svg viewBox="0 0 24 24"><rect x="11" y="7" width="10" height="10" rx="1.5"/><path d="M2 12h7"/><path d="m6 9 3 3-3 3"/></svg><div><b>Planar push</b><span>MIT Push dataset, a real ABB arm pushing a block</span><em>271 pushes</em></div></div><div class="ub-s" style="--c:#b07a1c;--t:#f6ecd6"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><div><b>Ring insertion</b><span>Franka arm with a force sensor, copper rings</span><em>216 insertions</em></div></div><div class="ub-s" style="--c:#b0487a;--t:#f6e3ec"><svg viewBox="0 0 24 24"><path d="M4 21h8"/><path d="M8 21v-3"/><circle cx="8" cy="16" r="2"/><path d="M9.2 14.4 13 9"/><circle cx="14" cy="7.5" r="1.8"/><path d="M15.6 8.4 19 11"/><path d="M17.5 12.5 19 11l1.5 1.5"/></svg><div><b>Gripper closing</b><span>The real UR12e and its gripper, Reality Check dataset</span><em>92 recordings</em></div></div><div class="ub-s" style="--c:#7a5bb5;--t:#ebe5f6"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><div><b>Silicone stretch</b><span>Biaxial stretch tests on 5 silicone materials</span><em>20 specimens</em></div></div><div class="ub-s" style="--c:#2f7d4f;--t:#e1f0e6"><svg viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2z"/><circle cx="12" cy="12" r="3"/></svg><div><b>Hex peg in socket</b><span>A real arm, 0.88 mm of clearance</span><em>58 insertions</em></div></div><div class="ub-s" style="--c:#6b6a65;--t:#ebe9e2"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M8 20 14 5"/><path d="M12.2 4.3 15.8 5.7"/></svg><div><b>Leaning bolt</b><span>No recording: the exact answer from statics</span><em>5 set-ups</em></div></div></div>
+    <div class="ub-src st1"><div class="ub-s" style="--c:#1f3f8f;--t:#e3ebf8"><svg viewBox="0 0 24 24"><rect x="11" y="7" width="10" height="10" rx="1.5"/><path d="M2 12h7"/><path d="m6 9 3 3-3 3"/></svg><div><b>Planar push</b><span>MIT Push dataset, a real ABB arm pushing a block</span><em>271 pushes</em></div></div><div class="ub-s" style="--c:#b07a1c;--t:#f6ecd6"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><div><b>Ring insertion</b><span>Franka arm with a force sensor, copper rings</span><em>216 insertions</em></div></div><div class="ub-s" style="--c:#b0487a;--t:#f6e3ec"><svg viewBox="0 0 24 24"><path d="M4 21h8"/><path d="M8 21v-3"/><circle cx="8" cy="16" r="2"/><path d="M9.2 14.4 13 9"/><circle cx="14" cy="7.5" r="1.8"/><path d="M15.6 8.4 19 11"/><path d="M17.5 12.5 19 11l1.5 1.5"/></svg><div><b>Gripper closing</b><span>The real UR12e and its gripper, Reality Check dataset</span><em>92 recordings</em></div></div><div class="ub-s" style="--c:#7a5bb5;--t:#ebe5f6"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><div><b>Silicone stretch</b><span>Biaxial stretch tests on 5 silicone materials</span><em>20 specimens</em></div></div><div class="ub-s" style="--c:#2f7d4f;--t:#e1f0e6"><svg viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2z"/><circle cx="12" cy="12" r="3"/></svg><div><b>Hex peg in socket</b><span>A real arm, 0.88 mm of clearance</span><em>58 insertions</em></div></div><div class="ub-s" style="--c:#6b6a65;--t:#ebe9e2"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M8 20 14 5"/><path d="M12.2 4.3 15.8 5.7"/></svg><div><b>Leaning bolt</b><span>No recording: the exact answer from statics</span><em>5 set-ups</em></div></div></div>
     <a class="link-btn st1 ub-link" href="https://github.com/aymeric-roucher/ultisim" target="_blank">github.com/aymeric-roucher/ultisim</a>
   </section>
 
@@ -125,13 +125,13 @@
     #s-bets .tfig .head, #s-real .tfig .head { color: #6b6a65; font-size: .88rem; }
     #s-bets .tfig .who, #s-real .tfig .num, #s-bets .tfig .res { font-weight: 600; }
     #s-bets .tfig small, #s-real .tfig small, #s-policy .tfig small { display: block; color: #6b6a65; font-size: .86rem; font-weight: 400; }
-    #s-bets .tfig .res { color: #3d6fc4; } #s-real .tfig .after { color: #3d6fc4; } #s-real .tfig .arrow { color: #6b6a65; }
-    #s-bets .tfig .row.hot, #s-real .tfig .row.hot { border-top-color: #d2694b; }
-    #s-bets .tfig .row.hot .who, #s-bets .tfig .row.hot .res, #s-real .tfig .row.hot .what, #s-real .tfig .row.hot .after { color: #d2694b; font-weight: 600; }
+    #s-bets .tfig .res { color: #1f3f8f; } #s-real .tfig .after { color: #1f3f8f; } #s-real .tfig .arrow { color: #6b6a65; }
+    #s-bets .tfig .row.hot, #s-real .tfig .row.hot { border-top-color: #3a94dd; }
+    #s-bets .tfig .row.hot .who, #s-bets .tfig .row.hot .res, #s-real .tfig .row.hot .what, #s-real .tfig .row.hot .after { color: #3a94dd; font-weight: 600; }
     #s-bets .note, #s-real .note { font-family: var(--head); font-size: .9rem; color: #6b6a65; margin-top: .6rem; }
     /* s-policy begin */
     #s-policy h2 { margin: 1.2vh 0 1.4vh; font-size: 2.2vw; }
-    #s-policy { --pin: #1f1e1d; --pgrey: #6b6a65; --pcoral: #d2694b; --pblue: #3d6fc4; --pfill: #cfdcf2; --pcard: #faf9f5; }
+    #s-policy { --pin: #1f1e1d; --pgrey: #6b6a65; --pcoral: #3a94dd; --pblue: #1f3f8f; --pfill: #cfdcf2; --pcard: #faf9f5; }
     #s-policy .pp-legend { position: absolute; right: 5vw; top: 8.2vh; display: flex; gap: 1.2rem; align-items: center; font: 400 .9rem var(--head); color: var(--pgrey); }
     #s-policy .pp-tag { display: inline-block; font: 500 .8rem/1.25 var(--head); border: 2px solid var(--pgrey); border-radius: .6rem; padding: .16rem .5rem; background: #fff; color: var(--pin); text-align: left; }
     #s-policy .pp-tag.ours { border-color: var(--pcoral); color: #a8482f; background: var(--pcard); }
@@ -240,20 +240,20 @@
           <text x="0" y="222" font-size="15" class="dim">Runs above the 150 N tool-force limit</text>
           <line x1="0" y1="340" x2="560" y2="340" stroke="#6b6a65" stroke-width="2"/>
           <g>
-            <path d="M50,180 V69.6 Q50,59.6 60,59.6 H130 Q140,59.6 140,69.6 V180 Z" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
+            <path d="M50,180 V69.6 Q50,59.6 60,59.6 H130 Q140,59.6 140,69.6 V180 Z" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
             <text x="95" y="50" font-size="22" font-weight="600" text-anchor="middle">86%</text>
-            <path d="M50,340 V266 Q50,256 60,256 H130 Q140,256 140,266 V340 Z" fill="#f6ddd4" stroke="#d2694b" stroke-width="2"/>
+            <path d="M50,340 V266 Q50,256 60,256 H130 Q140,256 140,266 V340 Z" fill="#dcecfa" stroke="#3a94dd" stroke-width="2"/>
             <text x="95" y="247" font-size="22" font-weight="600" text-anchor="middle">12%</text>
             <text x="95" y="366" font-size="15" text-anchor="middle">before</text>
           </g>
           <g class="st1">
-            <path d="M235,180 V58.4 Q235,48.4 245,48.4 H315 Q325,48.4 325,58.4 V180 Z" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
+            <path d="M235,180 V58.4 Q235,48.4 245,48.4 H315 Q325,48.4 325,58.4 V180 Z" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
             <text x="280" y="39" font-size="22" font-weight="600" text-anchor="middle">94%</text>
-            <path d="M235,340 V325 Q235,319 241,319 H319 Q325,319 325,325 V340 Z" fill="#f6ddd4" stroke="#d2694b" stroke-width="2"/>
+            <path d="M235,340 V325 Q235,319 241,319 H319 Q325,319 325,325 V340 Z" fill="#dcecfa" stroke="#3a94dd" stroke-width="2"/>
             <text x="280" y="310" font-size="22" font-weight="600" text-anchor="middle">3%</text>
             <text x="280" y="366" font-size="15" text-anchor="middle">Sat 13:39</text>
             <text x="280" y="386" font-size="14" text-anchor="middle" class="dim">gentle contact</text>
-            <path d="M420,180 V51.4 Q420,41.4 430,41.4 H500 Q510,41.4 510,51.4 V180 Z" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
+            <path d="M420,180 V51.4 Q420,41.4 430,41.4 H500 Q510,41.4 510,51.4 V180 Z" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
             <text x="465" y="32" font-size="22" font-weight="600" text-anchor="middle">99%</text>
             <text x="465" y="330" font-size="22" font-weight="600" text-anchor="middle">0%</text>
             <text x="465" y="366" font-size="15" text-anchor="middle">Sat 14:31</text>
@@ -285,19 +285,19 @@
           </g>
           <g class="st1">
             <text x="0" y="68" font-size="16" font-weight="600">Eren</text>
-            <rect x="104" y="54" width="360" height="18" rx="5" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
+            <rect x="104" y="54" width="360" height="18" rx="5" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
             <text x="474" y="68" font-size="16" font-weight="600">~10,000</text>
             <text x="104" y="91" font-size="14" class="dim">101 tasks, clutter, 15% recovery starts</text>
             <text x="0" y="130" font-size="16" font-weight="600">Vato</text>
-            <rect x="104" y="116" width="106" height="18" rx="5" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
+            <rect x="104" y="116" width="106" height="18" rx="5" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
             <text x="220" y="130" font-size="16" font-weight="600">2,934</text>
             <text x="104" y="153" font-size="14" class="dim">52 tasks, wide variation, arm-start jitter</text>
             <text x="0" y="192" font-size="16" font-weight="600">Aymeric</text>
-            <rect x="104" y="178" width="39" height="18" rx="5" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
+            <rect x="104" y="178" width="39" height="18" rx="5" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
             <text x="153" y="192" font-size="16" font-weight="600">1,085</text>
             <text x="104" y="215" font-size="14" class="dim">photoreal renders, 388 lighting settings</text>
             <text x="0" y="254" font-size="16" font-weight="600">Dan</text>
-            <rect x="104" y="240" width="16" height="18" rx="5" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
+            <rect x="104" y="240" width="16" height="18" rx="5" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
             <text x="130" y="254" font-size="16" font-weight="600">450</text>
             <text x="104" y="277" font-size="14" class="dim">the 90 real ones in 5 variants, people painted out</text>
           </g>
@@ -308,11 +308,11 @@
             <text x="270" y="312" font-size="13" text-anchor="middle" class="dim">0</text>
             <text x="470" y="312" font-size="13" text-anchor="middle" class="dim">1</text>
             <text x="0" y="356" font-size="15">What the expert commanded</text>
-            <circle cx="270" cy="351" r="8" fill="#d2694b"/>
-            <text x="286" y="356" font-size="14" style="fill:#d2694b">0, a squeeze, in 64% of frames</text>
+            <circle cx="270" cy="351" r="8" fill="#3a94dd"/>
+            <text x="286" y="356" font-size="14" style="fill:#3a94dd">0, a squeeze, in 64% of frames</text>
             <text x="0" y="388" font-size="15">What "action" recorded</text>
-            <rect x="310" y="374" width="60" height="18" rx="5" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
-            <text x="380" y="388" font-size="14" style="fill:#3d6fc4">the part's width, never 0</text>
+            <rect x="310" y="374" width="60" height="18" rx="5" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
+            <text x="380" y="388" font-size="14" style="fill:#1f3f8f">the part's width, never 0</text>
           </g>
         </svg>
       </div>
@@ -337,18 +337,18 @@
             <text x="72" y="382">Sat 12:00</text><text x="171.7" y="382">16:00</text><text x="283.3" y="382">20:00</text><text x="395" y="382">Sun 00:00</text><text x="506.7" y="382">04:00</text><text x="618.3" y="382">08:00</text><text x="718" y="382">12:00</text>
           </g>
           <g class="st1">
-            <path d="M60,312.6 H87.9 V260.6 H115.8 V192.3 H171.7 V131.6 H191.7 V104.4 H232.6 V100.6 H340.6 V88.6 H410.4 V88 H437.3 V63.2 H465.3 V56.4 H623.4 V55.6 H651.4 V49.1 H725.8 V48.2 H730" class="sline" pathLength="1" fill="none" stroke="#d2694b" stroke-width="3" stroke-linejoin="round"/>
-            <text x="236" y="91" font-size="15" font-weight="600" style="fill:#d2694b">Scripted policy</text>
+            <path d="M60,312.6 H87.9 V260.6 H115.8 V192.3 H171.7 V131.6 H191.7 V104.4 H232.6 V100.6 H340.6 V88.6 H410.4 V88 H437.3 V63.2 H465.3 V56.4 H623.4 V55.6 H651.4 V49.1 H725.8 V48.2 H730" class="sline" pathLength="1" fill="none" stroke="#3a94dd" stroke-width="3" stroke-linejoin="round"/>
+            <text x="236" y="91" font-size="15" font-weight="600" style="fill:#3a94dd">Scripted policy</text>
             <g stroke="#6b6a66" stroke-width="1.5" stroke-dasharray="4 5">
               <line x1="425.2" y1="268" x2="425.2" y2="92"/><line x1="466.9" y1="351" x2="466.9" y2="62"/><line x1="574.1" y1="286" x2="574.1" y2="62"/>
             </g>
-            <g font-size="15" font-weight="600" style="fill:#d2694b">
-              <circle cx="425.2" cy="88" r="5.5" fill="#d2694b" stroke="#1f1e1d" stroke-width="1.3"/><text x="417" y="80" text-anchor="end" style="fill:#d2694b">85.01</text>
-              <circle cx="574.1" cy="56.4" r="5.5" fill="#d2694b" stroke="#1f1e1d" stroke-width="1.3"/><text x="574.1" y="44" text-anchor="middle" style="fill:#d2694b">94.88</text>
-              <text x="60" y="304" dx="34" style="fill:#d2694b">14.80</text>
+            <g font-size="15" font-weight="600" style="fill:#3a94dd">
+              <circle cx="425.2" cy="88" r="5.5" fill="#3a94dd" stroke="#1f1e1d" stroke-width="1.3"/><text x="417" y="80" text-anchor="end" style="fill:#3a94dd">85.01</text>
+              <circle cx="574.1" cy="56.4" r="5.5" fill="#3a94dd" stroke="#1f1e1d" stroke-width="1.3"/><text x="574.1" y="44" text-anchor="middle" style="fill:#3a94dd">94.88</text>
+              <text x="60" y="304" dx="34" style="fill:#3a94dd">14.80</text>
             </g>
           </g>
-          <g fill="#3d6fc4">
+          <g fill="#1f3f8f">
             <path d="M56.6,360 V359 Q56.6,356 59.6,356 H71.6 Q74.6,356 74.6,359 V360 Z"/><path d="M262.7,360 V359 Q262.7,356 265.7,356 H277.7 Q280.7,356 280.7,359 V360 Z"/><path d="M416.2,360 V279.8 Q416.2,276.8 419.2,276.8 H431.2 Q434.2,276.8 434.2,279.8 V360 Z"/><path d="M451.6,360 V359 Q451.6,356 454.6,356 H466.6 Q469.6,356 469.6,359 V360 Z"/><path d="M464.2,360 V359 Q464.2,356 467.2,356 H479.2 Q482.2,356 482.2,359 V360 Z"/><path d="M565.1,360 V298.4 Q565.1,295.4 568.1,295.4 H580.1 Q583.1,295.4 583.1,298.4 V360 Z"/>
           </g>
           <g font-size="13.5">
@@ -441,14 +441,14 @@
 
         <div class="pp-pan pp-p1">
           <svg class="pp-map" viewBox="6 4 226 226" role="img" aria-label="Top view of the table drawn from the logged positions">
-            <polygon points="39.1,19.5 24,118.4 115,132.3 130.1,33.4" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
-            <polygon points="40.5,21.4 34.7,58.9 122.5,72.3 128.2,34.8" fill="#faf9f5" stroke="#3d6fc4" stroke-width="1.5"/>
-            <circle cx="44" cy="73.8" r="7" fill="#fff" stroke="#3d6fc4" stroke-width="1.5"/><circle cx="78" cy="79" r="4" fill="#fff" stroke="#3d6fc4" stroke-width="1.5"/><circle cx="110.6" cy="84" r="5.6" fill="#fff" stroke="#3d6fc4" stroke-width="1.5"/>
-            <polygon points="38.3,110.9 30.9,104.9 32.3,95.6 41.1,92.1 48.5,98.1 47.1,107.4" fill="#fff" stroke="#3d6fc4" stroke-width="1.5"/><polygon points="68.3,119.9 57.5,111.2 59.6,97.5 72.5,92.5 83.3,101.2 81.2,114.9" fill="#fff" stroke="#3d6fc4" stroke-width="1.5"/><polygon points="101.2,122.8 92,115.5 93.8,103.8 104.8,99.6 114,106.9 112.2,118.6" fill="#fff" stroke="#3d6fc4" stroke-width="1.5"/>
+            <polygon points="39.1,19.5 24,118.4 115,132.3 130.1,33.4" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
+            <polygon points="40.5,21.4 34.7,58.9 122.5,72.3 128.2,34.8" fill="#faf9f5" stroke="#1f3f8f" stroke-width="1.5"/>
+            <circle cx="44" cy="73.8" r="7" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/><circle cx="78" cy="79" r="4" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/><circle cx="110.6" cy="84" r="5.6" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/>
+            <polygon points="38.3,110.9 30.9,104.9 32.3,95.6 41.1,92.1 48.5,98.1 47.1,107.4" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/><polygon points="68.3,119.9 57.5,111.2 59.6,97.5 72.5,92.5 83.3,101.2 81.2,114.9" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/><polygon points="101.2,122.8 92,115.5 93.8,103.8 104.8,99.6 114,106.9 112.2,118.6" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/>
             <text x="84" y="52" text-anchor="middle" style="fill:#6b6a65">tray</text>
-            <path d="M120 191.6 L49 80" stroke="#d2694b" stroke-width="2" stroke-dasharray="5 4" fill="none"/><path d="M187.6 127.6 L48 102.5" stroke="#d2694b" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
-            <circle cx="120" cy="191.6" r="7.5" fill="#d2694b"/><text x="132" y="196">bolt M30</text>
-            <circle cx="187.6" cy="127.6" r="6" fill="#d2694b"/><text x="186" y="149" text-anchor="middle">nut M24</text>
+            <path d="M120 191.6 L49 80" stroke="#3a94dd" stroke-width="2" stroke-dasharray="5 4" fill="none"/><path d="M187.6 127.6 L48 102.5" stroke="#3a94dd" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+            <circle cx="120" cy="191.6" r="7.5" fill="#3a94dd"/><text x="132" y="196">bolt M30</text>
+            <circle cx="187.6" cy="127.6" r="6" fill="#3a94dd"/><text x="186" y="149" text-anchor="middle">nut M24</text>
             <circle cx="204.8" cy="213.6" r="4.5" fill="#6b6a65"/><circle cx="58.8" cy="177.6" r="4.5" fill="#6b6a65"/><text x="58" y="198" text-anchor="middle" style="fill:#6b6a65">distractor</text>
             <text x="224" y="20" text-anchor="end" style="fill:#6b6a65">top view</text>
           </svg>
@@ -469,9 +469,9 @@
         <div class="pp-pan pp-p2">
           <svg class="pp-map" viewBox="0 0 214 222" role="img" aria-label="Close view of the bolt, schematic">
             <rect x="52" y="86" width="110" height="34" rx="6" fill="#faf9f5" stroke="#6b6a65" stroke-width="2"/><rect x="30" y="74" width="26" height="58" rx="6" fill="#faf9f5" stroke="#6b6a65" stroke-width="2"/>
-            <path d="M22 74 V132 M17 74 H27 M17 132 H27" stroke="#3d6fc4" stroke-width="2" fill="none"/><text x="14" y="152" style="fill:#3d6fc4">head 54.4 mm</text>
-            <path d="M98 103 h10 M103 98 v10" stroke="#6b6a65" stroke-width="2"/><path d="M106 100 h10 M111 95 v10" stroke="#d2694b" stroke-width="2"/>
-            <text x="112" y="70" text-anchor="middle" style="fill:#d2694b">CNN: 0.39 mm</text>
+            <path d="M22 74 V132 M17 74 H27 M17 132 H27" stroke="#1f3f8f" stroke-width="2" fill="none"/><text x="14" y="152" style="fill:#1f3f8f">head 54.4 mm</text>
+            <path d="M98 103 h10 M103 98 v10" stroke="#6b6a65" stroke-width="2"/><path d="M106 100 h10 M111 95 v10" stroke="#3a94dd" stroke-width="2"/>
+            <text x="112" y="70" text-anchor="middle" style="fill:#3a94dd">CNN: 0.39 mm</text>
             <text x="107" y="200" text-anchor="middle" style="fill:#6b6a65">view from the wrist camera</text>
             <text x="107" y="24" text-anchor="middle" style="fill:#6b6a65">schematic</text>
           </svg>
@@ -491,8 +491,8 @@
 
         <div class="pp-pan pp-p3">
           <svg width="0" height="0" style="position:absolute"><defs>
-            <symbol id="pp-sc" viewBox="0 0 26 20"><rect x="1" y="1" width="24" height="18" rx="3" fill="#f0eee6" stroke="#6b6a65" stroke-width="1"/><rect x="4" y="4" width="9" height="8" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="1"/><circle cx="15" cy="15" r="1.8" fill="#d2694b"/><circle cx="21" cy="9" r="1.5" fill="#d2694b"/></symbol>
-            <symbol id="pp-sh" viewBox="0 0 26 20"><rect x="1" y="1" width="24" height="18" rx="3" fill="#f0eee6" stroke="#6b6a65" stroke-width="1"/><rect x="4.6" y="4.4" width="9" height="8" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="1"/><circle cx="15" cy="15" r="1.8" fill="none" stroke="#6b6a65" stroke-width=".7"/><circle cx="21" cy="9" r="1.5" fill="none" stroke="#6b6a65" stroke-width=".7"/><circle cx="16.4" cy="14.2" r="1.8" fill="#d2694b"/><circle cx="20" cy="10.2" r="1.5" fill="#d2694b"/></symbol>
+            <symbol id="pp-sc" viewBox="0 0 26 20"><rect x="1" y="1" width="24" height="18" rx="3" fill="#f0eee6" stroke="#6b6a65" stroke-width="1"/><rect x="4" y="4" width="9" height="8" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="1"/><circle cx="15" cy="15" r="1.8" fill="#3a94dd"/><circle cx="21" cy="9" r="1.5" fill="#3a94dd"/></symbol>
+            <symbol id="pp-sh" viewBox="0 0 26 20"><rect x="1" y="1" width="24" height="18" rx="3" fill="#f0eee6" stroke="#6b6a65" stroke-width="1"/><rect x="4.6" y="4.4" width="9" height="8" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="1"/><circle cx="15" cy="15" r="1.8" fill="none" stroke="#6b6a65" stroke-width=".7"/><circle cx="21" cy="9" r="1.5" fill="none" stroke="#6b6a65" stroke-width=".7"/><circle cx="16.4" cy="14.2" r="1.8" fill="#3a94dd"/><circle cx="20" cy="10.2" r="1.5" fill="#3a94dd"/></symbol>
           </defs></svg>
           <div>
             <div class="pp-when"><i class="pp-d">5</i>Which plan do I commit to? <small>timestep 45, the clock stands still while it rehearses in the twin</small></div>
@@ -593,7 +593,7 @@
       <svg class="credits" viewBox="0 0 860 44" role="img" aria-label="Devin subscription: 100 percent used">
         <line x1="110" y1="2" x2="110" y2="42" stroke="#1f1e1d" stroke-width="1.3"/>
         <text x="100" y="27" font-size="16" text-anchor="end">Devin</text>
-        <rect x="110" y="10" width="640" height="24" fill="#3d6fc4"/>
+        <rect x="110" y="10" width="640" height="24" fill="#1f3f8f"/>
         <text x="760" y="27" font-size="15" font-weight="600">100%</text>
       </svg>
       <div class="credits-cap">Please give us more credits.</div>

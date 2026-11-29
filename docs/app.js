@@ -79,7 +79,7 @@ const ICON = {  // line icons drawn for this page, 24 x 24, stroke only
   race: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
 };
 const NODES = [  // same layout and colours as the poster (design space 1684 x 380)
-  { id: 'comms', slide: 's-comms', name: 'Communication', desc: 'humans and agents', x: 60, y: 150, c: ['#3d6fc4', '#e3ebf8'], to: ['eval', 'expert', 'sim', 'viz'] },
+  { id: 'comms', slide: 's-comms', name: 'Communication', desc: 'humans and agents', x: 60, y: 150, c: ['#1f3f8f', '#e3ebf8'], to: ['eval', 'expert', 'sim', 'viz'] },
   { id: 'eval', slide: 's-eval', name: 'Solid evaluation', desc: 'predict the judges', x: 400, y: 0, c: ['#c2583a', '#f8e6df'], to: ['policy'] },
   { id: 'sim', slide: 's-sim', name: 'Solid simulation', desc: 'ultisim against MuJoCo', x: 400, y: 200, c: ['#2f7d4f', '#e1f0e6'], to: ['real'] },
   { id: 'viz', slide: 's-viz', name: 'Solid visualization', desc: 'a photoreal twin of the room', x: 400, y: 300, c: ['#7a5bb5', '#ebe5f6'], to: ['synth', 'real'] },
@@ -197,7 +197,7 @@ hooks['s-sim'] = { enter() { this.k = 0; drawUB(0); }, step(i) { const from = th
 const MATH = '"Latin Modern Math", "STIX Two Math", "Cambria Math", "Times New Roman", serif';
 function drawEval(k, showF) {  // k from 0 (plain mean) to 1 (calibrated), in three moves: measure sigma, subtract it, apply the line
   const c = $('#eval-chart'); c.innerHTML = '';
-  const cl = (v) => Math.max(0, Math.min(1, v)), pa = cl(k / 0.28), pb = cl((k - 0.36) / 0.28), pc = cl((k - 0.72) / 0.28);
+  const cl = (v) => Math.max(0, Math.min(1, v)), pa = cl(k / 0.2), po = cl((k - 0.27) / 0.12), pb = cl((k - 0.46) / 0.24), pc = cl((k - 0.8) / 0.2);  // grow both whiskers, keep one side, slide, apply the line
   const lo = 78, hi = 99, X = (v) => 45 + (v - lo) / (hi - lo) * 360, Y = (v) => 345 - (v - lo) / (hi - lo) * 330;
   for (let v = 78; v <= 98; v += 2) { svg('line', { x1: X(v), x2: X(v), y1: Y(lo), y2: Y(hi), stroke: INK, 'stroke-opacity': 0.07 }, c); svg('line', { x1: X(lo), x2: X(hi), y1: Y(v), y2: Y(v), stroke: INK, 'stroke-opacity': 0.07 }, c); if (v % 4 === 0) { svg('text', { x: X(v), y: 360, 'font-size': 10, 'text-anchor': 'middle' }, c).textContent = v; svg('text', { x: 38, y: Y(v) + 3, 'font-size': 10, 'text-anchor': 'end' }, c).textContent = v; } }
   svg('line', { x1: X(lo), y1: Y(lo), x2: X(hi), y2: Y(hi), class: 'diag' }, c);
@@ -209,14 +209,20 @@ function drawEval(k, showF) {  // k from 0 (plain mean) to 1 (calibrated), in th
   const E = Object.entries(DATA.eval).sort((p, q) => p[1][3] - q[1][3]), groups = [];
   for (const [b, v] of E) { const g = groups[groups.length - 1]; if (g && v[3] - g.v[g.v.length - 1][3] < 0.4) { g.n.push(b.slice(4)); g.v.push(v); } else groups.push({ n: [b.slice(4)], v: [v] }); }
   const pos = ([m, ms, f]) => { const x = m + (ms - m) * pb; return x + (f - x) * pc; };
-  // the measure: one bar per build from its mean down to mean minus sigma, drawn before the points move
+  // the spread: whiskers grow on both sides of each marker, then only the left side stays, and the marker slides along it
   if (pa > 0 && pc < 1) for (const [, v] of E) {
-    const y = Y(v[3]), x1 = X(v[0]), x0 = X(v[0] + (v[1] - v[0]) * pa), op = 1 - pc;
-    svg('line', { x1: x0, x2: x1, y1: y, y2: y, stroke: '#d11f1f', 'stroke-width': 1.6, 'stroke-opacity': op }, c);
-    for (const x of [x0, x1]) svg('line', { x1: x, x2: x, y1: y - 5, y2: y + 5, stroke: '#d11f1f', 'stroke-width': 1.6, 'stroke-opacity': op }, c);
+    const y = Y(v[3]), s = (v[0] - v[1]) * pa, op = 1 - pc;
+    for (const [sign, o] of [[-1, op], [1, op * (1 - po)]]) if (o > 0) {
+      const xe = X(v[0] + sign * s);
+      svg('line', { x1: X(v[0]), x2: xe, y1: y, y2: y, stroke: '#d11f1f', 'stroke-width': 1.6, 'stroke-opacity': o }, c);
+      svg('line', { x1: xe, x2: xe, y1: y - 5, y2: y + 5, stroke: '#d11f1f', 'stroke-width': 1.6, 'stroke-opacity': o }, c);
+    }
   }
   if (pa > 0.5 && pc < 1) for (const g of groups) { const v = g.v[g.v.length - 1]; svg('text', { x: X((v[0] + v[1]) / 2), y: Y(v[3]) - 9, 'font-size': 17, 'font-style': 'italic', 'text-anchor': 'middle', style: `fill:#d11f1f;font-family:${MATH}`, 'fill-opacity': (1 - pc) * cl((pa - 0.5) * 2) }, c).textContent = '\u03c3'; }
-  if (pa > 0 && pc < 1) { const t = svg('text', { x: X(lo) + 12, y: Y(hi) + 20, 'font-size': 12.5, style: 'fill:#d11f1f', 'fill-opacity': pa * (1 - pc) }, c); const s = svg('tspan', { 'font-style': 'italic', 'font-size': 16, style: `font-family:${MATH}` }, t); s.textContent = '\u03c3'; svg('tspan', {}, t).textContent = '  = how much a build\u2019s runs vary'; }
+  if (pa > 0 && pc < 1) {
+    const msg = pc > 0 ? 'Then rescale with one straight line' : po > 0.5 ? 'Subtract the standard deviation' : 'Standard deviation \u03c3: how much a build\u2019s runs vary';
+    svg('text', { x: X(lo) + 12, y: Y(hi) + 20, 'font-size': 13.5, 'font-weight': 600, style: 'fill:#d11f1f', 'fill-opacity': Math.min(1, pa * 2) }, c).textContent = msg;
+  }
   for (const [, v] of E) svg('circle', { cx: X(pos(v)), cy: Y(v[3]), r: 7, fill: pc >= 1 ? 'var(--accent2)' : 'var(--accent)', stroke: INK, 'stroke-width': 1.3 }, c);
   for (const g of groups) { const x = Math.max(...g.v.map(pos)), y = g.v.reduce((p, q) => p + q[3], 0) / g.v.length; svg('text', { x: X(x) + 12, y: Y(y) + 16, 'font-size': 11 }, c).textContent = 'sub-' + g.n.join(', '); }
   // the formula, written as it is applied
@@ -230,7 +236,7 @@ hooks['s-eval'] = {
   enter() { this.k = 0; drawEval(0, false); },
   step(i) {
     const from = this.k, to = i ? 1 : 0, v = Object.values(DATA.eval), gap = (q) => (v.reduce((p, e) => p + Math.abs(e[q] - e[3]), 0) / v.length).toFixed(2);
-    tween('eval', Math.abs(to - from) * 5200 + 1, (e) => drawEval(this.k = from + (to - from) * e, i === 2));
+    tween('eval', Math.abs(to - from) * 7000 + 1, (e) => drawEval(this.k = from + (to - from) * e, i === 2));
     $('#eval-gap').textContent = i ? `calibrated: mean gap ${gap(2)} points` : `plain mean: mean gap ${gap(0)} points`;
   },
 };
