@@ -203,6 +203,178 @@ def run(n_sim: int = 300, seed: int = 0, sim_name: str = "rc_sim_d2_safe_v1") ->
     return res
 
 
+# ------------------------------------------------------------------------------------------------ frozen rule
+# Review on #50 (Caliper, research-grounded): `run` refits the rule whenever n_sim changes and counts errors at score 0.
+# For the decision on the fallback, FREEZE the pilot rule (seed 0, 300 simulator starts: feature order, means, scales,
+# weights, intercept) and its operating cutoff (score > 4), then count false-real calls only on simulator starts the
+# pilot never saw, and on pictures rendered fresh and JPEG-encoded by the engine itself (what the policy receives).
+CUTOFF = 4.0
+VAL_P01_THR = 31.0   # the pilot's single-cue threshold (fit real 37-52, fit sim 9-25)
+
+
+def _pilot_split(n_real_ids: list[int], n_sim_total: int, seed: int = 0, n_sim: int = 300):
+    """Exactly the pilot's draws (same calls to `random` in the same order as `run`)."""
+    import random
+
+    random.seed(seed)
+    sim_eps = sorted(random.sample(range(n_sim_total), min(n_sim, n_sim_total)))
+    real_ids = list(n_real_ids)
+    sim_ids = list(sim_eps)
+    random.shuffle(real_ids); random.shuffle(sim_ids)
+    return (real_ids[: len(real_ids) * 2 // 3], real_ids[len(real_ids) * 2 // 3:],
+            sim_ids[: len(sim_ids) * 2 // 3], sim_ids[len(sim_ids) * 2 // 3:], sim_eps)
+
+
+@app.function(image=image, volumes={"/real": REAL, "/sim": SIM}, cpu=8, memory=32768, timeout=3600)
+def frozen(sim_name: str = "rc_sim_d2_safe_v1") -> dict:
+    import numpy as np
+    from lerobot.datasets.lerobot_dataset import LeRobotDataset
+
+    t0 = time.time()
+
+    def frame0(root: str, name: str):
+        ds = LeRobotDataset(f"local/{name}", root=root)
+        starts = [int(x) for x in ds.meta.episodes["dataset_from_index"]]
+        out = {}
+        for e, st in enumerate(starts):
+            it = ds[st]
+            img = (it[WRIST].clamp(0, 1) * 255).round().byte().permute(1, 2, 0).numpy()
+            out[e] = ({v: features(im) for v, im in _variants(img).items()}, float(it["observation.state"].reshape(-1)[-1]))
+        return out
+
+    real = frame0("/real/src", "rc_real_src")
+    sim = frame0(f"/sim/{sim_name}", "sim")
+    print(f"features for {len(real)} real and {len(sim)} sim starts in {time.time() - t0:.0f} s", flush=True)
+    names = list(next(iter(real.values()))[0]["as_stored"].keys())
+    variants = list(next(iter(real.values()))[0].keys())
+    ep51 = [e for e, (_, g) in real.items() if g > 0.95]
+    fit_r, test_r, fit_s, test_s, pilot_sim = _pilot_split([e for e in real if e not in ep51], len(sim))
+
+    def vec(kind, e, v="as_stored"):
+        d = (real if kind == "real" else sim)[e][0][v]
+        return np.array([d[n] for n in names])
+
+    X = np.array([vec("real", e) for e in fit_r] + [vec("sim", e) for e in fit_s])
+    y = np.array([1] * len(fit_r) + [0] * len(fit_s), dtype=np.float64)
+    mu, sd = X.mean(0), X.std(0) + 1e-9
+    Z = (X - mu) / sd
+    wgt, bias = np.zeros(Z.shape[1]), 0.0
+    for _ in range(3000):
+        p = 1 / (1 + np.exp(-(Z @ wgt + bias)))
+        wgt -= 0.1 * (Z.T @ (p - y) / len(y) + 1e-3 * wgt)
+        bias -= 0.1 * float((p - y).mean())
+    rule = {"names": names, "mean": mu.tolist(), "scale": sd.tolist(), "weights": wgt.tolist(), "intercept": bias,
+            "cutoff": CUTOFF, "val_p01_threshold": VAL_P01_THR, "fit": {"real": len(fit_r), "sim": len(fit_s)},
+            "pilot_top_weights": sorted([(n, round(float(w_), 2)) for n, w_ in zip(names, wgt)],
+                                        key=lambda t: -abs(t[1]))[:6]}
+
+    def score(x):
+        return float(((np.asarray(x) - mu) / sd) @ wgt + bias)
+
+    unused = [e for e in sim if e not in set(pilot_sim)]
+    res: dict = {"rule": rule, "unused_sim_starts": len(unused), "pilot_sim_starts": len(pilot_sim),
+                 "real_test": len(test_r), "reserved_real": ep51, "by_variant": {}}
+    for v in variants:
+        ss = np.array([score(vec("sim", e, v)) for e in unused])
+        sr = np.array([score(vec("real", e, v)) for e in test_r])
+        sall = np.array([score(vec("real", e, v)) for e in fit_r + test_r])
+        p01_s = np.array([sim[e][0][v]["val_p01"] for e in unused])
+        p01_r = np.array([real[e][0][v]["val_p01"] for e in test_r])
+        res["by_variant"][v] = {
+            "sim_false_real_at_cutoff4": int((ss > CUTOFF).sum()), "sim_false_real_at_0": int((ss > 0).sum()),
+            "sim_worst_score": round(float(ss.max()), 2), "sim_p999_score": round(float(np.quantile(ss, 0.999)), 2),
+            "real_test_called_real_at_cutoff4": int((sr > CUTOFF).sum()), "real_test_lowest_score": round(float(sr.min()), 2),
+            "real_all89_called_real_at_cutoff4": int((sall > CUTOFF).sum()),
+            "reserved_ep_scores": [round(score(vec("real", e, v)), 2) for e in ep51],
+            "val_p01": {"sim_false_real": int((p01_s > VAL_P01_THR).sum()), "sim_highest": float(p01_s.max()),
+                        "real_test_called_real": int((p01_r > VAL_P01_THR).sum()), "real_test_lowest": float(p01_r.min()),
+                        "reserved_ep": [real[e][0][v]["val_p01"] for e in ep51]},
+        }
+    res["wall_s"] = round(time.time() - t0, 1)
+    print("RESULT " + json.dumps(res), flush=True)
+    return res
+
+
+# Fresh simulator starts rendered now and JPEG-encoded by the engine's own encoder at its default quality (90): the
+# exact bytes a policy receives at step 0. Profiles: "public" and the team's wide profile (tracks/beta/vary.json
+# wide_profile, the stand-in for the organisers' private eval profile; installed in-process as "eval").
+ROOT = HERE.parents[1] if len(HERE.parents) > 1 else HERE
+ENGINE = ROOT / "reality-check-contestant-pack" / "reality-check-practice" / "engine" / "rc_engine"
+engine_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("libegl1", "libgl1", "libglvnd0", "libgles2", "libosmesa6")
+    .pip_install("mujoco==4.0.1", "numpy==2.4.6", "pillow==13.0.0", "opencv-python-headless")
+    .env({"MUJOCO_GL": "egl", "PYOPENGL_PLATFORM": "egl"})
+    .add_local_dir(ENGINE, "/eng/rc_engine", copy=True, ignore=["**/__pycache__"])
+    .add_local_file(ROOT / "tracks" / "beta" / "vary.json", "/eng/vary.json", copy=True)
+)
+
+
+@app.function(image=engine_image, gpu=["T4", "L4", "A10G"], cpu=4, memory=16384, timeout=3600)
+def native(rule: dict, n: int = 150, seed0: int = 7_700_000) -> dict:
+    import base64
+    import io
+    import sys
+
+    import numpy as np
+    from PIL import Image
+
+    sys.path.insert(0, "/eng")
+    from rc_engine.schema import encode_policy_images
+    from rc_engine.tasks import variation
+    from rc_engine.tasks.tabletop import TabletopEnv
+
+    variation._EVAL = variation.Profile.from_json(json.loads(Path("/eng/vary.json").read_text())["wide_profile"])  # noqa: SLF001
+    mu, sd, wgt = (np.array(rule[k]) for k in ("mean", "scale", "weights"))
+    bias = float(rule["intercept"])
+    names = rule["names"]
+    t0 = time.time()
+    out: dict = {"jpeg_quality": 90, "n_per_cell": n, "cells": {}}
+    for task in ("bolt_to_tray", "bolt_and_nut_to_fixture"):
+        env = TabletopEnv(task)
+        for prof in ("public", "eval"):
+            sc, p01, grip = [], [], []
+            for i in range(n):
+                raw = env.reset(seed0 + i, options={"profile": prof})
+                b64 = encode_policy_images(raw.images, 90)["wrist"]
+                img = np.asarray(Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB"))
+                if img.shape[:2] != (360, 640):
+                    raise ValueError(f"unexpected wrist picture size {img.shape}")
+                f = features(img)
+                sc.append(float(((np.array([f[k] for k in names]) - mu) / sd) @ wgt + bias))
+                p01.append(f["val_p01"]); grip.append(float(raw.gripper))
+            sc, p01 = np.array(sc), np.array(p01)
+            out["cells"][f"{task}/{'wide' if prof == 'eval' else 'public'}"] = {
+                "n": n, "false_real_at_cutoff4": int((sc > rule["cutoff"]).sum()), "false_real_at_0": int((sc > 0).sum()),
+                "worst_score": round(float(sc.max()), 2), "median_score": round(float(np.median(sc)), 2),
+                "val_p01_false_real": int((p01 > rule["val_p01_threshold"]).sum()), "val_p01_highest": float(p01.max()),
+                "gripper_at_0": [round(min(grip), 3), round(max(grip), 3)]}
+            print(task, prof, out["cells"][f"{task}/{'wide' if prof == 'eval' else 'public'}"], flush=True)
+    out["wall_s"] = round(time.time() - t0, 1)
+    print("RESULT " + json.dumps(out), flush=True)
+    return out
+
+
+@app.local_entrypoint()
+def frozen_main(n_native: int = 150):
+    res = frozen.remote()
+    (HERE / "wrist_real_cue_frozen.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps({k: v for k, v in res.items() if k != "rule"}, indent=1))
+    print("pilot top weights:", res["rule"]["pilot_top_weights"])
+    nat = native.remote(res["rule"], n_native)
+    (HERE / "wrist_real_cue_native.json").write_text(json.dumps(nat, indent=1))
+    print(json.dumps(nat, indent=1))
+
+
+@app.local_entrypoint()
+def native_main(n_native: int = 150):
+    """Only the native-JPEG check, with the frozen rule saved by frozen_main."""
+    rule = json.loads((HERE / "wrist_real_cue_frozen.json").read_text())["rule"]
+    nat = native.remote(rule, n_native)
+    (HERE / "wrist_real_cue_native.json").write_text(json.dumps(nat, indent=1))
+    print(json.dumps(nat, indent=1))
+
+
 @app.local_entrypoint()
 def main(n_sim: int = 300, seed: int = 0, sim_name: str = "rc_sim_d2_safe_v1"):
     res = run.remote(n_sim, seed, sim_name)

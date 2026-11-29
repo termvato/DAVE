@@ -1,0 +1,59 @@
+{
+ "jpeg_quality": 90,
+ "n_per_cell": 150,
+ "cells": {
+  "bolt_to_tray/public": {
+   "n": 150,
+   "false_real_at_cutoff4": 0,
+   "false_real_at_0": 1,
+   "worst_score": 0.34,
+   "median_score": -3.63,
+   "val_p01_false_real": 0,
+   "val_p01_highest": 23.0,
+   "gripper_at_0": [
+    0.997,
+    0.997
+   ]
+  },
+  "bolt_to_tray/wide": {
+   "n": 150,
+   "false_real_at_cutoff4": 0,
+   "false_real_at_0": 0,
+   "worst_score": -1.33,
+   "median_score": -4.12,
+   "val_p01_false_real": 0,
+   "val_p01_highest": 26.0,
+   "gripper_at_0": [
+    0.997,
+    0.997
+   ]
+  },
+  "bolt_and_nut_to_fixture/public": {
+   "n": 150,
+   "false_real_at_cutoff4": 0,
+   "false_real_at_0": 1,
+   "worst_score": 0.42,
+   "median_score": -3.55,
+   "val_p01_false_real": 0,
+   "val_p01_highest": 23.0,
+   "gripper_at_0": [
+    0.997,
+    0.997
+   ]
+  },
+  "bolt_and_nut_to_fixture/wide": {
+   "n": 150,
+   "false_real_at_cutoff4": 0,
+   "false_real_at_0": 0,
+   "worst_score": -1.2,
+   "median_score": -3.99,
+   "val_p01_false_real": 0,
+   "val_p01_highest": 26.0,
+   "gripper_at_0": [
+    0.997,
+    0.997
+   ]
+  }
+ },
+ "wall_s": 91.1
+}
