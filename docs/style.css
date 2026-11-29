@@ -406,3 +406,4 @@ html { font-size: 1.111vw; }
 #s-policy .nn { width: 1.05em; height: 1.05em; vertical-align: -.16em; margin-right: .3em; fill: currentColor; stroke: currentColor; stroke-width: 1.1; }
 #s-policy .nn circle { stroke: none; } #s-policy .nn path { fill: none; }
 #s-policy .pp-legend-nn { font: 400 .78rem var(--head); color: var(--dim); margin-left: .9rem; white-space: nowrap; }
+.credits tspan.dim { fill: #6b6a65; }
