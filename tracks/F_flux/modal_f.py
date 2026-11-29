@@ -554,6 +554,25 @@ def train_full_4(data: str, run: str, steps: int, batch: int, accum: int, worker
                        resume_step=resume_step, init_path=init_path, action_key=action_key)
 
 
+# B200 groups: on the night of 28-29 Nov single B200s were the only GPUs Modal scheduled quickly.
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="B200:2", cpu=24,
+              memory=196608, timeout=24 * 3600)
+def train_full_b200x2(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
+                      extra: str, rel_k: str, resume_step: str = "", init_path: str = "",
+                      action_key: str = "") -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 2, extra, rel_k, full=True,
+                       resume_step=resume_step, init_path=init_path, action_key=action_key)
+
+
+@app.function(image=image, volumes={"/vol": VOL, "/simvol": SIMVOL}, secrets=[HF], gpu="B200:4", cpu=40,
+              memory=262144, timeout=24 * 3600)
+def train_full_b200x4(data: str, run: str, steps: int, batch: int, accum: int, workers: int, save_freq: int,
+                      extra: str, rel_k: str, resume_step: str = "", init_path: str = "",
+                      action_key: str = "") -> dict:
+    return _train_impl(data, run, steps, batch, accum, workers, save_freq, 0.0, 4, extra, rel_k, full=True,
+                       resume_step=resume_step, init_path=init_path, action_key=action_key)
+
+
 @app.local_entrypoint()
 def train_full(data: str, run: str, steps: int = 24, batch: int = 4, accum: int = 1, workers: int = 6,
                save_freq: int = 1000, gpus: int = 1, extra: str = "", rel_k: str = "", b200: bool = False):
