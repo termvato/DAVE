@@ -208,10 +208,15 @@ MULTI = {2: train07_x2, 4: train07_x4, 8: train07_x8}  # H100s in one container 
 def train07(data: str, run: str, policy: str = "smolvla", steps: int = 200, batch: int = 64, workers: int = 12,
             extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True,
             action_key: str = "action.clean", relative: str = "off", gpus: int = 1, episodes: str = "",
-            no_goal: bool = False, init: str = ""):
+            no_goal: bool = False, init: str = "", spawn: bool = False):
     import json
 
     fn = train07_h100 if gpus == 1 else MULTI[gpus]
+    if spawn:  # do not wait: the run must survive this computer going to sleep (see modal_flux.py)
+        call = fn.spawn(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
+                        episodes, no_goal, init)
+        print("spawned", call.object_id, "-> summary and checkpoints under /vol/runs/" + run)
+        return
     r = fn.remote(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
                   episodes, no_goal, init)
     (HERE / "outputs").mkdir(exist_ok=True)

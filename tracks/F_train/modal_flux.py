@@ -85,7 +85,7 @@ def _train(run: str, data: str, episodes: str, steps: int, batch: int, workers: 
         # replaces the saved one
         keep = json.loads((root / "meta" / episodes).read_text()) if episodes else list(range(info["total_episodes"]))
         cmd = [*head, "/f/flux_train.py", f"--config_path={last}/pretrained_model/train_config.json", "--resume=true",
-               f"--dataset.episodes={json.dumps(keep).replace(' ', '')}"]
+               f"--dataset.episodes={json.dumps(keep).replace(' ', '')}", f"--steps={steps}"]  # steps = the new end
     print("::", " ".join(cmd), flush=True)
     t1 = time.time()
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -180,7 +180,10 @@ def train(run: str, data: str = "eren_t1k", episodes: str = "cyan_episodes_ok.js
           workers: int = 8, gpus: int = 1, extra: str = "", resume: bool = False):
     """The documented budgets: 1 GPU = batch 2, 10,000 steps; 4 GPUs = batch 8, 14,000 steps (the recipe's own
     accumulation of 4 comes from lora.json)."""
-    print(TRAIN[gpus].remote(run, data, episodes, steps, batch, workers, extra, resume))
+    # spawn, not remote: the launch must not depend on this computer staying awake (a sleeping laptop drops the
+    # connection, the local call fails and `modal run` then stops the app, detached or not: lost two runs that way)
+    call = TRAIN[gpus].spawn(run, data, episodes, steps, batch, workers, extra, resume)
+    print("spawned", call.object_id, "-> summary and checkpoints under /vol/runs/" + run)
 
 
 @app.function(image=check_image, volumes={"/vol": VOL}, gpu=["A100-80GB", "H100", "L40S"], cpu=8, memory=65536,
