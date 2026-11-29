@@ -674,6 +674,10 @@ def _crawlcut_on() -> bool:
     return os.environ.get("RC_TRAY_CRAWLCUT", "0") not in ("", "0", "false", "False")
 
 
+def _crawl_step_on() -> bool:
+    return os.environ.get("RC_CRAWL_STEP", "0") not in ("", "0", "false", "False")
+
+
 def _tray_release_clear(ctl: Ctl, name: str, local, pg: np.ndarray, Rg: np.ndarray) -> bool:
     for dz in (0.0, 0.03):
         q, err = ctl.kin.ik(pg + np.array([0.0, 0.0, dz]), Rg, ctl.q, iters=120)
@@ -816,7 +820,7 @@ def tray_place(ctl: Ctl, sc, name: str) -> None:
 
 
 def _install_crawlcut() -> None:
-    """Fix the 0.075-then-idle stepping pattern in Ctl._follow and Ctl.line when RC_TRAY_CRAWLCUT is enabled."""
+    """Fix the 0.075-then-idle stepping pattern in Ctl._follow and Ctl.line when RC_CRAWL_STEP is enabled."""
     if getattr(Ctl, "_sk_crawlcut", False):
         return
     from expert_lib import DT  # noqa: PLC0415
@@ -825,15 +829,15 @@ def _install_crawlcut() -> None:
     orig_follow = Ctl._follow
 
     def line(self, p1, R1, vmax=0.5, grip=None, wmax=3.0) -> None:
-        if not _crawlcut_on():
+        if not _crawl_step_on():
             return orig_line(self, p1, R1, vmax=vmax, grip=grip, wmax=wmax)
-        res_lin = min(0.004, max(0.001, vmax * DT * 0.99))
-        res_ang = min(0.03, max(0.005, wmax * DT * 0.99))
+        res_lin = 0.004 if vmax * DT >= 0.004 else max(0.001, vmax * DT * 0.99)
+        res_ang = 0.03 if wmax * DT >= 0.03 else max(0.005, wmax * DT * 0.99)
         qs = self.plan_line(np.asarray(p1, float), R1, res_lin=res_lin, res_ang=res_ang)
         self.follow(qs, vmax, grip, wmax=wmax)
 
     def _follow(self, qs, vmax, grip, final_tol, wmax) -> None:
-        if not _crawlcut_on():
+        if not _crawl_step_on():
             return orig_follow(self, qs, vmax, grip, final_tol, wmax)
         i, n = -1, len(qs)
         p_prev, R_prev = self.kin.fk(self.env.target)
