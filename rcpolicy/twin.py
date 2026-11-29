@@ -436,6 +436,9 @@ class LiveRun:
                     raise el.EpisodeDone()
                 _ec = float(obs['proprio']['gripper'])
                 _fc = float(_gc.obs.gripper)
+                if os.environ.get('RCP_REALGRIP', '0') == '1':
+                    from .gripper import either_scale
+                    _ec = either_scale(_ec, float(action.gripper), _fc)
                 q = np.asarray(obs['proprio']['joint_pos'], float)
                 if abs(_ec - _fc) > 0.1 or (not run.live and np.max(np.abs(q - _gc.obs.joint_pos)) > 0.08):
                     run.diverged = f'grip {_ec:.2f} vs twin {_fc:.2f}, dq {np.max(np.abs(q - _gc.obs.joint_pos)):.3f}'
