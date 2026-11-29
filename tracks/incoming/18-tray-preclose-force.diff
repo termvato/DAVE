@@ -1,0 +1,41 @@
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index 731eefc..2c89547 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -159,14 +159,15 @@ def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarr
+     ctl.phase(f"approach {name}")
+     approach_from_above(ctl, sc, p_pre, R_grasp, g_open)
+     ctl.phase(f"descend {name}")
+-    descend_slow(ctl, p_grasp, R_grasp, g_open)
+     loose_tray_bolt = (os.environ.get("RC_TRIM_WAITS") == "1" and sc.part(name).shape == "bolt"
+                        and any(g.part == name and g.seat and not g.pose and not g.on
+                                and sc.seat(g.seat).kind == "tray" for g in ctl.env.task.goals))
++    g_descend = min(g_open, g_for_gap(width + 0.010)) if loose_tray_bolt else g_open
++    descend_slow(ctl, p_grasp, R_grasp, g_descend)
+     if not loose_tray_bolt:
+         ctl.settle(tol=0.003, max_n=6)
+     ctl.phase(f"close {name}")
+-    ctl.hold(P.close_steps, grip=0.0)
++    ctl.hold(2 if loose_tray_bolt else P.close_steps, grip=0.0)
+     g_meas = ctl.env._obs().gripper if False else gripper_meas(ctl)
+     if g_meas < 0.08:
+         raise ExpertFailure(f"empty grasp on {name} (gripper {g_meas:.3f})")
+@@ -363,6 +364,18 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
+     low = min(float(q[2]) for q in pts) + float((Rg @ centre_l)[2])
+     pg[2] = tray.floor_z + drop - low
+     z_travel = BLOCK_TOP + P.clear - low
++    if os.environ.get("RC_TRIM_TRAY_FORCE") == "1" and part.shape == "bolt" and not a_vert:
++        max_fixture_overlap = 0.006
++        for rise in (0.0, 0.015, 0.020, 0.025, 0.030):
++            candidate = pg + np.array([0, 0, rise])
++            q, err = ctl.kin.ik(candidate, Rg, ctl.q)
++            if err > 0.002:
++                continue
++            hits = ctl.kin.contacts(q, clearance=True)
++            if not any(depth < -max_fixture_overlap and (a.startswith("fixture_") or b.startswith("fixture_"))
++                       for a, b, depth in hits):
++                pg = candidate
++                break
+     ctl.phase(f"transit {name}")
+     transit_to(ctl, pg, Rg, z_travel)
+     ctl.phase(f"release {name}")
