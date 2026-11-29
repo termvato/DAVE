@@ -1,0 +1,69 @@
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index 5007d99..7236849 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -225,6 +225,11 @@ def release(ctl: Ctl, width_open: float = 0.6) -> None:
+     ctl.hold(P.open_steps, grip=width_open)
+
+
++def release_washer(ctl: Ctl, gap: float) -> None:
++    """Open only enough to free the washer."""
++    ctl.hold(3, grip=g_for_gap(gap))
++
++
+ def retreat(ctl: Ctl, dz: float = 0.06) -> None:
+     p, R = ctl.cmd_pose()
+     ctl.line(p + np.array([0, 0, dz]), R, vmax=P.v_free)
+@@ -360,6 +365,27 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
+     pg[2] = tray.floor_z + drop - low
+     z_travel = BLOCK_TOP + P.clear - low
+     ctl.phase(f"transit {name}")
++    if part.shape == "washer" and len(sc.env.task.goals) == 1 and os.environ.get("RC_WASH_DROP") == "1":
++        # Keep the washer level and release with the fingers clear of the block behind the tray.
++        a = Rg @ R_l[:, 2]
++        vertical = np.array([0.0, 0.0, math.copysign(1.0, a[2])])
++        axis = np.cross(a, vertical)
++        if np.linalg.norm(axis) > 1e-6:
++            Rg = axis_angle_R(axis, math.acos(np.clip(a @ vertical, -1.0, 1.0))) @ Rg
++        pg[:2] = np.array(tray.xy) - (Rg @ p_l)[:2]
++        p, R = ctl.cmd_pose()
++        if p[2] < z_travel - 0.001:
++            ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free)
++            ctl.settle(tol=P.corner_tol, max_n=6)
++        ctl.line(np.array([pg[0], pg[1], z_travel]), Rg, vmax=P.v_free)
++        ctl.settle(tol=0.002, max_n=6)
++        p_l, _ = in_hand(ctl, sc, name)
++        pg = np.array([*tray.xy, tray.floor_z + 0.5 * part.thickness + 0.085]) - Rg @ p_l
++        ctl.line(pg, Rg, vmax=0.40)
++        ctl.servo(ctl.q, tol=0.0003, max_n=7)
++        ctl.phase(f"release {name}")
++        release_washer(ctl, part.outer_diameter + 0.012)
++        return
+     transit_to(ctl, pg, Rg, z_travel)
+     ctl.phase(f"release {name}")
+     release(ctl)
+diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
+index 5d4c8d6..70280f5 100644
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -625,6 +625,20 @@ def place_washer(ctl: Ctl, sc, name: str, centre: np.ndarray, guide_top: float |
+         ctl.line(above, Rg, vmax=X.P.v_near)
+         ctl.settle(tol=0.001, max_n=20)
+         lag0 = tool_lag(ctl)
++        if os.environ.get("RC_WASH_DROP") == "1":
++            drop_pose = pg.copy()
++            if guide_top - centre[2] >= 0.080:
++                drop_pose[2] = above[2] - 0.013  # engage the shank by 3 mm before release
++            else:
++                # A tip-height drop on M24 can bounce past the narrower head.
++                drop_pose[2] += 0.001  # 7 mm above the bearing face (6 mm in the seating target)
++            guarded_line(ctl, drop_pose, Rg, X.P.v_contact, lag0)
++            ctl.settle(tol=0.001, max_n=6)
++            ctl.phase(f"release {name}")
++            # 4 mm of pad clearance opens the loaded gripper by about 15 mm.
++            X.release_washer(ctl, part.outer_diameter + 0.004)
++            X.retreat(ctl, 0.05)
++            return
+         guarded_line(ctl, pg, Rg, X.P.v_contact, lag0)
+     else:
+         p_now, _ = ctl.cmd_pose()

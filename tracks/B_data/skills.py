@@ -625,6 +625,20 @@ def place_washer(ctl: Ctl, sc, name: str, centre: np.ndarray, guide_top: float |
         ctl.line(above, Rg, vmax=X.P.v_near)
         ctl.settle(tol=0.001, max_n=20)
         lag0 = tool_lag(ctl)
+        if os.environ.get("RC_WASH_DROP") == "1":
+            drop_pose = pg.copy()
+            if guide_top - centre[2] >= 0.080:
+                drop_pose[2] = above[2] - 0.013  # engage the shank by 3 mm before release
+            else:
+                # A tip-height drop on M24 can bounce past the narrower head.
+                drop_pose[2] += 0.001  # 7 mm above the bearing face (6 mm in the seating target)
+            guarded_line(ctl, drop_pose, Rg, X.P.v_contact, lag0)
+            ctl.settle(tol=0.001, max_n=6)
+            ctl.phase(f"release {name}")
+            # 4 mm of pad clearance opens the loaded gripper by about 15 mm.
+            X.release_washer(ctl, part.outer_diameter + 0.004)
+            X.retreat(ctl, 0.05)
+            return
         guarded_line(ctl, pg, Rg, X.P.v_contact, lag0)
     else:
         p_now, _ = ctl.cmd_pose()
