@@ -370,3 +370,11 @@ html { font-size: 1.111vw; }
 /* the chart title never wraps, so the chart below it cannot shift when its text changes; revealed items fade in place */
 .chart-title { white-space: nowrap; align-items: baseline; } .chart-title > * { white-space: nowrap; }
 .st1, .st2 { transform: none; transition: opacity .5s; }
+/* simulation slide: one coloured card per data source under the chart */
+#s-sim #ub-chart { flex: 1 1 0; min-height: 0; margin-bottom: .8vh; }
+.ub-cap { font: 400 1rem/1.35 var(--body); color: var(--dim); margin: 0 0 1vh; } .ub-cap b { color: var(--fg); font-weight: 650; }
+.ub-src { display: grid; grid-template-columns: repeat(6, 1fr); gap: .7rem; margin-bottom: 9vh; }
+.ub-s { display: flex; gap: .55rem; align-items: flex-start; background: var(--t); border: 2px solid var(--c); border-radius: 10px; padding: .5rem .6rem; font-family: var(--head); }
+.ub-s svg { width: 1.6rem; height: 1.6rem; flex: none; fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ub-s b { display: block; font-size: .92rem; line-height: 1.15; } .ub-s span { display: block; font-size: .7rem; line-height: 1.25; color: var(--dim); margin: .15rem 0; } .ub-s em { font-style: normal; font-size: .78rem; font-weight: 650; color: var(--c); }
+.ub-link { position: absolute; right: 5vw; bottom: 3.2vh; font-size: .9rem; }
