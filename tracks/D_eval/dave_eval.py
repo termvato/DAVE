@@ -532,7 +532,7 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
          post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = "",
          practice_round: int = 0, per_group: int = 4, phrasing_arm: str = "", frames: bool = False,
          stratified: bool = True, noise: str = "", only: str = "", name_tag: str = "", bank: bool = False,
-         wide_extras: bool = True, images: str = "", photo_gpu: str = "", collect: str = ""):
+         wide_extras: bool = True, images: str = "", photo_gpu: str = "", collect: str = "", nowait: bool = False):
     build = build or tag or Path(code_dir).resolve().parent.name
     global ROUND, PER_GROUP, STRATIFIED
     ROUND, PER_GROUP, STRATIFIED = practice_round, per_group, stratified
@@ -610,6 +610,10 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     batches = [jobs[i:i + per_container] for i in range(0, len(jobs), per_container)]
     res = []
     photo_fn = run_photo.with_options(gpu=photo_gpu) if photo_gpu else run_photo  # --photo-gpu H100: speed runs
+    if nowait:  # with modal run --detach: start the batches and leave; --collect NAME (same options) builds the file
+        for bj in batches:
+            (photo_fn.spawn(bj, photo, save=name) if photo else run_batch.spawn(bj, save=name))
+        return print(f"started {len(batches)} batches; later: the same command with --collect {name} in place of --nowait")
     if collect:
         runs = [json.loads(b"".join(VOL.read_file(f"results/{name}/{bj[0][2]}{'_safe' if bj[0][5] else ''}.json"))) for bj in batches]
     else:
