@@ -199,8 +199,11 @@ function drawEval(k, showF) {  // k from 0 (plain mean) to 1 (calibrated), in th
   const c = $('#eval-chart'); c.innerHTML = '';
   const cl = (v) => Math.max(0, Math.min(1, v)), pa = cl(k / 0.2), po = cl((k - 0.27) / 0.12), pb = cl((k - 0.46) / 0.24), pc = cl((k - 0.8) / 0.2);  // grow both whiskers, keep one side, slide, apply the line
   const lo = 78, hi = 99, X = (v) => 45 + (v - lo) / (hi - lo) * 360, Y = (v) => 345 - (v - lo) / (hi - lo) * 330;
-  for (let v = 78; v <= 98; v += 2) { svg('line', { x1: X(v), x2: X(v), y1: Y(lo), y2: Y(hi), stroke: INK, 'stroke-opacity': 0.07 }, c); svg('line', { x1: X(lo), x2: X(hi), y1: Y(v), y2: Y(v), stroke: INK, 'stroke-opacity': 0.07 }, c); if (v % 4 === 0) { svg('text', { x: X(v), y: 360, 'font-size': 10, 'text-anchor': 'middle' }, c).textContent = v; svg('text', { x: 38, y: Y(v) + 3, 'font-size': 10, 'text-anchor': 'end' }, c).textContent = v; } }
-  svg('line', { x1: X(lo), y1: Y(lo), x2: X(hi), y2: Y(hi), class: 'diag' }, c);
+  // the last move does not push the points back: it rescales the horizontal axis under them. xs(t) = where the axis value t sits on screen.
+  const CA = -8.67, CB = 1.179, xs = (t) => X(t + ((t - CA) / CB - t) * pc);
+  for (let v = 78; v <= 98; v += 2) { svg('line', { x1: X(lo), x2: X(hi), y1: Y(v), y2: Y(v), stroke: INK, 'stroke-opacity': 0.07 }, c); if (v % 4 === 0) svg('text', { x: 38, y: Y(v) + 3, 'font-size': 10, 'text-anchor': 'end' }, c).textContent = v; }
+  for (let v = 70; v <= 112; v += 2) { const x = xs(v); if (x < X(lo) + 1 || x > X(hi)) continue; svg('line', { x1: x, x2: x, y1: Y(lo), y2: Y(hi), stroke: INK, 'stroke-opacity': 0.07 }, c); if (v % 4 === 0) svg('text', { x, y: 360, 'font-size': 10, 'text-anchor': 'middle', ...(pc > 0 && k < 1 ? { style: 'fill:#d11f1f' } : {}) }, c).textContent = v; }
+  { let v0 = lo; while (xs(v0) < X(lo) && v0 < hi) v0 += 0.05; svg('line', { x1: xs(v0), y1: Y(v0), x2: Math.min(xs(hi), X(hi)), y2: Y(xs(hi) > X(hi) ? hi - (xs(hi) - X(hi)) / (xs(hi) - xs(v0)) * (hi - v0) : hi), class: 'diag' }, c); }
   svg('text', { x: X(88.5), y: 376, 'font-size': 11, 'text-anchor': 'middle' }, c).textContent = 'Our internal number (points)';
   svg('text', { x: 12, y: Y(88.5), 'font-size': 11, 'text-anchor': 'middle', transform: `rotate(-90 12 ${Y(88.5)})` }, c).textContent = 'Judged total (points)';
   // axes with an arrow at the growing end
@@ -208,7 +211,7 @@ function drawEval(k, showF) {  // k from 0 (plain mean) to 1 (calibrated), in th
   svg('polygon', { points: `45,${Y(hi) - 14} 41,${Y(hi) - 5} 49,${Y(hi) - 5}`, fill: INK }, c); svg('polygon', { points: `${X(hi) + 14},345 ${X(hi) + 5},341 ${X(hi) + 5},349`, fill: INK }, c);
   const E = Object.entries(DATA.eval).sort((p, q) => p[1][3] - q[1][3]), groups = [];
   for (const [b, v] of E) { const g = groups[groups.length - 1]; if (g && v[3] - g.v[g.v.length - 1][3] < 0.4) { g.n.push(b.slice(4)); g.v.push(v); } else groups.push({ n: [b.slice(4)], v: [v] }); }
-  const pos = ([m, ms, f]) => { const x = m + (ms - m) * pb; return x + (f - x) * pc; };
+  const pos = ([m, ms]) => m + (ms - m) * pb;
   // the spread: whiskers grow on both sides of each marker, then only the left side stays, and the marker slides along it
   if (pa > 0 && pc < 1) for (const [, v] of E) {
     const y = Y(v[3]), s = (v[0] - v[1]) * pa, op = 1 - pc;
@@ -220,7 +223,7 @@ function drawEval(k, showF) {  // k from 0 (plain mean) to 1 (calibrated), in th
   }
   if (pa > 0.5 && pc < 1) for (const g of groups) { const v = g.v[g.v.length - 1]; svg('text', { x: X((v[0] + v[1]) / 2), y: Y(v[3]) - 9, 'font-size': 17, 'font-style': 'italic', 'text-anchor': 'middle', style: `fill:#d11f1f;font-family:${MATH}`, 'fill-opacity': (1 - pc) * cl((pa - 0.5) * 2) }, c).textContent = '\u03c3'; }
   if (pa > 0 && k < 1) {  // k, not pc: rounding left pc a hair under 1 at the end, which kept this label on screen under the forecast
-    const msg = pc > 0 ? 'Then rescale with one straight line' : po > 0.5 ? 'Subtract the standard deviation' : 'Standard deviation \u03c3: how much a build\u2019s runs vary';
+    const msg = pc > 0 ? 'Then rescale the axis with one straight line' : po > 0.5 ? 'Subtract the standard deviation' : 'Standard deviation \u03c3: how much a build\u2019s runs vary';
     svg('text', { x: X(lo) + 12, y: Y(hi) + 20, 'font-size': 13.5, 'font-weight': 600, style: 'fill:#d11f1f', 'fill-opacity': Math.min(1, pa * 2) }, c).textContent = msg;
   }
   for (const [, v] of E) svg('circle', { cx: X(pos(v)), cy: Y(v[3]), r: 7, fill: pc >= 1 ? 'var(--accent2)' : 'var(--accent)', stroke: INK, 'stroke-width': 1.3 }, c);
@@ -231,7 +234,7 @@ function drawEval(k, showF) {  // k from 0 (plain mean) to 1 (calibrated), in th
   formula(pa * (1 - pc), 0, [['x', 1], [' = '], ['\u03bc', 1], [' \u2212 '], ['\u03c3', 1]]);
   formula(pc, 0, [['x', 1], [' = \u2212 8.67 + 1.179 \u00d7 ('], ['\u03bc', 1], [' \u2212 '], ['\u03c3', 1], [')']]);
   /* the forecast shows only once the calibration animation has finished, so its label never overlaps the step labels */
-  if (showF && k >= 1) { const F = DATA.forecast; svg('circle', { cx: X(F.pred), cy: Y(F.judged), r: 9, fill: '#c9562f', stroke: INK, 'stroke-width': 1.3 }, c); svg('text', { x: X(F.pred) - 14, y: Y(F.judged) + 4, 'font-size': 11, 'text-anchor': 'end', style: 'fill:#c9562f' }, c).textContent = `${F.build}: forecast ${F.pred}, judged ${F.judged}, error 0.00`; }
+  if (showF && k >= 1) { const F = DATA.forecast, fx = xs(F.pred), fy = Y(F.judged); svg('circle', { cx: fx, cy: fy, r: 9, fill: '#c9562f', stroke: INK, 'stroke-width': 1.3 }, c); svg('text', { x: fx + 15, y: fy - 2, 'font-size': 11, 'font-weight': 600, style: 'fill:#c9562f' }, c).textContent = 'Final submission'; svg('text', { x: fx + 15, y: fy + 12, 'font-size': 11, style: 'fill:#c9562f' }, c).textContent = `forecast ${F.pred}, judged ${F.judged}`; }
 }
 hooks['s-eval'] = {
   enter() { this.k = 0; drawEval(0, false); },
