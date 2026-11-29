@@ -1,14 +1,14 @@
 diff --git a/rcpolicy/agent.py b/rcpolicy/agent.py
-index ad94d7e..f89174e 100644
+index ad94d7e..59d5d04 100644
 --- a/rcpolicy/agent.py
 +++ b/rcpolicy/agent.py
-@@ -143,4 +143,6 @@ class Agent:
-     def _start(self, obs: dict) -> None:
-         self._apply_task_flags(obs.get('task_id', ''))
-+        self._paint_home = obs if os.environ.get('RCP_PAINT_SUPPORT') == '1' and obs.get('step',0) == 0 else None
+@@ -154,4 +154,6 @@ class Agent:
+         real = obs.get('step', 0) == 0 and 0.5 < g0 < REAL_GRIPPER_START_MAX
+         self.robot.set_real_camera(real)
++        self._paint_home = obs if not real and obs.get('step', 0) == 0 and os.environ.get('RCP_PAINT_SUPPORT') == '1' else None
 +        self._paint_pixels = None
-         self.episode = obs.get('episode_id')
-         self.act_time = 0.0
+         self._real_off = set()
+         from . import c2plan as _c2
 @@ -252,4 +254,13 @@ class Agent:
          if bolts:
              b = max(bolts, key=lambda n: G.KIT[world.parts[n].part_id]['L'])
