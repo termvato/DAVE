@@ -140,7 +140,7 @@
 +                dq = cand - cur
 +                if np.max(np.abs(dq)) > el.STEP_SAFE or flange_speed(self.kin, cand, dq) > cap:
 +                    break
-+                if el.rot_angle(self.kin.fk(cand)[1], R_prev) > wmax * el.DT:
++                if el.rot_angle(self.kin.fk(cand)[1], R_prev) > wmax * 0.05:
 +                    break
 +                j += 1
 +            tgt = qs[min(j + 1, n - 1)] if j == i else qs[j]
