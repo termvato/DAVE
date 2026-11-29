@@ -788,14 +788,17 @@ def tray_place(ctl: Ctl, sc, name: str) -> None:
         else:
             p_cmd, _ = ctl.kin.fk(ctl.env.target)
             lag0 = tool_lag(ctl)
+            prev_pa_z = float(ctl.kin.fk(ctl.env.data.qpos[:6].copy())[0][2])
             release_low_z = tray.floor_z + max(drop + 0.004, 0.026)
             v_fast = 0.35 if clear_ok else X.P.v_near
             v_end = 0.16 if clear_ok else X.P.v_contact
             slow_h = 0.016 if clear_ok else 0.025
-            for _ in range(200):
+            for step_i in range(200):
+                pa_z = float(ctl.kin.fk(ctl.env.data.qpos[:6].copy())[0][2])
                 dl = tool_lag(ctl) - lag0
-                if dl[2] > _f("SK_ZSTOP", 0.0025):
+                if step_i > 0 and dl[2] < -_f("SK_ZSTOP", 0.0025) and pa_z >= prev_pa_z - 0.0005:
                     break
+                prev_pa_z = pa_z
                 if clear_ok and sc.env._seat_ok(name, tray) and sc.lowest_z(name) <= release_low_z:
                     break
                 d = pg - p_cmd
