@@ -54,6 +54,11 @@ Start here: `SETUP_DISCORD.md`, then `PLAN.md`, then `pre_event/briefing_2026112
 - **Active tracks & rival bar:**
   - Track A: SmolVLA (`lerobot/smolvla_base`, Apache-2.0, 16-action chunks, offline tokenizer); π0.5 full fine-tune planned (verify PaliGemma license).
   - Track B/C: scripted MuJoCo expert hits 98/100 on `bolt_to_tray` (109.4 pts). Organiser reference `w3joe/rc-qwen-visionik-policy` (Qwen3-VL-8B + vision/Inverse Kinematics) already finishes 16/24 judged episodes (`tracks/D_eval/intel/rivals.md`).
+- **Internal scorer that predicts the judged score (Track D, issue [#46](https://github.com/termvato/DAVE/issues/46)):**
+  - What it is: `dave_eval.py --set like --reps 32` runs the two public tasks plus nine of our own tasks whose score history follows each of the four hidden judged rows (`tracks/D_eval/like_set.json`), 32 seeds each. `report.py judged --base A.json --cand B.json --anchor sub-NN` then predicts the judged total of build B as the judged total of A plus the contest-weighted change on scenes both builds finish.
+  - Why it is good: it compares two builds on the same scenes, so scene luck cancels, and it starts from a real judged score instead of an absolute local level. The older 8-seed proxy had no skill on build-to-build changes (correlation about zero over sub-10 to sub-25, because one lost finish in 8 seeds moves a task by 11 points).
+  - Measured (Modal, 32 seeds, normal mode): sub-22 to sub-24 predicted +3.75 [+3.26, +4.25], judged +7.95; sub-24 to sub-25 predicted +0.87 [+0.42, +1.31], judged +2.11. The plain proxy on this set reads 88.32 / 92.80 / 93.80 against judged 84.81 / 92.76 / 94.87.
+  - Limit: right direction and right ranking on both steps, about half the judged size. The judged run uses 4 fixed starts per task, so one start that flips between failed and finished is worth 4.1 on the total, and no local average can see which fixed start that is. Read a predicted gain as a floor on a real gain, and the listed finish flips as the upside.
 - **Portal (Discord login):** [Policy runs](https://www.aiengine.exchange/sessions/045d4495-f69a-4c4a-bd6c-91b3394e84c3/policy) · [Perks & Credits](https://www.aiengine.exchange/sessions/045d4495-f69a-4c4a-bd6c-91b3394e84c3/perks)
 
 ### Training time and cost (Figure T2)
