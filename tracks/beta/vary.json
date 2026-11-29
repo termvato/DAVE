@@ -153,7 +153,7 @@
    "where": "engine",
    "scaled": false,
    "label": "Share of episodes with a randomly coloured fixture",
-   "basis": "off in every preset since 28 Nov night: the judged and the real fixture are always cyan, so only its brightness and the light's colour vary (the engine profile: fixture shade \u00b16 % public / \u00b112 % wide, light 3800-7800 K)"
+   "basis": "off in every preset since 28 Nov night: the judged and the real fixture are always cyan, so only its brightness and the light's colour vary (the engine profile: fixture shade ±6 % public / ±12 % wide, light 3800-7800 K)"
   },
   "start_arm": {
    "sd": 0.2,
@@ -237,6 +237,33 @@
    "scaled": false,
    "label": "Share of recorded demos with noisy execution (2 to 8 mrad per step)",
    "basis": "track beta's data setting (recorder only): the executed target is noisy, the stored clean label is not"
+  },
+  "fixture_back_m": {
+   "sd": 0.021,
+   "max": 0.05,
+   "where": "engine",
+   "scaled": false,
+   "draws": false,
+   "label": "Fixture moved towards the robot, -x (m, fixed)",
+   "basis": "measured on the organisers' recordings (issue 118): joint encoders at the nut release put the real fixture 21 mm closer to the robot than the simulator's nominal and 2 mm to the side; the wrist camera says 19 mm, the side cameras 30 mm. A fixed shift, not a spread: for rehearsals of real-arm mode only"
+  },
+  "fixture_side_m": {
+   "sd": 0.002,
+   "max": 0.05,
+   "where": "engine",
+   "scaled": false,
+   "draws": false,
+   "label": "Fixture moved in -y (m, fixed)",
+   "basis": "measured on the organisers' recordings (issue 118): joint encoders at the nut release put the real fixture 21 mm closer to the robot than the simulator's nominal and 2 mm to the side; the wrist camera says 19 mm, the side cameras 30 mm. A fixed shift, not a spread: for rehearsals of real-arm mode only"
+  },
+  "fixture_left_m": {
+   "sd": 0.0,
+   "max": 0.05,
+   "where": "engine",
+   "scaled": false,
+   "draws": false,
+   "label": "Fixture moved in +y (m, fixed)",
+   "basis": "measured on the organisers' recordings (issue 118): joint encoders at the nut release put the real fixture 21 mm closer to the robot than the simulator's nominal and 2 mm to the side; the wrist camera says 19 mm, the side cameras 30 mm. A fixed shift, not a spread: for rehearsals of real-arm mode only"
   }
  },
  "presets": {

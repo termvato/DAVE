@@ -354,6 +354,21 @@ def _patch() -> None:
             old.close()
         return manager_reset(self, body)
 
+    from rc_engine.tasks import variation as V
+
+    draw_fixture = V.draw_fixture
+
+    def vary_draw_fixture(ep: Any, *args: Any, **kwargs: Any) -> None:
+        """The engine's own fixture draw, then the fixed shift of the real cell (issue 118). Applied here, before
+        the layout, so that a part that starts leaning on the fixture leans on the moved one."""
+        draw_fixture(ep, *args, **kwargs)
+        back = CFG.get("fixture_back_m", 0.0)
+        side = CFG.get("fixture_side_m", 0.0) - CFG.get("fixture_left_m", 0.0)
+        if back or side:
+            fx = ep.fixture
+            ep.fixture = type(fx)(fx.x - back, fx.y - side, fx.yaw)
+
+    V.draw_fixture = vary_draw_fixture
     env_cls.reset, env_cls._apply_episode, env_cls._apply_cameras = vary_reset, vary_apply_episode, vary_apply_cameras
     env_cls._home, env_cls._initial_state, E.EpisodeManager.reset = vary_home, vary_initial_state, vary_manager_reset
 
