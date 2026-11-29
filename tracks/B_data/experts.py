@@ -1355,13 +1355,12 @@ def _optimize_goal_order(ctl: Ctl, sc: Scene, goals: list) -> list:
             d = max(d, float(np.max(np.abs(dq))) / 0.049)
         return d
 
-    drop_q_cache: dict[tuple[int, int], np.ndarray | None] = {}
+    drop_q_cache: dict[tuple[int, int, int], np.ndarray | None] = {}
 
-    def get_drop_q(xy: np.ndarray, z: float, q_ref: np.ndarray | None) -> np.ndarray | None:
-        key = (int(round(float(xy[0]) * 100)), int(round(float(xy[1]) * 100)))
+    def get_drop_q(xy: np.ndarray, z: float) -> np.ndarray | None:
+        key = (int(round(float(xy[0]) * 1000)), int(round(float(xy[1]) * 1000)), int(round(z * 1000)))
         if key not in drop_q_cache:
-            q_ik, err = ctl.kin.ik(np.array([xy[0], xy[1], z]), topdown_R(0.0),
-                                   q_ref if q_ref is not None else q_start, iters=30)
+            q_ik, err = ctl.kin.ik(np.array([xy[0], xy[1], z]), topdown_R(0.0), q_start, iters=30)
             drop_q_cache[key] = q_ik if err < 0.01 else None
         return drop_q_cache[key]
 
@@ -1385,7 +1384,7 @@ def _optimize_goal_order(ctl: Ctl, sc: Scene, goals: list) -> list:
             else:
                 dxy = np.array(seat.xy, float)
                 dp = np.array([dxy[0], dxy[1], seat.top_z + 0.15])
-            dq = get_drop_q(dxy, float(dp[2]), qp)
+            dq = get_drop_q(dxy, float(dp[2]))
             cost += leg_cost(pp, qp, dp, dq)
             p_cur, q_cur = dp, dq
         if cost < best_cost:
