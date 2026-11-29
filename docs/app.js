@@ -73,7 +73,7 @@ const NODES = [  // same layout and colours as the poster (design space 1684 x 3
   { id: 'viz', slide: 's-viz', name: 'Solid visualization', desc: 'a photoreal twin of the room', x: 410, y: 300, c: ['#7a5bb5', '#ebe5f6'], to: ['synth', 'real'] },
   { id: 'expert', slide: 's-expert', name: 'Scripted expert', desc: 'plans every task', x: 410, y: 100, c: ['#8a6a2f', '#f3ead8'], to: ['policy', 'synth'] },
   { id: 'synth', slide: 's-synth', name: 'Synthetic data', desc: 'expert demos at scale', x: 730, y: 300, c: ['#3f8a5c', '#e1f0e6'], to: ['bets'] },
-  { id: 'bets', slide: 's-bets', name: 'Learned policies', desc: 'dead end', x: 1050, y: 300, c: ['#7d7b74', '#ebe9e2'], to: [], dead: true },
+  { id: 'bets', slide: 's-bets', name: 'VLAs', desc: 'not enough time', x: 1050, y: 300, c: ['#7d7b74', '#ebe9e2'], to: [], dead: true },
   { id: 'policy', slide: 's-policy', name: 'The policy', desc: 'MoS: Mixture of Stuff', x: 705, y: 80, w: 290, h: 108, c: ['#b07a1c', '#f6ecd6'], to: ['real'] },
   { id: 'real', slide: 's-real', name: 'Real-arm readiness', desc: 'calibrated on real frames', x: 1050, y: 200, c: ['#b0487a', '#f6e3ec'], to: ['race'] },
   { id: 'race', slide: 's-race', name: 'The leaderboard', desc: 'rank 2 of 21', x: 1370, y: 150, c: ['#2b8a94', '#dff0f1'], to: [] },
