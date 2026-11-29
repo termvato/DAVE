@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import math
+import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,7 +23,7 @@ if str(ENGINE) not in sys.path:
 import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 
-from rc_engine.embodiment import HOME_Q  # noqa: E402
+from rc_engine.embodiment import HOME_Q, PHYSICS_DT, SERVOJ_LOOKAHEAD  # noqa: E402
 from rc_engine.schema import JointDelta  # noqa: E402
 from rc_engine.tasks.tabletop import TabletopEnv  # noqa: E402
 
@@ -30,6 +31,7 @@ DT = 0.05
 FIXTURE_CLEARANCE = 0.012  # m: planned robot poses keep ~1 cm off the fixture (touching it costs >150 N)
 STEP_MAX = 0.05  # rad per control step (API clamp)
 STEP_SAFE = 0.049  # stay just under the clamp
+LOOKAHEAD_RETAIN = (1 - PHYSICS_DT / SERVOJ_LOOKAHEAD) ** round(DT / PHYSICS_DT)
 
 
 class EpisodeDone(Exception):
@@ -249,10 +251,17 @@ class Ctl:
         self.noise_active = False  # noise only in free-space moves (fast lines, joint moves)
         self.noise_rng = np.random.default_rng(0)
         self.last_clean = None
+        self.dampstop = os.environ.get("RC_DAMPSTOP") == "1"
+        self._damp_reference = None
+        self._damp_cmd = env.q_cmd.copy() if self.dampstop else None
+        self._damp_shadow = None
+        self._damp_active = False
 
     # -- state
     @property
     def q(self) -> np.ndarray:
+        if self._damp_reference is not None:
+            return self._damp_reference.copy()
         return self.env.target.copy()
 
     def tcp(self) -> tuple[np.ndarray, np.ndarray]:
@@ -270,6 +279,16 @@ class Ctl:
         if grip is not None:
             self.grip = float(np.clip(grip, 0.0, 1.0))
         delta = np.clip(np.asarray(q_des) - self.env.target, -STEP_SAFE, STEP_SAFE)
+        reference = None
+        if self.dampstop and self.noise_std == 0 and (self._damp_active or self._damp_reference is not None):
+            start = self.q
+            reference = np.clip(start + np.clip(q_des - start, -STEP_SAFE, STEP_SAFE), self.kin.lo, self.kin.hi)
+            raw = np.clip(reference - self.env.target, -STEP_SAFE, STEP_SAFE)
+            delta = raw
+            if self._damp_active:
+                inverse = (reference - LOOKAHEAD_RETAIN * self._damp_cmd) / (1 - LOOKAHEAD_RETAIN)
+                lead = np.clip(inverse, self.kin.lo, self.kin.hi) - self.env.target
+                delta = self._safe_lead(raw, lead, reference)
         # clean label (what the expert wants), then optional execution noise (data generation only)
         self.last_clean = (self.env.target + delta, self.grip)
         if self.noise_std > 0 and self.noise_active:
@@ -278,6 +297,10 @@ class Ctl:
         if self.on_step is not None:
             self.on_step("pre", action)
         res = self.env.step(action)
+        if self.dampstop:
+            self._damp_cmd += (1 - LOOKAHEAD_RETAIN) * (self.env.target - self._damp_cmd)
+            self._damp_reference = reference if self._damp_active or (
+                reference is not None and np.max(np.abs(reference - self.env.target)) > 1e-9) else None
         self.last = res
         self.log.steps += 1
         if self.on_step is not None:
@@ -286,23 +309,67 @@ class Ctl:
             self.done = True
             raise EpisodeDone()
 
+    def _safe_lead(self, raw, lead, reference):
+        env = self.env
+        delta = np.clip(lead, -STEP_SAFE, STEP_SAFE)
+        if np.max(np.abs(delta - raw)) < 1e-5:
+            return raw
+        if self._damp_shadow is None:
+            self._damp_shadow = copy.copy(env)
+            self._damp_shadow.data = mujoco.MjData(env.model)
+        shadow = self._damp_shadow
+        grip = env.grip_closed_ctrl + self.grip * (env.grip_open_ctrl - env.grip_closed_ctrl)
+        data = shadow.data
+        flange = env.model.body("flange").id
+
+        def preview(first):
+            mujoco.mj_copyData(data, env.model, env.data)
+            shadow.protective_stop = None
+            shadow.safety_peaks = dict.fromkeys(env.safety_peaks, 0.0)
+            target, cmd = env.target, self._damp_cmd
+            positions = []
+            for k in range(6):
+                dq = first if k == 0 else np.clip(reference - target, -STEP_SAFE, STEP_SAFE)
+                nxt = np.clip(target + dq, self.kin.lo, self.kin.hi)
+                scale = env._speed.scale_step(target, nxt - target)[0]
+                target = target + scale * (nxt - target)
+                cmd = shadow._drive(data, target, cmd, dq * scale / DT, grip)
+                shadow._refresh_scene_kinematics()
+                shadow._check_box(data)
+                positions.append(data.xpos[flange].copy())
+            drift = np.max(np.linalg.norm(np.asarray(positions) - positions[-1], axis=1))
+            safe = shadow.protective_stop is None and shadow.safety_peaks["tcp_force_n"] < 135
+            return drift, safe
+
+        baseline, _ = preview(raw)
+        for fraction in (1.0, 0.5, 0.25):
+            trial = raw + fraction * (delta - raw)
+            drift, safe = preview(trial)
+            if safe and drift < baseline:
+                return trial
+        return raw
+
     def hold(self, n: int, grip: float | None = None) -> None:
+        target = self._damp_reference
         for _ in range(n):
-            self.step_to(self.env.target, grip)
+            self.step_to(self.env.target if target is None else target, grip)
 
     def settle(self, tol: float = 0.002, max_n: int = 30, grip: float | None = None) -> None:
         """Hold the target until the measured joints catch up."""
+        target = self._damp_reference
         for _ in range(max_n):
-            if np.max(np.abs(self.env.data.qpos[:6] - self.env.target)) < tol:
+            goal = self.env.target if target is None else target
+            if (np.max(np.abs(self.env.data.qpos[:6] - goal)) < tol
+                    and (target is None or np.max(np.abs(self.env.target - goal)) <= 1e-9)):
                 return
-            self.step_to(self.env.target, grip)
+            self.step_to(goal, grip)
 
     def servo(self, q_des: np.ndarray | None = None, tol: float = 0.0015, max_n: int = 30, gain: float = 0.6,
               grip: float | None = None) -> float:
         """Reach q_des with the MEASURED joints: integral correction of the commanded target against
         steady-state servo error (large in some wrist poses under load). Returns the final max error."""
-        q_des = self.env.target.copy() if q_des is None else np.asarray(q_des, float).copy()
-        cmd = self.env.target.copy()
+        q_des = self.q if q_des is None else np.asarray(q_des, float).copy()
+        cmd = self.q
         err = float("inf")
         for _ in range(max_n):
             e = q_des - self.env.data.qpos[:6]
@@ -312,7 +379,7 @@ class Ctl:
             cmd = cmd + gain * e * (np.abs(self.env.data.qvel[:6]).max() < 0.05)
             cmd = np.clip(cmd, q_des - 0.12, q_des + 0.12)
             self.step_to(cmd, grip)
-        self.servo_offset = self.env.target - q_des
+        self.servo_offset = self.q - q_des
         return err
 
     # -- motions
@@ -335,7 +402,7 @@ class Ctl:
         return qs
 
     def follow(self, qs: list[np.ndarray], vmax: float = 0.5, grip: float | None = None,
-               final_tol: float = 1e-4, wmax: float = 3.0) -> None:
+               final_tol: float = 1e-4, wmax: float = 3.0, *, damp_stop: bool = False) -> None:
         """Retime a dense joint path: per step, the farthest waypoint within the joint clamp and vmax."""
         if not qs:
             return
@@ -343,15 +410,16 @@ class Ctl:
         if self.noise_active and self.noise_std > 0:
             final_tol = max(final_tol, 0.02)
         try:
-            self._follow(qs, vmax, grip, final_tol, wmax)
+            self._follow(qs, vmax, grip, final_tol, wmax, self.dampstop and damp_stop)
         finally:
             self.noise_active = False
+            self._damp_active = False
 
-    def _follow(self, qs, vmax, grip, final_tol, wmax) -> None:
+    def _follow(self, qs, vmax, grip, final_tol, wmax, damp_stop) -> None:
         i, n = -1, len(qs)
-        p_prev, R_prev = self.kin.fk(self.env.target)
+        p_prev, R_prev = self.kin.fk(self.q)
         for _guard in range(4 * n + 200):
-            cur = self.env.target
+            cur = self.q
             j = i
             while j + 1 < n:
                 cand = qs[j + 1]
@@ -362,21 +430,22 @@ class Ctl:
                     break
                 j += 1
             tgt = qs[min(j + 1, n - 1)] if j == i else qs[j]  # j == i: next point too far, the clip moves part way
+            self._damp_active = damp_stop and n - j <= 5
             self.step_to(tgt, grip)
-            p_prev, R_prev = self.kin.fk(self.env.target)
+            p_prev, R_prev = self.kin.fk(self.q)
             i = j
-            if i >= n - 1 and np.max(np.abs(qs[-1] - self.env.target)) <= final_tol:
+            if i >= n - 1 and np.max(np.abs(qs[-1] - self.q)) <= final_tol:
                 return
 
-    def line(self, p1, R1, vmax=0.5, grip=None, wmax=3.0) -> None:
+    def line(self, p1, R1, vmax=0.5, grip=None, wmax=3.0, *, damp_stop: bool = False) -> None:
         qs = self.plan_line(np.asarray(p1, float), R1)
-        self.follow(qs, vmax, grip, wmax=wmax)
+        self.follow(qs, vmax, grip, wmax=wmax, damp_stop=damp_stop)
 
     def goto(self, p: np.ndarray, R: np.ndarray, grip=None, check_parts: bool = True, n_check: int = 10,
              ignore: tuple = (), step: float = STEP_SAFE) -> bool:
         """Joint-space move (fastest) to an IK solution of (p, R): several IK seeds, the collision-free one
         nearest the current target, path sampled for collisions. Returns False (no motion) if none found."""
-        q0 = self.env.target.copy()
+        q0 = self.q
         seeds = [q0, np.array(HOME_Q)]
         if self.last_goto is not None:
             seeds.append(self.last_goto)
@@ -410,7 +479,7 @@ class Ctl:
 
     def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE) -> None:
         """Straight line in joint space at `step` rad per control step on the fastest joint."""
-        q0 = self.env.target.copy()
+        q0 = self.q
         d = q1 - q0
         n = max(1, int(math.ceil(np.max(np.abs(d)) / min(step, STEP_SAFE))))
         self.noise_active = True

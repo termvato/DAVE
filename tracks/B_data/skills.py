@@ -408,10 +408,15 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
             ctl.servo(ctl.q, tol=0.0008, max_n=10)
     ctl.phase(f"release {name}")
     soft_release(ctl, 0.5)
-    ctl.hold(2)
+    env = ctl.env
+    settled = (ctl.dampstop and name not in env._contact_parts()
+               and np.linalg.norm(env.data.cvel[env.part_body[name]][3:]) <= 0.005
+               and np.max(np.abs(env.data.qvel[:6])) <= 0.03
+               and any(g.part == name and env.goal_quality(g)[0] == 1.0 for g in env.task.goals))
+    ctl.hold(1 if settled else 2)
     p, R = ctl.cmd_pose()
     try:
-        ctl.line(p - R[:, 2] * 0.04 + np.array([0, 0, 0.02]), R, vmax=X.P.v_near)
+        ctl.line(p - R[:, 2] * 0.04 + np.array([0, 0, 0.02]), R, vmax=X.P.v_near, damp_stop=True)
     except ExpertFailure:
         pass
     X.safe_retreat(ctl, 0.25)

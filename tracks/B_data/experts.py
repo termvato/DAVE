@@ -225,9 +225,9 @@ def release(ctl: Ctl, width_open: float = 0.6) -> None:
     ctl.hold(P.open_steps, grip=width_open)
 
 
-def retreat(ctl: Ctl, dz: float = 0.06) -> None:
+def retreat(ctl: Ctl, dz: float = 0.06, *, damp_stop: bool = False) -> None:
     p, R = ctl.cmd_pose()
-    ctl.line(p + np.array([0, 0, dz]), R, vmax=P.v_free)
+    ctl.line(p + np.array([0, 0, dz]), R, vmax=P.v_free, damp_stop=damp_stop)
 
 
 # ----------------------------------------------------------------------------- grasp planners
@@ -420,7 +420,7 @@ def expert_bolt_to_tray(ctl: Ctl) -> None:
             else:
                 pick_washer(ctl, sc, name)
             tray_place(ctl, sc, name)
-            retreat(ctl)
+            retreat(ctl, damp_stop=True)
             ctl.hold(12)
             return
         except ExpertFailure as exc:
@@ -550,7 +550,10 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     z_travel = max(pg[2] + 0.04, BLOCK_TOP + P.clear + (pg[2] - target_z) + 0.5 * part.thickness)
     ctl.phase(f"transit {name}")
     transit_to(ctl, pg, Rg, z_travel)
-    ctl.settle(tol=0.002, max_n=8)
+    env = ctl.env
+    other_goals_precise = ctl.dampstop and all(
+        g.part == name or env.goal_quality(g)[0] == 1.0 for g in env.task.goals)
+    ctl.settle(tol=0.0025 if other_goals_precise else 0.002, max_n=8)
     ctl.phase(f"release {name}")
     release(ctl, 0.75)
     retreat(ctl, 0.05)
