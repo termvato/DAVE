@@ -53,13 +53,24 @@ index fc3640e..c8343b3 100644
          hits = self.kin.contacts(q, ignore_parts=not check_parts, clearance=clearance)
          hits = [h for h in hits if not any(n in h[0] or n in h[1] for n in ignore)]
 diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
-index 5007d99..13a6a86 100644
+index 5007d99..beb61bb 100644
 --- a/rcpolicy/bexpert/experts.py
 +++ b/rcpolicy/bexpert/experts.py
-@@ -62,6 +62,7 @@ class P:
+@@ -15,6 +15,7 @@ from expert_lib import (Ctl, EpisodeDone, ExpertFailure, axis_angle_R, rot_angle
+
+ TABLE_Z = 0.0
+ BLOCK_TOP = 0.115
++_DEFAULT_CONTACT_PROFILE = (0.02, 0.08)  # slow zone (m), contact speed (m/s)
+
+ # Gripper command -> inner pad gap (m) and pad tip depth along the approach from gripperframe (m), measured.
+ _G = np.array([0.0, 0.2, 0.4, 0.6, 1.0])
+@@ -60,8 +61,8 @@ class P:
+     topple_v = 0.2
+     straighten_all = 1 # straighten light bolts in hand too (always on for heavy ones)
      pad_clear = 0.03   # pad tips this far above the fixture top when passing over it
-     slow_zone = 0.02   # last metres before a contact at v_contact
-     v_contact = 0.08
+-    slow_zone = 0.02   # last metres before a contact at v_contact
+-    v_contact = 0.08
++    slow_zone, v_contact = _DEFAULT_CONTACT_PROFILE
 +    nut_fast = os.environ.get("RC_NUT_FAST") == "1"
 
 
@@ -133,7 +144,7 @@ index 5007d99..13a6a86 100644
      ctl.phase(f"close {name}")
      ctl.hold(P.close_steps, grip=0.0)
      g_meas = ctl.env._obs().gripper if False else gripper_meas(ctl)
-@@ -198,16 +205,25 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
+@@ -198,16 +205,26 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
      return pg, Rg
 
 
@@ -155,7 +166,8 @@ index 5007d99..13a6a86 100644
 -        descend_slow(ctl, p_goal, R_goal, grip)
 +        if fast_nut:
 +            ctl.phase(f"lower {fast_nut}")
-+        if tray_drop:
++        # The camera policy can set a longer, slower zone for uncertain tray grasps.
++        if tray_drop and (P.slow_zone, P.v_contact) == _DEFAULT_CONTACT_PROFILE:
 +            # The planned drop ends above the tray floor with the jaws still clear.
 +            ctl.line(p_goal, R_goal, vmax=P.v_near, grip=grip)
 +        else:
@@ -163,7 +175,7 @@ index 5007d99..13a6a86 100644
 
 
  def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
-@@ -358,9 +374,10 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
+@@ -358,9 +375,10 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
      pts = part_extreme_points(part, R_part)
      low = min(float(q[2]) for q in pts) + float((Rg @ centre_l)[2])
      pg[2] = tray.floor_z + drop - low
@@ -176,7 +188,7 @@ index 5007d99..13a6a86 100644
      ctl.phase(f"release {name}")
      release(ctl)
 
-@@ -508,7 +525,7 @@ def topple_nut(ctl: Ctl, sc: Scene, name: str) -> None:
+@@ -508,7 +526,7 @@ def topple_nut(ctl: Ctl, sc: Scene, name: str) -> None:
      start = pos - n * (0.5 * part.thickness + 0.012)
      gz = tip_z + tip_depth(0.0)
      ctl.phase(f"topple {name}")
@@ -185,7 +197,7 @@ index 5007d99..13a6a86 100644
      descend_slow(ctl, np.array([start[0], start[1], gz]), Rg, 0.0)
      end = pos + n * (0.5 * part.thickness + P.topple_stroke)
      ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=P.topple_v, grip=0.0)
-@@ -525,7 +542,7 @@ def pick_nut(ctl: Ctl, sc: Scene, name: str) -> None:
+@@ -525,7 +543,7 @@ def pick_nut(ctl: Ctl, sc: Scene, name: str) -> None:
      top = pos[2] + 0.5 * part.thickness
      tip_z = top - 0.011
      p = np.array([pos[0], pos[1], tip_z + tip_depth(g)])
@@ -194,7 +206,7 @@ index 5007d99..13a6a86 100644
      lift(ctl, 0.05, v=P.v_free)
      if not holding(ctl, name):
          raise ExpertFailure(f"{name} dropped on lift")
-@@ -547,9 +564,10 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+@@ -547,9 +565,10 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
      if i is None:
          raise ExpertFailure("no feasible nut placement")
      pg, Rg = cands[i]
@@ -207,7 +219,7 @@ index 5007d99..13a6a86 100644
      ctl.settle(tol=0.002, max_n=8)
      ctl.phase(f"release {name}")
      release(ctl, 0.75)
-@@ -923,6 +941,9 @@ def expert_bolt_and_nut(ctl: Ctl) -> None:
+@@ -923,6 +942,9 @@ def expert_bolt_and_nut(ctl: Ctl) -> None:
              ctl.hold(2, grip=1.0)
              safe_retreat(ctl)
      if not P.nut_first:
