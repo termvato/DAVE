@@ -1,0 +1,19 @@
+episodes 90 | real mode detected 89 | fit line 89 | no fit [(51, False)]
+plain two-distance selector on all fits: recorded 83 nominal 6
+  nominal: 59 tray fit mm [591.3, 11.6] iou 0.54 margin -8.1 mm, arm off home by 0.218 rad
+  nominal: 74 tray fit mm [584.6, 7.0] iou 0.37 margin -1.0 mm, arm off home by 0.075 rad
+  nominal: 76 nut fit mm [587.2, 7.3] iou 0.83 margin -3.6 mm, arm off home by 0.277 rad
+  nominal: 79 nut fit mm [582.8, 19.0] iou 0.89 margin -0.3 mm, arm off home by 0.584 rad
+  nominal: 81 nut fit mm [585.7, 13.2] iou 0.64 margin -2.7 mm, arm off home by 0.095 rad
+  nominal: 87 bolt fit mm [591.0, 13.4] iou 0.79 margin -8.0 mm, arm off home by 0.512 rad
+at home (<=0.01 rad) with a fit: 75 -> recorded 75 , nominal 0
+off home at step 0: 14 [59, 60, 61, 63, 69, 71, 74, 76, 78, 79, 80, 81, 86, 87] -> patch default (recorded)
+home, no fit: [51]
+all fits n=89 | dx mm mean -19.3 sd 4.3 min -27.2 median -20.0 max -2.7 | dy mm mean -0.2 sd 7.3 min -10.0 median -2.5 max 30.0 | yaw deg mean -0.5 sd 1.0 min -4.0 median -0.5 max 1.6 | iou mean 0.7 sd 0.2 min 0.3 median 0.7 max 1.0
+home fits n=75 | dx mm mean -20.5 sd 2.1 min -26.5 median -20.3 max -17.1 | dy mm mean -0.6 sd 7.6 min -10.0 median -3.0 max 30.0 | yaw deg mean -0.5 sd 1.0 min -3.5 median -0.5 max 1.6 | iou mean 0.7 sd 0.2 min 0.3 median 0.7 max 0.9
+home, tray n=40 | dx mm mean -20.9 sd 2.1 min -26.5 median -20.6 max -17.5 | dy mm mean 1.2 sd 9.2 min -5.2 median -2.6 max 30.0 | yaw deg mean -0.4 sd 1.0 min -3.1 median -0.4 max 1.4 | iou mean 0.6 sd 0.2 min 0.3 median 0.7 max 0.8
+home, nut n=20 | dx mm mean -20.4 sd 2.1 min -24.0 median -20.3 max -17.1 | dy mm mean -2.2 sd 3.5 min -5.1 median -3.4 max 9.3 | yaw deg mean -0.6 sd 0.8 min -2.9 median -0.7 max 1.6 | iou mean 0.6 sd 0.1 min 0.3 median 0.7 max 0.8
+home, bolt n=15 | dx mm mean -19.4 sd 1.2 min -21.8 median -19.7 max -17.3 | dy mm mean -3.4 sd 5.4 min -10.0 median -3.1 max 6.6 | yaw deg mean -0.8 sd 0.9 min -3.5 median -0.8 max 0.4 | iou mean 0.7 sd 0.1 min 0.4 median 0.7 max 0.9
+margin to the boundary, home fits (mm, + = recorded side): min 5.6 five smallest [5.6, 6.0, 6.0, 6.0, 6.6] median 10.0 max 16.0
+histogram of the margin (3 mm bins): [(3, 1), (6, 24), (9, 35), (12, 13), (15, 2)]
+home fits with iou < 0.5: 16 their margins [10.0, 11.1, 11.6, 12.2, 12.7, 12.8, 12.9, 12.9, 13.1, 13.1, 13.2, 13.2, 13.6, 13.8, 13.8, 16.0]
