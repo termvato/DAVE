@@ -219,7 +219,7 @@ function drawEval(k, showF) {  // k from 0 (plain mean) to 1 (calibrated), in th
     }
   }
   if (pa > 0.5 && pc < 1) for (const g of groups) { const v = g.v[g.v.length - 1]; svg('text', { x: X((v[0] + v[1]) / 2), y: Y(v[3]) - 9, 'font-size': 17, 'font-style': 'italic', 'text-anchor': 'middle', style: `fill:#d11f1f;font-family:${MATH}`, 'fill-opacity': (1 - pc) * cl((pa - 0.5) * 2) }, c).textContent = '\u03c3'; }
-  if (pa > 0 && pc < 1) {
+  if (pa > 0 && k < 1) {  // k, not pc: rounding left pc a hair under 1 at the end, which kept this label on screen under the forecast
     const msg = pc > 0 ? 'Then rescale with one straight line' : po > 0.5 ? 'Subtract the standard deviation' : 'Standard deviation \u03c3: how much a build\u2019s runs vary';
     svg('text', { x: X(lo) + 12, y: Y(hi) + 20, 'font-size': 13.5, 'font-weight': 600, style: 'fill:#d11f1f', 'fill-opacity': Math.min(1, pa * 2) }, c).textContent = msg;
   }

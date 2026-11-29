@@ -391,3 +391,4 @@ html { font-size: 1.111vw; }
 #s-sim .ub-s span { display: none; } #s-sim .ub-s b { font-size: .78rem; white-space: nowrap; } #s-sim .ub-s em { font-size: .7rem; white-space: nowrap; display: block; }
 #s-sim .ub-link { position: absolute; right: 5vw; top: 6.5vh; bottom: auto; font-size: .85rem; padding: .35em .9em; }
 #s-sim .ub-src { left: 29vw; } #s-sim .ub-cap { margin-bottom: 7vh; } #s-sim .ub-link { top: 11vh; }
+[data-theme="anthropic"] .card b.red, .card b.red { color: #d11f1f; }
