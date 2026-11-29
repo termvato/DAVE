@@ -61,7 +61,12 @@ VOL_D = modal.Volume.from_name("rc-track-d", create_if_missing=True)  # Track D 
 app = modal.App("rc-f-flux")
 
 
-SUPERSEDED = {"f7-full-sim-warm8", "f6b-full-sim-bfl-abs", "f8-full-sim-warm4"}  # trained on the measured-state labels
+SUPERSEDED = {
+    "f7-full-sim-warm8", "f6b-full-sim-bfl-abs", "f8-full-sim-warm4",  # trained on the measured-state labels
+    # withdrawn 29 Nov 00:45 London (issue #39: the lead asked to stop FLUX; only g4 on one B200 keeps running
+    # pending his answer)
+    "g1-cmd-warm8", "g2-cmd-warm4", "g3-cmd-abs8", "g5-cmd-warm-2h200", "g6-cmd-warm-b200x4", "g7-cmd-warm-b200x2",
+}
 
 
 def _run(cmd: list[str], log: Path | None = None, env: dict | None = None) -> tuple[int, list[str]]:
