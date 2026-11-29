@@ -117,8 +117,9 @@ export const DEFAULTS = {
   fastShadowSoft: 0.35,  // fast renderer: penumbra width of the dynamic shadow per metre of occluder height
   fastAoRadius: 0.04,    // fast renderer: ambient occlusion radius (m): the fixture holes are 20 to 30 mm wide
   fastAoScale: 0.8,      // fast renderer: ambient occlusion strength; 0 = no occlusion pass (set before the first draw)
-  fastSupersample: 1,    // fast renderer: 1 = 4x multisampling at the image's resolution (H100: 28 ms per step), 2 = drawn at
-                         // twice the resolution (45 ms per step; same image metrics). Set before the first draw.
+  fastSupersample: 1,    // fast renderer: 1 = 4x multisampling at the image's resolution (H100: 10 ms of GPU per step for the
+                         // 3 cameras, 18 ms per step recorded by one browser), 2 = drawn at twice the resolution (slower,
+                         // not measured since the 29 Nov speed work; same image metrics). Set before the first draw.
   ptSamples: 64,         // path tracer: samples per pixel for capture()
   ptBounces: 3,          // path tracer: bounces after the first hit
   ptAdaptive: 0.5,       // path tracer: extra adaptive samples, as a fraction of ptSamples, for noisy pixels only

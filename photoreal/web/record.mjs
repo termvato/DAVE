@@ -18,7 +18,9 @@
 //     4:2:2 then libx264 crf 18 g 2, the real cameras' delivery chain of record (camera/codec.py), in the mp4.
 //   --format h264: H.264 encoded in the page with WebCodecs (6 Mbit/s, key frame every 2 frames), copied into the
 //     mp4. Not the delivery chain: no JPEG stage, another encoder and rate control.
-// --instances N: N browsers side by side on this GPU, episodes shared between them.
+// --instances N: N browsers side by side on this GPU, episodes shared between them; a lighting is baked by the first
+// browser that needs it and loaded by the others. The GPU is the limit (H100: about 10 ms of GPU per step): 2 browsers
+// fill it, more add nothing.
 // RECORD_PYTHON: the Python with numpy and pillow for deliver_stream.py (default python3).
 import { chromium } from 'playwright';
 import { mkdir, writeFile, readFile, open, rm } from 'node:fs/promises';
@@ -73,7 +75,9 @@ async function episodeBytes(e) {
 
 // Encoders: one deliver_stream.py per (episode, camera) for --format delivery.
 const streams = new Map();  // `${id}/${cam}` -> child process
+const order = new Map();  // id -> { next step to deliver, held: later steps that arrived first, tail: the delivery in progress }
 function openStreams(id) {
+  order.set(id, { next: 0, held: new Map(), tail: Promise.resolve() });
   for (const cam of CAMS) {
     const p = spawn(PYTHON, [join(HERE, '../camera/deliver_stream.py'), join(out, `${id}_${cam}.mp4`), '--fps', String(FPS)], { stdio: ['pipe', 'ignore', 'inherit'] });
     p.done = once(p, 'exit').then(([code]) => { if (code !== 0) throw new Error(`deliver_stream.py ${id} ${cam}: exit ${code}`); });
@@ -81,6 +85,8 @@ function openStreams(id) {
   }
 }
 async function closeStreams(id) {
+  if (order.get(id).held.size) throw new Error(`episode ${id}: steps ${[...order.get(id).held.keys()]} arrived without step ${order.get(id).next}`);
+  order.delete(id);
   await Promise.all(CAMS.map(async (cam) => { const p = streams.get(`${id}/${cam}`); p.stdin.end(); await p.done; streams.delete(`${id}/${cam}`); }));
 }
 async function body(req) { const chunks = []; for await (const c of req) chunks.push(c); return Buffer.concat(chunks); }
@@ -97,10 +103,18 @@ const server = await serve(port, async (req, res, url) => {
   if (url.pathname === '/record/frames' && req.method === 'POST') {  // one step: the 3 cameras' RGBA frames, in CAMS order
     const id = url.searchParams.get('id'), buf = await body(req);
     if (buf.length !== 3 * W * H * 4) throw new Error(`step of ${id}: ${buf.length} bytes`);
-    await Promise.all(CAMS.map((cam, i) => {
-      const s = streams.get(`${id}/${cam}`).stdin;
-      return s.write(buf.subarray(i * W * H * 4, (i + 1) * W * H * 4)) ? null : once(s, 'drain');  // wait when the encoder is behind
-    }));
+    const q = order.get(id);  // the page posts several steps at once: they go to the encoders in step order
+    q.held.set(Number(url.searchParams.get('t')), buf);
+    q.tail = q.tail.then(async () => {
+      for (let b; (b = q.held.get(q.next)); q.next++) {
+        q.held.delete(q.next);
+        await Promise.all(CAMS.map((cam, i) => {
+          const s = streams.get(`${id}/${cam}`).stdin;
+          return s.write(b.subarray(i * W * H * 4, (i + 1) * W * H * 4)) ? null : once(s, 'drain');  // wait when the encoder is behind
+        }));
+      }
+    });
+    await q.tail;
     res.writeHead(204).end();
     return true;
   }
@@ -131,6 +145,7 @@ const server = await serve(port, async (req, res, url) => {
   }
   return false;
 });
+server.keepAliveTimeout = 600000;  // node closes idle connections after 5 s; a POST the browser sent on one as it closed failed ("Failed to fetch", at the start of an episode after a pause)
 
 // In the page: record one episode. Returns timings.
 async function recordEpisode({ id, count, bodies, params, lag, format, cams, W, H }) {
@@ -169,7 +184,8 @@ async function recordEpisode({ id, count, bodies, params, lag, format, cams, W, 
       return e;
     });
   }
-  let chain = Promise.resolve(), queued = 0;
+  let last = Promise.resolve();
+  const flying = [];  // steps drawn and not delivered yet
   const T = { poses: 0, shadow: 0, draw: 0, wait: 0 };  // CPU ms in the page, summed over the episode
   for (let t = 0; t < count; t++) {
     const a = performance.now();
@@ -189,24 +205,27 @@ async function recordEpisode({ id, count, bodies, params, lag, format, cams, W, 
     const read = buf.mapAsync(GPUMapMode.READ);
     const d = performance.now();
     T.poses += b - a; T.shadow += c0 - b; T.draw += d - c0;
-    queued++;
-    // Frames leave in step order; at most 3 steps wait for their read-back or their encoder.
-    chain = chain.then(async () => {
+    // Up to 6 steps wait for their read-back and their POST at once (one POST took 20 to 30 ms on Modal: one at a
+    // time held a browser at 32 steps per second); the server puts them back in step order. H.264: encoded in order.
+    const before = last;
+    last = (async () => {
       await read;
       const px = new Uint8Array(buf.getMappedRange());
       if (format === 'h264') {
+        await before;
         cams.forEach((_, i) => { const f = new VideoFrame(px.subarray(i * bytes, (i + 1) * bytes), { format: 'RGBA', codedWidth: W, codedHeight: H, timestamp: t * 50000 }); encoders[i].encode(f, { keyFrame: t % 2 === 0 }); f.close(); });
       } else {
-        const r = await fetch(`/record/frames?id=${id}`, { method: 'POST', body: new Blob([px]) });
+        const r = await fetch(`/record/frames?id=${id}&t=${t}`, { method: 'POST', body: new Blob([px]) });  // a Blob: the bytes themselves upload 30 times slower
         if (!r.ok) throw new Error(`POST frames: HTTP ${r.status}`);
       }
       buf.unmap();
       rec.pool.push(buf);
-      queued--;
-    });
-    if (queued >= 3) { const w = performance.now(); await chain; T.wait += performance.now() - w; }
+    })();
+    flying.push(last);
+    if (t % 128 === 127) gc();  // frees the Blobs already posted: the loop makes too little garbage for Chrome to collect them itself, and its blob store filled within two episodes ("Failed to fetch")
+    if (flying.length >= 6) { const w = performance.now(); await flying.shift(); T.wait += performance.now() - w; }
   }
-  await chain;
+  await Promise.all(flying);
   const t2 = performance.now();
   if (format === 'h264') {
     await Promise.all(encoders.map((e) => e.flush()));
@@ -226,7 +245,7 @@ let variations = null, adapterName = null;
 const tAll = Date.now();
 async function instance(ii) {
   const browser = await chromium.launch({ channel: 'chromium', headless: true,
-    args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--ignore-gpu-blocklist', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)] });
+    args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)] });
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('console', (m) => { if (m.type() !== 'debug' && !/404/.test(m.text())) console.log(`[page ${ii} ${m.type()}] ${m.text()}`); });
   page.on('pageerror', (e) => { throw new Error(`page error: ${e?.message} ${e?.stack ?? ''}`); });
