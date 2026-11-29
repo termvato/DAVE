@@ -193,14 +193,15 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
 def run_transit(ctl: Ctl, plan, rot_step: float, name: str | None = None) -> None:
     if L.STREAM:  # one continuous path, corners rounded with the held part in the check
         clear = X.stream_clear(ctl, name)
-        ctl.stream([x if kind == "line" else [x] for kind, x in plan], clear=clear, step=min(rot_step, L.STREAM_JSTEP))
-        return
+        if ctl.stream([x if kind == "line" else [x] for kind, x in plan],
+                      clear=clear, step=min(rot_step, L.STREAM_JSTEP)):
+            return
     for kind, x in plan:
         if kind == "line":
             ctl.follow(x, vmax=X.P.v_free)
             ctl.settle(tol=X.P.corner_tol, max_n=6)
         else:
-            ctl.joint_move(x, step=rot_step)
+            ctl.joint_move(x, step=rot_step, stream=False)
 
 
 # ----------------------------------------------------------------------------- force-stopped (guarded) seating

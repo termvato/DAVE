@@ -1,5 +1,5 @@
 diff --git a/rcpolicy/bexpert/expert_lib.py b/rcpolicy/bexpert/expert_lib.py
-index fc3640e..9cfeedc 100644
+index fc3640e..8c1ce16 100644
 --- a/rcpolicy/bexpert/expert_lib.py
 +++ b/rcpolicy/bexpert/expert_lib.py
 @@ -11,6 +11,7 @@ from __future__ import annotations
@@ -60,7 +60,7 @@ index fc3640e..9cfeedc 100644
      def ik(self, p: np.ndarray, R: np.ndarray, q0: np.ndarray, iters: int = 60, tol: float = 1e-4,
             w_rot: float = 0.3) -> tuple[np.ndarray, float]:
          q = np.array(q0, float)
-@@ -372,11 +395,161 @@ class Ctl:
+@@ -372,11 +395,179 @@ class Ctl:
          qs = self.plan_line(np.asarray(p1, float), R1)
          self.follow(qs, vmax, grip, wmax=wmax)
  
@@ -70,11 +70,12 @@ index fc3640e..9cfeedc 100644
 -        nearest the current target, path sampled for collisions. Returns False (no motion) if none found."""
 +    # -- continuous transits (STREAM)
 +    def stream(self, segs: list, grip=None, clear=None, step: float = STREAM_JSTEP, wmax: float = 3.0,
-+               final_tol: float = 1e-4, vmax: list | None = None) -> None:
++               final_tol: float = 1e-4, vmax: list | None = None) -> bool:
 +        """Run joint-space pieces (each a list of waypoints; a one-point piece is a straight joint move) as one
 +        path from the current target: corners between pieces rounded (blend checked with `clear(q)`, shrunk if
 +        it fails; a corner that cannot be rounded stays sharp with a settle), resampled at continuous cap time
-+        and slowed only into the end. `vmax`: optional flange speed cap per piece (None: STREAM_VFL)."""
++        and slowed only into the end. `vmax`: optional flange speed cap per piece (None: STREAM_VFL).
++        Returns False without moving if the predicted path fails clearance."""
          q0 = self.env.target.copy()
 +        pts, corners, vl = [q0], [], [STREAM_VFL]
 +        for k, seg in enumerate(segs):
@@ -90,27 +91,44 @@ index fc3640e..9cfeedc 100644
 +                pts.extend(a + (q - a) * (i / n) for i in range(1, n + 1))
 +                vl.extend([v_seg] * n)
 +        if len(pts) < 2:
-+            return
++            return True
 +        pts, stops, apex, vl = self._round_corners(pts, corners, clear, vl)
 +        for _name, (j, (lo, hi)) in JOINT_RANGES.items():  # the box's joint limits stop the arm: keep off them
 +            for q in pts:
 +                q[j] = min(max(q[j], lo + STREAM_JMARGIN), hi - STREAM_JMARGIN)
++        pieces, lo = [], 0
++        qa = self.env.data.qpos[:6].copy() if clear is not None else None
++        for hi in stops + [len(pts) - 1]:
++            rounded = [(i - lo, tight) for i, tight in apex if lo < i < hi]
++            planned = self._plan_piece(pts[lo:hi + 1], min(step, STEP_SAFE), wmax,
++                                       rounded, vl[lo:hi + 1], qa, clear=clear)
++            if planned is None:
++                return False
++            targets, qa = planned
++            sharp = hi < len(pts) - 1
++            if sharp and clear is not None:
++                for _ in range(6):
++                    if np.max(np.abs(qa - pts[hi])) < 0.03:
++                        break
++                    qa = qa + STREAM_ALPHA * (pts[hi] - qa)
++                    if not clear(qa):
++                        return False
++            pieces.append((targets, sharp))
++            lo = hi
 +        self.noise_active = True
 +        try:
-+            lo = 0
-+            for hi in stops + [len(pts) - 1]:
-+                if hi > lo:
-+                    self._run_piece(pts[lo:hi + 1], grip, min(step, STEP_SAFE), wmax,
-+                                    [(i - lo, tg) for i, tg in apex if lo < i < hi], vl[lo:hi + 1], clear)
-+                if hi < len(pts) - 1:
++            for targets, sharp in pieces:
++                for q in targets:
++                    self.step_to(q, grip)
++                if sharp:
 +                    self.settle(tol=0.03, max_n=6, grip=grip)
-+                lo = hi
 +            for _ in range(4):
 +                if np.max(np.abs(pts[-1] - self.env.target)) <= final_tol:
 +                    break
 +                self.step_to(pts[-1], grip)
 +        finally:
 +            self.noise_active = False
++        return True
 +
 +    def _round_corners(self, pts, corners, clear, vl):
 +        pos = [self.kin.fk(q)[0] for q in pts]
@@ -168,7 +186,7 @@ index fc3640e..9cfeedc 100644
 +        vout.extend(vl[last:])
 +        return out, stops, apex, vout
 +
-+    def _run_piece(self, pts, grip, step, wmax, apex=(), vl=None, clear=None) -> None:
++    def _plan_piece(self, pts, step, wmax, apex, vl, start, *, clear=None):
 +        """Resample a dense joint path at cap time: each step advances as far as the joint step, the flange
 +        speed and the tool turn rate allow, at full speed except a ramp down into the end and through the
 +        rounded corners (`apex`: point indices, at STREAM_VC)."""
@@ -182,7 +200,7 @@ index fc3640e..9cfeedc 100644
 +        tau = np.array(cost)
 +        T = float(tau[-1])
 +        if T < 1e-9:
-+            return
++            return [], start
 +        Q = np.array(pts)
 +        t_apex = [float(tau[i]) for i, _ in apex]
 +        slow = {k for k, (_, tight) in enumerate(apex) if tight}
@@ -200,23 +218,23 @@ index fc3640e..9cfeedc 100644
 +                out.append((t, Q[j - 1] + f * (Q[j] - Q[j - 1])))
 +            return out
 +
-+        steps = plan()
-+        while clear is not None and len(slow) < len(apex):
++        while True:
++            steps = plan()
++            if clear is None:
++                return [q for _, q in steps], start
 +            # the measured arm trails the target and cuts corners: where that lagged path loses the clearance the
 +            # target keeps, slow through the nearest rounded corner and plan again
-+            qa, bad = self.env.data.qpos[:6].copy(), None
++            qa = start
 +            for t, q in steps:
 +                qa = qa + STREAM_ALPHA * (q - qa)
 +                if not clear(qa):
-+                    bad = t
 +                    break
-+            if bad is None:
-+                break
-+            k = min((k for k in range(len(apex)) if k not in slow), key=lambda k: abs(t_apex[k] - bad))
++            else:
++                return [q for _, q in steps], qa
++            if len(slow) == len(apex):
++                return None
++            k = min((k for k in range(len(apex)) if k not in slow), key=lambda k: abs(t_apex[k] - t))
 +            slow.add(k)
-+            steps = plan()
-+        for _t, q in steps:
-+            self.step_to(q, grip)
 +
 +    def plan_goto(self, p: np.ndarray, R: np.ndarray, check_parts: bool = True, n_check: int = 10,
 +                  ignore: tuple = (), q0: np.ndarray | None = None):
@@ -226,7 +244,7 @@ index fc3640e..9cfeedc 100644
          seeds = [q0, np.array(HOME_Q)]
          if self.last_goto is not None:
              seeds.append(self.last_goto)
-@@ -391,14 +564,23 @@ class Ctl:
+@@ -391,16 +582,25 @@ class Ctl:
              if cost < best_cost and not self.collides(q, check_parts, ignore):
                  best, best_cost = q, cost
          if best is None:
@@ -243,27 +261,33 @@ index fc3640e..9cfeedc 100644
 +        return best
 +
 +    def goto(self, p: np.ndarray, R: np.ndarray, grip=None, check_parts: bool = True, n_check: int = 10,
-+             ignore: tuple = (), step: float = STEP_SAFE) -> bool:
++             ignore: tuple = (), step: float = STEP_SAFE, *, stream: bool = True) -> bool:
 +        """Joint-space move (fastest) to an IK solution of (p, R): several IK seeds, the collision-free one
 +        nearest the current target, path sampled for collisions. Returns False (no motion) if none found."""
 +        best = self.plan_goto(p, R, check_parts, n_check, ignore)
 +        if best is None:
 +            return False
          self.last_goto = best.copy()
-         self.joint_move(best, grip, step)
+-        self.joint_move(best, grip, step)
++        self.joint_move(best, grip, step, stream=stream)
          return True
-@@ -410,6 +592,9 @@ class Ctl:
  
-     def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE) -> None:
+     def collides(self, q: np.ndarray, check_parts: bool, ignore: tuple = (), clearance: bool = False) -> bool:
+@@ -408,8 +608,11 @@ class Ctl:
+         hits = [h for h in hits if not any(n in h[0] or n in h[1] for n in ignore)]
+         return bool(hits)
+ 
+-    def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE) -> None:
++    def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE, *, stream: bool = True) -> None:
          """Straight line in joint space at `step` rad per control step on the fastest joint."""
-+        if STREAM:
++        if STREAM and stream:
 +            self.stream([[q1]], grip, step=min(step, STREAM_JSTEP))
 +            return
          q0 = self.env.target.copy()
          d = q1 - q0
          n = max(1, int(math.ceil(np.max(np.abs(d)) / min(step, STEP_SAFE))))
 diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
-index 5007d99..ccdcad2 100644
+index 5007d99..504528e 100644
 --- a/rcpolicy/bexpert/experts.py
 +++ b/rcpolicy/bexpert/experts.py
 @@ -11,6 +11,7 @@ import sys
@@ -274,7 +298,7 @@ index 5007d99..ccdcad2 100644
  from expert_lib import (Ctl, EpisodeDone, ExpertFailure, axis_angle_R, rot_angle, topdown_R, wrap)
  
  TABLE_Z = 0.0
-@@ -129,6 +130,8 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
+@@ -129,17 +130,59 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
          high[2] = max(p_target[2] + 0.03, z_clear)
      else:
          high[2] = p_target[2] + 0.03
@@ -282,8 +306,15 @@ index 5007d99..ccdcad2 100644
 +        return
      if p_now[2] < high[2] - 0.01 and _near_fixture(sc, p_now, p_now):
          ctl.line(np.array([p_now[0], p_now[1], high[2]]), _R, vmax=P.v_free, grip=grip)
-     if not ctl.goto(high, R, grip=grip):
-@@ -140,6 +143,45 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
+-    if not ctl.goto(high, R, grip=grip):
+-        safe_retreat(ctl, max(0.30, high[2]))
+-        if not ctl.goto(high, R, grip=grip):
++    if not ctl.goto(high, R, grip=grip, stream=False):
++        safe_retreat(ctl, max(0.30, high[2]), stream=False)
++        if not ctl.goto(high, R, grip=grip, stream=False):
+             ctl.line(high, R, vmax=P.v_free, grip=grip)
+     if _near_fixture(sc, high, high, 0.03):
+         ctl.settle(tol=P.corner_tol, max_n=8)  # no corner cutting down onto the block edge
      ctl.line(p_target, R, vmax=P.v_free, grip=grip)
  
  
@@ -321,15 +352,16 @@ index 5007d99..ccdcad2 100644
 +        segs.append(ctl.plan_line(p_target, R, q0=q_high))
 +    except ExpertFailure:
 +        return False
++    if not ctl.stream(segs, grip=grip, clear=stream_clear(ctl)):
++        return False
 +    ctl.last_goto = q_high.copy()
-+    ctl.stream(segs, grip=grip, clear=stream_clear(ctl))
 +    return True
 +
 +
  def descend_slow(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, grip: float | None = None) -> None:
      """Approach a contact: normal speed, then the last `slow_zone` metres at `v_contact`."""
      p_now, _R = ctl.cmd_pose()
-@@ -201,6 +243,26 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
+@@ -201,6 +244,25 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
  def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None) -> None:
      """Up to z_travel, across, down to p_goal (lines)."""
      p, R = ctl.cmd_pose()
@@ -348,16 +380,33 @@ index 5007d99..ccdcad2 100644
 +                segs.append(ctl.plan_line(p_goal - d / Ld * P.slow_zone, R_goal, q0=q))
 +        except ExpertFailure:
 +            segs = None
-+        if segs is not None:
-+            ctl.stream(segs, grip=grip, clear=stream_clear(ctl))
++        if segs is not None and ctl.stream(segs, grip=grip, clear=stream_clear(ctl)):
 +            if Ld > 1e-4:
 +                ctl.line(p_goal, R_goal, vmax=P.v_contact, grip=grip)
 +            return
      if p[2] < z_travel - 1e-3:
          ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free, grip=grip)
          ctl.settle(tol=P.corner_tol, max_n=6)  # no corner cutting over the block edge
+@@ -210,7 +272,7 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
+         descend_slow(ctl, p_goal, R_goal, grip)
+ 
+ 
+-def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
++def safe_retreat(ctl: Ctl, z: float = 0.30, *, stream: bool = True) -> None:
+     """Up to a safe height; if the straight line has no IK, a joint move to a top-down pose above."""
+     ctl.kin.held = None
+     p, R = ctl.cmd_pose()
+@@ -218,7 +280,7 @@ def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
+         ctl.line(np.array([p[0], p[1], max(z, p[2])]), R, vmax=P.v_free)
+     except ExpertFailure:
+         q, err = ctl.kin.ik(np.array([p[0], p[1], max(z, p[2])]), topdown_R(cur_yaw(ctl)), ctl.q, iters=200)
+-        ctl.joint_move(q)
++        ctl.joint_move(q, stream=stream)
+ 
+ 
+ def release(ctl: Ctl, width_open: float = 0.6) -> None:
 diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
-index 5d4c8d6..50442b5 100644
+index 5d4c8d6..13f1a79 100644
 --- a/rcpolicy/bexpert/skills.py
 +++ b/rcpolicy/bexpert/skills.py
 @@ -35,6 +35,7 @@ if str(BDATA) not in sys.path:
@@ -368,7 +417,7 @@ index 5d4c8d6..50442b5 100644
  from expert_lib import Ctl, ExpertFailure, axis_angle_R  # noqa: E402
  
  
-@@ -189,7 +190,11 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
+@@ -189,13 +190,18 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
      return None
  
  
@@ -376,12 +425,20 @@ index 5d4c8d6..50442b5 100644
 +def run_transit(ctl: Ctl, plan, rot_step: float, name: str | None = None) -> None:
 +    if L.STREAM:  # one continuous path, corners rounded with the held part in the check
 +        clear = X.stream_clear(ctl, name)
-+        ctl.stream([x if kind == "line" else [x] for kind, x in plan], clear=clear, step=min(rot_step, L.STREAM_JSTEP))
-+        return
++        if ctl.stream([x if kind == "line" else [x] for kind, x in plan],
++                      clear=clear, step=min(rot_step, L.STREAM_JSTEP)):
++            return
      for kind, x in plan:
          if kind == "line":
              ctl.follow(x, vmax=X.P.v_free)
-@@ -349,7 +354,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+             ctl.settle(tol=X.P.corner_tol, max_n=6)
+         else:
+-            ctl.joint_move(x, step=rot_step)
++            ctl.joint_move(x, step=rot_step, stream=False)
+ 
+ 
+ # ----------------------------------------------------------------------------- force-stopped (guarded) seating
+@@ -349,7 +355,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
                  depth_adj = 0.0
      ctl.depth_adj = depth_adj
      ctl.phase(f"transit {name}")

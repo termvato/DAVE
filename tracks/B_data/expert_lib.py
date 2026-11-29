@@ -397,11 +397,12 @@ class Ctl:
 
     # -- continuous transits (STREAM)
     def stream(self, segs: list, grip=None, clear=None, step: float = STREAM_JSTEP, wmax: float = 3.0,
-               final_tol: float = 1e-4, vmax: list | None = None) -> None:
+               final_tol: float = 1e-4, vmax: list | None = None) -> bool:
         """Run joint-space pieces (each a list of waypoints; a one-point piece is a straight joint move) as one
         path from the current target: corners between pieces rounded (blend checked with `clear(q)`, shrunk if
         it fails; a corner that cannot be rounded stays sharp with a settle), resampled at continuous cap time
-        and slowed only into the end. `vmax`: optional flange speed cap per piece (None: STREAM_VFL)."""
+        and slowed only into the end. `vmax`: optional flange speed cap per piece (None: STREAM_VFL).
+        Returns False without moving if the predicted path fails clearance."""
         q0 = self.env.target.copy()
         pts, corners, vl = [q0], [], [STREAM_VFL]
         for k, seg in enumerate(segs):
@@ -417,27 +418,44 @@ class Ctl:
                 pts.extend(a + (q - a) * (i / n) for i in range(1, n + 1))
                 vl.extend([v_seg] * n)
         if len(pts) < 2:
-            return
+            return True
         pts, stops, apex, vl = self._round_corners(pts, corners, clear, vl)
         for _name, (j, (lo, hi)) in JOINT_RANGES.items():  # the box's joint limits stop the arm: keep off them
             for q in pts:
                 q[j] = min(max(q[j], lo + STREAM_JMARGIN), hi - STREAM_JMARGIN)
+        pieces, lo = [], 0
+        qa = self.env.data.qpos[:6].copy() if clear is not None else None
+        for hi in stops + [len(pts) - 1]:
+            rounded = [(i - lo, tight) for i, tight in apex if lo < i < hi]
+            planned = self._plan_piece(pts[lo:hi + 1], min(step, STEP_SAFE), wmax,
+                                       rounded, vl[lo:hi + 1], qa, clear=clear)
+            if planned is None:
+                return False
+            targets, qa = planned
+            sharp = hi < len(pts) - 1
+            if sharp and clear is not None:
+                for _ in range(6):
+                    if np.max(np.abs(qa - pts[hi])) < 0.03:
+                        break
+                    qa = qa + STREAM_ALPHA * (pts[hi] - qa)
+                    if not clear(qa):
+                        return False
+            pieces.append((targets, sharp))
+            lo = hi
         self.noise_active = True
         try:
-            lo = 0
-            for hi in stops + [len(pts) - 1]:
-                if hi > lo:
-                    self._run_piece(pts[lo:hi + 1], grip, min(step, STEP_SAFE), wmax,
-                                    [(i - lo, tg) for i, tg in apex if lo < i < hi], vl[lo:hi + 1], clear)
-                if hi < len(pts) - 1:
+            for targets, sharp in pieces:
+                for q in targets:
+                    self.step_to(q, grip)
+                if sharp:
                     self.settle(tol=0.03, max_n=6, grip=grip)
-                lo = hi
             for _ in range(4):
                 if np.max(np.abs(pts[-1] - self.env.target)) <= final_tol:
                     break
                 self.step_to(pts[-1], grip)
         finally:
             self.noise_active = False
+        return True
 
     def _round_corners(self, pts, corners, clear, vl):
         pos = [self.kin.fk(q)[0] for q in pts]
@@ -495,7 +513,7 @@ class Ctl:
         vout.extend(vl[last:])
         return out, stops, apex, vout
 
-    def _run_piece(self, pts, grip, step, wmax, apex=(), vl=None, clear=None) -> None:
+    def _plan_piece(self, pts, step, wmax, apex, vl, start, *, clear=None):
         """Resample a dense joint path at cap time: each step advances as far as the joint step, the flange
         speed and the tool turn rate allow, at full speed except a ramp down into the end and through the
         rounded corners (`apex`: point indices, at STREAM_VC)."""
@@ -509,7 +527,7 @@ class Ctl:
         tau = np.array(cost)
         T = float(tau[-1])
         if T < 1e-9:
-            return
+            return [], start
         Q = np.array(pts)
         t_apex = [float(tau[i]) for i, _ in apex]
         slow = {k for k, (_, tight) in enumerate(apex) if tight}
@@ -527,23 +545,23 @@ class Ctl:
                 out.append((t, Q[j - 1] + f * (Q[j] - Q[j - 1])))
             return out
 
-        steps = plan()
-        while clear is not None and len(slow) < len(apex):
+        while True:
+            steps = plan()
+            if clear is None:
+                return [q for _, q in steps], start
             # the measured arm trails the target and cuts corners: where that lagged path loses the clearance the
             # target keeps, slow through the nearest rounded corner and plan again
-            qa, bad = self.env.data.qpos[:6].copy(), None
+            qa = start
             for t, q in steps:
                 qa = qa + STREAM_ALPHA * (q - qa)
                 if not clear(qa):
-                    bad = t
                     break
-            if bad is None:
-                break
-            k = min((k for k in range(len(apex)) if k not in slow), key=lambda k: abs(t_apex[k] - bad))
+            else:
+                return [q for _, q in steps], qa
+            if len(slow) == len(apex):
+                return None
+            k = min((k for k in range(len(apex)) if k not in slow), key=lambda k: abs(t_apex[k] - t))
             slow.add(k)
-            steps = plan()
-        for _t, q in steps:
-            self.step_to(q, grip)
 
     def plan_goto(self, p: np.ndarray, R: np.ndarray, check_parts: bool = True, n_check: int = 10,
                   ignore: tuple = (), q0: np.ndarray | None = None):
@@ -575,14 +593,14 @@ class Ctl:
         return best
 
     def goto(self, p: np.ndarray, R: np.ndarray, grip=None, check_parts: bool = True, n_check: int = 10,
-             ignore: tuple = (), step: float = STEP_SAFE) -> bool:
+             ignore: tuple = (), step: float = STEP_SAFE, *, stream: bool = True) -> bool:
         """Joint-space move (fastest) to an IK solution of (p, R): several IK seeds, the collision-free one
         nearest the current target, path sampled for collisions. Returns False (no motion) if none found."""
         best = self.plan_goto(p, R, check_parts, n_check, ignore)
         if best is None:
             return False
         self.last_goto = best.copy()
-        self.joint_move(best, grip, step)
+        self.joint_move(best, grip, step, stream=stream)
         return True
 
     def collides(self, q: np.ndarray, check_parts: bool, ignore: tuple = (), clearance: bool = False) -> bool:
@@ -590,9 +608,9 @@ class Ctl:
         hits = [h for h in hits if not any(n in h[0] or n in h[1] for n in ignore)]
         return bool(hits)
 
-    def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE) -> None:
+    def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE, *, stream: bool = True) -> None:
         """Straight line in joint space at `step` rad per control step on the fastest joint."""
-        if STREAM:
+        if STREAM and stream:
             self.stream([[q1]], grip, step=min(step, STREAM_JSTEP))
             return
         q0 = self.env.target.copy()
