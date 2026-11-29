@@ -127,12 +127,12 @@
     #s-bets .tfig .who, #s-real .tfig .num, #s-bets .tfig .res { font-weight: 600; }
     #s-bets .tfig small, #s-real .tfig small, #s-policy .tfig small { display: block; color: #6b6a65; font-size: .86rem; font-weight: 400; }
     #s-bets .tfig .res { color: #1f3f8f; } #s-real .tfig .after { color: #1f3f8f; } #s-real .tfig .arrow { color: #6b6a65; }
-    #s-bets .tfig .row.hot, #s-real .tfig .row.hot { border-top-color: #3a94dd; }
-    #s-bets .tfig .row.hot .who, #s-bets .tfig .row.hot .res, #s-real .tfig .row.hot .what, #s-real .tfig .row.hot .after { color: #3a94dd; font-weight: 600; }
+    #s-bets .tfig .row.hot, #s-real .tfig .row.hot { border-top-color: var(--accent-color); }
+    #s-bets .tfig .row.hot .who, #s-bets .tfig .row.hot .res, #s-real .tfig .row.hot .what, #s-real .tfig .row.hot .after { color: var(--accent-color); font-weight: 600; }
     #s-bets .note, #s-real .note { font-family: var(--head); font-size: .9rem; color: #6b6a65; margin-top: .6rem; }
     /* s-policy begin */
     #s-policy h2 { margin: 1.2vh 0 1.4vh; font-size: 2.2vw; }
-    #s-policy { --pin: #1f1e1d; --pgrey: #6b6a65; --pcoral: #3a94dd; --pblue: #1f3f8f; --pfill: #cfdcf2; --pcard: #faf9f5; }
+    #s-policy { --pin: #1f1e1d; --pgrey: #6b6a65; --pcoral: var(--accent-color); --pblue: #1f3f8f; --pfill: #cfdcf2; --pcard: #faf9f5; }
     #s-policy .pp-legend { position: absolute; right: 5vw; top: 8.2vh; display: flex; gap: 1.2rem; align-items: center; font: 400 .9rem var(--head); color: var(--pgrey); }
     #s-policy .pp-tag { display: inline-block; font: 500 .8rem/1.25 var(--head); border: 2px solid var(--pgrey); border-radius: .6rem; padding: .16rem .5rem; background: #fff; color: var(--pin); text-align: left; }
     #s-policy .pp-tag.ours { border-color: var(--pcoral); color: #1f5fa8; background: var(--pcard); }
@@ -243,14 +243,14 @@
           <g>
             <path d="M50,180 V69.6 Q50,59.6 60,59.6 H130 Q140,59.6 140,69.6 V180 Z" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
             <text x="95" y="50" font-size="22" font-weight="600" text-anchor="middle">86%</text>
-            <path d="M50,340 V266 Q50,256 60,256 H130 Q140,256 140,266 V340 Z" fill="#dcecfa" stroke="#3a94dd" stroke-width="2"/>
+            <path d="M50,340 V266 Q50,256 60,256 H130 Q140,256 140,266 V340 Z" fill="#dcecfa" stroke="var(--accent-color)" stroke-width="2"/>
             <text x="95" y="247" font-size="22" font-weight="600" text-anchor="middle">12%</text>
             <text x="95" y="366" font-size="15" text-anchor="middle">before</text>
           </g>
           <g class="st1">
             <path d="M235,180 V58.4 Q235,48.4 245,48.4 H315 Q325,48.4 325,58.4 V180 Z" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
             <text x="280" y="39" font-size="22" font-weight="600" text-anchor="middle">94%</text>
-            <path d="M235,340 V325 Q235,319 241,319 H319 Q325,319 325,325 V340 Z" fill="#dcecfa" stroke="#3a94dd" stroke-width="2"/>
+            <path d="M235,340 V325 Q235,319 241,319 H319 Q325,319 325,325 V340 Z" fill="#dcecfa" stroke="var(--accent-color)" stroke-width="2"/>
             <text x="280" y="310" font-size="22" font-weight="600" text-anchor="middle">3%</text>
             <text x="280" y="366" font-size="15" text-anchor="middle">Sat 13:39</text>
             <text x="280" y="386" font-size="14" text-anchor="middle" class="dim">gentle contact</text>
@@ -325,15 +325,15 @@
             <text x="72" y="382">Sat 12:00</text><text x="171.7" y="382">16:00</text><text x="283.3" y="382">20:00</text><text x="395" y="382">Sun 00:00</text><text x="506.7" y="382">04:00</text><text x="618.3" y="382">08:00</text><text x="718" y="382">12:00</text>
           </g>
           <g class="st1">
-            <path d="M60,312.6 H87.9 V260.6 H115.8 V192.3 H171.7 V131.6 H191.7 V104.4 H232.6 V100.6 H340.6 V88.6 H410.4 V88 H437.3 V63.2 H465.3 V56.4 H623.4 V55.6 H651.4 V49.1 H725.8 V48.2 H730" class="sline" pathLength="1" fill="none" stroke="#3a94dd" stroke-width="3" stroke-linejoin="round"/>
-            <text x="236" y="91" font-size="15" font-weight="600" style="fill:#3a94dd">Scripted policy</text>
+            <path d="M60,312.6 H87.9 V260.6 H115.8 V192.3 H171.7 V131.6 H191.7 V104.4 H232.6 V100.6 H340.6 V88.6 H410.4 V88 H437.3 V63.2 H465.3 V56.4 H623.4 V55.6 H651.4 V49.1 H725.8 V48.2 H730" class="sline" pathLength="1" fill="none" stroke="var(--accent-color)" stroke-width="3" stroke-linejoin="round"/>
+            <text x="236" y="91" font-size="15" font-weight="600" style="fill:var(--accent-color)">Scripted policy</text>
             <g stroke="#6b6a66" stroke-width="1.5" stroke-dasharray="4 5">
               <line x1="425.2" y1="268" x2="425.2" y2="92"/><line x1="466.9" y1="351" x2="466.9" y2="62"/><line x1="574.1" y1="286" x2="574.1" y2="62"/>
             </g>
-            <g font-size="15" font-weight="600" style="fill:#3a94dd">
-              <circle cx="425.2" cy="88" r="5.5" fill="#3a94dd" stroke="#1f1e1d" stroke-width="1.3"/><text x="417" y="80" text-anchor="end" style="fill:#3a94dd">85.01</text>
-              <circle cx="574.1" cy="56.4" r="5.5" fill="#3a94dd" stroke="#1f1e1d" stroke-width="1.3"/><text x="574.1" y="44" text-anchor="middle" style="fill:#3a94dd">94.88</text>
-              <text x="60" y="304" dx="34" style="fill:#3a94dd">14.80</text>
+            <g font-size="15" font-weight="600" style="fill:var(--accent-color)">
+              <circle cx="425.2" cy="88" r="5.5" fill="var(--accent-color)" stroke="#1f1e1d" stroke-width="1.3"/><text x="417" y="80" text-anchor="end" style="fill:var(--accent-color)">85.01</text>
+              <circle cx="574.1" cy="56.4" r="5.5" fill="var(--accent-color)" stroke="#1f1e1d" stroke-width="1.3"/><text x="574.1" y="44" text-anchor="middle" style="fill:var(--accent-color)">94.88</text>
+              <text x="60" y="304" dx="34" style="fill:var(--accent-color)">14.80</text>
             </g>
           </g>
           <g fill="#1f3f8f">
@@ -435,9 +435,9 @@
             <circle cx="44" cy="73.8" r="7" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/><circle cx="78" cy="79" r="4" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/><circle cx="110.6" cy="84" r="5.6" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/>
             <polygon points="38.3,110.9 30.9,104.9 32.3,95.6 41.1,92.1 48.5,98.1 47.1,107.4" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/><polygon points="68.3,119.9 57.5,111.2 59.6,97.5 72.5,92.5 83.3,101.2 81.2,114.9" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/><polygon points="101.2,122.8 92,115.5 93.8,103.8 104.8,99.6 114,106.9 112.2,118.6" fill="#fff" stroke="#1f3f8f" stroke-width="1.5"/>
             <text x="84" y="52" text-anchor="middle" style="fill:#6b6a65">tray</text>
-            <path d="M120 191.6 L49 80" stroke="#3a94dd" stroke-width="2" stroke-dasharray="5 4" fill="none"/><path d="M187.6 127.6 L48 102.5" stroke="#3a94dd" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
-            <circle cx="120" cy="191.6" r="7.5" fill="#3a94dd"/><text x="132" y="196">bolt M30</text>
-            <circle cx="187.6" cy="127.6" r="6" fill="#3a94dd"/><text x="186" y="149" text-anchor="middle">nut M24</text>
+            <path d="M120 191.6 L49 80" stroke="var(--accent-color)" stroke-width="2" stroke-dasharray="5 4" fill="none"/><path d="M187.6 127.6 L48 102.5" stroke="var(--accent-color)" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+            <circle cx="120" cy="191.6" r="7.5" fill="var(--accent-color)"/><text x="132" y="196">bolt M30</text>
+            <circle cx="187.6" cy="127.6" r="6" fill="var(--accent-color)"/><text x="186" y="149" text-anchor="middle">nut M24</text>
             <circle cx="204.8" cy="213.6" r="4.5" fill="#6b6a65"/><circle cx="58.8" cy="177.6" r="4.5" fill="#6b6a65"/><text x="58" y="198" text-anchor="middle" style="fill:#6b6a65">distractor</text>
             <text x="224" y="20" text-anchor="end" style="fill:#6b6a65">top view</text>
           </svg>
@@ -459,8 +459,8 @@
           <svg class="pp-map" viewBox="0 0 214 222" role="img" aria-label="Close view of the bolt, schematic">
             <rect x="52" y="86" width="110" height="34" rx="6" fill="#faf9f5" stroke="#6b6a65" stroke-width="2"/><rect x="30" y="74" width="26" height="58" rx="6" fill="#faf9f5" stroke="#6b6a65" stroke-width="2"/>
             <path d="M22 74 V132 M17 74 H27 M17 132 H27" stroke="#1f3f8f" stroke-width="2" fill="none"/><text x="14" y="152" style="fill:#1f3f8f">head 54.4 mm</text>
-            <path d="M98 103 h10 M103 98 v10" stroke="#6b6a65" stroke-width="2"/><path d="M106 100 h10 M111 95 v10" stroke="#3a94dd" stroke-width="2"/>
-            <text x="112" y="70" text-anchor="middle" style="fill:#3a94dd">CNN: 0.39 mm</text>
+            <path d="M98 103 h10 M103 98 v10" stroke="#6b6a65" stroke-width="2"/><path d="M106 100 h10 M111 95 v10" stroke="var(--accent-color)" stroke-width="2"/>
+            <text x="112" y="70" text-anchor="middle" style="fill:var(--accent-color)">CNN: 0.39 mm</text>
             <text x="107" y="200" text-anchor="middle" style="fill:#6b6a65">view from the wrist camera</text>
             <text x="107" y="24" text-anchor="middle" style="fill:#6b6a65">schematic</text>
           </svg>
@@ -480,8 +480,8 @@
 
         <div class="pp-pan pp-p3">
           <svg width="0" height="0" style="position:absolute"><defs>
-            <symbol id="pp-sc" viewBox="0 0 26 20"><rect x="1" y="1" width="24" height="18" rx="3" fill="#f0eee6" stroke="#6b6a65" stroke-width="1"/><rect x="4" y="4" width="9" height="8" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="1"/><circle cx="15" cy="15" r="1.8" fill="#3a94dd"/><circle cx="21" cy="9" r="1.5" fill="#3a94dd"/></symbol>
-            <symbol id="pp-sh" viewBox="0 0 26 20"><rect x="1" y="1" width="24" height="18" rx="3" fill="#f0eee6" stroke="#6b6a65" stroke-width="1"/><rect x="4.6" y="4.4" width="9" height="8" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="1"/><circle cx="15" cy="15" r="1.8" fill="none" stroke="#6b6a65" stroke-width=".7"/><circle cx="21" cy="9" r="1.5" fill="none" stroke="#6b6a65" stroke-width=".7"/><circle cx="16.4" cy="14.2" r="1.8" fill="#3a94dd"/><circle cx="20" cy="10.2" r="1.5" fill="#3a94dd"/></symbol>
+            <symbol id="pp-sc" viewBox="0 0 26 20"><rect x="1" y="1" width="24" height="18" rx="3" fill="#f0eee6" stroke="#6b6a65" stroke-width="1"/><rect x="4" y="4" width="9" height="8" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="1"/><circle cx="15" cy="15" r="1.8" fill="var(--accent-color)"/><circle cx="21" cy="9" r="1.5" fill="var(--accent-color)"/></symbol>
+            <symbol id="pp-sh" viewBox="0 0 26 20"><rect x="1" y="1" width="24" height="18" rx="3" fill="#f0eee6" stroke="#6b6a65" stroke-width="1"/><rect x="4.6" y="4.4" width="9" height="8" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="1"/><circle cx="15" cy="15" r="1.8" fill="none" stroke="#6b6a65" stroke-width=".7"/><circle cx="21" cy="9" r="1.5" fill="none" stroke="#6b6a65" stroke-width=".7"/><circle cx="16.4" cy="14.2" r="1.8" fill="var(--accent-color)"/><circle cx="20" cy="10.2" r="1.5" fill="var(--accent-color)"/></symbol>
           </defs></svg>
           <div>
             <div class="pp-when"><i class="pp-d">5</i>Which plan do I commit to? <small>timestep 45, the clock stands still while it rehearses in the twin</small></div>
@@ -576,7 +576,7 @@
     <div class="credits-wrap">
       <div class="credits-title">How we burned through our Modal credits</div>
       <svg class="credits" viewBox="0 0 860 210" role="img" aria-label="Modal credits used per person and per task">
-        <line x1="110" y1="10" x2="110" y2="176" stroke="#1f1e1d" stroke-width="1.3"/><text x="100" y="35" font-size="16" text-anchor="end">Vato</text><rect x="110.0" y="18" width="391.1" height="24" fill="#b07a1c"><title>Policy building: $704</title></rect><rect x="501.1" y="18" width="174.2" height="24" fill="#c2583a"><title>Evaluation: $313</title></rect><rect x="675.2" y="18" width="74.8" height="24" fill="#c9c7bd"><title>Other: $135</title></rect><text x="760.0" y="35" font-size="15" font-weight="600">$1,152<tspan font-size="12" font-weight="400" class="dim"></tspan></text><text x="100" y="75" font-size="16" text-anchor="end">Eren</text><rect x="110.0" y="58" width="189.0" height="24" fill="#7d7b74"><title>VLA training: $340</title></rect><rect x="299.0" y="58" width="83.4" height="24" fill="#7a5bb5"><title>Synthetic data: $150</title></rect><rect x="382.3" y="58" width="41.4" height="24" fill="#c2583a"><title>Evaluation: $75</title></rect><text x="433.8" y="75" font-size="15" font-weight="600">$565<tspan font-size="12" font-weight="400" class="dim"> (split estimated)</tspan></text><text x="100" y="115" font-size="16" text-anchor="end">Aymeric</text><rect x="110.0" y="98" width="150.2" height="24" fill="#c2583a"><title>Evaluation: $270</title></rect><rect x="260.2" y="98" width="108.4" height="24" fill="#7d7b74"><title>VLA training: $195</title></rect><rect x="368.6" y="98" width="50.7" height="24" fill="#2f7d4f"><title>Simulation and rendering: $91</title></rect><rect x="419.3" y="98" width="3.2" height="24" fill="#c9c7bd"><title>Other: $6</title></rect><text x="432.5" y="115" font-size="15" font-weight="600">$562<tspan font-size="12" font-weight="400" class="dim"></tspan></text><text x="100" y="155" font-size="16" text-anchor="end">Dan</text><rect x="110.0" y="138" width="153.0" height="24" fill="#c2583a"><title>Evaluation: $275</title></rect><rect x="263.0" y="138" width="128.1" height="24" fill="#7d7b74"><title>VLA training: $230</title></rect><rect x="391.1" y="138" width="22.9" height="24" fill="#c9c7bd"><title>Other: $41</title></rect><text x="424.0" y="155" font-size="15" font-weight="600">$547<tspan font-size="12" font-weight="400" class="dim"></tspan></text><rect x="110" y="186" width="12" height="12" fill="#b07a1c"/><text x="127" y="197" font-size="12">Policy building</text><rect x="243.5" y="186" width="12" height="12" fill="#c2583a"/><text x="260.5" y="197" font-size="12">Evaluation</text><rect x="342.5" y="186" width="12" height="12" fill="#7d7b74"/><text x="359.5" y="197" font-size="12">VLA training</text><rect x="455.3" y="186" width="12" height="12" fill="#7a5bb5"/><text x="472.3" y="197" font-size="12">Synthetic data</text><rect x="581.9" y="186" width="12" height="12" fill="#2f7d4f"/><text x="598.9" y="197" font-size="12">Simulation and rendering</text><rect x="777.5" y="186" width="12" height="12" fill="#c9c7bd"/><text x="794.5" y="197" font-size="12">Other</text>
+        <line x1="110" y1="10" x2="110" y2="176" stroke="#1f1e1d" stroke-width="1.3"/><text x="100" y="35" font-size="16" text-anchor="end">Vato</text><rect x="110.0" y="18" width="391.1" height="24" fill="#b07a1c"><title>Policy building: $704</title></rect><rect x="501.1" y="18" width="174.2" height="24" fill="var(--accent-color)"><title>Evaluation: $313</title></rect><rect x="675.2" y="18" width="74.8" height="24" fill="#c9c7bd"><title>Other: $135</title></rect><text x="760.0" y="35" font-size="15" font-weight="600">$1,152<tspan font-size="12" font-weight="400" class="dim"></tspan></text><text x="100" y="75" font-size="16" text-anchor="end">Eren</text><rect x="110.0" y="58" width="189.0" height="24" fill="#7d7b74"><title>VLA training: $340</title></rect><rect x="299.0" y="58" width="83.4" height="24" fill="#7a5bb5"><title>Synthetic data: $150</title></rect><rect x="382.3" y="58" width="41.4" height="24" fill="var(--accent-color)"><title>Evaluation: $75</title></rect><text x="433.8" y="75" font-size="15" font-weight="600">$565<tspan font-size="12" font-weight="400" class="dim"> (split estimated)</tspan></text><text x="100" y="115" font-size="16" text-anchor="end">Aymeric</text><rect x="110.0" y="98" width="150.2" height="24" fill="var(--accent-color)"><title>Evaluation: $270</title></rect><rect x="260.2" y="98" width="108.4" height="24" fill="#7d7b74"><title>VLA training: $195</title></rect><rect x="368.6" y="98" width="50.7" height="24" fill="#2f7d4f"><title>Simulation and rendering: $91</title></rect><rect x="419.3" y="98" width="3.2" height="24" fill="#c9c7bd"><title>Other: $6</title></rect><text x="432.5" y="115" font-size="15" font-weight="600">$562<tspan font-size="12" font-weight="400" class="dim"></tspan></text><text x="100" y="155" font-size="16" text-anchor="end">Dan</text><rect x="110.0" y="138" width="153.0" height="24" fill="var(--accent-color)"><title>Evaluation: $275</title></rect><rect x="263.0" y="138" width="128.1" height="24" fill="#7d7b74"><title>VLA training: $230</title></rect><rect x="391.1" y="138" width="22.9" height="24" fill="#c9c7bd"><title>Other: $41</title></rect><text x="424.0" y="155" font-size="15" font-weight="600">$547<tspan font-size="12" font-weight="400" class="dim"></tspan></text><rect x="110" y="186" width="12" height="12" fill="#b07a1c"/><text x="127" y="197" font-size="12">Policy building</text><rect x="243.5" y="186" width="12" height="12" fill="var(--accent-color)"/><text x="260.5" y="197" font-size="12">Evaluation</text><rect x="342.5" y="186" width="12" height="12" fill="#7d7b74"/><text x="359.5" y="197" font-size="12">VLA training</text><rect x="455.3" y="186" width="12" height="12" fill="#7a5bb5"/><text x="472.3" y="197" font-size="12">Synthetic data</text><rect x="581.9" y="186" width="12" height="12" fill="#2f7d4f"/><text x="598.9" y="197" font-size="12">Simulation and rendering</text><rect x="777.5" y="186" width="12" height="12" fill="#c9c7bd"/><text x="794.5" y="197" font-size="12">Other</text>
       </svg>
       <div class="credits-title" style="margin-top:1.6vh">Devin subscription used</div>
       <svg class="credits" viewBox="0 0 860 44" role="img" aria-label="Devin subscription: 100 percent used">

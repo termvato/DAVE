@@ -80,7 +80,7 @@ const ICON = {  // line icons drawn for this page, 24 x 24, stroke only
 };
 const NODES = [  // same layout and colours as the poster (design space 1684 x 380)
   { id: 'comms', slide: 's-comms', name: 'Communication', desc: 'humans and agents', x: 60, y: 150, c: ['#1f3f8f', '#e3ebf8'], to: ['eval', 'expert', 'sim', 'viz'] },
-  { id: 'eval', slide: 's-eval', name: 'Solid evaluation', desc: 'predict the judges', x: 400, y: 0, c: ['#c2583a', '#f8e6df'], to: ['policy'] },
+  { id: 'eval', slide: 's-eval', name: 'Solid evaluation', desc: 'predict the judges', x: 400, y: 0, c: ['var(--accent-color)', '#dcecfa'], to: ['policy'] },
   { id: 'sim', slide: 's-sim', name: 'Solid simulation', desc: 'ultisim against MuJoCo', x: 400, y: 200, c: ['#2f7d4f', '#e1f0e6'], to: ['real'] },
   { id: 'viz', slide: 's-viz', name: 'Solid visualization', desc: 'a photoreal twin of the room', x: 400, y: 300, c: ['#7a5bb5', '#ebe5f6'], to: ['synth', 'real'] },
   { id: 'expert', slide: 's-expert', name: 'Scripted expert', desc: 'plans every task', x: 400, y: 100, c: ['#8a6a2f', '#f3ead8'], to: ['policy', 'synth'] },
@@ -163,7 +163,7 @@ hooks['s-comms'] = {
 };
 
 // ---------- ultibench: the approved chart, redrawn so the curves can arrive in two beats
-const UBC = { ultisim: '#E8603C', MuJoCo: '#6F6E69', 'Isaac Sim': '#1FA67A' };
+const UBC = { ultisim: 'var(--accent-color)', MuJoCo: '#6F6E69', 'Isaac Sim': '#1FA67A' };
 function drawUB(k) {  // k = 0: MuJoCo and Isaac Sim on their own axes; k = 1: axes widened, ultisim drawn
   const c = $('#ub-chart'); c.innerHTML = '';
   const L = 90, R = 1060, T = 90, B = 520, mix = (a, b) => a + (b - a) * Math.min(1, k * 1.6);
@@ -223,7 +223,7 @@ function drawEval(k, showF) {  // k = 0 plain averages, 1 after subtracting sigm
   if (!(showF && k >= 2)) svg('text', { x: X(lo) + 12, y: Y(hi) + 20, 'font-size': 13.5, 'font-weight': 600, style: `fill:${stage === 1 ? RED : INK}` }, c).textContent = ['Plain average: roughly a line, but scattered', 'Subtract \u03c3: a clean line, but not yet y = x', 'One affine map: the line lands on y = x'][stage];
   const f = svg('text', { x: X(hi) - 4, y: Y(lo) - 14, 'text-anchor': 'end', 'font-size': 17, style: `fill:${INK};font-family:${MATH}` }, c);
   for (const [t, it] of [[['x', 1], [' = '], ['\u03bc', 1]], [['x', 1], [' = '], ['\u03bc', 1], [' \u2212 '], ['\u03c3', 1]], [['x', 1], [' = \u2212 8.67 + 1.179 \u00d7 ('], ['\u03bc', 1], [' \u2212 '], ['\u03c3', 1], [')']]][stage]) { const s = svg('tspan', it ? { 'font-style': 'italic' } : {}, f); s.textContent = t; }
-  if (showF && k >= 2) { const F = DATA.forecast, fx = X(F.pred), fy = Y(F.judged); svg('circle', { cx: fx, cy: fy, r: 9, fill: '#c9562f', stroke: INK, 'stroke-width': 1.3 }, c); svg('text', { x: fx - 15, y: fy - 3, 'font-size': 11, 'font-weight': 600, 'text-anchor': 'end', style: 'fill:#c9562f' }, c).textContent = 'Vato\u2019s forecast for the final submission'; svg('text', { x: fx - 15, y: fy + 11, 'font-size': 11, 'text-anchor': 'end', style: 'fill:#c9562f' }, c).textContent = `forecast ${F.pred}, judged ${F.judged}`; }
+  if (showF && k >= 2) { const F = DATA.forecast, fx = X(F.pred), fy = Y(F.judged); svg('circle', { cx: fx, cy: fy, r: 9, fill: 'var(--peach)', stroke: INK, 'stroke-width': 1.3 }, c); svg('text', { x: fx - 15, y: fy - 3, 'font-size': 11, 'font-weight': 600, 'text-anchor': 'end', style: 'fill:var(--peach)' }, c).textContent = 'Vato\u2019s forecast for the final submission'; svg('text', { x: fx - 15, y: fy + 11, 'font-size': 11, 'text-anchor': 'end', style: 'fill:var(--peach)' }, c).textContent = `forecast ${F.pred}, judged ${F.judged}`; }
   return scatter;
 }
 hooks['s-eval'] = {

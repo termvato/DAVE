@@ -1,7 +1,7 @@
 @import url("fonts.css");
 :root, [data-theme="anthropic"] {
-  --bg: #f0eee6; --bg2: #e8e6dc; --fg: #1f1e1d; --dim: #6b6a65; --accent: #3a94dd; --accent2: #1f3f8f;
-  --panel: #faf9f5; --panel2: #1f1e1d; --panel2fg: #faf9f5; --line: #c9c7bd; --gold: #3a94dd;
+  --bg: #f0eee6; --bg2: #e8e6dc; --fg: #1f1e1d; --dim: #6b6a65; --accent-color: #3a94dd; --peach: #c9562f; --accent: var(--accent-color); --accent2: #1f3f8f;
+  --panel: #faf9f5; --panel2: #1f1e1d; --panel2fg: #faf9f5; --line: #c9c7bd; --gold: var(--accent-color);
   --head: "Styrene A", "Styrene B", "Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif; --body: "Tiempos Text", "Source Serif 4", Georgia, serif;
   --radius: 12px; --glow: 0 0 0 rgba(0,0,0,0);
 }
@@ -393,7 +393,7 @@ html { font-size: 1.111vw; }
 #s-sim .ub-src { left: 29vw; } #s-sim .ub-cap { margin-bottom: 7vh; } #s-sim .ub-link { top: 11vh; }
 [data-theme="anthropic"] .card b.red, .card b.red { color: #d11f1f; }
 /* key takeaways in the peach that the accent no longer uses */
-[data-theme="anthropic"] .card.key, [data-theme="anthropic"] .card.key b, .card.key, .card.key b { color: #c9562f; } [data-theme="anthropic"] .card.key::before { background: #c9562f; }
+[data-theme="anthropic"] .card.key, [data-theme="anthropic"] .card.key b, .card.key, .card.key b { color: var(--accent-color); } [data-theme="anthropic"] .card.key::before { background: var(--accent-color); }
 /* evaluation slide has four beats */
 #s-eval .st3 { opacity: 0; transition: opacity .5s; } #s-eval[data-step="3"] .st1, #s-eval[data-step="3"] .st2, #s-eval[data-step="3"] .st3 { opacity: 1; pointer-events: auto; }
 /* simulation slide: narrower chips directly under the caption, with a label on their left */
@@ -408,3 +408,5 @@ html { font-size: 1.111vw; }
 #s-policy .pp-legend-nn { font: 400 .78rem var(--head); color: var(--dim); margin-left: .9rem; white-space: nowrap; }
 .credits tspan.dim { fill: #6b6a65; }
 .credits-cap { font: 600 1.3rem var(--head); font-style: normal; }
+/* one accent colour, set once as --accent-color; peach (--peach) is kept only for Vato's forecast on the evaluation slide */
+[data-theme="anthropic"] #s-eval .card.key, [data-theme="anthropic"] #s-eval .card.key b { color: var(--peach); } [data-theme="anthropic"] #s-eval .card.key::before { background: var(--peach); }
