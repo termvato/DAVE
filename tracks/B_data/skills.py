@@ -78,6 +78,15 @@ def _ps(ctl: Ctl, key: str, default):
     return default if ps is None else ps.get(key, default)
 
 
+def _ps_l(ctl: Ctl, light: bool, key: str, default):
+    ps = getattr(ctl, "_ps", None)
+    if ps is None:
+        return default
+    if light and (key + "_light") in ps:
+        return ps[key + "_light"]
+    return ps.get(key, default)
+
+
 def _box_violation(ctl: Ctl, q) -> bool:
     kin = ctl.kin
     if not hasattr(kin, "_boxb"):
@@ -490,8 +499,8 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
     ctl.phase(f"transit {name}")
     run_transit(ctl, plan, rot_step, blend=pick_best and _ps(ctl, "transit_blend", False))
     q_high = ctl.q
-    sh = int(_ps(ctl, "servo_high_light" if light else "servo_high", 16 if fast else 30))
-    sh_tol = float(_ps(ctl, "servo_high_tol_light" if light else "servo_high_tol", 0.002))
+    sh = int(_ps_l(ctl, light, "servo_high", 16 if fast else 30))
+    sh_tol = float(_ps_l(ctl, light, "servo_high_tol", 0.002))
     if sh > 0:
         ctl.servo(q_high, tol=sh_tol, max_n=sh)
     for _ in range(int(_ps(ctl, "str_max", 2))):
@@ -527,8 +536,8 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
     if b30_fix:
         ctl.servo(q_pre, tol=0.0025, max_n=8)
     else:
-        sp = int(_ps(ctl, "servo_pre_light" if light else "servo_pre", 24 if fast else 40))
-        sp_tol = float(_ps(ctl, "servo_pre_tol_light" if light else "servo_pre_tol", 0.001))
+        sp = int(_ps_l(ctl, light, "servo_pre", 24 if fast else 40))
+        sp_tol = float(_ps_l(ctl, light, "servo_pre_tol", 0.001))
         if sp > 0:
             ctl.servo(q_pre, tol=sp_tol, max_n=sp)
     if not X.holding(ctl, name):
@@ -570,16 +579,16 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
             ctl.servo(ctl.q, tol=0.0008, max_n=10)
     ctl.phase(f"release {name}")
     soft_release(ctl, 0.5)
-    rh = int(_ps(ctl, "rel_hold_light" if light else "rel_hold", 2))
+    rh = int(_ps_l(ctl, light, "rel_hold", 2))
     if rh > 0:
         ctl.hold(rh)
     p, R = ctl.cmd_pose()
     try:
-        ctl.line(p - R[:, 2] * _ps(ctl, "back_out_light" if light else "back_out", 0.04) + np.array([0, 0, 0.02]),
+        ctl.line(p - R[:, 2] * _ps_l(ctl, light, "back_out", 0.04) + np.array([0, 0, 0.02]),
                  R, vmax=X.P.v_near)
     except ExpertFailure:
         pass
-    X.safe_retreat(ctl, _ps(ctl, "retreat_z_light" if light else "retreat_z", 0.25))
+    X.safe_retreat(ctl, _ps_l(ctl, light, "retreat_z", 0.25))
 
 
 def bolt_axis_offset(sc, name: str, seat) -> float:

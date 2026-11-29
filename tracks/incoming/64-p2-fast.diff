@@ -273,10 +273,26 @@ index 2e50046..e75a613 100644
      sc = Scene(env)
      goals = list(env.task.goals)
 diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
-index 83c72ed..cf0d556 100644
+index 83c72ed..7094ef4 100644
 --- a/rcpolicy/bexpert/skills.py
 +++ b/rcpolicy/bexpert/skills.py
-@@ -170,7 +170,7 @@ def hand_low_z(ctl: Ctl, q) -> float:
+@@ -78,6 +78,15 @@ def _ps(ctl: Ctl, key: str, default):
+     return default if ps is None else ps.get(key, default)
+ 
+ 
++def _ps_l(ctl: Ctl, light: bool, key: str, default):
++    ps = getattr(ctl, "_ps", None)
++    if ps is None:
++        return default
++    if light and (key + "_light") in ps:
++        return ps[key + "_light"]
++    return ps.get(key, default)
++
++
+ def _box_violation(ctl: Ctl, q) -> bool:
+     kin = ctl.kin
+     if not hasattr(kin, "_boxb"):
+@@ -170,7 +179,7 @@ def hand_low_z(ctl: Ctl, q) -> float:
      return low
  
  
@@ -285,7 +301,7 @@ index 83c72ed..cf0d556 100644
      """A transit for a held part to (p_high, Rg) whose whole sweep (part carried rigidly) is clear of the world.
      Returns a list of ("line", qs) / ("joint", q) moves or None. Tries: up + joint move; up + rotate in place
      + line across + line down."""
-@@ -178,26 +178,65 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
+@@ -178,26 +187,65 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
      p_now, R_now = ctl.cmd_pose()
      q_high, err = ctl.kin.ik(np.asarray(p_high, float), Rg, ctl.q, iters=150)
      seeds = [ctl.q, q_high] if err < 0.002 else [ctl.q]
@@ -330,12 +346,12 @@ index 83c72ed..cf0d556 100644
 -        try:
 -            up = ctl.plan_line(np.array([p_now[0], p_now[1], z]), R_now)
 -        except ExpertFailure:
+-            continue
+-        if not path_clear(ctl, name, local, up):
 +        if z_up in ups:
 +            z, up = ups[z_up]
 +        elif p2f:
              continue
--        if not path_clear(ctl, name, local, up):
--            continue
 -        q_up = up[-1]
 -        # (a) one joint move from the top of the lift to the high pose
 -        for s in seeds + [q_up]:
@@ -365,7 +381,7 @@ index 83c72ed..cf0d556 100644
          # (b) rotate in place at the top, line across at that height, line down to the high pose
          qr, e = ctl.kin.ik(np.array([p_now[0], p_now[1], z]), Rg, q_up, iters=150)
          if e <= 0.002:
-@@ -234,12 +273,27 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
+@@ -234,12 +282,27 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
      return None
  
  
@@ -395,7 +411,7 @@ index 83c72ed..cf0d556 100644
                  ctl.settle(tol=X.P.corner_tol, max_n=cn)
          else:
              ctl.joint_move(x, step=rot_step)
-@@ -367,7 +421,9 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+@@ -367,7 +430,9 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
      fast = getattr(ctl, "b1_fast", False)  # RC_B1_FAST (set by experts.b1_motion only)
      direct = getattr(ctl, "b1_direct", False)
      depth = 0.008 if direct else X.bolt_tip_depth(part)
@@ -406,7 +422,7 @@ index 83c72ed..cf0d556 100644
      cands, pres = [], []
      for k in range(24):
          R_part = X.Rz(k * math.pi / 12) @ X._HEAD_UP
-@@ -376,9 +432,10 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+@@ -376,9 +441,10 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
          p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
          pg = p_part - Rg @ p_l
          cands.append((pg, Rg))
@@ -419,7 +435,7 @@ index 83c72ed..cf0d556 100644
      # candidates by joint distance; the first whose pre pose is feasible and whose transit is clear
      scored = []
      for i, (pg, Rg) in enumerate(cands):
-@@ -390,15 +447,24 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+@@ -390,15 +456,24 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
      cand_off = int(_ps(ctl, "cand_offset", 0))
      cand_list = scored[cand_off:] + scored[:cand_off] if cand_off and len(scored) > 1 else scored
      plan, i = None, None
@@ -450,7 +466,7 @@ index 83c72ed..cf0d556 100644
      if plan is None:
          if not scored:
              raise ExpertFailure("no feasible bolt insertion pose")
-@@ -422,17 +488,19 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+@@ -422,17 +497,19 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
                  depth_adj = 0.0
      ctl.depth_adj = depth_adj
      ctl.phase(f"transit {name}")
@@ -458,8 +474,8 @@ index 83c72ed..cf0d556 100644
 +    run_transit(ctl, plan, rot_step, blend=pick_best and _ps(ctl, "transit_blend", False))
      q_high = ctl.q
 -    sh = int(_ps(ctl, "servo_high", 16 if fast else 30))
-+    sh = int(_ps(ctl, "servo_high_light" if light else "servo_high", 16 if fast else 30))
-+    sh_tol = float(_ps(ctl, "servo_high_tol_light" if light else "servo_high_tol", 0.002))
++    sh = int(_ps_l(ctl, light, "servo_high", 16 if fast else 30))
++    sh_tol = float(_ps_l(ctl, light, "servo_high_tol", 0.002))
      if sh > 0:
 -        ctl.servo(q_high, tol=0.002, max_n=sh)
 +        ctl.servo(q_high, tol=sh_tol, max_n=sh)
@@ -474,7 +490,7 @@ index 83c72ed..cf0d556 100644
              break
          axis = np.cross(a_w, np.array([0, 0, 1.0]))
          ctl.joint_move(q_high)
-@@ -442,7 +510,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+@@ -442,7 +519,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
          tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - depth - depth_adj])
          p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
          pg2 = p_part - Rg2 @ p_l
@@ -483,7 +499,7 @@ index 83c72ed..cf0d556 100644
          high2 = pre2 + np.array([0, 0, high_h])
          if X.feasible(ctl, high2, Rg2, q_high) is None or X.feasible(ctl, pre2, Rg2, q_high) is None:
              break
-@@ -451,17 +519,18 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+@@ -451,17 +528,18 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
          ctl.line(high, Rg, vmax=X.P.v_near, wmax=X.P.w_bolt)
          q_high = ctl.q
          if sh > 0:
@@ -498,15 +514,15 @@ index 83c72ed..cf0d556 100644
          ctl.servo(q_pre, tol=0.0025, max_n=8)
      else:
 -        sp = int(_ps(ctl, "servo_pre", 24 if fast else 40))
-+        sp = int(_ps(ctl, "servo_pre_light" if light else "servo_pre", 24 if fast else 40))
-+        sp_tol = float(_ps(ctl, "servo_pre_tol_light" if light else "servo_pre_tol", 0.001))
++        sp = int(_ps_l(ctl, light, "servo_pre", 24 if fast else 40))
++        sp_tol = float(_ps_l(ctl, light, "servo_pre_tol", 0.001))
          if sp > 0:
 -            ctl.servo(q_pre, tol=0.001, max_n=sp)
 +            ctl.servo(q_pre, tol=sp_tol, max_n=sp)
      if not X.holding(ctl, name):
          raise ExpertFailure(f"{name} dropped in transit")
      p_l2, R_l2 = X.in_hand(ctl, sc, name)
-@@ -471,10 +540,21 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+@@ -471,10 +549,21 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
          err *= 0.012 / np.linalg.norm(err)
      ctl.phase(f"insert {name}")
      if os.environ.get("SK_GUARD", "1") == "1":
@@ -532,27 +548,27 @@ index 83c72ed..cf0d556 100644
      else:
          qs = ctl.plan_line(pg + err, Rg, q0=q_pre)
          off = ctl.env.target - q_pre
-@@ -490,15 +570,16 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+@@ -490,15 +579,16 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
              ctl.servo(ctl.q, tol=0.0008, max_n=10)
      ctl.phase(f"release {name}")
      soft_release(ctl, 0.5)
 -    rh = int(_ps(ctl, "rel_hold", 2))
-+    rh = int(_ps(ctl, "rel_hold_light" if light else "rel_hold", 2))
++    rh = int(_ps_l(ctl, light, "rel_hold", 2))
      if rh > 0:
          ctl.hold(rh)
      p, R = ctl.cmd_pose()
      try:
 -        ctl.line(p - R[:, 2] * _ps(ctl, "back_out", 0.04) + np.array([0, 0, 0.02]), R, vmax=X.P.v_near)
-+        ctl.line(p - R[:, 2] * _ps(ctl, "back_out_light" if light else "back_out", 0.04) + np.array([0, 0, 0.02]),
++        ctl.line(p - R[:, 2] * _ps_l(ctl, light, "back_out", 0.04) + np.array([0, 0, 0.02]),
 +                 R, vmax=X.P.v_near)
      except ExpertFailure:
          pass
 -    X.safe_retreat(ctl, _ps(ctl, "retreat_z", 0.25))
-+    X.safe_retreat(ctl, _ps(ctl, "retreat_z_light" if light else "retreat_z", 0.25))
++    X.safe_retreat(ctl, _ps_l(ctl, light, "retreat_z", 0.25))
  
  
  def bolt_axis_offset(sc, name: str, seat) -> float:
-@@ -602,12 +683,23 @@ def topple_nut(ctl: Ctl, sc, name: str) -> None:
+@@ -602,12 +692,23 @@ def topple_nut(ctl: Ctl, sc, name: str) -> None:
          start = pos - n * (0.5 * part.thickness + 0.012)
          gz = tip_z + X.tip_depth(0.0)
          ctl.phase(f"topple {name}")
