@@ -60,7 +60,8 @@ check_image = (image.add_local_dir(STARTER / "rc_sdk", "/repo/rc_sdk", copy=True
 app = modal.App("rc-aym-flux", image=image)
 
 
-def _train(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, gpus: int, extra: str) -> dict:
+def _train(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, gpus: int, extra: str,
+           resume: bool = False) -> dict:
     t0 = time.time()
     root = Path("/tmp/data")
     shutil.copytree(f"/vol/data/{data}", root, dirs_exist_ok=True)
@@ -78,6 +79,9 @@ def _train(run: str, data: str, episodes: str, steps: int, batch: int, workers: 
            "--policy.device=cuda", f"--dataset.repo_id=local/{data}", f"--dataset.root={root}", *picked,
            f"--rename_map={json.dumps(RENAME)}", f"--output_dir={out}", f"--job_name={run}", f"--steps={steps}",
            f"--batch_size={batch}", f"--num_workers={workers}", "--log_freq=20", *extra.split()]
+    if resume:  # carry on from the run's latest checkpoint (weights, optimizer, EMA, step count); settings as saved
+        last = max(q for q in Path(out, "checkpoints").iterdir() if q.name.isdigit())
+        cmd = [*head, "/f/flux_train.py", f"--config_path={last}/pretrained_model/train_config.json", "--resume=true"]
     print("::", " ".join(cmd), flush=True)
     t1 = time.time()
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -92,7 +96,7 @@ def _train(run: str, data: str, episodes: str, steps: int, batch: int, workers: 
     if p.returncode != 0:
         summ["tail"] = lines[-40:]
     Path(out).mkdir(parents=True, exist_ok=True)
-    Path(f"{out}/train.log").write_text("\n".join(lines))
+    Path(f"{out}/train{'_resumed' if resume else ''}.log").write_text("\n".join(lines))
     Path(f"{out}/summary.json").write_text(json.dumps(summ, indent=1))
     VOL.commit()
     print(json.dumps(summ, indent=1))
@@ -101,20 +105,23 @@ def _train(run: str, data: str, episodes: str, steps: int, batch: int, workers: 
 
 @app.function(volumes={"/vol": VOL}, gpu="H100", cpu=12, memory=65536, secrets=[HF],
               timeout=12 * 3600, ephemeral_disk=600 * 1024)
-def flux_x1(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, extra: str) -> dict:
-    return _train(run, data, episodes, steps, batch, workers, 1, extra)
+def flux_x1(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, extra: str,
+            resume: bool = False) -> dict:
+    return _train(run, data, episodes, steps, batch, workers, 1, extra, resume)
 
 
 @app.function(volumes={"/vol": VOL}, gpu="H100:4", cpu=48, memory=262144, secrets=[HF],
               timeout=12 * 3600, ephemeral_disk=600 * 1024)
-def flux_x4(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, extra: str) -> dict:
-    return _train(run, data, episodes, steps, batch, workers, 4, extra)
+def flux_x4(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, extra: str,
+            resume: bool = False) -> dict:
+    return _train(run, data, episodes, steps, batch, workers, 4, extra, resume)
 
 
 @app.function(volumes={"/vol": VOL}, gpu="H100:8", cpu=64, memory=262144, secrets=[HF],
               timeout=12 * 3600, ephemeral_disk=600 * 1024)
-def flux_x8(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, extra: str) -> dict:
-    return _train(run, data, episodes, steps, batch, workers, 8, extra)
+def flux_x8(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, extra: str,
+            resume: bool = False) -> dict:
+    return _train(run, data, episodes, steps, batch, workers, 8, extra, resume)
 
 
 TRAIN = {1: flux_x1, 4: flux_x4, 8: flux_x8}
@@ -166,10 +173,10 @@ def package_flux(run: str, out: str, step: str = "last", ema: bool = True, n_exe
 
 @app.local_entrypoint()
 def train(run: str, data: str = "eren_t1k", episodes: str = "cyan_episodes_ok.json", steps: int = 10000, batch: int = 2,
-          workers: int = 8, gpus: int = 1, extra: str = ""):
+          workers: int = 8, gpus: int = 1, extra: str = "", resume: bool = False):
     """The documented budgets: 1 GPU = batch 2, 10,000 steps; 4 GPUs = batch 8, 14,000 steps (the recipe's own
     accumulation of 4 comes from lora.json)."""
-    print(TRAIN[gpus].remote(run, data, episodes, steps, batch, workers, extra))
+    print(TRAIN[gpus].remote(run, data, episodes, steps, batch, workers, extra, resume))
 
 
 @app.function(image=check_image, volumes={"/vol": VOL}, gpu=["A100-80GB", "H100", "L40S"], cpu=8, memory=65536,
