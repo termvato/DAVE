@@ -113,7 +113,9 @@ function drawTree() {  // links spread like a shortest-path wave: every link adv
     return { n, m, d: `M${n.x + nw},${ay} H${ex} V${my} H${m.x}`, len: (ex - n.x - nw) + Math.abs(my - ay) + (m.x - ex) };
   }));
   const at = { [NODES.find((n) => !edges.some((e) => e.m === n)).id]: 0 };  // arrival time of the wave at each node
-  for (let pass = 0; pass < NODES.length; pass++) for (const e of edges) if (at[e.n.id] !== undefined) at[e.m.id] = Math.min(at[e.m.id] ?? Infinity, at[e.n.id] + e.len / SPEED);
+  // a brick is reached only when ALL its incoming links have arrived, so nothing leaves a brick before every line into it is complete
+  const PAUSE = 0.12;  // a short beat on each brick before its outgoing links start
+  for (let pass = 0; pass < NODES.length; pass++) for (const n of NODES) { const inc = edges.filter((e) => e.m === n); if (inc.length && inc.every((e) => at[e.n.id] !== undefined)) at[n.id] = Math.max(...inc.map((e) => at[e.n.id] + e.len / SPEED)) + PAUSE; }
   for (const e of edges) {
     const p = svg('path', { d: e.d, pathLength: 1 }, L);
     Object.assign(p.style, { stroke: e.n.c[0], animationTimingFunction: 'linear', animationDuration: `${e.len / SPEED}s`, animationDelay: `${T0 + at[e.n.id]}s` });
