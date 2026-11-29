@@ -2,10 +2,10 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-STEP_CAP = 1200
-EARLY_MARGIN = 10
-ACT_BUDGET_GUARD = 85.0
-N_VARIANTS = 2
+_d = 1200
+_b = 10
+_a = 85.0
+_c = 2
 
 def enabled() -> bool:
     return os.environ.get('RCP_MEMORY', '0') == '1'
@@ -49,7 +49,7 @@ class TaskMemory:
         if not c:
             return
         end = c['last_step'] + c['last_n']
-        early = end < STEP_CAP - EARLY_MARGIN and c['act_s'] < ACT_BUDGET_GUARD
+        early = end < _d - _b and c['act_s'] < _a
         self.tasks.setdefault(c['task_id'], []).append({'variant': c['variant'], 'early': bool(early), 'end': int(end), 'believed_done': c['believed_done']})
         self.log(f'[mem] task {c['task_id']} episode closed at step {end}: {('early (success)' if early else 'ran to cap')}')
         self.cur = None
@@ -74,10 +74,10 @@ class TaskMemory:
         last = hist[-1]
         if last['early']:
             return int(last['variant'])
-        score = {v: 0 for v in range(N_VARIANTS)}
+        score = {v: 0 for v in range(_c)}
         for h in hist:
             score[h['variant']] += 1 if h['early'] else -1
-        order = [(last['variant'] + k) % N_VARIANTS for k in range(1, N_VARIANTS + 1)]
+        order = [(last['variant'] + k) % _c for k in range(1, _c + 1)]
         for v in order:
             if score[v] >= 0 and v != last['variant']:
                 return v

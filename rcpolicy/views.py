@@ -1,26 +1,26 @@
 from __future__ import annotations
 import numpy as np
 from .robot import HOME_Q, TABLE_Z, Robot
-SURVEY_CAM = (0.66, -0.12, 0.58)
+_a = (0.66, -0.12, 0.58)
 DOWN_CAM_R = np.stack([[0, -1, 0], [1, 0, 0], [0, 0, 1.0]], 1)
 _cache: dict = {}
 
-def cam_in_tcp(robot: Robot):
+def _c(robot: Robot):
     key = ('ctc', bool(getattr(robot, 'real_cam', False)))
     if key not in _cache:
-        pt, Rt = robot.tcp(HOME_Q)
-        pc, Rc = robot.wrist_cam(HOME_Q)
-        _cache[key] = (Rt.T @ (pc - pt), Rt.T @ Rc)
+        pt, _e = robot.tcp(HOME_Q)
+        _f, _d = robot.wrist_cam(HOME_Q)
+        _cache[key] = (_e.T @ (_f - pt), _e.T @ _d)
     return _cache[key]
 
 def tcp_for_cam(robot: Robot, cam_pos, cam_R=DOWN_CAM_R):
-    ptc, Rtc = cam_in_tcp(robot)
-    Rt = cam_R @ Rtc.T
-    return (np.asarray(cam_pos) - Rt @ ptc, Rt)
-SURVEY_TCP = (0.75, -0.15, 0.7)
+    _i, _h = _c(robot)
+    _g = cam_R @ _h.T
+    return (np.asarray(cam_pos) - _g @ _i, _g)
+_b = (0.75, -0.15, 0.7)
 SURVEY2_TCP = (0.55, -0.2, 0.75)
 
-def survey_q(robot: Robot, tcp=SURVEY_TCP) -> np.ndarray:
+def survey_q(robot: Robot, tcp=_b) -> np.ndarray:
     from .motion import topdown_R
     key = ('survey', tuple(tcp))
     if key not in _cache:

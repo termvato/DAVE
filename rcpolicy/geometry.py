@@ -13,7 +13,7 @@ TARGET_PARTS = ('bolt_m16x50', 'bolt_m24x70', 'bolt_m30x100', 'nut_m24', 'nut_m3
 SEAT_PART = {'bore_m16': 'bolt_m16x50', 'bore_m24': 'bolt_m24x70', 'bore_m30': 'bolt_m30x100', 'hex_m24': 'nut_m24', 'hex_m30': 'nut_m30', 'hex_m36': 'nut_m36'}
 PART_SEAT = {v: k for k, v in SEAT_PART.items()}
 
-def bolt_total(pid: str) -> float:
+def _a(pid: str) -> float:
     k = KIT[pid]
     return k['L'] + k['hh']
 
@@ -33,8 +33,8 @@ class Seat:
 
     def local(self, p) -> np.ndarray:
         c, s = (math.cos(self.yaw), math.sin(self.yaw))
-        dx, dy = (float(p[0]) - self.xy[0], float(p[1]) - self.xy[1])
-        return np.array([c * dx + s * dy, -s * dx + c * dy])
+        _f, _g = (float(p[0]) - self.xy[0], float(p[1]) - self.xy[1])
+        return np.array([c * _f + s * _g, -s * _f + c * _g])
 
     def world(self, local) -> np.ndarray:
         c, s = (math.cos(self.yaw), math.sin(self.yaw))
@@ -48,27 +48,27 @@ def to_world(pose, local_xy) -> np.ndarray:
 def to_local(pose, p) -> np.ndarray:
     x, y, yaw = pose
     c, s = (math.cos(yaw), math.sin(yaw))
-    dx, dy = (float(p[0]) - x, float(p[1]) - y)
-    return np.array([c * dx + s * dy, -s * dx + c * dy])
+    _b, _c = (float(p[0]) - x, float(p[1]) - y)
+    return np.array([c * _b + s * _c, -s * _b + c * _c])
 
 def seats(pose) -> dict[str, Seat]:
-    oz = TABLE_Z
-    top = oz + SPEC['block']['top_z'] * MM
+    _d = TABLE_Z
+    top = _d + SPEC['block']['top_z'] * MM
     yaw = pose[2]
     tray = SPEC['tray']
     out = {}
     centre = to_world(pose, (0.5 * sum(tray['inner_x']) * MM, 0.5 * sum(tray['inner_y']) * MM))
     half = (0.5 * (tray['inner_x'][1] - tray['inner_x'][0]) * MM, 0.5 * (tray['inner_y'][1] - tray['inner_y'][0]) * MM)
-    out['tray'] = Seat('tray', 'tray', centre, oz + tray['wall_top_z'] * MM, oz + tray['floor_z'] * MM, yaw, half=half)
+    out['tray'] = Seat('tray', 'tray', centre, _d + tray['wall_top_z'] * MM, _d + tray['floor_z'] * MM, yaw, half=half)
     for b in SPEC['bores']:
-        out[b['id']] = Seat(b['id'], 'hole_vertical', to_world(pose, np.array(b['xy']) * MM), top, oz + b['floor_z'] * MM, yaw, diameter=b['diameter'] * MM, chamfer=b['mouth_chamfer'] * MM)
+        out[b['id']] = Seat(b['id'], 'hole_vertical', to_world(pose, np.array(b['xy']) * MM), top, _d + b['floor_z'] * MM, yaw, diameter=b['diameter'] * MM, chamfer=b['mouth_chamfer'] * MM)
     for p in SPEC['hex_pockets']:
-        out[p['id']] = Seat(p['id'], 'hex_pocket', to_world(pose, np.array(p['xy']) * MM), top, oz + p['floor_z'] * MM, yaw, across_flats=p['across_flats'] * MM, chamfer=p['mouth_chamfer'] * MM, flat_normal_yaw=math.pi / 2 + yaw)
+        out[p['id']] = Seat(p['id'], 'hex_pocket', to_world(pose, np.array(p['xy']) * MM), top, _d + p['floor_z'] * MM, yaw, across_flats=p['across_flats'] * MM, chamfer=p['mouth_chamfer'] * MM, flat_normal_yaw=math.pi / 2 + yaw)
     return out
 
 def head_sink(pid: str, seat: Seat) -> float:
-    corner = KIT[pid]['af'] / math.sqrt(3.0)
-    return float(np.clip(seat.diameter / 2 + seat.chamfer - corner, 0.0, seat.chamfer))
+    _e = KIT[pid]['af'] / math.sqrt(3.0)
+    return float(np.clip(seat.diameter / 2 + seat.chamfer - _e, 0.0, seat.chamfer))
 
 @dataclass
 class PartState:

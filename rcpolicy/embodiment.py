@@ -7,44 +7,44 @@ WRIST_FOVY = 61.1
 NUM_JOINTS = 6
 DEFAULT = 'ur12e_robotiq_2f140'
 REGISTERED = frozenset({DEFAULT})
-ASSETS = Path(os.environ.get('RCP_ASSETS', str(Path(__file__).resolve().parent / 'assets')))
+_c = Path(os.environ.get('RCP_ASSETS', str(Path(__file__).resolve().parent / 'assets')))
 
 def set_assets(path) -> None:
-    global ASSETS, UR12E_XML, GRIPPER_XML, WRIST_MOUNT_STL
-    ASSETS = Path(path)
-    UR12E_XML = ASSETS / 'ur12e' / 'ur12e.xml'
-    GRIPPER_XML = ASSETS / 'robotiq_2f140' / '2f140.xml'
-    WRIST_MOUNT_STL = ASSETS / 'wrist_mount' / 'Bracket_G336_M3.stl'
-UR12E_XML = ASSETS / 'ur12e' / 'ur12e.xml'
-GRIPPER_XML = ASSETS / 'robotiq_2f140' / '2f140.xml'
+    global _c, _q, _l, _u
+    _c = Path(path)
+    _q = _c / 'ur12e' / 'ur12e.xml'
+    _l = _c / 'robotiq_2f140' / '2f140.xml'
+    _u = _c / 'wrist_mount' / 'Bracket_G336_M3.stl'
+_q = _c / 'ur12e' / 'ur12e.xml'
+_l = _c / 'robotiq_2f140' / '2f140.xml'
 ARM_JOINTS = ('shoulder_pan_joint', 'shoulder_lift_joint', 'elbow_joint', 'wrist_1_joint', 'wrist_2_joint', 'wrist_3_joint')
-ARM_BODIES = ('base_link', 'base_link_inertia', 'shoulder_link', 'upper_arm_link', 'forearm_link', 'wrist_1_link', 'wrist_2_link', 'wrist_3_link', 'flange', 'tool0')
-ARM_MESH_BODIES = ARM_BODIES[1:8]
-FLANGE_BODY = 'flange'
-TOOL_BODY = 'tool0'
-TOOL_MOUNT = 'tool_mount'
-TOOL_MOUNT_YAW = 7 * math.pi / 8
-TOOL_MOUNT_QUAT = (math.cos(TOOL_MOUNT_YAW / 2), 0.0, 0.0, math.sin(TOOL_MOUNT_YAW / 2))
+_a = ('base_link', 'base_link_inertia', 'shoulder_link', 'upper_arm_link', 'forearm_link', 'wrist_1_link', 'wrist_2_link', 'wrist_3_link', 'flange', 'tool0')
+_b = _a[1:8]
+_h = 'flange'
+_m = 'tool0'
+_n = 'tool_mount'
+_p = 7 * math.pi / 8
+_o = (math.cos(_p / 2), 0.0, 0.0, math.sin(_p / 2))
 GRIPPER_PREFIX = 'gripper/'
 GRIPPER_ACTUATOR = 'gripper/fingers_actuator'
 GRIPPER_JOINT = 'gripper/right_driver_joint'
 GRIPPERFRAME = 'gripperframe'
-GRIPPERFRAME_POS = (0.0, 0.0, 0.1)
-GRIPPERFRAME_QUAT = (0.7071, 0.0, 0.0, -0.7071)
-WRIST_MOUNT_STL = ASSETS / 'wrist_mount' / 'Bracket_G336_M3.stl'
-BRACKET_FLANGE_Z_MM = 6.4
-GRIPPER_SPACER_M = 0.0244
+_i = (0.0, 0.0, 0.1)
+_j = (0.7071, 0.0, 0.0, -0.7071)
+_u = _c / 'wrist_mount' / 'Bracket_G336_M3.stl'
+_d = 6.4
+_k = 0.0244
 WRIST_CAMERA = 'wrist'
-WRIST_CAMERA_POS = (0.014, 0.1103, 0.0649)
-WRIST_CAMERA_XYAXES = (-1.0, 0.0, 0.0, 0.0, 0.92388, 0.38268)
-WRIST_CAMERA_FOVY = WRIST_FOVY
+_s = (0.014, 0.1103, 0.0649)
+_t = (-1.0, 0.0, 0.0, 0.0, 0.92388, 0.38268)
+_r = WRIST_FOVY
 WRIST_CAMERA_WIDTH = 640
 WRIST_CAMERA_HEIGHT = 360
-_PLATE_NORMAL = (0.0, -0.38268, 0.92388)
-_PLATE_CENTRE = (0.00027, 0.12209, 0.04292 - BRACKET_FLANGE_Z_MM / 1000)
-CAMERA_HOUSING_HALF = (0.04475, 0.0125, 0.01535)
-CAMERA_HOUSING_POS = tuple((c + n * CAMERA_HOUSING_HALF[2] for c, n in zip(_PLATE_CENTRE, _PLATE_NORMAL)))
-CAMERA_HOUSING_QUAT = (0.9807853, 0.1950903, 0.0, 0.0)
+_x = (0.0, -0.38268, 0.92388)
+_w = (0.00027, 0.12209, 0.04292 - _d / 1000)
+_e = (0.04475, 0.0125, 0.01535)
+_f = tuple((c + n * _e[2] for c, n in zip(_w, _x)))
+_g = (0.9807853, 0.1950903, 0.0, 0.0)
 HOME_Q = (-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307)
 assert len(HOME_Q) == NUM_JOINTS
 CUP_R = (0.75, 0.92)
@@ -67,79 +67,79 @@ def resolve(name: str | None=None) -> str:
 
 def robot_spec(*, legacy_cup_visuals: bool=False) -> mujoco.MjSpec:
     resolve()
-    spec = mujoco.MjSpec.from_file(str(UR12E_XML))
+    spec = mujoco.MjSpec.from_file(str(_q))
     if legacy_cup_visuals:
-        _use_legacy_cup_visuals(spec)
-    gripper = mujoco.MjSpec.from_file(str(GRIPPER_XML))
-    spacer = float(os.environ.get('RC_GRIPPER_SPACER_M', str(GRIPPER_SPACER_M)))
-    if not 0 <= spacer <= 0.2:
+        _1(spec)
+    gripper = mujoco.MjSpec.from_file(str(_l))
+    _2 = float(os.environ.get('RC_GRIPPER_SPACER_M', str(_k)))
+    if not 0 <= _2 <= 0.2:
         raise ValueError('RC_GRIPPER_SPACER_M must be between 0 and 0.2')
-    mount = spec.body(TOOL_BODY).add_frame(name=TOOL_MOUNT, quat=list(TOOL_MOUNT_QUAT))
-    if spacer > 0:
-        mount.add_geom(name='spacer_collision', type=int(mujoco.mjtGeom.mjGEOM_CYLINDER), pos=[0, 0, spacer / 2], size=[0.0315, spacer / 2, 0], **_MOUNT_COLLISION)
-    frame = mount.add_frame(name='gripper_mount', pos=[0, 0, spacer])
+    mount = spec.body(_m).add_frame(name=_n, quat=list(_o))
+    if _2 > 0:
+        mount.add_geom(name='spacer_collision', type=int(mujoco.mjtGeom.mjGEOM_CYLINDER), pos=[0, 0, _2 / 2], size=[0.0315, _2 / 2, 0], **_v)
+    frame = mount.add_frame(name='gripper_mount', pos=[0, 0, _2])
     spec.option.cone = int(mujoco.mjtCone.mjCONE_ELLIPTIC)
     spec.option.impratio = 10
     spec.attach(gripper, prefix=GRIPPER_PREFIX, frame=frame)
-    spec.body(f'{GRIPPER_PREFIX}base_mount').add_site(name=GRIPPERFRAME, pos=list(GRIPPERFRAME_POS), quat=list(GRIPPERFRAME_QUAT))
-    _add_wrist_mount(spec, mount)
+    spec.body(f'{GRIPPER_PREFIX}base_mount').add_site(name=GRIPPERFRAME, pos=list(_i), quat=list(_j))
+    _y(spec, mount)
     spec.option.integrator = int(mujoco.mjtIntegrator.mjINT_IMPLICITFAST)
     spec.option.cone = int(mujoco.mjtCone.mjCONE_ELLIPTIC)
     spec.option.impratio = 10
     spec.option.timestep = PHYSICS_DT
-    _apply_cabinet(spec)
-    _apply_arm_collisions(spec)
+    _0(spec)
+    _z(spec)
     return spec
-_MOUNT_COLLISION = dict(contype=1, conaffinity=1, condim=3, density=0, group=3, friction=[0.5, 0.005, 0.0001])
+_v = dict(contype=1, conaffinity=1, condim=3, density=0, group=3, friction=[0.5, 0.005, 0.0001])
 
-def _add_wrist_mount(spec: mujoco.MjSpec, mount: mujoco.MjsFrame) -> None:
-    spec.add_mesh(name='wrist_mount', file=str(WRIST_MOUNT_STL), scale=[0.001, 0.001, 0.001])
-    mount.add_geom(name='wrist_mount_visual', type=int(mujoco.mjtGeom.mjGEOM_MESH), meshname='wrist_mount', pos=[0, 0, -BRACKET_FLANGE_Z_MM / 1000], rgba=[0.15, 0.15, 0.17, 1.0], contype=0, conaffinity=0, density=0, group=1)
-    mount.add_geom(name='wrist_camera_visual', type=int(mujoco.mjtGeom.mjGEOM_BOX), pos=list(CAMERA_HOUSING_POS), quat=list(CAMERA_HOUSING_QUAT), size=list(CAMERA_HOUSING_HALF), rgba=[0.08, 0.08, 0.09, 1.0], contype=0, conaffinity=0, density=0, group=1)
-    mount.add_geom(name='wrist_mount_puck_collision', type=int(mujoco.mjtGeom.mjGEOM_CYLINDER), pos=[0, 0, 0.0058], size=[0.045, 0.0122, 0], **_MOUNT_COLLISION)
-    mount.add_geom(name='wrist_mount_tube_collision', type=int(mujoco.mjtGeom.mjGEOM_CYLINDER), fromto=[0, 0.045, 0.0056, 0, 0.113, 0.0056], size=[0.011, 0, 0], **_MOUNT_COLLISION)
-    mount.add_geom(name='wrist_mount_plate_collision', type=int(mujoco.mjtGeom.mjGEOM_BOX), pos=[0, 0.12465, 0.0136], size=[0.045, 0.01175, 0.019], **_MOUNT_COLLISION)
-    mount.add_geom(name='wrist_camera_collision', type=int(mujoco.mjtGeom.mjGEOM_BOX), pos=list(CAMERA_HOUSING_POS), quat=list(CAMERA_HOUSING_QUAT), size=list(CAMERA_HOUSING_HALF), **_MOUNT_COLLISION)
-    mount.add_camera(name=WRIST_CAMERA, pos=list(WRIST_CAMERA_POS), xyaxes=list(WRIST_CAMERA_XYAXES), fovy=WRIST_CAMERA_FOVY)
-    for other in (*ARM_BODIES[:6], *(b.name for b in spec.bodies if b.name.startswith(GRIPPER_PREFIX))):
-        spec.add_exclude(bodyname1=TOOL_BODY, bodyname2=other)
+def _y(spec: mujoco.MjSpec, mount: mujoco.MjsFrame) -> None:
+    spec.add_mesh(name='wrist_mount', file=str(_u), scale=[0.001, 0.001, 0.001])
+    mount.add_geom(name='wrist_mount_visual', type=int(mujoco.mjtGeom.mjGEOM_MESH), meshname='wrist_mount', pos=[0, 0, -_d / 1000], rgba=[0.15, 0.15, 0.17, 1.0], contype=0, conaffinity=0, density=0, group=1)
+    mount.add_geom(name='wrist_camera_visual', type=int(mujoco.mjtGeom.mjGEOM_BOX), pos=list(_f), quat=list(_g), size=list(_e), rgba=[0.08, 0.08, 0.09, 1.0], contype=0, conaffinity=0, density=0, group=1)
+    mount.add_geom(name='wrist_mount_puck_collision', type=int(mujoco.mjtGeom.mjGEOM_CYLINDER), pos=[0, 0, 0.0058], size=[0.045, 0.0122, 0], **_v)
+    mount.add_geom(name='wrist_mount_tube_collision', type=int(mujoco.mjtGeom.mjGEOM_CYLINDER), fromto=[0, 0.045, 0.0056, 0, 0.113, 0.0056], size=[0.011, 0, 0], **_v)
+    mount.add_geom(name='wrist_mount_plate_collision', type=int(mujoco.mjtGeom.mjGEOM_BOX), pos=[0, 0.12465, 0.0136], size=[0.045, 0.01175, 0.019], **_v)
+    mount.add_geom(name='wrist_camera_collision', type=int(mujoco.mjtGeom.mjGEOM_BOX), pos=list(_f), quat=list(_g), size=list(_e), **_v)
+    mount.add_camera(name=WRIST_CAMERA, pos=list(_s), xyaxes=list(_t), fovy=_r)
+    for other in (*_a[:6], *(b.name for b in spec.bodies if b.name.startswith(GRIPPER_PREFIX))):
+        spec.add_exclude(bodyname1=_m, bodyname2=other)
 
-def _use_legacy_cup_visuals(spec: mujoco.MjSpec) -> None:
-    for body_name in ARM_MESH_BODIES:
-        body = spec.body(body_name)
+def _1(spec: mujoco.MjSpec) -> None:
+    for _3 in _b:
+        body = spec.body(_3)
         geoms = list(body.geoms)
-        shell = next((geom for geom in geoms if geom.group == 3 and geom.meshname))
+        _5 = next((geom for geom in geoms if geom.group == 3 and geom.meshname))
         visuals = [geom for geom in geoms if geom.group == 1 and geom.meshname]
-        first, *remaining = visuals
-        first.meshname = shell.meshname
+        first, *_4 = visuals
+        first.meshname = _5.meshname
         first.rgba = [0.5, 0.5, 0.5, 1.0]
-        for geom in remaining:
+        for geom in _4:
             spec.delete(geom)
-        shell.group = 0
+        _5.group = 0
     for mesh in list(spec.meshes):
         if '_visual_' in mesh.name:
             spec.delete(mesh)
 
-def _apply_cabinet(spec: mujoco.MjSpec) -> None:
-    for name in ARM_BODIES:
+def _0(spec: mujoco.MjSpec) -> None:
+    for name in _a:
         spec.body(name).gravcomp = 1.0
-    gains = dict(zip(ARM_JOINTS, zip(ARM_KP, ARM_KV)))
+    _6 = dict(zip(ARM_JOINTS, zip(ARM_KP, ARM_KV)))
     for joint in spec.joints:
-        if joint.name in gains:
+        if joint.name in _6:
             joint.damping = [0.0, 0.0, 0.0]
             joint.armature = 0.1
     for act in spec.actuators:
-        pair = gains.get(act.target)
+        pair = _6.get(act.target)
         if pair is None:
             continue
-        kp, kv = pair
-        act.gainprm[0] = kp
-        act.biasprm[1] = -kp
+        _7, kv = pair
+        act.gainprm[0] = _7
+        act.biasprm[1] = -_7
         act.biasprm[2] = -kv
 
-def _apply_arm_collisions(spec: mujoco.MjSpec) -> None:
-    for body_name in ARM_MESH_BODIES:
-        for geom in spec.body(body_name).geoms:
+def _z(spec: mujoco.MjSpec) -> None:
+    for _8 in _b:
+        for geom in spec.body(_8).geoms:
             geom.contype = 0
             geom.conaffinity = 0
             geom.density = 0

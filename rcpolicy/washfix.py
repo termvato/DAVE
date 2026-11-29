@@ -15,35 +15,35 @@ def install(ex, el) -> None:
 
     def place_on_bolt(ctl, sc, name, centre, guide_top):
         part = sc.part(name)
-        p_l, R_l = ex.in_hand(ctl, sc, name)
-        _p, R_now = ctl.cmd_pose()
-        a_w = R_now @ R_l[:, 2]
-        tgt = np.array([0, 0, 1.0]) if a_w[2] >= 0 else np.array([0, 0, -1.0])
-        axis = np.cross(a_w, tgt)
-        sn = np.linalg.norm(axis)
-        Rfix = np.eye(3) if sn < 1e-06 else el.axis_angle_R(axis / sn, math.atan2(sn, float(a_w @ tgt)))
-        Rg = Rfix @ R_now
+        _i, _b = ex.in_hand(ctl, sc, name)
+        _g, _c = ctl.cmd_pose()
+        _h = _c @ _b[:, 2]
+        _l = np.array([0, 0, 1.0]) if _h[2] >= 0 else np.array([0, 0, -1.0])
+        axis = np.cross(_h, _l)
+        _k = np.linalg.norm(axis)
+        _d = np.eye(3) if _k < 1e-06 else el.axis_angle_R(axis / _k, math.atan2(_k, float(_h @ _l)))
+        _e = _d @ _c
         low = 0.5 * part.thickness
         centre = np.array([centre[0], centre[1], centre[2] - 0.006 + _f('RCP_WASH_REL', 0.004)])
-        pg = centre - Rg @ p_l
-        z_over = guide_top + low + _f('RCP_WASH_OVER', 0.012) + (pg[2] - centre[2])
+        _j = centre - _e @ _i
+        _m = guide_top + low + _f('RCP_WASH_OVER', 0.012) + (_j[2] - centre[2])
         ctl.phase(f'transit {name}')
-        p, R = ctl.cmd_pose()
-        if p[2] < z_over:
-            ctl.line(np.array([p[0], p[1], z_over]), R, vmax=P.v_free)
-        ctl.line(np.array([pg[0], pg[1], z_over]), Rg, vmax=P.v_free, wmax=P.w_bolt)
+        p, _a = ctl.cmd_pose()
+        if p[2] < _m:
+            ctl.line(np.array([p[0], p[1], _m]), _a, vmax=P.v_free)
+        ctl.line(np.array([_j[0], _j[1], _m]), _e, vmax=P.v_free, wmax=P.w_bolt)
         ctl.phase(f'settle0 {name}')
         ctl.settle(tol=0.002, max_n=20)
-        p_l, R_l = ex.in_hand(ctl, sc, name)
-        pg = centre - Rg @ p_l
+        _i, _b = ex.in_hand(ctl, sc, name)
+        _j = centre - _e @ _i
         ctl.phase(f'seat {name}')
-        over = np.array([pg[0], pg[1], z_over])
-        ctl.line(over, Rg, vmax=P.v_near)
+        over = np.array([_j[0], _j[1], _m])
+        ctl.line(over, _e, vmax=P.v_near)
         ctl.phase(f'settle1 {name}')
         ctl.settle(tol=_f('RCP_WASH_TOL1', 0.0007), max_n=int(_f('RCP_WASH_N1', 12)))
         if os.environ.get('RCP_WASH_MODE', 'fast') != 'drop':
             ctl.phase(f'down {name}')
-            ctl.line(pg, Rg, vmax=_f('RCP_WASH_V', 0.25))
+            ctl.line(_j, _e, vmax=_f('RCP_WASH_V', 0.25))
             ctl.phase(f'settle2 {name}')
             ctl.settle(tol=_f('RCP_WASH_TOL2', 0.0007), max_n=int(_f('RCP_WASH_N2', 10)))
         ctl.phase(f'release {name}')
@@ -67,8 +67,8 @@ def install_dbg(ex, el) -> None:
         if goal.on and (not goal.seat):
             env = ctl.env
             m = env.goal_measures(goal)
-            bp = env.part_pose(goal.on)[0]
-            wp = env.part_pose(goal.part)[0]
-            print(f'[washdbg] twin step {env.step_count} ok {env._goal_ok(goal)} measures ' + (str([(x.label.split()[-1], round(x.err * 1000, 2), round(x.tol * 1000, 2)) for x in m]) if m else 'None') + f' touching {sorted(env._contact_parts())} bolt {np.round(bp, 4).tolist()} start {np.round(env._start_xy.get(goal.on, bp[:2]), 4).tolist()} washer {np.round(wp, 4).tolist()}', flush=True)
+            _n = env.part_pose(goal.on)[0]
+            _o = env.part_pose(goal.part)[0]
+            print(f'[washdbg] twin step {env.step_count} ok {env._goal_ok(goal)} measures ' + (str([(x.label.split()[-1], round(x.err * 1000, 2), round(x.tol * 1000, 2)) for x in m]) if m else 'None') + f' touching {sorted(env._contact_parts())} bolt {np.round(_n, 4).tolist()} start {np.round(env._start_xy.get(goal.on, _n[:2]), 4).tolist()} washer {np.round(_o, 4).tolist()}', flush=True)
         return r
     ex.do_goal = do_goal

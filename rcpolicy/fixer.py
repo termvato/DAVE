@@ -2,17 +2,17 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-STEP_CAP = 1200
-EARLY_MARGIN = 10
-RUNG_ENV = {'look': {'RCP_RCACHE': '0', 'RCP_S2SKIP': '0'}, 'verify': {'RCP_VERIFY': '1'}, 'side': {'RCP_SIDECAM': '1', 'RCP_EPMEM': '1'}, 'r2c': {'RCP_R2C': '1', 'RCP_R2C_MODE': 'refine', 'RCP_RETARGET': '1'}, 'segflip': {}, 'safe': {'RCP_SPEEDSEARCH': '0', 'RCP_IDLETRIM': '0'}, 'push': {'RCP_VERIFY': '1', 'RCP_PUSH': '1'}, 'reparse': {}, 'goalalt': {}, 'noplaus': {'RCP_PLAUSIBLE': '0'}, 'gvtrust': {}}
-LADDER = ['look', 'verify', 'side', 'r2c', 'segflip', 'safe', 'push', 'reparse', 'noplaus', 'goalalt']
-PREF = {'div': ['look', 'side', 'r2c', 'verify', 'safe', 'push', 'segflip'], 'air': ['look', 'side', 'r2c', 'verify', 'segflip', 'push'], 'planfail': ['look', 'reparse', 'push', 'safe', 'r2c', 'side'], 'conflict': ['reparse', 'look', 'goalalt'], 'missing': ['look', 'side', 'noplaus', 'reparse'], 'idle': ['look', 'side', 'reparse', 'noplaus', 'segflip', 'goalalt'], 'noprog': ['look', 'verify', 'side', 'r2c', 'segflip', 'safe', 'reparse', 'goalalt']}
-ALLOWED_DEFAULT = 'look,side,gvtrust,reparse'
+_f = 1200
+_b = 10
+_e = {'look': {'RCP_RCACHE': '0', 'RCP_S2SKIP': '0'}, 'verify': {'RCP_VERIFY': '1'}, 'side': {'RCP_SIDECAM': '1', 'RCP_EPMEM': '1'}, 'r2c': {'RCP_R2C': '1', 'RCP_R2C_MODE': 'refine', 'RCP_RETARGET': '1'}, 'segflip': {}, 'safe': {'RCP_SPEEDSEARCH': '0', 'RCP_IDLETRIM': '0'}, 'push': {'RCP_VERIFY': '1', 'RCP_PUSH': '1'}, 'reparse': {}, 'goalalt': {}, 'noplaus': {'RCP_PLAUSIBLE': '0'}, 'gvtrust': {}}
+_c = ['look', 'verify', 'side', 'r2c', 'segflip', 'safe', 'push', 'reparse', 'noplaus', 'goalalt']
+_d = {'div': ['look', 'side', 'r2c', 'verify', 'safe', 'push', 'segflip'], 'air': ['look', 'side', 'r2c', 'verify', 'segflip', 'push'], 'planfail': ['look', 'reparse', 'push', 'safe', 'r2c', 'side'], 'conflict': ['reparse', 'look', 'goalalt'], 'missing': ['look', 'side', 'noplaus', 'reparse'], 'idle': ['look', 'side', 'reparse', 'noplaus', 'segflip', 'goalalt'], 'noprog': ['look', 'verify', 'side', 'r2c', 'segflip', 'safe', 'reparse', 'goalalt']}
+_a = 'look,side,gvtrust,reparse'
 
 def enabled() -> bool:
     return os.environ.get('RCP_FIXER', '0') == '1'
 
-def _int(name, d):
+def _g(name, d):
     try:
         return int(os.environ.get(name, d))
     except ValueError:
@@ -23,9 +23,9 @@ class Fixer:
     def __init__(self, log=print) -> None:
         self.log = log
         self.dry = os.environ.get('RCP_FIXER_DRY', '0') == '1'
-        self.noprog = _int('RCP_FIXER_NOPROG', 0)
-        self.cool = _int('RCP_FIXER_COOL', 120)
-        self.allowed = [r for r in os.environ.get('RCP_FIXER_RUNGS', ALLOWED_DEFAULT).split(',') if r in RUNG_ENV]
+        self.noprog = _g('RCP_FIXER_NOPROG', 0)
+        self.cool = _g('RCP_FIXER_COOL', 120)
+        self.allowed = [r for r in os.environ.get('RCP_FIXER_RUNGS', _a).split(',') if r in _e]
         self.changed: dict = {}
         self.tasks: dict[str, list[dict]] = {}
         self.cur: dict | None = None
@@ -43,11 +43,11 @@ class Fixer:
         self._restore_env()
         self.cur = {'task': str(task_id), 'ep': episode_id, 'rungs': [], 'stalls': [], 'last_step': 0, 'last_n': 0, 'goals0': None, 'best': None, 'prog_step': 0, 'esc_step': -10 ** 6, 'div': {}, 'air': 0, 'planfail': 0, 'idle': 0, 'conflict': False, 'gv': False, 'jumped': False}
         self.agent = agent
-        pref = self.preferred(str(task_id))
+        _j = self.preferred(str(task_id))
         hist = self.tasks.get(str(task_id), [])
-        self.log(f'[fix] task {task_id} rep {len(hist) + 1}: history {[(h['rungs'], h['finished']) for h in hist]}, rungs that finished a rep {pref}')
-        if pref and os.environ.get('RCP_FIXER_PRE', '0') == '1' and (not self.dry):
-            for r in pref:
+        self.log(f'[fix] task {task_id} rep {len(hist) + 1}: history {[(h['rungs'], h['finished']) for h in hist]}, rungs that finished a rep {_j}')
+        if _j and os.environ.get('RCP_FIXER_PRE', '0') == '1' and (not self.dry):
+            for r in _j:
                 self._apply(r)
             self.cur['jumped'] = True
 
@@ -64,10 +64,10 @@ class Fixer:
         if not c:
             return
         end = c['last_step'] + c['last_n']
-        fin = end < STEP_CAP - EARLY_MARGIN
-        rec = {'rungs': list(c['rungs']), 'finished': bool(fin), 'end': int(end), 'stalls': list(c['stalls'])}
-        self.tasks.setdefault(c['task'], []).append(rec)
-        self.log(f'[fix] task {c['task']} rep closed at step {end}: {('finished' if fin else 'ran to cap')}, rungs {c['rungs']}, stalls {c['stalls']}')
+        _k = end < _f - _b
+        _l = {'rungs': list(c['rungs']), 'finished': bool(_k), 'end': int(end), 'stalls': list(c['stalls'])}
+        self.tasks.setdefault(c['task'], []).append(_l)
+        self.log(f'[fix] task {c['task']} rep closed at step {end}: {('finished' if _k else 'ran to cap')}, rungs {c['rungs']}, stalls {c['stalls']}')
         self.cur = None
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -93,18 +93,18 @@ class Fixer:
         c = self.cur
         if c is None:
             return
-        pc = getattr(self.agent, 'perceiver', None)
-        spec = getattr(pc, 'goal_spec', None) or []
-        fresh = id(spec) != c.get('spec_id')
+        _o = getattr(self.agent, 'perceiver', None)
+        spec = getattr(_o, 'goal_spec', None) or []
+        _m = id(spec) != c.get('spec_id')
         c['spec_id'] = id(spec)
-        inv = goal_invariants([(p, s) for s, p in spec], getattr(pc, 'last_mentions', None), first=fresh)
-        if inv:
-            self.log(f'[fix] goal invariants violated: {inv}')
-        if 'seat_twice' in inv:
+        _n = _i([(p, s) for s, p in spec], getattr(_o, 'last_mentions', None), first=_m)
+        if _n:
+            self.log(f'[fix] goal invariants violated: {_n}')
+        if 'seat_twice' in _n:
             c['conflict'] = True
-        if 'type_seat' in inv:
+        if 'type_seat' in _n:
             c['hint'] = 'conflict'
-        elif 'missing_kind' in inv and (not c.get('hint')):
+        elif 'missing_kind' in _n and (not c.get('hint')):
             c['hint'] = 'missing'
         if c['goals0'] is None:
             c['goals0'], c['best'], c['prog_step'] = (n_goals, n_goals, step)
@@ -163,68 +163,68 @@ class Fixer:
         if self.dry:
             self.log(f"[fix] stall '{kind}' at step {step} (dry run: no rung)")
             return kind
-        todo = []
+        _t = []
         if c['gv'] and 'gvtrust' not in c['rungs'] and ('gvtrust' in self.allowed):
-            todo = ['gvtrust', 'reparse']
-        if not todo and (not c['jumped']):
+            _t = ['gvtrust', 'reparse']
+        if not _t and (not c['jumped']):
             c['jumped'] = True
-            todo = [r for r in self.preferred(c['task']) if r not in c['rungs']]
-        if not todo:
+            _t = [r for r in self.preferred(c['task']) if r not in c['rungs']]
+        if not _t:
             pk = c.get('hint') or kind
-            nxt = next((r for r in PREF[pk] + PREF[kind] + LADDER if r not in c['rungs'] and r in self.allowed), None)
-            todo = [nxt] if nxt else []
-        if not todo:
+            _q = next((r for r in _d[pk] + _d[kind] + _c if r not in c['rungs'] and r in self.allowed), None)
+            _t = [_q] if _q else []
+        if not _t:
             self.log(f"[fix] stall '{kind}' at step {step}: ladder used up")
             return kind
-        for r in todo:
+        for r in _t:
             self._apply(r)
-        pc = getattr(self.agent, 'perceiver', None)
-        if pc is not None and getattr(pc, 'goal_spec', None) == []:
-            pc.goal_spec = None
+        _r = getattr(self.agent, 'perceiver', None)
+        if _r is not None and getattr(_r, 'goal_spec', None) == []:
+            _r.goal_spec = None
         self.log(f"[fix] stall '{kind}' at step {step}: rungs now {c['rungs']}")
         return kind
 
     def _apply(self, r: str) -> None:
         c = self.cur
         a = self.agent
-        pc = getattr(a, 'perceiver', None)
+        _u = getattr(a, 'perceiver', None)
         if r in c['rungs'] or r not in self.allowed:
             return
-        if set(RUNG_ENV[r]) & getattr(self.agent, '_real_off', set()):
+        if set(_e[r]) & getattr(self.agent, '_real_off', set()):
             return
         c['rungs'].append(r)
-        for k, v in RUNG_ENV[r].items():
+        for k, v in _e[r].items():
             self.changed.setdefault(k, os.environ.get(k))
             os.environ[k] = v
-        if pc is None:
+        if _u is None:
             return
-        if hasattr(pc, '_rcache'):
-            pc._rcache = None
+        if hasattr(_u, '_rcache'):
+            _u._rcache = None
         if r == 'look':
-            pc._want_survey2 = True
+            _u._want_survey2 = True
         elif r == 'segflip':
-            seg = getattr(pc, 'seg', None)
+            seg = getattr(_u, 'seg', None)
             if seg is not None and hasattr(seg, 'robust') and (getattr(seg, 'mode', '') == 'auto'):
                 seg.active = 'robust' if seg.active == 'plain' else 'plain'
                 self.log(f'[fix] segmenter flipped to {seg.active}')
         elif r in ('reparse', 'goalalt', 'gvtrust'):
-            pc.goal_spec = None
+            _u.goal_spec = None
             if r == 'goalalt':
-                pc.variant = 1
+                _u.variant = 1
 
     def has(self, r: str) -> bool:
         return self.cur is not None and r in self.cur['rungs']
 
     def pre_survey(self) -> None:
         if self.has('look'):
-            pc = getattr(self.agent, 'perceiver', None)
-            if pc is not None:
-                pc._want_survey2 = True
+            _v = getattr(self.agent, 'perceiver', None)
+            if _v is not None:
+                _v._want_survey2 = True
 
-def _shape(pid: str) -> str:
+def _h(pid: str) -> str:
     return 'bolt' if pid.startswith('bolt') else 'nut' if pid.startswith('nut') else 'washer' if pid.startswith('washer') else 'other'
 
-def goal_invariants(goals, mentions=None, first: bool=False) -> list:
+def _i(goals, mentions=None, first: bool=False) -> list:
     from . import geometry as G
     out = []
     seats = [s.split('+')[0] for _p, s in goals if s not in ('tray', 'on') and (not s.endswith('+washer'))]
@@ -234,7 +234,7 @@ def goal_invariants(goals, mentions=None, first: bool=False) -> list:
     for pid, s in goals:
         if s in ('tray',):
             continue
-        sh = _shape(pid)
+        sh = _h(pid)
         base = s.split('+')[0]
         if s == 'on':
             ok = sh == 'washer'
@@ -250,7 +250,7 @@ def goal_invariants(goals, mentions=None, first: bool=False) -> list:
             out.append('type_seat')
             break
     if first and mentions:
-        kinds = {_shape(p) for p, _s in goals}
+        kinds = {_h(p) for p, _s in goals}
         for m in mentions:
             if m.get('kind') in ('bolt', 'nut', 'washer') and m['kind'] not in kinds and (not m.get('exclude')):
                 out.append('missing_kind')

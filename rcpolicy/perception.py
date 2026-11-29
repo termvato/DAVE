@@ -8,176 +8,176 @@ from . import task_parse
 from .robot import IMG_H, IMG_W, TABLE_Z, backproject_plane, project
 MM = 0.001
 
-def hsv(img: np.ndarray) -> np.ndarray:
+def _cb(img: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
 
-def cyan_mask(img: np.ndarray, h: np.ndarray | None=None) -> np.ndarray:
-    h = hsv(img) if h is None else h
+def _4(img: np.ndarray, h: np.ndarray | None=None) -> np.ndarray:
+    h = _cb(img) if h is None else h
     return ((h[..., 0] >= 82) & (h[..., 0] <= 106) & (h[..., 1] >= 90) & (h[..., 2] >= 50)).astype(np.uint8)
 
-def part_mask(img: np.ndarray, h: np.ndarray | None=None) -> np.ndarray:
-    h = hsv(img) if h is None else h
+def _db(img: np.ndarray, h: np.ndarray | None=None) -> np.ndarray:
+    h = _cb(img) if h is None else h
     return ((h[..., 1] <= 45) & (h[..., 2] >= 135)).astype(np.uint8)
 SPEC = G.SPEC
-_BLOCK = (np.array(SPEC['block']['x']) * MM, np.array(SPEC['block']['y']) * MM, SPEC['block']['top_z'] * MM)
-_TRAY_X = (-0.5 * SPEC['footprint'][0] * MM, SPEC['block']['x'][0] * MM)
-_TRAY_Y = (-0.5 * SPEC['footprint'][1] * MM, 0.5 * SPEC['footprint'][1] * MM)
-_TRAY_Z = SPEC['tray']['wall_top_z'] * MM
+_l = (np.array(SPEC['block']['x']) * MM, np.array(SPEC['block']['y']) * MM, SPEC['block']['top_z'] * MM)
+_u = (-0.5 * SPEC['footprint'][0] * MM, SPEC['block']['x'][0] * MM)
+_v = (-0.5 * SPEC['footprint'][1] * MM, 0.5 * SPEC['footprint'][1] * MM)
+_w = SPEC['tray']['wall_top_z'] * MM
 
-def _box_corners(xr, yr, z0, z1) -> np.ndarray:
+def _x(xr, yr, z0, z1) -> np.ndarray:
     return np.array([[x, y, z] for x in xr for y in yr for z in (z0, z1)])
-_BLOCK_C = _box_corners(_BLOCK[0], _BLOCK[1], 0.0, _BLOCK[2])
-_TRAY_C = _box_corners(_TRAY_X, _TRAY_Y, 0.0, _TRAY_Z)
+_o = _x(_l[0], _l[1], 0.0, _l[2])
+_t = _x(_u, _v, 0.0, _w)
 
-def fixture_points(pose, local: np.ndarray) -> np.ndarray:
+def _9(pose, local: np.ndarray) -> np.ndarray:
     x, y, yaw = pose
     c, s = (math.cos(yaw), math.sin(yaw))
-    R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
-    return local @ R.T + np.array([x, y, TABLE_Z])
+    _ib = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+    return local @ _ib.T + np.array([x, y, TABLE_Z])
 
 def render_fixture(pose, K, cam_pos, cam_R, scale: float=1.0) -> np.ndarray:
     w, h = (int(round(IMG_W * scale)), int(round(IMG_H * scale)))
     out = np.zeros((h, w), np.uint8)
-    for corners in (_BLOCK_C, _TRAY_C):
-        uv = project(K, cam_pos, cam_R, fixture_points(pose, corners)) * scale
-        hull = cv2.convexHull(uv.astype(np.float32))
-        cv2.fillConvexPoly(out, np.round(hull * 16).astype(np.int32), 1, lineType=cv2.LINE_8, shift=4)
+    for corners in (_o, _t):
+        uv = project(K, cam_pos, cam_R, _9(pose, corners)) * scale
+        _jb = cv2.convexHull(uv.astype(np.float32))
+        cv2.fillConvexPoly(out, np.round(_jb * 16).astype(np.int32), 1, lineType=cv2.LINE_8, shift=4)
     return out
 
 def _descend(score, p, steps, min_step, iters=40):
     p = list(p)
-    s_best = score(p)
+    _lb = score(p)
     for _ in range(iters):
-        improved = False
+        _kb = False
         for i in range(len(p)):
-            for sgn in (1, -1):
+            for _mb in (1, -1):
                 q = list(p)
-                q[i] += sgn * steps[i]
+                q[i] += _mb * steps[i]
                 s = score(q)
-                if s > s_best:
-                    s_best, p, improved = (s, q, True)
-        if not improved:
+                if s > _lb:
+                    _lb, p, _kb = (s, q, True)
+        if not _kb:
             steps = [st * 0.5 for st in steps]
             if steps[0] < min_step:
                 break
-    return (tuple(p), s_best)
+    return (tuple(p), _lb)
 
-def fit_fixture(img: np.ndarray, K, cam_pos, cam_R, valid: np.ndarray | None=None, init=None, scale: float=0.5, yaw_range=math.radians(30), mask: np.ndarray | None=None) -> tuple[tuple | None, float]:
-    m_full = cyan_mask(img) if mask is None else mask.astype(np.uint8)
-    m_full = cv2.morphologyEx(m_full, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+def _7(img: np.ndarray, K, cam_pos, cam_R, valid: np.ndarray | None=None, init=None, scale: float=0.5, yaw_range=math.radians(30), mask: np.ndarray | None=None) -> tuple[tuple | None, float]:
+    _tb = _4(img) if mask is None else mask.astype(np.uint8)
+    _tb = cv2.morphologyEx(_tb, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     if valid is None:
-        valid = np.ones_like(m_full)
-    sw, sh = (int(IMG_W * scale), int(IMG_H * scale))
-    mb = cv2.resize(m_full, (sw, sh), interpolation=cv2.INTER_NEAREST).astype(bool)
-    v = cv2.resize(valid.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST).astype(bool)
+        valid = np.ones_like(_tb)
+    _vb, sh = (int(IMG_W * scale), int(IMG_H * scale))
+    mb = cv2.resize(_tb, (_vb, sh), interpolation=cv2.INTER_NEAREST).astype(bool)
+    v = cv2.resize(valid.astype(np.uint8), (_vb, sh), interpolation=cv2.INTER_NEAREST).astype(bool)
     if mb.sum() < 50:
         return (None, 0.0)
     if init is None:
-        ys, xs = np.nonzero(m_full)
-        c = backproject_plane(K, cam_pos, cam_R, np.array([[xs.mean(), ys.mean()]]), TABLE_Z + 0.06)[0]
+        _xb, _wb = np.nonzero(_tb)
+        c = backproject_plane(K, cam_pos, cam_R, np.array([[_wb.mean(), _xb.mean()]]), TABLE_Z + 0.06)[0]
         init = (c[0], c[1], G.NOMINAL[2])
 
     def iou(p) -> float:
         r = render_fixture(p, K, cam_pos, cam_R, scale).astype(bool)
         return (r & mb & v).sum() / max(((r | mb) & v).sum(), 1)
     best = (iou(init), tuple(init))
-    x0, y0, a0 = best[1]
-    for da in np.linspace(-yaw_range, yaw_range, 13):
-        for dx in np.linspace(-0.05, 0.05, 6):
-            for dy in np.linspace(-0.05, 0.05, 6):
-                p = (x0 + dx, y0 + dy, a0 + da)
+    x0, y0, _ob = best[1]
+    for _qb in np.linspace(-yaw_range, yaw_range, 13):
+        for _rb in np.linspace(-0.05, 0.05, 6):
+            for _sb in np.linspace(-0.05, 0.05, 6):
+                p = (x0 + _rb, y0 + _sb, _ob + _qb)
                 s = iou(p)
                 if s > best[0]:
                     best = (s, p)
-    p, _s = _descend(iou, best[1], [0.01, 0.01, math.radians(2.5)], 0.0005)
-    mbf, vf = (m_full.astype(bool), valid.astype(bool))
+    p, _nb = _descend(iou, best[1], [0.01, 0.01, math.radians(2.5)], 0.0005)
+    mbf, vf = (_tb.astype(bool), valid.astype(bool))
 
     def iou_full(p) -> float:
         r = render_fixture(p, K, cam_pos, cam_R, 1.0).astype(bool)
         return (r & mbf & vf).sum() / max(((r | mbf) & vf).sum(), 1)
     p, sc = _descend(iou_full, p, [0.002, 0.002, math.radians(0.5)], 0.0002, iters=30)
-    c, s_ = (math.cos(p[2]), math.sin(p[2]))
-    bx, by = FIT_BIAS_LOCAL
-    return ((p[0] - (c * bx - s_ * by), p[1] - (s_ * bx + c * by), p[2]), sc)
-FIT_BIAS_LOCAL = (-0.0015, 0.0006)
+    c, _ub = (math.cos(p[2]), math.sin(p[2]))
+    _pb, by = _a
+    return ((p[0] - (c * _pb - _ub * by), p[1] - (_ub * _pb + c * by), p[2]), sc)
+_a = (-0.0015, 0.0006)
 
-def fit_fixture_any(img, lab, K, cp, cR, **kw):
+def _8(img, lab, K, cp, cR, **kw):
     valid = (lab != 2).astype(np.uint8)
     best = (None, 0.0)
-    seg_mask = lab == 1
-    if seg_mask.sum() > 200:
-        best = fit_fixture(img, K, cp, cR, valid=valid, mask=seg_mask, **kw)
+    _yb = lab == 1
+    if _yb.sum() > 200:
+        best = _7(img, K, cp, cR, valid=valid, mask=_yb, **kw)
     if best[1] < 0.97:
-        alt = fit_fixture(img, K, cp, cR, valid=valid, **kw)
+        alt = _7(img, K, cp, cR, valid=valid, **kw)
         if alt[0] is not None and alt[1] > best[1]:
             best = alt
     return best
-PART_CLASSES = ['bolt_m16x50', 'bolt_m24x70', 'bolt_m30x100', 'nut_m24', 'nut_m30', 'nut_m36', 'washer_m33', 'clutter']
+_d = ['bolt_m16x50', 'bolt_m24x70', 'bolt_m30x100', 'nut_m24', 'nut_m30', 'nut_m36', 'washer_m33', 'clutter']
 CLASS_OFFSET = 3
-REAL_SAT_MAX = 70
-REAL_VAL = (115, 220)
-REAL_MIN_AREA = 0.00035
-REAL_GRIPPER_ROW = 240
-REAL_FINGER_GAP = (290, 410)
+_h = 70
+_j = (115, 220)
+_g = 0.00035
+_f = 240
+_e = (290, 410)
 
-def real_arm_keep(inst: dict, hsv_img: np.ndarray, K, cam_pos, pos) -> bool:
+def _eb(inst: dict, hsv_img: np.ndarray, K, cam_pos, pos) -> bool:
     m = inst['mask']
-    ys = np.nonzero(m)[0]
+    _0b = np.nonzero(m)[0]
     u, v = (float(inst['centroid'][0]), float(inst['centroid'][1]))
-    if v > REAL_GRIPPER_ROW and (not REAL_FINGER_GAP[0] <= u <= REAL_FINGER_GAP[1]) or int(ys.max()) >= m.shape[0] - 8:
+    if v > _f and (not _e[0] <= u <= _e[1]) or int(_0b.max()) >= m.shape[0] - 8:
         return False
-    sat, val = (float(hsv_img[..., 1][m].mean()), float(hsv_img[..., 2][m].mean()))
-    if sat >= REAL_SAT_MAX or not REAL_VAL[0] < val < REAL_VAL[1]:
+    sat, _zb = (float(hsv_img[..., 1][m].mean()), float(hsv_img[..., 2][m].mean()))
+    if sat >= _h or not _j[0] < _zb < _j[1]:
         return False
     rng = float(np.linalg.norm(np.asarray(cam_pos) - np.asarray(pos)))
-    return inst['px'] * (rng / K[0, 0]) ** 2 >= REAL_MIN_AREA
+    return inst['px'] * (rng / K[0, 0]) ** 2 >= _g
 
 def part_instances(lab: np.ndarray, min_px: int=6, prob: np.ndarray | None=None) -> list[dict]:
-    anyp = (lab >= CLASS_OFFSET).astype(np.uint8)
-    n, cc, stats, cent = cv2.connectedComponentsWithStats(anyp, connectivity=8)
+    _1b = (lab >= CLASS_OFFSET).astype(np.uint8)
+    n, _2b, _5b, _3b = cv2.connectedComponentsWithStats(_1b, connectivity=8)
     out = []
     for i in range(1, n):
-        if stats[i, cv2.CC_STAT_AREA] < min_px:
+        if _5b[i, cv2.CC_STAT_AREA] < min_px:
             continue
-        m = cc == i
-        hist = np.bincount(lab[m].ravel(), minlength=CLASS_OFFSET + len(PART_CLASSES))[CLASS_OFFSET:]
-        c = int(hist.argmax())
-        out.append(dict(mask=m, cls=PART_CLASSES[c], px=int(stats[i, cv2.CC_STAT_AREA]), purity=float(hist[c] / hist.sum()), centroid=cent[i], hist=hist))
+        m = _2b == i
+        _4b = np.bincount(lab[m].ravel(), minlength=CLASS_OFFSET + len(_d))[CLASS_OFFSET:]
+        c = int(_4b.argmax())
+        out.append(dict(mask=m, cls=_d[c], px=int(_5b[i, cv2.CC_STAT_AREA]), purity=float(_4b[c] / _4b.sum()), centroid=_3b[i], hist=_4b))
     return out
 
 def mask_points(mask: np.ndarray, K, cam_pos, cam_R, z: float, edge_only: bool=False) -> np.ndarray:
     m = mask.astype(np.uint8)
     if edge_only:
         m = m - cv2.erode(m, np.ones((3, 3), np.uint8))
-    ys, xs = np.nonzero(m)
-    uv = np.stack([xs + 0.5, ys + 0.5], 1).astype(float) - 0.5
+    _7b, _6b = np.nonzero(m)
+    uv = np.stack([_6b + 0.5, _7b + 0.5], 1).astype(float) - 0.5
     return backproject_plane(K, cam_pos, cam_R, uv, z)[:, :2]
 
-def _yaw_rot(yaw: float) -> np.ndarray:
+def _3(yaw: float) -> np.ndarray:
     c, s = (math.cos(yaw), math.sin(yaw))
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
 
-def hex_yaw(pts: np.ndarray, af: float) -> float:
+def _bb(pts: np.ndarray, af: float) -> float:
     p = pts - pts.mean(0)
     if len(p) > 4000:
         p = p[::len(p) // 4000]
     best, by = (1000000000.0, 0.0)
     for yaw in np.radians(np.arange(0.0, 60.0, 1.0)):
-        ns = np.array([[math.cos(yaw + k * math.pi / 3), math.sin(yaw + k * math.pi / 3)] for k in range(3)])
-        proj = p @ ns.T
-        w = float(np.sum(proj.max(0) - proj.min(0)))
+        _8b = np.array([[math.cos(yaw + k * math.pi / 3), math.sin(yaw + k * math.pi / 3)] for k in range(3)])
+        _9b = p @ _8b.T
+        w = float(np.sum(_9b.max(0) - _9b.min(0)))
         if w < best:
             best, by = (w, yaw)
     for step in (math.radians(0.5), math.radians(0.25)):
         for yaw in (by - step, by + step):
-            ns = np.array([[math.cos(yaw + k * math.pi / 3), math.sin(yaw + k * math.pi / 3)] for k in range(3)])
-            proj = p @ ns.T
-            w = float(np.sum(proj.max(0) - proj.min(0)))
+            _8b = np.array([[math.cos(yaw + k * math.pi / 3), math.sin(yaw + k * math.pi / 3)] for k in range(3)])
+            _9b = p @ _8b.T
+            w = float(np.sum(_9b.max(0) - _9b.min(0)))
             if w < best:
                 best, by = (w, yaw)
     return float(by % (math.pi / 3))
 
-def estimate_part(inst: dict, K, cam_pos, cam_R, fixture=None, force: str | None=None) -> G.PartState | None:
+def _6(inst: dict, K, cam_pos, cam_R, fixture=None, force: str | None=None) -> G.PartState | None:
     cls = inst['cls']
     if cls == 'clutter':
         pts = mask_points(inst['mask'], K, cam_pos, cam_R, TABLE_Z + 0.005)
@@ -196,102 +196,102 @@ def estimate_part(inst: dict, K, cam_pos, cam_R, fixture=None, force: str | None
         lo, hi = sorted((w, h))
         on_edge = lo < 0.75 * k['af'] * 1000 and hi > 1.4 * lo
         if on_edge:
-            ang = math.radians(rect[2]) + (0 if w < h else math.pi / 2)
-            ax = np.array([math.cos(ang), math.sin(ang), 0.0])
-            pts2 = mask_points(inst['mask'], K, cam_pos, cam_R, TABLE_Z + k['af'] * 0.55)
-            c = pts2.mean(0)
-            z = ax
+            _cc = math.radians(rect[2]) + (0 if w < h else math.pi / 2)
+            _dc = np.array([math.cos(_cc), math.sin(_cc), 0.0])
+            _wc = mask_points(inst['mask'], K, cam_pos, cam_R, TABLE_Z + k['af'] * 0.55)
+            c = _wc.mean(0)
+            z = _dc
             x = np.array([0, 0, 1.0])
             y = np.cross(z, x)
-            R = np.stack([x, y, z], 1)
-            return G.PartState(cls, cls, np.array([c[0], c[1], TABLE_Z + k['af'] / 2]), R, extra={'on_edge': True})
-        yaw = hex_yaw(pts, k['af'])
-        return G.PartState(cls, cls, np.array([c[0], c[1], TABLE_Z + k['th'] / 2]), _yaw_rot(yaw))
-    af, tot = (k['af'], k['L'] + k['hh'])
+            _ac = np.stack([x, y, z], 1)
+            return G.PartState(cls, cls, np.array([c[0], c[1], TABLE_Z + k['af'] / 2]), _ac, extra={'on_edge': True})
+        yaw = _bb(pts, k['af'])
+        return G.PartState(cls, cls, np.array([c[0], c[1], TABLE_Z + k['th'] / 2]), _3(yaw))
+    af, _xc = (k['af'], k['L'] + k['hh'])
     pts = mask_points(inst['mask'], K, cam_pos, cam_R, TABLE_Z + af / 2)
     c = pts.mean(0)
     p = pts - c
-    cov = p.T @ p / len(p)
-    ev, evec = np.linalg.eigh(cov)
-    ax = evec[:, 1]
-    s = p @ ax
+    _fc = p.T @ p / len(p)
+    _lc, _mc = np.linalg.eigh(_fc)
+    _dc = _mc[:, 1]
+    s = p @ _dc
     length = s.max() - s.min()
-    near_fixture = fixture is not None and min_fixture_dist(fixture, pts) < 0.015
-    compact = length < 0.6 * tot and ev[0] / max(ev[1], 1e-12) > 0.35
+    _tc = fixture is not None and min_fixture_dist(fixture, pts) < 0.015
+    _ec = length < 0.6 * _xc and _lc[0] / max(_lc[1], 1e-12) > 0.35
     if force == 'lean_fit' and fixture is not None:
-        fit = _lean_fit(cls, fixture, c, inst['mask'], K, cam_pos, cam_R)
+        fit = _z(cls, fixture, c, inst['mask'], K, cam_pos, cam_R)
         if os.environ.get('RCP_LEANSIZE', '0') == '1':
             for alt in ('bolt_m16x50', 'bolt_m24x70', 'bolt_m30x100'):
                 if alt == cls:
                     continue
-                f2 = _lean_fit(alt, fixture, c, inst['mask'], K, cam_pos, cam_R)
-                if f2 is not None and (fit is None or f2[2][1] > fit[2][1] + 0.05):
-                    fit, cls = (f2, alt)
+                _nc = _z(alt, fixture, c, inst['mask'], K, cam_pos, cam_R)
+                if _nc is not None and (fit is None or _nc[2][1] > fit[2][1] + 0.05):
+                    fit, cls = (_nc, alt)
         if fit is not None:
             return G.PartState(cls, cls, fit[0], fit[1], extra={'pose': 'leaning', 'lean_fit': fit[2]})
         force = 'lying'
     if force == 'lying':
-        near_fixture = False
-    elif force == 'standing' or ((compact or length < 0.85 * tot) and (not near_fixture)):
-        pts2 = mask_points(inst['mask'], K, cam_pos, cam_R, TABLE_Z + 0.5 * tot)
-        c = pts2.mean(0)
-        R = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])
-        return G.PartState(cls, cls, np.array([c[0], c[1], TABLE_Z + 0.5 * tot]), R, extra={'pose': 'standing'})
-    perp = p @ np.array([-ax[1], ax[0]])
-    lo_end = s < s.min() + 0.3 * length
-    hi_end = s > s.max() - 0.3 * length
-    w_lo = np.ptp(perp[lo_end]) if lo_end.sum() > 3 else 0
-    w_hi = np.ptp(perp[hi_end]) if hi_end.sum() > 3 else 0
-    head_dir = ax if w_hi >= w_lo else -ax
-    if near_fixture:
+        _tc = False
+    elif force == 'standing' or ((_ec or length < 0.85 * _xc) and (not _tc)):
+        _wc = mask_points(inst['mask'], K, cam_pos, cam_R, TABLE_Z + 0.5 * _xc)
+        c = _wc.mean(0)
+        _ac = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])
+        return G.PartState(cls, cls, np.array([c[0], c[1], TABLE_Z + 0.5 * _xc]), _ac, extra={'pose': 'standing'})
+    _uc = p @ np.array([-_dc[1], _dc[0]])
+    _sc = s < s.min() + 0.3 * length
+    _qc = s > s.max() - 0.3 * length
+    _zc = np.ptp(_uc[_sc]) if _sc.sum() > 3 else 0
+    _yc = np.ptp(_uc[_qc]) if _qc.sum() > 3 else 0
+    _oc = _dc if _yc >= _zc else -_dc
+    if _tc:
         if fixture is not None:
-            e_hi, e_lo = (c + ax * s.max(), c + ax * s.min())
-            d_hi, d_lo = (min_fixture_dist(fixture, e_hi[None]), min_fixture_dist(fixture, e_lo[None]))
-            w_hi, w_lo = (1.0, 0.0) if d_hi > d_lo else (0.0, 1.0)
-            head_dir = ax if w_hi >= w_lo else -ax
-        eng = _engine_lean(cls, fixture, c) if fixture is not None else None
-        if eng is not None:
-            return G.PartState(cls, cls, eng[0], eng[1], extra={'pose': 'leaning'})
-        lean_tilt = math.radians(30.0)
-        a3 = np.array([head_dir[0] * math.sin(lean_tilt), head_dir[1] * math.sin(lean_tilt), -math.cos(lean_tilt)])
-        a3 /= np.linalg.norm(a3)
-        head_xy = c + head_dir * (s.max() if w_hi >= w_lo else -s.min())
-        centre = np.array([head_xy[0], head_xy[1], TABLE_Z + af / 2]) - a3 * (0.5 * k['L'])
-        x = a3
+            _ic, _jc = (c + _dc * s.max(), c + _dc * s.min())
+            _gc, _hc = (min_fixture_dist(fixture, _ic[None]), min_fixture_dist(fixture, _jc[None]))
+            _yc, _zc = (1.0, 0.0) if _gc > _hc else (0.0, 1.0)
+            _oc = _dc if _yc >= _zc else -_dc
+        _kc = _y(cls, fixture, c) if fixture is not None else None
+        if _kc is not None:
+            return G.PartState(cls, cls, _kc[0], _kc[1], extra={'pose': 'leaning'})
+        _rc = math.radians(30.0)
+        _bc = np.array([_oc[0] * math.sin(_rc), _oc[1] * math.sin(_rc), -math.cos(_rc)])
+        _bc /= np.linalg.norm(_bc)
+        _pc = c + _oc * (s.max() if _yc >= _zc else -s.min())
+        centre = np.array([_pc[0], _pc[1], TABLE_Z + af / 2]) - _bc * (0.5 * k['L'])
+        x = _bc
         y = np.cross(np.array([0, 0, 1.0]), x)
         y /= np.linalg.norm(y) + 1e-09
         z = np.cross(x, y)
         return G.PartState(cls, cls, centre, np.stack([x, y, z], 1), extra={'pose': 'leaning'})
-    centre_xy = c + ax * 0.5 * (s.max() + s.min())
-    pitch = math.atan2(0.5 * (af - k['d']), 0.5 * k['L'] + 0.5 * tot)
-    x = np.array([head_dir[0] * math.cos(pitch), head_dir[1] * math.cos(pitch), math.sin(pitch)])
-    y = np.array([-head_dir[1], head_dir[0], 0.0])
+    centre_xy = c + _dc * 0.5 * (s.max() + s.min())
+    _vc = math.atan2(0.5 * (af - k['d']), 0.5 * k['L'] + 0.5 * _xc)
+    x = np.array([_oc[0] * math.cos(_vc), _oc[1] * math.cos(_vc), math.sin(_vc)])
+    y = np.array([-_oc[1], _oc[0], 0.0])
     y /= np.linalg.norm(y)
     z = np.cross(x, y)
-    R = np.stack([x, y, z], 1)
-    zc = TABLE_Z + 0.5 * (af / 2 + k['d'] / 2) + 0.25 * (af - k['d']) * 0
-    return G.PartState(cls, cls, np.array([centre_xy[0], centre_xy[1], zc]), R, extra={'pose': 'lying'})
+    _ac = np.stack([x, y, z], 1)
+    _0c = TABLE_Z + 0.5 * (af / 2 + k['d'] / 2) + 0.25 * (af - k['d']) * 0
+    return G.PartState(cls, cls, np.array([centre_xy[0], centre_xy[1], _0c]), _ac, extra={'pose': 'lying'})
 
-def _engine_lean(cls: str, fixture, c_xy):
+def _y(cls: str, fixture, c_xy):
     try:
         from rc_engine.tasks import tabletop as T
         from rc_engine.tasks.fixture import FIXTURE_SPEC, FixturePose, LEAN_FACE
     except Exception:
         return None
     part = T.KIT[cls]
-    fp = FixturePose(float(fixture[0]), float(fixture[1]), float(fixture[2]))
-    loc = fp.to_local(c_xy)
-    u = float(loc[1] if LEAN_FACE % 2 == 0 else loc[0])
+    _2c = FixturePose(float(fixture[0]), float(fixture[1]), float(fixture[2]))
+    _3c = _2c.to_local(c_xy)
+    u = float(_3c[1] if LEAN_FACE % 2 == 0 else _3c[0])
     theta = T.tip_over_angle(part) + math.radians(T.LEAN_OVER_DEG[1])
     if os.environ.get('RCP_TEST_LEANMID') == '1':
         theta = T.tip_over_angle(part) + math.radians(0.5 * sum(T.LEAN_OVER_DEG))
-    pos, quat = T.lean_pose(part, fp, FIXTURE_SPEC, u, theta)
-    R = np.zeros(9)
+    pos, quat = T.lean_pose(part, _2c, FIXTURE_SPEC, u, theta)
+    _1c = np.zeros(9)
     import mujoco
-    mujoco.mju_quat2Mat(R, quat)
-    return (np.asarray(pos, float) - np.array([0, 0, 0.187]), R.reshape(3, 3))
+    mujoco.mju_quat2Mat(_1c, quat)
+    return (np.asarray(pos, float) - np.array([0, 0, 0.187]), _1c.reshape(3, 3))
 
-def _lean_fit(cls: str, fixture, c_xy, mask, K, cp, cR):
+def _z(cls: str, fixture, c_xy, mask, K, cp, cR):
     try:
         from rc_engine.tasks import tabletop as T
         from rc_engine.tasks.fixture import FIXTURE_SPEC, FixturePose, LEAN_FACE
@@ -299,18 +299,18 @@ def _lean_fit(cls: str, fixture, c_xy, mask, K, cp, cR):
     except Exception:
         return None
     part = T.KIT[cls]
-    fp = FixturePose(float(fixture[0]), float(fixture[1]), float(fixture[2]))
-    loc = fp.to_local(c_xy)
-    u0 = float(loc[1] if LEAN_FACE % 2 == 0 else loc[0])
+    _7c = FixturePose(float(fixture[0]), float(fixture[1]), float(fixture[2]))
+    _8c = _7c.to_local(c_xy)
+    u0 = float(_8c[1] if LEAN_FACE % 2 == 0 else _8c[0])
     m = mask.astype(bool)
-    ys, xs = np.nonzero(m)
-    if len(xs) < 30:
+    _ed, _dd = np.nonzero(m)
+    if len(_dd) < 30:
         return None
     pad = 40
-    x0, x1, y0, y1 = (max(0, xs.min() - pad), min(m.shape[1], xs.max() + pad), max(0, ys.min() - pad), min(m.shape[0], ys.max() + pad))
-    mc = m[y0:y1, x0:x1]
-    ang = np.linspace(0, 2 * math.pi, 16, endpoint=False)
-    circ = np.stack([np.zeros_like(ang), np.cos(ang), np.sin(ang)], 1)
+    x0, x1, y0, y1 = (max(0, _dd.min() - pad), min(m.shape[1], _dd.max() + pad), max(0, _ed.min() - pad), min(m.shape[0], _ed.max() + pad))
+    _9c = m[y0:y1, x0:x1]
+    _5c = np.linspace(0, 2 * math.pi, 16, endpoint=False)
+    circ = np.stack([np.zeros_like(_5c), np.cos(_5c), np.sin(_5c)], 1)
     L = part.length + part.head_height
 
     def body_pts(a, b, r, n):
@@ -318,36 +318,36 @@ def _lean_fit(cls: str, fixture, c_xy, mask, K, cp, cR):
     shank = body_pts(part.tip_x, part.under_head_x, 0.5 * part.diameter, 5)
     head = body_pts(part.under_head_x, 0.5 * L, 0.5 * part.across_flats / math.cos(math.pi / 6), 3)
     best = None
-    for du in (-0.004, 0.0, 0.004):
-        for tdeg in range(27, 66):
-            pos, quat = T.lean_pose(part, fp, FIXTURE_SPEC, u0 + du, math.radians(tdeg))
-            R = np.zeros(9)
-            mujoco.mju_quat2Mat(R, quat)
-            R = R.reshape(3, 3)
+    for _6c in (-0.004, 0.0, 0.004):
+        for _cd in range(27, 66):
+            pos, quat = T.lean_pose(part, _7c, FIXTURE_SPEC, u0 + _6c, math.radians(_cd))
+            _4c = np.zeros(9)
+            mujoco.mju_quat2Mat(_4c, quat)
+            _4c = _4c.reshape(3, 3)
             pos = np.asarray(pos, float) - np.array([0, 0, 0.187])
-            sil = np.zeros(mc.shape, np.uint8)
+            _bd = np.zeros(_9c.shape, np.uint8)
             for pts in (shank, head):
-                uv = project(K, cp, cR, pos + pts @ R.T) - np.array([x0, y0])
-                cv2.fillConvexPoly(sil, cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
-            sb = sil.astype(bool)
-            iou = float((sb & mc).sum()) / max(1, float((sb | mc).sum()))
+                uv = project(K, cp, cR, pos + pts @ _4c.T) - np.array([x0, y0])
+                cv2.fillConvexPoly(_bd, cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
+            _ad = _bd.astype(bool)
+            iou = float((_ad & _9c).sum()) / max(1, float((_ad | _9c).sum()))
             if best is None or iou > best[0]:
-                best = (iou, tdeg, pos, R)
-    iou, tdeg, pos, R = best
+                best = (iou, _cd, pos, _4c)
+    iou, _cd, pos, _4c = best
     if os.environ.get('RCP_DBGLEAN'):
-        print(f'[dbg] lean fit {cls}: best tilt {tdeg} iou {iou:.3f} u0 {u0:.3f}')
-    if iou < float(os.environ.get('RCP_LEANFIT_MIN', '0.45')) or (tdeg >= 64 and iou < 0.6):
+        print(f'[dbg] lean fit {cls}: best tilt {_cd} iou {iou:.3f} u0 {u0:.3f}')
+    if iou < float(os.environ.get('RCP_LEANFIT_MIN', '0.45')) or (_cd >= 64 and iou < 0.6):
         return None
-    return (pos, R, (tdeg, round(iou, 3)))
+    return (pos, _4c, (_cd, round(iou, 3)))
 
 def min_fixture_dist(fixture, pts: np.ndarray) -> float:
-    loc = np.array([G.to_local(fixture, p) for p in pts[::max(1, len(pts) // 200)]])
-    hx, hy = (0.5 * SPEC['footprint'][0] * MM, 0.5 * SPEC['footprint'][1] * MM)
-    dx = np.clip(np.abs(loc[:, 0]) - hx, 0, None)
-    dy = np.clip(np.abs(loc[:, 1]) - hy, 0, None)
-    return float(np.min(np.hypot(dx, dy)))
+    _jd = np.array([G.to_local(fixture, p) for p in pts[::max(1, len(pts) // 200)]])
+    _hd, _id = (0.5 * SPEC['footprint'][0] * MM, 0.5 * SPEC['footprint'][1] * MM)
+    _fd = np.clip(np.abs(_jd[:, 0]) - _hd, 0, None)
+    _gd = np.clip(np.abs(_jd[:, 1]) - _id, 0, None)
+    return float(np.min(np.hypot(_fd, _gd)))
 
-def _ring_mask(K, cp, cR, centre3, r_in: float, r_out: float, shape) -> np.ndarray:
+def _2(K, cp, cR, centre3, r_in: float, r_out: float, shape) -> np.ndarray:
 
     def disc(r):
         ring = np.array([centre3 + np.array([r * math.cos(a), r * math.sin(a), 0]) for a in np.linspace(0, 2 * math.pi, 24)])
@@ -360,26 +360,26 @@ def _ring_mask(K, cp, cR, centre3, r_in: float, r_out: float, shape) -> np.ndarr
         out &= ~disc(r_in)
     return out
 
-def seat_occupied(lab, K, cp, cR, seat, frac: float=0.5, washer: bool=False, ignore_robot: bool=False) -> bool:
+def _hb(lab, K, cp, cR, seat, frac: float=0.5, washer: bool=False, ignore_robot: bool=False) -> bool:
     if seat.kind == 'hole_vertical' and (not washer):
-        m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.005]), 0, seat.diameter / 2 * 0.6, lab.shape)
+        m = _2(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.005]), 0, seat.diameter / 2 * 0.6, lab.shape)
     elif seat.kind == 'hole_vertical':
-        m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.003]), 0.019, 0.028, lab.shape)
+        m = _2(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.003]), 0.019, 0.028, lab.shape)
     else:
         a = seat.across_flats / 2
-        m = _ring_mask(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.01]), 0.5 * a, 0.85 * a, lab.shape)
+        m = _2(K, cp, cR, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.01]), 0.5 * a, 0.85 * a, lab.shape)
         frac = min(frac, 0.25)
     if ignore_robot:
-        vis = m & (lab != 2)
-        if vis.sum() < max(4, 0.2 * m.sum()):
+        _kd = m & (lab != 2)
+        if _kd.sum() < max(4, 0.2 * m.sum()):
             return False
-        m = vis
+        m = _kd
     if m.sum() < 4:
         return False
     return float((lab[m] >= CLASS_OFFSET).mean()) > frac
-_BOLT_LEN = {'bolt_m16x50': 0.06, 'bolt_m24x70': 0.085, 'bolt_m30x100': 0.1187}
+_p = {'bolt_m16x50': 0.06, 'bolt_m24x70': 0.085, 'bolt_m30x100': 0.1187}
 
-def relabel_bolts(insts: list, K, cp, cR) -> list:
+def _fb(insts: list, K, cp, cR) -> list:
     for inst in insts:
         if not inst['cls'].startswith('bolt'):
             continue
@@ -391,10 +391,10 @@ def relabel_bolts(insts: list, K, cp, cR) -> list:
         inst['dims_mm'] = (round(hi, 1), round(lo, 1))
         inst['cls'] = 'bolt_m16x50' if lo < 37.5 else 'bolt_m24x70' if lo < 48.0 else 'bolt_m30x100'
     return insts
-NUT_CUTS = {'plain': (46.0, 54.5), 'robust': (44.5, 56.5) if os.environ.get('RCP_NUTCUT3', '1') == '1' else (46.0, 54.5)}
-SEG_ACTIVE = ['plain']
+_c = {'plain': (46.0, 54.5), 'robust': (44.5, 56.5) if os.environ.get('RCP_NUTCUT3', '1') == '1' else (46.0, 54.5)}
+_k = ['plain']
 
-def relabel_nuts(insts: list, K, cp, cR) -> list:
+def _gb(insts: list, K, cp, cR) -> list:
     for inst in insts:
         if inst['cls'] not in ('nut_m24', 'nut_m30', 'nut_m36', 'clutter'):
             continue
@@ -411,59 +411,59 @@ def relabel_nuts(insts: list, K, cp, cR) -> list:
         elif lo < 39.5 and inst['cls'] == 'clutter':
             pass
         else:
-            c1, c2 = NUT_CUTS.get(SEG_ACTIVE[0], NUT_CUTS['plain'])
-            inst['cls'] = 'nut_m24' if lo < c1 else 'nut_m30' if lo < c2 else 'nut_m36'
+            _ld, _md = _c.get(_k[0], _c['plain'])
+            inst['cls'] = 'nut_m24' if lo < _ld else 'nut_m30' if lo < _md else 'nut_m36'
     return insts
-GOAL_ARM_Q = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307])
-_OLD_GOAL_ARM_Q = np.array([-0.5729, -1.8367, 1.9775, -1.935, -1.1251, 1.8863 - 7 * math.pi / 8])
+_b = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307])
+_q = np.array([-0.5729, -1.8367, 1.9775, -1.935, -1.1251, 1.8863 - 7 * math.pi / 8])
 
-def goal_view_seats(img, lab, robot) -> tuple[set, tuple | None]:
+def _ab(img, lab, robot) -> tuple[set, tuple | None]:
     best = None
-    for q in (GOAL_ARM_Q, _OLD_GOAL_ARM_Q, _OLD_GOAL_ARM_Q + np.array([0, 0, 0, 0, 0, -0.4])):
+    for q in (_b, _q, _q + np.array([0, 0, 0, 0, 0, -0.4])):
         if best is not None and best[1] > 0.9:
             break
-        cp, cR = robot.wrist_cam(q)
-        fx, iou = fit_fixture_any(img, lab, robot.K_wrist, cp, cR)
+        _pd, _od = robot.wrist_cam(q)
+        fx, iou = _8(img, lab, robot.K_wrist, _pd, _od)
         if fx is not None and (best is None or iou > best[1]):
-            best = (fx, iou, cp, cR)
+            best = (fx, iou, _pd, _od)
     if best is None or best[1] < 0.85:
         return (set(), None)
-    fx, _iou, cp, cR = best
+    fx, _nd, _pd, _od = best
     out = set()
     S = G.seats(fx)
     K = robot.K_wrist
-    for sid, st in S.items():
-        if sid == 'tray':
-            loc_ok = np.zeros(lab.shape, bool)
+    for _rd, st in S.items():
+        if _rd == 'tray':
+            _qd = np.zeros(lab.shape, bool)
             corners = [G.to_world(fx, (x * MM, y * MM)) for x, y in ((SPEC['tray']['inner_x'][0], SPEC['tray']['inner_y'][0]), (SPEC['tray']['inner_x'][1], SPEC['tray']['inner_y'][0]), (SPEC['tray']['inner_x'][1], SPEC['tray']['inner_y'][1]), (SPEC['tray']['inner_x'][0], SPEC['tray']['inner_y'][1]))]
-            uv = project(K, cp, cR, np.array([[c[0], c[1], st.floor_z] for c in corners]))
+            uv = project(K, _pd, _od, np.array([[c[0], c[1], st.floor_z] for c in corners]))
             m = np.zeros(lab.shape, np.uint8)
             cv2.fillConvexPoly(m, cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
-            loc_ok = m.astype(bool)
-            if loc_ok.sum() and (lab[loc_ok] >= CLASS_OFFSET).sum() > 40:
+            _qd = m.astype(bool)
+            if _qd.sum() and (lab[_qd] >= CLASS_OFFSET).sum() > 40:
                 out.add('tray')
             continue
-        if seat_occupied(lab, K, cp, cR, st, ignore_robot=True):
-            out.add(sid)
-        elif st.kind == 'hole_vertical' and seat_occupied(lab, K, cp, cR, st, frac=0.4, washer=True, ignore_robot=True):
-            out.add(sid + ':washer')
+        if _hb(lab, K, _pd, _od, st, ignore_robot=True):
+            out.add(_rd)
+        elif st.kind == 'hole_vertical' and _hb(lab, K, _pd, _od, st, frac=0.4, washer=True, ignore_robot=True):
+            out.add(_rd + ':washer')
     return (out, fx)
 
 def get_image(obs: dict, cam: str, goal: bool=False) -> np.ndarray:
-    key_np = 'goal_np' if goal else 'images_np'
-    if key_np in obs and cam in obs[key_np]:
-        return obs[key_np][cam]
-    cache = obs.setdefault('_decoded', {})
+    _ud = 'goal_np' if goal else 'images_np'
+    if _ud in obs and cam in obs[_ud]:
+        return obs[_ud][cam]
+    _td = obs.setdefault('_decoded', {})
     k = ('goal' if goal else 'img', cam)
-    if k not in cache:
+    if k not in _td:
         import base64
         raw = base64.b64decode((obs['goal'] if goal else obs['images'])[cam])
-        arr = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
-        cache[k] = cv2.cvtColor(arr, cv2.COLOR_BGR2RGB)
-    return cache[k]
-_SIZE_MED = {'nut_m24': 39.5, 'nut_m30': 51.0, 'nut_m36': 60.0, 'bolt_m16x50': 29.0, 'bolt_m24x70': 43.0, 'bolt_m30x100': 53.5}
+        _sd = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+        _td[k] = cv2.cvtColor(_sd, cv2.COLOR_BGR2RGB)
+    return _td[k]
+_r = {'nut_m24': 39.5, 'nut_m30': 51.0, 'nut_m36': 60.0, 'bolt_m16x50': 29.0, 'bolt_m24x70': 43.0, 'bolt_m30x100': 53.5}
 
-def dedupe_seats(goals: list, table: dict, log=print) -> list:
+def _5(goals: list, table: dict, log=print) -> list:
     import itertools
     by_seat = {}
     for n, seat in goals:
@@ -476,17 +476,17 @@ def dedupe_seats(goals: list, table: dict, log=print) -> list:
         if len(names) == 1 or seat not in G.SEAT_PART:
             continue
         shape = G.KIT[G.SEAT_PART[seat]]['shape']
-        free = sorted([s for s in G.SEAT_PART if s not in used and G.KIT[G.SEAT_PART[s]]['shape'] == shape], key=lambda s: _SIZE_MED.get(G.SEAT_PART[s], 0))
+        free = sorted([s for s in G.SEAT_PART if s not in used and G.KIT[G.SEAT_PART[s]]['shape'] == shape], key=lambda s: _r.get(G.SEAT_PART[s], 0))
 
         def size(n):
             d = table[n].extra.get('dims_mm') if n in table else None
             if not d:
-                return _SIZE_MED.get(table[n].part_id, 0) if n in table else 0
+                return _r.get(table[n].part_id, 0) if n in table else 0
             return d[0] - 7.0 if d[0] / max(d[1], 1e-06) > 1.45 else d[1]
         names_s = sorted(names, key=size)
         if len(free) < len(names_s):
             continue
-        best = min(itertools.combinations(free, len(names_s)), key=lambda c: sum((abs(size(n) - _SIZE_MED.get(G.SEAT_PART[s_], 0)) for n, s_ in zip(names_s, c))))
+        best = min(itertools.combinations(free, len(names_s)), key=lambda c: sum((abs(size(n) - _r.get(G.SEAT_PART[s_], 0)) for n, s_ in zip(names_s, c))))
         for n, s_ in zip(names_s, best):
             new_seat[n] = s_
             used.add(s_)
@@ -496,12 +496,12 @@ def dedupe_seats(goals: list, table: dict, log=print) -> list:
     return [(n, new_seat.get(n, seat)) for n, seat in goals]
 GATE_CYAN, GATE_GREY = (0.5, 0.3)
 
-def _q_safe(q, margin_deg: float=8.0) -> bool:
+def _1(q, margin_deg: float=8.0) -> bool:
     from .robot import HOME_Q
     m = math.radians(margin_deg)
     return abs(q[0] - HOME_Q[0]) < math.radians(90) - m and math.radians(-160) + m < q[2] < math.radians(-30) - m
 
-def _path_in_box(robot, q0, q1, margin: float=0.05, n: int=16) -> bool:
+def _0(robot, q0, q1, margin: float=0.05, n: int=16) -> bool:
     q0, q1 = (np.asarray(q0, float), np.asarray(q1, float))
     return all((robot.box_margin(q0 + (q1 - q0) * k / n) > margin for k in range(1, n + 1)))
 
@@ -541,9 +541,9 @@ class Perceiver:
     def _lc_fixture(self, img, K, cp, cR, fixture, far: bool):
         try:
             from . import learncorr
-            f2, info = learncorr.correct_fixture(learncorr.get(), img, K, cp, cR, fixture, TABLE_Z, far=far)
-            self.log(f'[lc] fixture {('survey' if far else 'close')}: {np.round(fixture, 4).tolist()} -> {np.round(f2, 4).tolist()} {info}')
-            return (f2, info)
+            _vd, info = learncorr.correct_fixture(learncorr.get(), img, K, cp, cR, fixture, TABLE_Z, far=far)
+            self.log(f'[lc] fixture {('survey' if far else 'close')}: {np.round(fixture, 4).tolist()} -> {np.round(_vd, 4).tolist()} {info}')
+            return (_vd, info)
         except Exception as exc:
             self.log(f'[lc] fixture correction skipped: {exc!r}'[:200])
             return (fixture, None)
@@ -551,26 +551,26 @@ class Perceiver:
     def look(self, obs):
         q = np.array(obs['proprio']['joint_pos'])
         img = get_image(obs, 'wrist')
-        lab = self.seg(img)
-        cp, cR = self.robot.wrist_cam(q)
-        return (img, lab, cp, cR)
+        _yd = self.seg(img)
+        _xd, _wd = self.robot.wrist_cam(q)
+        return (img, _yd, _xd, _wd)
 
     def colour_gate(self, obs) -> None:
         seg = self.seg
         if hasattr(seg, 'robust'):
-            SEG_ACTIVE[0] = seg.active
+            _k[0] = seg.active
         if not hasattr(seg, 'robust') or seg.mode != 'auto' or getattr(self, '_gate_ep', None) == obs.get('episode_id'):
             return
         self._gate_ep = obs.get('episode_id')
         img = get_image(obs, 'wrist')
-        lab = seg.robust(img)
-        h = hsv(img)
-        fx = lab == 1
-        pt = lab >= CLASS_OFFSET
-        cyan = float(cyan_mask(img, h)[fx].mean()) if fx.sum() > 200 else 0.0
-        grey = float(part_mask(img, h)[pt].mean()) if pt.sum() > 100 else 1.0
+        _0d = seg.robust(img)
+        h = _cb(img)
+        _zd = _0d == 1
+        pt = _0d >= CLASS_OFFSET
+        cyan = float(_4(img, h)[_zd].mean()) if _zd.sum() > 200 else 0.0
+        grey = float(_db(img, h)[pt].mean()) if pt.sum() > 100 else 1.0
         seg.active = 'plain' if cyan > GATE_CYAN and grey > GATE_GREY else 'robust'
-        SEG_ACTIVE[0] = seg.active
+        _k[0] = seg.active
         self.log(f'[perc] colour gate: fixture cyan {cyan:.2f} parts grey {grey:.2f} -> {seg.active} segmenter')
 
     def _first_view_enough(self, mentions, parts) -> bool:
@@ -594,73 +594,73 @@ class Perceiver:
         self.log(f'[perc] instruction: {obs.get('instruction')!r} -> {[(m['kind'], m['mod'], m['dest']) for m in mentions]}')
         if not mentions:
             self.log('[perc] instruction parsed to no goals: the goal view decides')
-        use_home = False
+        _af = False
         if os.environ.get('RCP_HOMESURVEY', '0') == '1' and obs.get('step', 0) == 0 and (not self.robot.real_cam) and mentions and (not getattr(self, '_want_survey2', False)):
             try:
                 self.colour_gate(obs)
-                _img, _lab, _cp, _cR = self.look(obs)
-                _K = self.robot.K_wrist
-                _fx, _iou = fit_fixture_any(_img, _lab, _K, _cp, _cR)
-                if _fx is not None and _iou >= float(os.environ.get('RCP_HOMESURVEY_IOU', '0.975')):
+                _5d, _8d, _3d, _2d = self.look(obs)
+                _1d = self.robot.K_wrist
+                _4d, _7d = _8(_5d, _8d, _1d, _3d, _2d)
+                if _4d is not None and _7d >= float(os.environ.get('RCP_HOMESURVEY_IOU', '0.975')):
                     from . import plausible as _pl
-                    _ins = relabel_nuts(relabel_bolts(part_instances(_lab), _K, _cp, _cR), _K, _cp, _cR)
-                    _ins = _pl.filter_instances(_ins, _K, _cp, _cR, _fx, log=lambda *a_, **k_: None, lab=_lab)
-                    _parts = {}
-                    for _i, inst in enumerate(sorted(_ins, key=lambda d: -d['px'])):
-                        st = estimate_part(inst, _K, _cp, _cR, _fx)
+                    _6d = _gb(_fb(part_instances(_8d), _1d, _3d, _2d), _1d, _3d, _2d)
+                    _6d = _pl.filter_instances(_6d, _1d, _3d, _2d, _4d, log=lambda *a_, **k_: None, lab=_8d)
+                    _9d = {}
+                    for _i, inst in enumerate(sorted(_6d, key=lambda d: -d['px'])):
+                        st = _6(inst, _1d, _3d, _2d, _4d)
                         if st is not None and 0.3 <= st.pos[0] <= 1.02 and (-0.62 <= st.pos[1] <= 0.32):
-                            _parts[f'{inst['cls']}#{_i}'] = st
-                    use_home = self._first_view_enough(mentions, _parts)
-                self.log(f'[perc] home view: fixture iou {_iou:.3f}, ' + ('enough: no survey trip' if use_home else 'survey needed'))
+                            _9d[f'{inst['cls']}#{_i}'] = st
+                    _af = self._first_view_enough(mentions, _9d)
+                self.log(f'[perc] home view: fixture iou {_7d:.3f}, ' + ('enough: no survey trip' if _af else 'survey needed'))
             except Exception as exc:
                 self.log(f'[perc] home view check failed: {exc!r}'[:160])
-                use_home = False
-        if not use_home:
+                _af = False
+        if not _af:
             yield agent.motion.joint_move(views.survey_q(self.robot), grip=1.0)
             obs = (yield from agent.wait_obs())
         self.colour_gate(obs)
-        img, lab, cp, cR = self.look(obs)
+        img, _re, _ge, _be = self.look(obs)
         K = self.robot.K_wrist
-        fixture, iou = fit_fixture_any(img, lab, K, cp, cR)
+        fixture, iou = _8(img, _re, K, _ge, _be)
         if self.robot.real_cam and fixture is not None and (math.hypot(fixture[0] - G.NOMINAL[0], fixture[1] - G.NOMINAL[1]) > 0.06):
             self.log(f'[perc] real camera puts the fixture at {np.round(fixture, 4)}: not the real cell, model camera')
             self.robot.set_real_camera(False)
-            img, lab, cp, cR = self.look(obs)
+            img, _re, _ge, _be = self.look(obs)
             K = self.robot.K_wrist
-            fixture, iou = fit_fixture_any(img, lab, K, cp, cR)
+            fixture, iou = _8(img, _re, K, _ge, _be)
         if self.robot.real_cam:
             self.log(f'[perc] real arm: fixture fit {(np.round(fixture, 4) if fixture else None)} iou {iou:.3f}; using the nominal pose')
             fixture = G.NOMINAL
-        lc_fix = None
+        _te = None
         if fixture is not None and self._lc_on('FIX'):
-            fixture, lc_fix = self._lc_fixture(img, K, cp, cR, fixture, far=True)
-        fr = getattr(self, '_fixture_fine', None)
-        if not self.robot.real_cam and os.environ.get('RCP_RETARGET', '0') == '1' and (fr is not None) and (fr[0] == obs.get('episode_id')) and (fixture is not None) and (math.hypot(fixture[0] - fr[1][0], fixture[1] - fr[1][1]) < 0.006) and (abs(fixture[2] - fr[1][2]) < math.radians(1.5)):
-            self.log(f'[perc] survey fixture {np.round(fixture, 4)} -> close-look fixture {np.round(fr[1], 4)}')
-            fixture = tuple(fr[1])
+            fixture, _te = self._lc_fixture(img, K, _ge, _be, fixture, far=True)
+        _le = getattr(self, '_fixture_fine', None)
+        if not self.robot.real_cam and os.environ.get('RCP_RETARGET', '0') == '1' and (_le is not None) and (_le[0] == obs.get('episode_id')) and (fixture is not None) and (math.hypot(fixture[0] - _le[1][0], fixture[1] - _le[1][1]) < 0.006) and (abs(fixture[2] - _le[1][2]) < math.radians(1.5)):
+            self.log(f'[perc] survey fixture {np.round(fixture, 4)} -> close-look fixture {np.round(_le[1], 4)}')
+            fixture = tuple(_le[1])
         self.fixture = fixture
         self.log(f'[perc] fixture {(np.round(fixture, 4) if fixture else None)} iou {iou:.3f}')
         if fixture is None:
             fixture = G.NOMINAL
         parts = {}
         self._inst_centroid = {}
-        insts = relabel_nuts(relabel_bolts(part_instances(lab), K, cp, cR), K, cp, cR)
+        _pe = _gb(_fb(part_instances(_re), K, _ge, _be), K, _ge, _be)
         from . import plausible
-        insts = plausible.filter_instances(insts, K, cp, cR, fixture, log=self.log, lab=lab)
-        hsv_img = hsv(img)
+        _pe = plausible.filter_instances(_pe, K, _ge, _be, fixture, log=self.log, lab=_re)
+        _ne = _cb(img)
         dropped = 0
-        for inst in sorted(insts, key=lambda d: -d['px']):
-            st = estimate_part(inst, K, cp, cR, fixture)
+        for inst in sorted(_pe, key=lambda d: -d['px']):
+            st = _6(inst, K, _ge, _be, fixture)
             if st is None:
                 continue
-            if self.robot.real_cam and (not real_arm_keep(inst, hsv_img, K, cp, st.pos)):
+            if self.robot.real_cam and (not _eb(inst, _ne, K, _ge, st.pos)):
                 dropped += 1
                 continue
             if self._lc_on('FAR') and st.part_id in G.TARGET_PARTS:
-                ys_, xs_ = np.nonzero(inst['mask'])
-                inside = xs_.min() > 2 and ys_.min() > 2 and (xs_.max() < IMG_W - 3) and (ys_.max() < IMG_H - 3)
-                li = self._lc_part(img, K, cp, cR, st, far=True, tag=inst['cls']) if inside else None
-                if li is not None and li['ok'] and li.get('yaw_ok') and (li['exp'] == 0):
+                _df, _bf = np.nonzero(inst['mask'])
+                inside = _bf.min() > 2 and _df.min() > 2 and (_bf.max() < IMG_W - 3) and (_df.max() < IMG_H - 3)
+                _ue = self._lc_part(img, K, _ge, _be, st, far=True, tag=inst['cls']) if inside else None
+                if _ue is not None and _ue['ok'] and _ue.get('yaw_ok') and (_ue['exp'] == 0):
                     st.extra['lc_ok'] = True
             st.extra['dims_mm'] = inst.get('dims_mm')
             name = inst['cls']
@@ -676,28 +676,28 @@ class Perceiver:
             self._inst_centroid[name] = inst['centroid']
         if os.environ.get('RCP_SURVEY2', '1') == '1' and (self.goal_episode != obs.get('episode_id') or getattr(self, '_want_survey2', False)) and (not (os.environ.get('RCP_S2SKIP', '1') == '1' and self._first_view_enough(mentions, parts))):
             self._want_survey2 = False
-            q2 = views.survey_q(self.robot, views.SURVEY2_TCP)
-            yield agent.motion.joint_move(q2, grip=1.0)
-            obs2 = (yield from agent.wait_obs())
-            img2, lab2, cp2, cR2 = self.look(obs2)
-            insts2 = relabel_nuts(relabel_bolts(part_instances(lab2), K, cp2, cR2), K, cp2, cR2)
-            insts2 = plausible.filter_instances(insts2, K, cp2, cR2, fixture, log=self.log, lab=lab2)
-            hsv2 = hsv(img2)
+            _1e = views.survey_q(self.robot, views.SURVEY2_TCP)
+            yield agent.motion.joint_move(_1e, grip=1.0)
+            _xe = (yield from agent.wait_obs())
+            _oe, _se, _he, _ce = self.look(_xe)
+            _qe = _gb(_fb(part_instances(_se), K, _he, _ce), K, _he, _ce)
+            _qe = plausible.filter_instances(_qe, K, _he, _ce, fixture, log=self.log, lab=_se)
+            _me = _cb(_oe)
             added = []
-            for inst in sorted(insts2, key=lambda d: -d['px']):
-                st = estimate_part(inst, K, cp2, cR2, fixture)
+            for inst in sorted(_qe, key=lambda d: -d['px']):
+                st = _6(inst, K, _he, _ce, fixture)
                 if st is None or not (0.3 <= st.pos[0] <= 1.02 and -0.62 <= st.pos[1] <= 0.32):
                     continue
-                if self.robot.real_cam and (not real_arm_keep(inst, hsv2, K, cp2, st.pos)):
+                if self.robot.real_cam and (not _eb(inst, _me, K, _he, st.pos)):
                     dropped += 1
                     continue
                 if not (st.pos[0] < 0.5 or st.pos[1] > 0.18):
                     continue
                 near = [n_ for n_, p in parts.items() if np.linalg.norm(p.pos[:2] - st.pos[:2]) < (0.08 if p.part_id == st.part_id else 0.04)]
-                conf2 = inst['px'] * inst['purity']
+                _fe = inst['px'] * inst['purity']
                 if near:
-                    if len(near) == 1 and conf2 > 1.5 * (parts[near[0]].conf or 0) and (os.environ.get('RCP_S2REPL', '1') == '1'):
-                        self.log(f'[perc] second survey replaces {near[0]} ({parts[near[0]].conf:.0f}) by {inst['cls']} ({conf2:.0f})')
+                    if len(near) == 1 and _fe > 1.5 * (parts[near[0]].conf or 0) and (os.environ.get('RCP_S2REPL', '1') == '1'):
+                        self.log(f'[perc] second survey replaces {near[0]} ({parts[near[0]].conf:.0f}) by {inst['cls']} ({_fe:.0f})')
                         del parts[near[0]]
                         self._inst_centroid.pop(near[0], None)
                     else:
@@ -724,17 +724,17 @@ class Perceiver:
             if os.environ.get('RCP_GOALSIDE', '0') == '1' and getattr(self, 'side', None) is not None:
                 self._goalside(obs, fixture, parts)
         self.log(f'[perc] parts {[(n, np.round(p.pos, 3).tolist(), p.extra.get('pose')) for n, p in parts.items()]}')
-        top_poly = project(K, cp, cR, fixture_points(fixture, np.array([[x, y, _BLOCK[2]] for x, y in ((_BLOCK[0][0], _BLOCK[1][0]), (_BLOCK[0][1], _BLOCK[1][0]), (_BLOCK[0][1], _BLOCK[1][1]), (_BLOCK[0][0], _BLOCK[1][1]))])))
-        top_mask = np.zeros(lab.shape, np.uint8)
-        cv2.fillConvexPoly(top_mask, cv2.convexHull(top_poly.astype(np.float32)).astype(np.int32), 1)
+        _8e = project(K, _ge, _be, _9(fixture, np.array([[x, y, _l[2]] for x, y in ((_l[0][0], _l[1][0]), (_l[0][1], _l[1][0]), (_l[0][1], _l[1][1]), (_l[0][0], _l[1][1]))])))
+        _7e = np.zeros(_re.shape, np.uint8)
+        cv2.fillConvexPoly(_7e, cv2.convexHull(_8e.astype(np.float32)).astype(np.int32), 1)
         for n, p in parts.items():
             c = self._inst_centroid.get(n)
-            on_top = False
-            if c is not None and top_mask[int(np.clip(c[1], 0, IMG_H - 1)), int(np.clip(c[0], 0, IMG_W - 1))]:
-                top_xy = backproject_plane(K, cp, cR, np.array([c]), TABLE_Z + _BLOCK[2])[0, :2]
-                loc = G.to_local(fixture, top_xy)
-                on_top = _BLOCK[0][0] + 0.01 < loc[0] < _BLOCK[0][1] - 0.01 and _BLOCK[1][0] + 0.01 < loc[1] < _BLOCK[1][1] - 0.01
-            if on_top or min_fixture_dist(fixture, p.pos[None, :2]) <= 0.0:
+            _ye = False
+            if c is not None and _7e[int(np.clip(c[1], 0, IMG_H - 1)), int(np.clip(c[0], 0, IMG_W - 1))]:
+                _9e = backproject_plane(K, _ge, _be, np.array([c]), TABLE_Z + _l[2])[0, :2]
+                _we = G.to_local(fixture, _9e)
+                _ye = _l[0][0] + 0.01 < _we[0] < _l[0][1] - 0.01 and _l[1][0] + 0.01 < _we[1] < _l[1][1] - 0.01
+            if _ye or min_fixture_dist(fixture, p.pos[None, :2]) <= 0.0:
                 p.extra['on_fixture'] = True
         if os.environ.get('RCP_MV2', '0') == '1' and getattr(self, 'side', None) is not None:
             self._side_sizes(obs, fixture, parts)
@@ -750,12 +750,12 @@ class Perceiver:
                 self.log(f'[mem] {n} at {np.round(parts[n].pos[:2], 3).tolist()} matches a ghost: not a table part')
                 del parts[n]
             mem.observe(parts, self._step)
-        reg = self.registry if self.goal_episode == obs.get('episode_id') else {}
+        _2e = self.registry if self.goal_episode == obs.get('episode_id') else {}
         for n, p in parts.items():
-            for rn, rp in reg.items():
-                if np.linalg.norm(rp.pos[:2] - p.pos[:2]) < 0.03 and rp.part_id in G.KIT and (p.part_id in G.KIT) and (G.KIT[rp.part_id]['shape'] == G.KIT[p.part_id]['shape']) and (rp.part_id != p.part_id):
-                    self.log(f'[perc] identity lock: {n} keeps type {rp.part_id} (survey said {p.part_id})')
-                    p.part_id = rp.part_id
+            for _3e, _4e in _2e.items():
+                if np.linalg.norm(_4e.pos[:2] - p.pos[:2]) < 0.03 and _4e.part_id in G.KIT and (p.part_id in G.KIT) and (G.KIT[_4e.part_id]['shape'] == G.KIT[p.part_id]['shape']) and (_4e.part_id != p.part_id):
+                    self.log(f'[perc] identity lock: {n} keeps type {_4e.part_id} (survey said {p.part_id})')
+                    p.part_id = _4e.part_id
                     break
         self.registry = {n: G.PartState(n, p.part_id, p.pos.copy(), p.rot.copy()) for n, p in parts.items()}
         step = int(obs.get('step', 0))
@@ -769,7 +769,7 @@ class Perceiver:
                 goals = task_parse.scene_fallback(table)
                 if goals:
                     self.log(f'[perc] no goal from text or goal view: one washer and one bolt -> {goals}')
-            goals = dedupe_seats(goals, table, self.log)
+            goals = _5(goals, table, self.log)
             if os.environ.get('RCP_GOALSIDE', '0') == '1':
                 goals = (yield from self._gs_swap(agent, goals, table))
             self.goal_spec = [(seat, table[n].part_id) for n, seat in goals]
@@ -790,50 +790,50 @@ class Perceiver:
             goals = []
             seats = G.seats(fixture)
             used = set()
-            f1 = os.environ.get('RCP_F1', '1') == '1'
+            _ke = os.environ.get('RCP_F1', '1') == '1'
             for gk, (seat, pid) in enumerate(self.goal_spec):
-                lk = gk if f1 else seat
+                _ve = gk if _ke else seat
                 table = [n for n, p in parts.items() if not p.extra.get('on_fixture') and n not in used and (p.part_id in G.KIT) and (G.KIT[p.part_id]['shape'] == G.KIT[pid]['shape']) and (not (os.environ.get('RCP_GOALSIDE', '0') == '1' and p.extra.get('gs') == 'stay'))]
-                exact = [n for n in table if parts[n].part_id == pid]
-                last = self.goal_last.get(lk)
-                placed_ = os.environ.get('RCP_MV2', '0') == '1' and (seat, pid) in (getattr(agent, '_placed', None) or set())
-                if last is not None and (not placed_):
+                _ie = [n for n in table if parts[n].part_id == pid]
+                last = self.goal_last.get(_ve)
+                _0e = os.environ.get('RCP_MV2', '0') == '1' and (seat, pid) in (getattr(agent, '_placed', None) or set())
+                if last is not None and (not _0e):
                     near = [n for n in table if np.linalg.norm(parts[n].pos[:2] - last[:2]) < 0.03]
-                    if near and (not exact):
-                        exact = near
-                occupied = seat in seats and seat != 'tray' and seat_occupied(lab, K, cp, cR, seats[seat])
-                if occupied and (not exact) and (os.environ.get('RCP_SEATB', '1') == '1'):
-                    stray = []
-                    for n_, p_ in parts.items():
-                        if n_ in used or not p_.extra.get('on_fixture') or p_.part_id not in G.KIT or (G.KIT[p_.part_id]['shape'] != G.KIT[pid]['shape']):
+                    if near and (not _ie):
+                        _ie = near
+                occupied = seat in seats and seat != 'tray' and _hb(_re, K, _ge, _be, seats[seat])
+                if occupied and (not _ie) and (os.environ.get('RCP_SEATB', '1') == '1'):
+                    _6e = []
+                    for n_, _ze in parts.items():
+                        if n_ in used or not _ze.extra.get('on_fixture') or _ze.part_id not in G.KIT or (G.KIT[_ze.part_id]['shape'] != G.KIT[pid]['shape']):
                             continue
-                        c_ = self._inst_centroid.get(n_)
-                        at_seat = False
-                        if c_ is not None:
-                            for s_ in seats.values():
-                                if s_.kind == 'tray':
+                        _de = self._inst_centroid.get(n_)
+                        _ae = False
+                        if _de is not None:
+                            for _5e in seats.values():
+                                if _5e.kind == 'tray':
                                     continue
-                                xy_ = backproject_plane(K, cp, cR, np.array([c_]), s_.top_z + 0.01)[0, :2]
-                                if np.linalg.norm(xy_ - s_.xy[:2]) < 0.02:
-                                    at_seat = True
+                                _cf = backproject_plane(K, _ge, _be, np.array([_de]), _5e.top_z + 0.01)[0, :2]
+                                if np.linalg.norm(_cf - _5e.xy[:2]) < 0.02:
+                                    _ae = True
                                     break
-                        if not at_seat:
-                            stray.append(n_)
-                    if stray:
+                        if not _ae:
+                            _6e.append(n_)
+                    if _6e:
                         ref = last[:2] if last is not None else seats[seat].xy[:2]
-                        n_ = min(stray, key=lambda m: np.linalg.norm(parts[m].pos[:2] - ref))
+                        n_ = min(_6e, key=lambda m: np.linalg.norm(parts[m].pos[:2] - ref))
                         parts[n_].extra.pop('on_fixture', None)
-                        exact = [n_]
+                        _ie = [n_]
                         self.log(f'[perc] {seat} looks occupied but {n_} ({parts[n_].extra.get('pose')}) is on the fixture off any seat: it is the {pid} still to place')
-                if occupied and (not exact) and table and (os.environ.get('RCP_SEATC', '1') == '1'):
+                if occupied and (not _ie) and table and (os.environ.get('RCP_SEATC', '1') == '1'):
                     others = sum((1 for k2, (s2, p2) in enumerate(self.goal_spec) if k2 != gk and p2 in G.KIT and (G.KIT[p2]['shape'] == G.KIT[pid]['shape'])))
-                    cand_c = [n_ for n_ in table if parts[n_].part_id == pid or parts[n_].extra.get('pose') == 'leaning']
-                    if len(table) > others and cand_c:
+                    _ee = [n_ for n_ in table if parts[n_].part_id == pid or parts[n_].extra.get('pose') == 'leaning']
+                    if len(table) > others and _ee:
                         ref = last[:2] if last is not None else seats[seat].xy[:2] if seat in seats else np.zeros(2)
-                        n_ = min(cand_c, key=lambda m: np.linalg.norm(parts[m].pos[:2] - ref))
-                        exact = [n_]
+                        n_ = min(_ee, key=lambda m: np.linalg.norm(parts[m].pos[:2] - ref))
+                        _ie = [n_]
                         self.log(f'[perc] {seat} looks occupied but {n_} ({parts[n_].part_id}, {parts[n_].extra.get('pose')}) is still on the table: not done')
-                if occupied and (not exact):
+                if occupied and (not _ie):
                     ok = (yield from self.verify_seat(agent, seats[seat], pid=pid))
                     if ok:
                         self.log(f'[perc] {seat} verified occupied (close look) and no {pid} on the table: goal done')
@@ -841,29 +841,29 @@ class Perceiver:
                     self.log(f'[perc] {seat} looked occupied but the close look disagrees: not done')
                 if occupied:
                     self.log(f'[perc] {seat} looks occupied but a {pid} is still on the table: not done')
-                if not exact:
+                if not _ie:
                     for n in sorted(table, key=lambda m: np.linalg.norm(parts[m].pos[:2] - (last[:2] if last is not None else parts[m].pos[:2]))):
                         if any((n == g[0] for g in goals)):
                             continue
                         st = (yield from self.refine(agent, parts[n]))
                         if st.part_id == pid:
                             parts[n] = st
-                            exact = [n]
+                            _ie = [n]
                             self.log(f'[perc] close look: {n} is {pid}')
                             break
-                if not exact and last is not None:
+                if not _ie and last is not None:
                     n = f'{pid}@last'
-                    reg = min(self.registry.values(), key=lambda r: np.linalg.norm(r.pos[:2] - last[:2]), default=None)
-                    rot = reg.rot if reg is not None and reg.part_id == pid else np.eye(3)
+                    _2e = min(self.registry.values(), key=lambda r: np.linalg.norm(r.pos[:2] - last[:2]), default=None)
+                    rot = _2e.rot if _2e is not None and _2e.part_id == pid else np.eye(3)
                     parts[n] = G.PartState(n, pid, last.copy(), rot, conf=0.1, extra={'unseen': True})
-                    exact = [n]
+                    _ie = [n]
                     self.log(f'[perc] {pid} not seen: searching at its last place {np.round(last, 3).tolist()}')
-                if not exact:
+                if not _ie:
                     self._want_survey2 = True
                     continue
-                n = exact[0]
+                n = _ie[0]
                 parts[n].part_id = pid
-                self.goal_last[lk] = parts[n].pos.copy()
+                self.goal_last[_ve] = parts[n].pos.copy()
                 used.add(n)
                 goals.append((n, seat))
         if os.environ.get('RCP_GOALSIDE', '0') == '1' and (not goals) and self.goal_spec and (self.goal_episode == obs.get('episode_id')):
@@ -871,22 +871,22 @@ class Perceiver:
         self.log(f'[perc] goals {goals}')
         _no_fix = ('tray', 'on') if os.environ.get('RCP_WASHFIX', '0') == '1' and (not self.robot.real_cam) else ('tray',)
         if any((seat not in _no_fix for _n, seat in goals)) and (not getattr(self, '_fixture_refined', None) == obs.get('episode_id')):
-            if lc_fix is not None and lc_fix.get('strong') and self._lc_on('FIXSKIP'):
+            if _te is not None and _te.get('strong') and self._lc_on('FIXSKIP'):
                 self.log('[lc] fixture: confident from this view, no fixture close look')
                 self._fixture_refined = obs.get('episode_id')
                 self._fixture_fine = (obs.get('episode_id'), tuple(fixture))
             else:
-                f0 = fixture
+                _je = fixture
                 fixture = (yield from self.refine_fixture(agent, fixture))
                 self._fixture_refined = obs.get('episode_id')
-                if fixture is not f0:
+                if fixture is not _je:
                     self._fixture_fine = (obs.get('episode_id'), tuple(fixture))
-        self.debug.update(survey=(img, lab), fixture=fixture, parts=parts)
+        self.debug.update(survey=(img, _re), fixture=fixture, parts=parts)
         return G.World(fixture, parts, goals)
 
     def _goalside(self, obs, fixture, parts) -> None:
         try:
-            res = self.side.goal_residual(obs, fixture, self.robot, [GOAL_ARM_Q, _OLD_GOAL_ARM_Q, _OLD_GOAL_ARM_Q + np.array([0, 0, 0, 0, 0, -0.4])])
+            res = self.side.goal_residual(obs, fixture, self.robot, [_b, _q, _q + np.array([0, 0, 0, 0, 0, -0.4])])
         except Exception as exc:
             self.log(f'[goalside] failed: {exc!r}')
             res = None
@@ -911,15 +911,15 @@ class Perceiver:
             if p is None or p.extra.get('gs') != 'stay':
                 out.append((n, seat))
                 continue
-            want = G.KIT[G.SEAT_PART[seat]]['shape'] if seat in G.SEAT_PART else G.KIT.get(p.part_id, {}).get('shape')
-            cands = sorted([m for m, q in table.items() if q.extra.get('gs') == 'move' and m not in claimed], key=lambda m: np.linalg.norm(table[m].pos[:2] - p.pos[:2]))
+            _hf = G.KIT[G.SEAT_PART[seat]]['shape'] if seat in G.SEAT_PART else G.KIT.get(p.part_id, {}).get('shape')
+            _ef = sorted([m for m, q in table.items() if q.extra.get('gs') == 'move' and m not in claimed], key=lambda m: np.linalg.norm(table[m].pos[:2] - p.pos[:2]))
             took = None
-            movers = [m for m, q in table.items() if q.extra.get('gs') == 'move']
+            _gf = [m for m, q in table.items() if q.extra.get('gs') == 'move']
             stays = [g for g in goals if table.get(g[0]) is not None and table[g[0]].extra.get('gs') == 'stay']
-            exact_set = len(movers) == len(goals) and len(cands) == len(stays)
-            for m in cands[:2]:
+            _ff = len(_gf) == len(goals) and len(_ef) == len(stays)
+            for m in _ef[:2]:
                 st = (yield from self.refine(agent, table[m]))
-                if G.KIT.get(st.part_id, {}).get('shape') == want or (exact_set and st.part_id in G.KIT):
+                if G.KIT.get(st.part_id, {}).get('shape') == _hf or (_ff and st.part_id in G.KIT):
                     st.extra['gs'] = 'move'
                     table[m] = st
                     took = m
@@ -935,12 +935,12 @@ class Perceiver:
         return out
 
     def _gs_reopen(self, agent, parts):
-        n_ = self.__dict__.setdefault('_gs_reopened', {})
+        _jf = self.__dict__.setdefault('_gs_reopened', {})
         ep = self.goal_episode
-        if n_.get(ep, 0) >= 2:
+        if _jf.get(ep, 0) >= 2:
             return []
-        movers = [m for m, q in parts.items() if q.extra.get('gs') == 'move' and (not q.extra.get('on_fixture'))]
-        for m in movers:
+        _if = [m for m, q in parts.items() if q.extra.get('gs') == 'move' and (not q.extra.get('on_fixture'))]
+        for m in _if:
             st = (yield from self.refine(agent, parts[m]))
             if st.part_id not in G.KIT or st.extra.get('lost'):
                 continue
@@ -952,17 +952,17 @@ class Perceiver:
             seat, pid = specs[0]
             st.part_id = pid
             parts[m] = st
-            pl = getattr(agent, '_placed', None)
-            if pl is not None:
-                pl.discard((seat, pid))
-            n_[ep] = n_.get(ep, 0) + 1
+            _kf = getattr(agent, '_placed', None)
+            if _kf is not None:
+                _kf.discard((seat, pid))
+            _jf[ep] = _jf.get(ep, 0) + 1
             self.log(f'[goalside] no goal left but {m} (close look: {st.part_id}) is on the table and not in the goal frame: {seat} reopened')
             return [(m, seat)]
         return []
 
     def _side_sizes(self, obs, fixture, parts) -> None:
-        sv = self.side
-        if sv.ep != obs.get('episode_id') or not sv.labs:
+        _mf = self.side
+        if _mf.ep != obs.get('episode_id') or not _mf.labs:
             return
         try:
             q = np.array(obs['proprio']['joint_pos'], float)
@@ -974,17 +974,17 @@ class Perceiver:
             if min_fixture_dist(fixture, p.pos[None, :2]) < 0.03:
                 continue
             try:
-                r = sv.part_height(p.pos[:2], fixture, self.robot, q)
+                r = _mf.part_height(p.pos[:2], fixture, self.robot, q)
             except Exception as exc:
                 self.log(f'[mv2] side size failed: {exc!r}')
                 return
             p.extra['side'] = r
             if G.KIT[p.part_id]['shape'] == 'bolt' and r:
-                hs = [v['h'] for v in r.values()]
-                ws = [v['w'] for v in r.values()]
-                if max(hs) < float(os.environ.get('RCP_MV2_LYING_H', '0.050')) and max(ws) > 0.035:
+                _lf = [v['h'] for v in r.values()]
+                _nf = [v['w'] for v in r.values()]
+                if max(_lf) < float(os.environ.get('RCP_MV2_LYING_H', '0.050')) and max(_nf) > 0.035:
                     p.extra['side_pose'] = 'lying'
-                elif min(hs) > 0.056 and max(ws) < 0.7 * min(hs):
+                elif min(_lf) > 0.056 and max(_nf) < 0.7 * min(_lf):
                     p.extra['side_pose'] = 'standing'
             self.log(f'[mv2] side size {n} ({p.part_id}, {p.extra.get('pose')}): ' + ', '.join((f'{c} h {1000 * v['h']:.0f} (raw {1000 * v['h0']:.0f}) w {1000 * v['w']:.0f} d {1000 * v['depth']:.0f} mm' for c, v in r.items())) + f' -> {p.extra.get('side_pose')}')
 
@@ -1008,16 +1008,16 @@ class Perceiver:
             self.side = sidecam.SideViews(self.seg, log=self.log)
         sv = self.side
         sv.reset_if_new(obs.get('episode_id'))
-        known = [p.pos[:2] for p in parts.values()]
+        _pf = [p.pos[:2] for p in parts.values()]
         try:
-            cands = sv.unexplained(obs, fixture, known)
+            _of = sv.unexplained(obs, fixture, _pf)
         except Exception as exc:
             self.log(f'[side] failed: {exc!r}')
             return
-        for d in cands[:2]:
+        for d in _of[:2]:
             xy = np.asarray(d['xy'], float)
-            prev = [r for pxy, r in sv.probes if np.linalg.norm(pxy - xy) < 0.04]
-            if prev:
+            _qf = [r for pxy, r in sv.probes if np.linalg.norm(pxy - xy) < 0.04]
+            if _qf:
                 continue
             if len(sv.probes) >= 3:
                 break
@@ -1052,9 +1052,9 @@ class Perceiver:
 
     def merge_goal_view(self, obs, goals, table):
         try:
-            gimg = get_image(obs, 'wrist', goal=True)
-            glab = self.seg(gimg)
-            filled, gfx = goal_view_seats(gimg, glab, self.robot)
+            _uf = get_image(obs, 'wrist', goal=True)
+            _vf = self.seg(_uf)
+            filled, _tf = _ab(_uf, _vf, self.robot)
         except Exception as exc:
             self.log(f'[perc] goal view failed: {exc!r}')
             filled = set()
@@ -1062,21 +1062,21 @@ class Perceiver:
         self.goal_view_filled = set(filled)
         out, used, claimed = ([], set(task_parse.LAST_EXCLUDED), set())
         kind_of = lambda sid: 'hole' if sid.startswith('bore') else 'pocket'
-        has_thru = any((seat.endswith('+washer') for _n, seat in goals))
+        _wf = any((seat.endswith('+washer') for _n, seat in goals))
         for n, seat in goals:
-            if seat == 'on' and has_thru:
-                ws = [f.split(':')[0] for f in filled if f.endswith(':washer')]
+            if seat == 'on' and _wf:
+                _xf = [f.split(':')[0] for f in filled if f.endswith(':washer')]
                 thru = [sg.split('+')[0] for _m, sg in goals if sg.endswith('+washer')]
-                seat = ws[0] if ws else thru[0]
+                seat = _xf[0] if _xf else thru[0]
             if seat.endswith('?'):
-                ws = [f.split(':')[0] for f in filled if f.endswith(':washer')]
-                seat = ws[0] if ws else seat[:-1]
+                _xf = [f.split(':')[0] for f in filled if f.endswith(':washer')]
+                seat = _xf[0] if _xf else seat[:-1]
             if seat in G.SEAT_PART and filled and (seat not in filled):
-                alts = [f for f in filled if f in G.SEAT_PART and kind_of(f) == kind_of(seat) and (f not in claimed) and (f not in {g[1] for g in goals})]
-                if len(alts) == 1 and getattr(self, 'variant', 0) == 1:
-                    self.log(f'[perc] memory variant 1: text seat {seat} kept over goal view {alts[0]}')
-                elif len(alts) == 1:
-                    new = alts[0]
+                _rf = [f for f in filled if f in G.SEAT_PART and kind_of(f) == kind_of(seat) and (f not in claimed) and (f not in {g[1] for g in goals})]
+                if len(_rf) == 1 and getattr(self, 'variant', 0) == 1:
+                    self.log(f'[perc] memory variant 1: text seat {seat} kept over goal view {_rf[0]}')
+                elif len(_rf) == 1:
+                    new = _rf[0]
                     other = [m for m, p in table.items() if p.part_id == G.SEAT_PART[new] and m != n and (m not in used) and (m not in {g[0] for g in goals})]
                     if other and (not task_parse.explicit_seat_size(obs.get('instruction', ''))):
                         self.log(f'[perc] goal view: {new} is filled; switching {n} -> {other[0]} ({G.SEAT_PART[new]})')
@@ -1094,24 +1094,24 @@ class Perceiver:
         for sid in sorted(filled):
             if sid in G.SEAT_PART and sid not in claimed:
                 pid = G.SEAT_PART[sid]
-                cands = [n for n, p in table.items() if p.part_id == pid and n not in used]
-                if not cands:
+                _sf = [n for n, p in table.items() if p.part_id == pid and n not in used]
+                if not _sf:
                     shape = G.KIT[pid]['shape']
-                    cands = [n for n, p in table.items() if p.part_id in G.TARGET_PARTS and G.KIT[p.part_id]['shape'] == shape and (n not in used)]
-                    if len(cands) > 1:
-                        cands = [min(cands, key=lambda m: abs(task_parse._size(table[m].part_id) - task_parse._size(pid)))]
-                if cands:
-                    n = max(cands, key=lambda m: table[m].conf)
+                    _sf = [n for n, p in table.items() if p.part_id in G.TARGET_PARTS and G.KIT[p.part_id]['shape'] == shape and (n not in used)]
+                    if len(_sf) > 1:
+                        _sf = [min(_sf, key=lambda m: abs(task_parse._size(table[m].part_id) - task_parse._size(pid)))]
+                if _sf:
+                    n = max(_sf, key=lambda m: table[m].conf)
                     out.append((n, sid))
                     used.add(n)
                     claimed.add(sid)
                     self.log(f'[perc] goal view adds {n} -> {sid}')
             if sid.endswith(':washer') and sid.split(':')[0] not in claimed:
-                cands = [n for n, p in table.items() if p.part_id == 'washer_m33' and n not in used]
-                if cands:
-                    out.append((cands[0], sid.split(':')[0]))
-                    used.add(cands[0])
-                    self.log(f'[perc] goal view adds washer {cands[0]} -> {sid}')
+                _sf = [n for n, p in table.items() if p.part_id == 'washer_m33' and n not in used]
+                if _sf:
+                    out.append((_sf[0], sid.split(':')[0]))
+                    used.add(_sf[0])
+                    self.log(f'[perc] goal view adds washer {_sf[0]} -> {sid}')
         if not goals and 'tray' in filled and (not any((seat.startswith('tray') for _n, seat in out))):
             rest = [n for n, p in table.items() if p.part_id in G.TARGET_PARTS and n not in used]
             if len(rest) == 1:
@@ -1126,138 +1126,138 @@ class Perceiver:
 
     def verify_seat(self, agent, seat, height: float=0.4, pid: str | None=None):
         from . import views
-        p, R = views.tcp_for_cam(self.robot, np.array([seat.xy[0], seat.xy[1], TABLE_Z + height]))
-        q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
+        p, _yf = views.tcp_for_cam(self.robot, np.array([seat.xy[0], seat.xy[1], TABLE_Z + height]))
+        q, ok = self.robot.ik(p, _yf, agent.motion.target, iters=300)
         if not ok:
             return True
         yield agent.motion.joint_move(q, vfrac=0.9)
         obs = (yield from agent.wait_obs())
-        img, lab, cp, cR = self.look(obs)
-        res = seat_occupied(lab, self.robot.K_wrist, cp, cR, seat, frac=0.4)
-        if res and pid is not None and (seat.kind == 'hole_vertical') and (G.KIT.get(pid, {}).get('shape') == 'bolt') and (os.environ.get('RCP_SEATB', '1') == '1'):
+        img, lab, _1f, _zf = self.look(obs)
+        _8f = _hb(lab, self.robot.K_wrist, _1f, _zf, seat, frac=0.4)
+        if _8f and pid is not None and (seat.kind == 'hole_vertical') and (G.KIT.get(pid, {}).get('shape') == 'bolt') and (os.environ.get('RCP_SEATB', '1') == '1'):
             k = G.KIT[pid]
             K = self.robot.K_wrist
-            uv = project(K, cp, cR, np.array([[seat.xy[0], seat.xy[1], seat.top_z + k['hh']]]))[0]
-            insts = [i_ for i_ in part_instances(lab) if i_['cls'] != 'clutter']
+            uv = project(K, _1f, _zf, np.array([[seat.xy[0], seat.xy[1], seat.top_z + k['hh']]]))[0]
+            _5f = [i_ for i_ in part_instances(lab) if i_['cls'] != 'clutter']
             hit = None
-            for i_ in insts:
-                ys, xs = np.nonzero(i_['mask'])
-                if len(xs) and np.min(np.hypot(xs - uv[0], ys - uv[1])) < 6:
+            for i_ in _5f:
+                _ag, _9f = np.nonzero(i_['mask'])
+                if len(_9f) and np.min(np.hypot(_9f - uv[0], _ag - uv[1])) < 6:
                     hit = i_
                     break
-            ok_head = False
+            _6f = False
             if hit is not None:
-                pts = mask_points(hit['mask'], K, cp, cR, seat.top_z + k['hh'])
-                c_ = pts.mean(0)
-                q_ = pts - c_
-                ev, evec = np.linalg.eigh(q_.T @ q_ / len(q_))
-                ext = float(np.ptp(q_ @ evec[:, 1]))
-                off = float(np.linalg.norm(c_ - seat.xy[:2]))
-                ok_head = off < 0.008 and ext < 1.35 * k['af'] / math.cos(math.pi / 6)
-                self.log(f'[perc] verify {seat.seat_id}: blob centre off {1000 * off:.1f} mm, length {1000 * ext:.1f} mm -> upright head {ok_head}')
-            res = ok_head
-        self.debug.setdefault('verify', []).append((img, lab, seat.seat_id, res))
-        return res
+                pts = mask_points(hit['mask'], K, _1f, _zf, seat.top_z + k['hh'])
+                _0f = pts.mean(0)
+                _7f = pts - _0f
+                _2f, _3f = np.linalg.eigh(_7f.T @ _7f / len(_7f))
+                _4f = float(np.ptp(_7f @ _3f[:, 1]))
+                off = float(np.linalg.norm(_0f - seat.xy[:2]))
+                _6f = off < 0.008 and _4f < 1.35 * k['af'] / math.cos(math.pi / 6)
+                self.log(f'[perc] verify {seat.seat_id}: blob centre off {1000 * off:.1f} mm, length {1000 * _4f:.1f} mm -> upright head {_6f}')
+            _8f = _6f
+        self.debug.setdefault('verify', []).append((img, lab, seat.seat_id, _8f))
+        return _8f
 
     def refine_fixture(self, agent, fixture, height: float=float(os.environ.get('RCP_FIX_H', '0.50'))):
         from . import views
         if self.robot.real_cam:
             return fixture
-        p, R = views.tcp_for_cam(self.robot, np.array([fixture[0], fixture[1], TABLE_Z + height]))
-        q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
+        p, _bg = views.tcp_for_cam(self.robot, np.array([fixture[0], fixture[1], TABLE_Z + height]))
+        q, ok = self.robot.ik(p, _bg, agent.motion.target, iters=300)
         if not ok:
             return fixture
         yield agent.motion.joint_move(q, vfrac=0.9)
         obs = (yield from agent.wait_obs())
-        img, lab, cp, cR = self.look(obs)
-        f2, iou = fit_fixture_any(img, lab, self.robot.K_wrist, cp, cR, init=fixture, yaw_range=math.radians(4))
-        if f2 is None or iou < 0.9 or np.hypot(f2[0] - fixture[0], f2[1] - fixture[1]) > 0.01:
+        img, _ig, _gg, _fg = self.look(obs)
+        _hg, iou = _8(img, _ig, self.robot.K_wrist, _gg, _fg, init=fixture, yaw_range=math.radians(4))
+        if _hg is None or iou < 0.9 or np.hypot(_hg[0] - fixture[0], _hg[1] - fixture[1]) > 0.01:
             self.log(f'[perc] fixture refine rejected (iou {iou:.3f})')
             return fixture
-        self.log(f'[perc] fixture refined {np.round(fixture, 4)} -> {np.round(f2, 4)} iou {iou:.3f}')
+        self.log(f'[perc] fixture refined {np.round(fixture, 4)} -> {np.round(_hg, 4)} iou {iou:.3f}')
         fb = os.environ.get('RCP_FIXBIAS', '')
         if fb and fb != '0':
-            bx_, by_ = (0.37, -0.34) if fb == '1' else (float(v) for v in fb.split(':'))
-            f2 = (f2[0] - bx_ * 0.001, f2[1] - by_ * 0.001, f2[2])
+            _dg, _eg = (0.37, -0.34) if fb == '1' else (float(v) for v in fb.split(':'))
+            _hg = (_hg[0] - _dg * 0.001, _hg[1] - _eg * 0.001, _hg[2])
         if self._lc_on('FIX'):
-            f2, _li = self._lc_fixture(img, self.robot.K_wrist, cp, cR, f2, far=False)
-        self.fixture = f2
-        return f2
+            _hg, _cg = self._lc_fixture(img, self.robot.K_wrist, _gg, _fg, _hg, far=False)
+        self.fixture = _hg
+        return _hg
 
     def refine(self, agent, part: G.PartState, height: float=0.36, force: str | None=None):
-        use_cache = os.environ.get('RCP_RCACHE', '1') == '1' and force is None
-        cache = getattr(self, '_rcache', None)
-        if cache is None or cache[0] != self.goal_episode:
-            cache = self._rcache = (self.goal_episode, [])
-        if use_cache:
-            for sp, pid, st0 in cache[1]:
-                if pid == part.part_id and np.linalg.norm(sp[:2] - part.pos[:2]) < 0.008:
-                    st = G.PartState(part.name, st0.part_id, st0.pos.copy(), st0.rot.copy())
-                    st.extra = dict(st0.extra)
+        _mg = os.environ.get('RCP_RCACHE', '1') == '1' and force is None
+        _jg = getattr(self, '_rcache', None)
+        if _jg is None or _jg[0] != self.goal_episode:
+            _jg = self._rcache = (self.goal_episode, [])
+        if _mg:
+            for _kg, pid, _lg in _jg[1]:
+                if pid == part.part_id and np.linalg.norm(_kg[:2] - part.pos[:2]) < 0.008:
+                    st = G.PartState(part.name, _lg.part_id, _lg.pos.copy(), _lg.rot.copy())
+                    st.extra = dict(_lg.extra)
                     st.conf = part.conf
                     self.log(f'[perc] refine {part.name}: unchanged since the last close look, kept')
                     return st
         st = (yield from self._refine(agent, part, height, force))
-        if use_cache and st is not part:
-            cache[1].append((part.pos.copy(), part.part_id, st))
+        if _mg and st is not part:
+            _jg[1].append((part.pos.copy(), part.part_id, st))
         return st
 
     def _refine(self, agent, part: G.PartState, height: float=0.36, force: str | None=None):
         from . import views
-        cam_pos = np.array([part.pos[0], part.pos[1], TABLE_Z + height])
-        p, R = views.tcp_for_cam(self.robot, cam_pos)
-        q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
-        if ok and part.extra.get('probe') and (not (_q_safe(q) and _path_in_box(self.robot, agent.motion.target, q))):
+        _rg = np.array([part.pos[0], part.pos[1], TABLE_Z + height])
+        p, _ng = views.tcp_for_cam(self.robot, _rg)
+        q, ok = self.robot.ik(p, _ng, agent.motion.target, iters=300)
+        if ok and part.extra.get('probe') and (not (_1(q) and _0(self.robot, agent.motion.target, q))):
             ok = False
-        f2 = os.environ.get('RCP_F2', '1') == '1'
-        if not ok and f2:
+        _xg = os.environ.get('RCP_F2', '1') == '1'
+        if not ok and _xg:
             for yaw, h in ((math.pi, height), (math.pi / 2, height), (-math.pi / 2, height), (math.pi, 0.45), (0.0, 0.5), (0.0, 0.55)):
-                c, s_ = (math.cos(yaw), math.sin(yaw))
-                Rz = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1.0]])
-                p, R = views.tcp_for_cam(self.robot, np.array([part.pos[0], part.pos[1], TABLE_Z + h]), Rz @ views.DOWN_CAM_R)
-                q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
-                if ok and _q_safe(q) and _path_in_box(self.robot, agent.motion.target, q):
+                c, _ah = (math.cos(yaw), math.sin(yaw))
+                _og = np.array([[c, -_ah, 0], [_ah, c, 0], [0, 0, 1.0]])
+                p, _ng = views.tcp_for_cam(self.robot, np.array([part.pos[0], part.pos[1], TABLE_Z + h]), _og @ views.DOWN_CAM_R)
+                q, ok = self.robot.ik(p, _ng, agent.motion.target, iters=300)
+                if ok and _1(q) and _0(self.robot, agent.motion.target, q):
                     self.log(f'[perc] refine {part.name}: alternative view yaw {math.degrees(yaw):.0f} h {h:.2f}')
                     break
                 ok = False
         if not ok:
-            if f2:
+            if _xg:
                 self.log(f'[perc] refine {part.name}: no reachable close view')
             return part
         yield agent.motion.joint_move(q, vfrac=0.9)
         obs = (yield from agent.wait_obs())
-        img, lab, cp, cR = self.look(obs)
+        img, _1g, _ug, _qg = self.look(obs)
         K = self.robot.K_wrist
-        expect = project(K, cp, cR, part.pos[None])[0]
-        best, bd = (None, 1000000000.0)
-        insts = part_instances(lab)
-        pfix = os.environ.get('RCP_PFIX', '0') == '1'
-        gspec = getattr(self, 'goal_spec', None) or []
-        lone = pfix and len(gspec) == 1 and (gspec[0][0] == 'tray') and (sum((1 for i_ in insts if i_['cls'] != 'clutter' and i_['px'] >= 150)) == 1)
+        expect = project(K, _ug, _qg, part.pos[None])[0]
+        best, _pg = (None, 1000000000.0)
+        insts = part_instances(_1g)
+        _4g = os.environ.get('RCP_PFIX', '0') == '1'
+        _zg = getattr(self, 'goal_spec', None) or []
+        _2g = _4g and len(_zg) == 1 and (_zg[0][0] == 'tray') and (sum((1 for i_ in insts if i_['cls'] != 'clutter' and i_['px'] >= 150)) == 1)
         for inst in insts:
             if inst['cls'] == 'clutter' and part.part_id != 'clutter':
                 continue
-            if part.extra.get('unseen') and os.environ.get('RCP_F1', '1') == '1' and (not lone) and (G.KIT.get(inst['cls'], {}).get('shape') != G.KIT.get(part.part_id, {}).get('shape')):
+            if part.extra.get('unseen') and os.environ.get('RCP_F1', '1') == '1' and (not _2g) and (G.KIT.get(inst['cls'], {}).get('shape') != G.KIT.get(part.part_id, {}).get('shape')):
                 continue
             d = np.linalg.norm(inst['centroid'] - expect)
             if inst['cls'] != part.part_id and (not part.extra.get('probe')):
                 d += 80
-            if d < bd:
-                best, bd = (inst, d)
-        if best is None or bd > 150:
-            self.log(f'[perc] refine {part.name}: not found (best d {bd:.0f}px)')
-            tray_bolt = any((sg == 'tray' and str(pid_).startswith('bolt') for sg, pid_ in (x for x in getattr(agent, '_placed', set()) if isinstance(x, tuple))))
-            if os.environ.get('RCP_EPMEM', '0') == '1' and (not part.extra.get('unseen')) and (not part.extra.get('probe')) and (part.part_id in G.KIT) and (part.extra.get('pose') not in ('leaning', 'standing') or tray_bolt):
+            if d < _pg:
+                best, _pg = (inst, d)
+        if best is None or _pg > 150:
+            self.log(f'[perc] refine {part.name}: not found (best d {_pg:.0f}px)')
+            _bh = any((sg == 'tray' and str(pid_).startswith('bolt') for sg, pid_ in (x for x in getattr(agent, '_placed', set()) if isinstance(x, tuple))))
+            if os.environ.get('RCP_EPMEM', '0') == '1' and (not part.extra.get('unseen')) and (not part.extra.get('probe')) and (part.part_id in G.KIT) and (part.extra.get('pose') not in ('leaning', 'standing') or _bh):
                 self._epmem().ghost(part.part_id, part.pos, int(getattr(self, '_step', 0)))
                 part.extra['lost'] = True
                 self.log(f'[mem] {part.name} at {np.round(part.pos[:2], 3).tolist()} remembered as a ghost')
-            if f2 and part.extra.get('unseen'):
+            if _xg and part.extra.get('unseen'):
                 if height < 0.5:
                     st = (yield from self.refine(agent, part, height=0.55, force=force))
                     return st
                 part.extra['lost'] = True
             return part
-        if pfix and best['px'] < int(os.environ.get('RCP_PFIX_MINPX', '150')) and (not part.extra.get('probe')) and (not part.extra.get('unseen')):
+        if _4g and best['px'] < int(os.environ.get('RCP_PFIX_MINPX', '150')) and (not part.extra.get('probe')) and (not part.extra.get('unseen')):
             self.log(f'[perc] refine {part.name}: blob of {best['px']} px too small: survey pose kept')
             return part
         new_id = part.part_id
@@ -1265,81 +1265,81 @@ class Perceiver:
             new_id = best['cls']
             if new_id == 'clutter' or new_id not in G.KIT:
                 return part
-            st = estimate_part(dict(best, cls=new_id), K, cp, cR, getattr(self, 'fixture', None))
+            st = _6(dict(best, cls=new_id), K, _ug, _qg, getattr(self, 'fixture', None))
             return part if st is None else st
         if G.KIT.get(part.part_id, {}).get('shape') == 'nut':
             errs = {}
-            for cand in ('nut_m24', 'nut_m30', 'nut_m36'):
-                kc = G.KIT[cand]
-                pts = mask_points(best['mask'], K, cp, cR, TABLE_Z + kc['th'])
+            for _sg in ('nut_m24', 'nut_m30', 'nut_m36'):
+                _0g = G.KIT[_sg]
+                pts = mask_points(best['mask'], K, _ug, _qg, TABLE_Z + _0g['th'])
                 if len(pts) < 30:
                     continue
                 w, h = cv2.minAreaRect(pts.astype(np.float32) * 1000)[1]
                 lo, hi = sorted((w, h))
                 if hi / max(lo, 1e-06) >= 1.35:
                     break
-                yaw = hex_yaw(pts, kc['af'])
-                ns = np.array([[math.cos(yaw + k_ * math.pi / 3), math.sin(yaw + k_ * math.pi / 3)] for k_ in range(3)])
-                proj = pts @ ns.T
-                errs[cand] = float(np.mean(proj.max(0) - proj.min(0))) * 1000 - kc['af'] * 1000
+                yaw = _bb(pts, _0g['af'])
+                _3g = np.array([[math.cos(yaw + k_ * math.pi / 3), math.sin(yaw + k_ * math.pi / 3)] for k_ in range(3)])
+                _5g = pts @ _3g.T
+                errs[_sg] = float(np.mean(_5g.max(0) - _5g.min(0))) * 1000 - _0g['af'] * 1000
             if errs:
-                cand = min(errs, key=lambda c_: abs(errs[c_]))
+                _sg = min(errs, key=lambda c_: abs(errs[c_]))
                 cur = errs.get(part.part_id, 99.0)
                 self.log(f'[perc] refine nut size errors { {k_: round(v, 1) for k_, v in errs.items()}}')
-                if cand != part.part_id and abs(errs[cand]) < 2.5 and (abs(cur) > 4.0):
-                    new_id = cand
+                if _sg != part.part_id and abs(errs[_sg]) < 2.5 and (abs(cur) > 4.0):
+                    new_id = _sg
         if G.KIT.get(part.part_id, {}).get('shape') == 'bolt':
-            pts = mask_points(best['mask'], K, cp, cR, TABLE_Z + 0.02)
+            pts = mask_points(best['mask'], K, _ug, _qg, TABLE_Z + 0.02)
             if len(pts) > 30:
-                q_ = pts - pts.mean(0)
-                ev, evec = np.linalg.eigh(q_.T @ q_ / len(q_))
-                perp = q_ @ evec[:, 0]
-                along = q_ @ evec[:, 1]
+                _6g = pts - pts.mean(0)
+                _vg, _wg = np.linalg.eigh(_6g.T @ _6g / len(_6g))
+                perp = _6g @ _wg[:, 0]
+                along = _6g @ _wg[:, 1]
                 bins = np.linspace(along.min(), along.max() + 1e-09, 9)
-                widths = [np.ptp(perp[(along >= bins[i]) & (along < bins[i + 1])]) for i in range(8) if ((along >= bins[i]) & (along < bins[i + 1])).sum() > 5]
-                w = 1000 * max(widths) if widths else 0.0
-                cand = 'bolt_m16x50' if w < 33.5 else 'bolt_m24x70' if w < 45.7 else 'bolt_m30x100'
-                self.log(f'[perc] refine bolt head width {w:.1f} mm -> {cand}')
+                _ch = [np.ptp(perp[(along >= bins[i]) & (along < bins[i + 1])]) for i in range(8) if ((along >= bins[i]) & (along < bins[i + 1])).sum() > 5]
+                w = 1000 * max(_ch) if _ch else 0.0
+                _sg = 'bolt_m16x50' if w < 33.5 else 'bolt_m24x70' if w < 45.7 else 'bolt_m30x100'
+                self.log(f'[perc] refine bolt head width {w:.1f} mm -> {_sg}')
                 if os.environ.get('RCP_MV2', '0') == '1' and w > 15:
                     L = 1000 * float(np.ptp(along))
-                    ys_, xs_ = np.nonzero(best['mask'])
-                    inside = xs_.min() > 2 and ys_.min() > 2 and (xs_.max() < IMG_W - 3) and (ys_.max() < IMG_H - 3)
+                    _eh, _dh = np.nonzero(best['mask'])
+                    inside = _dh.min() > 2 and _eh.min() > 2 and (_dh.max() < IMG_W - 3) and (_eh.max() < IMG_H - 3)
                     if inside and (force == 'lying' or L > 2.0 * w):
-                        cand_l = 'bolt_m16x50' if L < 72 else 'bolt_m24x70' if L < 102 else 'bolt_m30x100'
-                        if cand_l != cand:
-                            self.log(f'[mv2] lying bolt length {L:.0f} mm says {cand_l} (head width said {cand})')
-                            cand = cand_l
-                if w > 15 and cand != part.part_id:
-                    new_id = cand
+                        _tg = 'bolt_m16x50' if L < 72 else 'bolt_m24x70' if L < 102 else 'bolt_m30x100'
+                        if _tg != _sg:
+                            self.log(f'[mv2] lying bolt length {L:.0f} mm says {_tg} (head width said {_sg})')
+                            _sg = _tg
+                if w > 15 and _sg != part.part_id:
+                    new_id = _sg
         best = dict(best, cls=new_id)
-        st = estimate_part(best, K, cp, cR, getattr(self, 'fixture', None), force=force)
+        st = _6(best, K, _ug, _qg, getattr(self, 'fixture', None), force=force)
         if st is None:
             return part
-        r2c_refine_only = os.environ.get('RCP_R2C_MODE', '') == 'refine'
-        if r2c_refine_only and (force is not None or st.part_id == 'bolt_m16x50' or st.extra.get('pose') == 'leaning' or (st.extra.get('lean_fit') is not None)):
+        _7g = os.environ.get('RCP_R2C_MODE', '') == 'refine'
+        if _7g and (force is not None or st.part_id == 'bolt_m16x50' or st.extra.get('pose') == 'leaning' or (st.extra.get('lean_fit') is not None)):
             pass
-        elif r2c_refine_only and os.environ.get('RCP_R2C', '0') == '1':
+        elif _7g and os.environ.get('RCP_R2C', '0') == '1':
             from . import r2c
-            st = r2c.refine_state(st, best['mask'], lab, K, cp, cR, getattr(self, 'fixture', None), force=None, near_fixture=False, log=self.log, alt_modes=False)
+            st = r2c.refine_state(st, best['mask'], _1g, K, _ug, _qg, getattr(self, 'fixture', None), force=None, near_fixture=False, log=self.log, alt_modes=False)
         elif os.environ.get('RCP_R2C', '0') == '1':
             from . import r2c
-            fx_ = getattr(self, 'fixture', None)
-            near = fx_ is not None and min_fixture_dist(fx_, mask_points(best['mask'], K, cp, cR, TABLE_Z)) < 0.02
-            st = r2c.refine_state(st, best['mask'], lab, K, cp, cR, fx_, force=None, near_fixture=near, log=self.log)
+            _yg = getattr(self, 'fixture', None)
+            near = _yg is not None and min_fixture_dist(_yg, mask_points(best['mask'], K, _ug, _qg, TABLE_Z)) < 0.02
+            st = r2c.refine_state(st, best['mask'], _1g, K, _ug, _qg, _yg, force=None, near_fixture=near, log=self.log)
         if self._lc_on('PART'):
-            self._lc_part(img, K, cp, cR, st, far=False, tag=part.name)
+            self._lc_part(img, K, _ug, _qg, st, far=False, tag=part.name)
         st.name = part.name
         if st.part_id != new_id and st.extra.get('lean_fit'):
             self.log(f'[perc] lean fit says {part.name} is {st.part_id}')
             new_id = st.part_id
         if new_id != part.part_id:
             st.extra['retyped_from'] = part.part_id
-            for rn, rp in self.registry.items():
-                if np.linalg.norm(rp.pos[:2] - part.pos[:2]) < 0.03:
-                    rp.part_id = new_id
+            for _8g, _9g in self.registry.items():
+                if np.linalg.norm(_9g.pos[:2] - part.pos[:2]) < 0.03:
+                    _9g.part_id = new_id
             if self.goal_spec:
                 self.goal_spec = [(G.PART_SEAT[new_id] if pid == part.part_id and seat in G.SEAT_PART else seat, new_id if pid == part.part_id else pid) for seat, pid in self.goal_spec]
-        self.log(f'[perc] refine {part.name}: inst {best['cls']} px {best['px']} at {np.round(best['centroid']).tolist()} cam {np.round(cp, 3).tolist()}')
+        self.log(f'[perc] refine {part.name}: inst {best['cls']} px {best['px']} at {np.round(best['centroid']).tolist()} cam {np.round(_ug, 3).tolist()}')
         self.log(f'[perc] refine {part.name}: {np.round(part.pos, 3).tolist()} -> {np.round(st.pos, 3).tolist()} pose {st.extra.get('pose')}' + (f' lean fit (tilt deg, iou) {st.extra['lean_fit']}' if 'lean_fit' in st.extra else ''))
-        self.debug.setdefault('refine', []).append((img, lab, st))
+        self.debug.setdefault('refine', []).append((img, _1g, st))
         return st

@@ -6,17 +6,17 @@ import numpy as np
 from . import embodiment as emb
 TABLE_Z = -0.187
 HOME_Q = np.array(emb.HOME_Q, dtype=float)
-JOINT_STEP = 0.05
-ELBOW_LIMIT = 2.792526803190927
+_b = 0.05
+_a = 2.792526803190927
 CONTROL_DT = 0.05
 IMG_W, IMG_H = (640, 360)
 
-def quat_to_mat(q) -> np.ndarray:
+def _f(q) -> np.ndarray:
     m = np.zeros(9)
     mujoco.mju_quat2Mat(m, np.asarray(q, float))
     return m.reshape(3, 3)
 
-def mat_to_quat(m) -> np.ndarray:
+def _e(m) -> np.ndarray:
     q = np.zeros(4)
     mujoco.mju_mat2Quat(q, np.asarray(m, float).reshape(9))
     return q
@@ -25,15 +25,15 @@ def rot_z(a: float) -> np.ndarray:
     c, s = (math.cos(a), math.sin(a))
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
 
-def rot_x(a: float) -> np.ndarray:
+def _g(a: float) -> np.ndarray:
     c, s = (math.cos(a), math.sin(a))
     return np.array([[1.0, 0, 0], [0, c, -s], [0, s, c]])
 
 def rot_y(a: float) -> np.ndarray:
     c, s = (math.cos(a), math.sin(a))
     return np.array([[c, 0, s], [0, 1.0, 0], [-s, 0, c]])
-REAL_CAM_POS_TOOL0 = (-0.06888, -0.11256, 0.06864)
-REAL_CAM_QUAT_TOOL0 = (-0.18411, -0.96407, 0.18776, 0.03781)
+_c = (-0.06888, -0.11256, 0.06864)
+_d = (-0.18411, -0.96407, 0.18776, 0.03781)
 REAL_GRIPPER_START_MAX = 0.9
 
 class Robot:
@@ -64,13 +64,13 @@ class Robot:
         self._jp = np.zeros((3, m.nv))
         self._jr = np.zeros((3, m.nv))
         self._je = np.zeros((3, m.nv))
-        fy = 0.5 * IMG_H / math.tan(math.radians(emb.WRIST_FOVY) / 2)
-        self.K_wrist = np.array([[fy, 0, IMG_W / 2], [0, fy, IMG_H / 2], [0, 0, 1.0]])
+        _k = 0.5 * IMG_H / math.tan(math.radians(emb.WRIST_FOVY) / 2)
+        self.K_wrist = np.array([[_k, 0, IMG_W / 2], [0, _k, IMG_H / 2], [0, 0, 1.0]])
         self._K_model = self.K_wrist.copy()
         self._K_real = self._K_model.copy()
         self._tool0 = m.body('tool0').id
-        self._real_p = np.array(REAL_CAM_POS_TOOL0)
-        self._real_R = quat_to_mat(REAL_CAM_QUAT_TOOL0)
+        self._real_p = np.array(_c)
+        self._real_R = _f(_d)
         self.real_cam = False
 
     def set_real_camera(self, on: bool) -> None:
@@ -91,11 +91,11 @@ class Robot:
 
     def wrist_cam(self, q) -> tuple[np.ndarray, np.ndarray]:
         self.fk(q)
-        pos, R = (self.data.cam_xpos[self.cam].copy(), self.data.cam_xmat[self.cam].reshape(3, 3).copy())
+        pos, _l = (self.data.cam_xpos[self.cam].copy(), self.data.cam_xmat[self.cam].reshape(3, 3).copy())
         if self.real_cam:
-            Rt = self.data.xmat[self._tool0].reshape(3, 3)
-            pos, R = (self.data.xpos[self._tool0] + Rt @ self._real_p, Rt @ self._real_R)
-        return (pos, R)
+            _m = self.data.xmat[self._tool0].reshape(3, 3)
+            pos, _l = (self.data.xpos[self._tool0] + _m @ self._real_p, _m @ self._real_R)
+        return (pos, _l)
 
     def silhouette(self, q, K, cam_pos, cam_R, shape, grow: float=1.2) -> np.ndarray:
         import cv2
@@ -103,12 +103,12 @@ class Robot:
         m, d = (self.model, self.data)
         base = d.xpos[self.base]
         out = np.zeros(shape[:2], np.uint8)
-        sgn = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float)
+        _n = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float)
         for g in range(m.ngeom):
             if m.geom_bodyid[g] == 0:
                 continue
             c, h = (m.geom_aabb[g, :3], m.geom_aabb[g, 3:] * grow + 0.004)
-            pts = (c + sgn * h) @ d.geom_xmat[g].reshape(3, 3).T + d.geom_xpos[g] - base
+            pts = (c + _n * h) @ d.geom_xmat[g].reshape(3, 3).T + d.geom_xpos[g] - base
             v = (pts - cam_pos) @ cam_R
             if np.any(v[:, 2] > -0.02):
                 continue
@@ -125,39 +125,39 @@ class Robot:
     def geom_min_z(self, q) -> float:
         self.fk(q)
         m, d = (self.model, self.data)
-        zs = []
+        _o = []
         for name in ('upper_arm_collision', 'forearm_collision', 'wrist_1_collision', 'wrist_2_collision', 'wrist_3_collision'):
             g = m.geom(name).id
-            zs.append(d.geom_xpos[g][2] - m.geom_size[g][0])
-        return float(min(zs))
+            _o.append(d.geom_xpos[g][2] - m.geom_size[g][0])
+        return float(min(_o))
 
     def ik(self, pos, rot, q0, iters: int=200, tol_p: float=0.0002, tol_r: float=0.002, pos_only: bool=False) -> tuple[np.ndarray, bool]:
         q = np.array(q0, dtype=float)
         m, d = (self.model, self.data)
         pos = np.asarray(pos, float)
         rot = np.asarray(rot, float)
-        lam = 0.001
+        _r = 0.001
         ok = False
         for _ in range(iters):
             self.fk(q)
             p = d.site_xpos[self.site]
             r = d.site_xmat[self.site].reshape(3, 3)
             ep = pos - p
-            er_m = rot @ r.T
+            _q = rot @ r.T
             er = np.zeros(3)
-            qerr = mat_to_quat(er_m)
-            mujoco.mju_quat2Vel(er, qerr, 1.0)
+            _s = _e(_q)
+            mujoco.mju_quat2Vel(er, _s, 1.0)
             if np.linalg.norm(ep) < tol_p and (pos_only or np.linalg.norm(er) < tol_r):
                 ok = True
                 break
             mujoco.mj_jacSite(m, d, self._jp, self._jr, self.site)
             if pos_only:
-                J = self._jp[:, self.dofs]
+                _p = self._jp[:, self.dofs]
                 e = ep
             else:
-                J = np.vstack([self._jp[:, self.dofs], self._jr[:, self.dofs]])
+                _p = np.vstack([self._jp[:, self.dofs], self._jr[:, self.dofs]])
                 e = np.concatenate([ep, er])
-            dq = J.T @ np.linalg.solve(J @ J.T + lam * np.eye(J.shape[0]), e)
+            dq = _p.T @ np.linalg.solve(_p @ _p.T + _r * np.eye(_p.shape[0]), e)
             n = np.linalg.norm(dq)
             if n > 0.3:
                 dq *= 0.3 / n
@@ -185,8 +185,8 @@ class Robot:
 
 def project(K, cam_pos, cam_rot, pts) -> np.ndarray:
     pts = np.atleast_2d(pts)
-    pc = (pts - cam_pos) @ cam_rot
-    x, y, z = (pc[:, 0], pc[:, 1], -pc[:, 2])
+    _h = (pts - cam_pos) @ cam_rot
+    x, y, z = (_h[:, 0], _h[:, 1], -_h[:, 2])
     u = K[0, 0] * x / z + K[0, 2]
     v = -K[1, 1] * y / z + K[1, 2]
     return np.stack([u, v], 1)
@@ -195,14 +195,14 @@ def backproject_plane(K, cam_pos, cam_rot, uv, z_plane: float) -> np.ndarray:
     uv = np.atleast_2d(uv).astype(float)
     x = (uv[:, 0] - K[0, 2]) / K[0, 0]
     y = -(uv[:, 1] - K[1, 2]) / K[1, 1]
-    d_cam = np.stack([x, y, -np.ones_like(x)], 1)
-    d = d_cam @ cam_rot.T
+    _i = np.stack([x, y, -np.ones_like(x)], 1)
+    d = _i @ cam_rot.T
     t = (z_plane - cam_pos[2]) / d[:, 2]
     return cam_pos + t[:, None] * d
 
 def side_camera_K(fovy_deg: float=54.9) -> np.ndarray:
-    fy = 0.5 * IMG_H / math.tan(math.radians(fovy_deg) / 2)
-    return np.array([[fy, 0, IMG_W / 2], [0, fy, IMG_H / 2], [0, 0, 1.0]])
+    _j = 0.5 * IMG_H / math.tan(math.radians(fovy_deg) / 2)
+    return np.array([[_j, 0, IMG_W / 2], [0, _j, IMG_H / 2], [0, 0, 1.0]])
 
 def xyaxes_to_rot(xyaxes) -> np.ndarray:
     x = np.asarray(xyaxes[:3], float)

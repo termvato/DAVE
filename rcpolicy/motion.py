@@ -4,7 +4,7 @@ import numpy as np
 from .robot import HOME_Q, Robot
 STEP_SAFE = 0.048
 
-def rot_err(R_target: np.ndarray, R: np.ndarray) -> np.ndarray:
+def _a(R_target: np.ndarray, R: np.ndarray) -> np.ndarray:
     import mujoco
     Re = R_target @ R.T
     q = np.zeros(4)
@@ -23,12 +23,12 @@ def axis_angle_R(axis, ang: float) -> np.ndarray:
     axis = axis / np.linalg.norm(axis)
     q = np.zeros(4)
     mujoco.mju_axisAngle2Quat(q, axis, ang)
-    R = np.zeros(9)
-    mujoco.mju_quat2Mat(R, q)
-    return R.reshape(3, 3)
+    _c = np.zeros(9)
+    mujoco.mju_quat2Mat(_c, q)
+    return _c.reshape(3, 3)
 
-def slerp_R(R0, R1, t: float) -> np.ndarray:
-    v = rot_err(R1, R0)
+def _b(R0, R1, t: float) -> np.ndarray:
+    v = _a(R1, R0)
     a = np.linalg.norm(v)
     if a < 1e-09:
         return R1.copy()
@@ -79,21 +79,21 @@ class Motion:
 
     def plan_line(self, p1, R1, q0=None, res_lin: float=0.004, res_ang: float=0.03) -> list:
         q0 = self.target if q0 is None else q0
-        p0, R0 = self.robot.tcp(q0)
+        _g, _d = self.robot.tcp(q0)
         p1 = np.asarray(p1, float)
-        dist = float(np.linalg.norm(p1 - p0))
-        ang = float(np.linalg.norm(rot_err(R1, R0)))
-        n = max(1, int(math.ceil(max(dist / res_lin, ang / res_ang))))
-        qs, q = ([], np.array(q0))
+        _f = float(np.linalg.norm(p1 - _g))
+        _e = float(np.linalg.norm(_a(R1, _d)))
+        n = max(1, int(math.ceil(max(_f / res_lin, _e / res_ang))))
+        _h, q = ([], np.array(q0))
         for i in range(1, n + 1):
             t = i / n
-            q, ok = self.robot.ik(p0 + t * (p1 - p0), slerp_R(R0, R1, t), q, iters=50)
+            q, ok = self.robot.ik(_g + t * (p1 - _g), _b(_d, R1, t), q, iters=50)
             if not ok and i == n:
                 q, ok = self.robot.ik(p1, R1, q, iters=300)
                 if not ok:
                     raise IKError(f'line IK failed at {np.round(p1, 3)}')
-            qs.append(q)
-        return qs
+            _h.append(q)
+        return _h
 
     def follow(self, qs: list, vmax: float=0.5, grip: float | None=None, accel_steps: int=3) -> list:
         out = []
@@ -101,24 +101,24 @@ class Motion:
             return out
         n = len(qs)
         i = -1
-        p_prev, _ = self.robot.tcp(self.target)
+        _k, _ = self.robot.tcp(self.target)
         k = 0
-        for _guard in range(4 * n + 400):
+        for _i in range(4 * n + 400):
             k += 1
             v = vmax * min(1.0, k / max(1, accel_steps))
             cur = self.target
             j = i
             while j + 1 < n:
-                cand = qs[j + 1]
-                if np.max(np.abs(cand - cur)) > STEP_SAFE:
+                _j = qs[j + 1]
+                if np.max(np.abs(_j - cur)) > STEP_SAFE:
                     break
-                pc, _ = self.robot.tcp(cand)
-                if np.linalg.norm(pc - p_prev) > v * 0.05:
+                _l, _ = self.robot.tcp(_j)
+                if np.linalg.norm(_l - _k) > v * 0.05:
                     break
                 j += 1
-            tgt = qs[min(j + 1, n - 1)] if j == i else qs[j]
-            out.append(self._act(tgt, grip))
-            p_prev, _ = self.robot.tcp(self.target)
+            _m = qs[min(j + 1, n - 1)] if j == i else qs[j]
+            out.append(self._act(_m, grip))
+            _k, _ = self.robot.tcp(self.target)
             i = j
             if i >= n - 1 and np.max(np.abs(qs[-1] - self.target)) <= 1e-06:
                 break

@@ -4,17 +4,17 @@ import math
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-ENGINE = Path(__file__).resolve().parents[2] / 'reality-check-contestant-pack' / 'reality-check-practice' / 'engine'
-if str(ENGINE) not in sys.path:
-    sys.path.insert(0, str(ENGINE))
+_b = Path(__file__).resolve().parents[2] / 'reality-check-contestant-pack' / 'reality-check-practice' / 'engine'
+if str(_b) not in sys.path:
+    sys.path.insert(0, str(_b))
 import mujoco
 import numpy as np
 from rc_engine.embodiment import HOME_Q
 from rc_engine.schema import JointDelta
 from rc_engine.tasks.tabletop import TabletopEnv
-DT = 0.05
-FIXTURE_CLEARANCE = 0.012
-STEP_MAX = 0.05
+_a = 0.05
+_c = 0.012
+_d = 0.05
 STEP_SAFE = 0.049
 
 class EpisodeDone(Exception):
@@ -23,7 +23,7 @@ class EpisodeDone(Exception):
 class ExpertFailure(Exception):
     pass
 
-def rot_err(R_target: np.ndarray, R: np.ndarray) -> np.ndarray:
+def _f(R_target: np.ndarray, R: np.ndarray) -> np.ndarray:
     Re = R_target @ R.T
     q = np.zeros(4)
     mujoco.mju_mat2Quat(q, Re.ravel())
@@ -33,23 +33,23 @@ def rot_err(R_target: np.ndarray, R: np.ndarray) -> np.ndarray:
     s = np.linalg.norm(v)
     if s < 1e-12:
         return np.zeros(3)
-    ang = 2 * math.atan2(s, q[0])
-    return v / s * ang
+    _i = 2 * math.atan2(s, q[0])
+    return v / s * _i
 
 def rot_angle(R1: np.ndarray, R2: np.ndarray) -> float:
-    return float(np.linalg.norm(rot_err(R1, R2)))
+    return float(np.linalg.norm(_f(R1, R2)))
 
 def axis_angle_R(axis: np.ndarray, ang: float) -> np.ndarray:
     axis = np.asarray(axis, float)
     axis = axis / np.linalg.norm(axis)
     q = np.zeros(4)
     mujoco.mju_axisAngle2Quat(q, axis, ang)
-    R = np.zeros(9)
-    mujoco.mju_quat2Mat(R, q)
-    return R.reshape(3, 3)
+    _j = np.zeros(9)
+    mujoco.mju_quat2Mat(_j, q)
+    return _j.reshape(3, 3)
 
-def slerp_R(R0: np.ndarray, R1: np.ndarray, t: float) -> np.ndarray:
-    v = rot_err(R1, R0)
+def _g(R0: np.ndarray, R1: np.ndarray, t: float) -> np.ndarray:
+    v = _f(R1, R0)
     a = np.linalg.norm(v)
     if a < 1e-09:
         return R1.copy()
@@ -59,12 +59,12 @@ def topdown_R(yaw: float, tilt_axis: np.ndarray | None=None, tilt: float=0.0) ->
     y = np.array([math.cos(yaw), math.sin(yaw), 0.0])
     z = np.array([0.0, 0.0, -1.0])
     x = np.cross(y, z)
-    R = np.column_stack([x, y, z])
+    _k = np.column_stack([x, y, z])
     if tilt:
-        R = axis_angle_R(tilt_axis, tilt) @ R
-    return R
+        _k = axis_angle_R(tilt_axis, tilt) @ _k
+    return _k
 
-def wrap_angle(a: float) -> float:
+def _h(a: float) -> float:
     return (a + math.pi) % (2 * math.pi) - math.pi
 
 def wrap(a: float) -> float:
@@ -75,11 +75,11 @@ class Kin:
     def __init__(self, env: TabletopEnv):
         self.env = env
         if getattr(env, '_kin_model_src', None) is not env.model:
-            mk = copy.copy(env.model)
+            _l = copy.copy(env.model)
             fixture = env.model.body('fixture').id
             self.fixture_geom = np.array([env.model.geom_bodyid[g] == fixture for g in range(env.model.ngeom)])
-            mk.geom_margin[self.fixture_geom] = FIXTURE_CLEARANCE
-            env._kin_model, env._kin_model_src, env._kin_fixture_geom = (mk, env.model, self.fixture_geom)
+            _l.geom_margin[self.fixture_geom] = _c
+            env._kin_model, env._kin_model_src, env._kin_fixture_geom = (_l, env.model, self.fixture_geom)
         self.fixture_geom = env._kin_fixture_geom
         self.m = env._kin_model
         self.d = mujoco.MjData(self.m)
@@ -112,76 +112,76 @@ class Kin:
 
     def ik(self, p: np.ndarray, R: np.ndarray, q0: np.ndarray, iters: int=60, tol: float=0.0001, w_rot: float=0.3) -> tuple[np.ndarray, float]:
         q = np.array(q0, float)
-        lam = 0.001
-        err_n = 1000000000.0
+        _p = 0.001
+        _o = 1000000000.0
         for _ in range(iters):
             self.d.qpos[:6] = q
             mujoco.mj_kinematics(self.m, self.d)
             mujoco.mj_comPos(self.m, self.d)
-            pc = self.d.site_xpos[self.site]
-            Rc = self.d.site_xmat[self.site].reshape(3, 3)
-            ep = p - pc
-            er = rot_err(R, Rc)
-            err_n = float(np.linalg.norm(ep) + w_rot * np.linalg.norm(er))
+            _q = self.d.site_xpos[self.site]
+            _n = self.d.site_xmat[self.site].reshape(3, 3)
+            ep = p - _q
+            er = _f(R, _n)
+            _o = float(np.linalg.norm(ep) + w_rot * np.linalg.norm(er))
             if np.linalg.norm(ep) < tol and np.linalg.norm(er) < tol * 10:
                 break
             mujoco.mj_jacSite(self.m, self.d, self.jacp, self.jacr, self.site)
-            J = np.vstack([self.jacp[:, :6], self.jacr[:, :6]])
+            _m = np.vstack([self.jacp[:, :6], self.jacr[:, :6]])
             e = np.concatenate([ep, er])
-            dq = J.T @ np.linalg.solve(J @ J.T + lam * np.eye(6), e)
+            dq = _m.T @ np.linalg.solve(_m @ _m.T + _p * np.eye(6), e)
             n = np.max(np.abs(dq))
             if n > 0.3:
                 dq *= 0.3 / n
             q = np.clip(q + dq, self.lo, self.hi)
         self.d.qpos[:6] = q
         mujoco.mj_kinematics(self.m, self.d)
-        pc = self.d.site_xpos[self.site]
-        Rc = self.d.site_xmat[self.site].reshape(3, 3)
-        err = float(np.linalg.norm(p - pc) + 0.05 * np.linalg.norm(rot_err(R, Rc)))
+        _q = self.d.site_xpos[self.site]
+        _n = self.d.site_xmat[self.site].reshape(3, 3)
+        err = float(np.linalg.norm(p - _q) + 0.05 * np.linalg.norm(_f(R, _n)))
         return (q, err)
 
     def contacts(self, q: np.ndarray, grip_q: float | None=None, ignore_parts: bool=True, clearance: bool=False) -> list[tuple[str, str, float]]:
         self.sync()
         self.d.qpos[:6] = q
-        held_body = None
+        _w = None
         if self.held is not None:
-            name, p_l, R_l = self.held
+            name, _x, _r = self.held
             mujoco.mj_kinematics(self.m, self.d)
-            pg = self.d.site_xpos[self.site].copy()
-            Rg = self.d.site_xmat[self.site].reshape(3, 3).copy()
-            adr = int(self.env.part_qpos[name])
+            _y = self.d.site_xpos[self.site].copy()
+            _s = self.d.site_xmat[self.site].reshape(3, 3).copy()
+            _t = int(self.env.part_qpos[name])
             quat = np.zeros(4)
-            mujoco.mju_mat2Quat(quat, (Rg @ R_l).ravel())
-            self.d.qpos[adr:adr + 3] = pg + Rg @ p_l
-            self.d.qpos[adr + 3:adr + 7] = quat
-            held_body = self.env.part_body[name]
+            mujoco.mju_mat2Quat(quat, (_s @ _r).ravel())
+            self.d.qpos[_t:_t + 3] = _y + _s @ _x
+            self.d.qpos[_t + 3:_t + 7] = quat
+            _w = self.env.part_body[name]
         mujoco.mj_forward(self.m, self.d)
         out = []
         for c in self.d.contact[:self.d.ncon]:
-            g1, g2 = (int(c.geom1), int(c.geom2))
-            h1 = held_body is not None and self.m.geom_bodyid[g1] == held_body
-            h2 = held_body is not None and self.m.geom_bodyid[g2] == held_body
-            r1, r2 = (self.robot_geom[g1] or h1, self.robot_geom[g2] or h2)
-            if r1 and r2:
+            _u, _v = (int(c.geom1), int(c.geom2))
+            h1 = _w is not None and self.m.geom_bodyid[_u] == _w
+            h2 = _w is not None and self.m.geom_bodyid[_v] == _w
+            _z, _0 = (self.robot_geom[_u] or h1, self.robot_geom[_v] or h2)
+            if _z and _0:
                 if h1 or h2:
                     continue
-                if not (self.gripper_geom[g1] and self.gripper_geom[g2]) and c.dist < -0.001:
-                    out.append((self.m.geom(g1).name, self.m.geom(g2).name, float(c.dist)))
+                if not (self.gripper_geom[_u] and self.gripper_geom[_v]) and c.dist < -0.001:
+                    out.append((self.m.geom(_u).name, self.m.geom(_v).name, float(c.dist)))
                 continue
-            if not (r1 or r2):
+            if not (_z or _0):
                 continue
-            other = g2 if r1 else g1
+            other = _v if _z else _u
             if (h1 or h2) and (not self.part_geom[other] and (not self.held_strict) or self.m.geom_bodyid[other] in self.held_ok):
                 continue
-            if ignore_parts and self.part_geom[other] and (held_body is None):
+            if ignore_parts and self.part_geom[other] and (_w is None):
                 continue
-            limit = FIXTURE_CLEARANCE - 0.002 if clearance and self.fixture_geom[other] and (not (h1 or h2)) else -0.001
+            limit = _c - 0.002 if clearance and self.fixture_geom[other] and (not (h1 or h2)) else -0.001
             if c.dist < limit:
-                out.append((self.m.geom(g1).name, self.m.geom(g2).name, float(c.dist)))
+                out.append((self.m.geom(_u).name, self.m.geom(_v).name, float(c.dist)))
         return out
 
 @dataclass
-class StepLog:
+class _e:
     steps: int = 0
     clamped: int = 0
     phases: list = field(default_factory=list)
@@ -194,7 +194,7 @@ class Ctl:
         self.grip = 1.0
         self.on_step = on_step
         self.max_steps = max_steps
-        self.log = StepLog()
+        self.log = _e()
         self.last = None
         self.done = False
         self.last_goto = None
@@ -223,16 +223,16 @@ class Ctl:
         delta = np.clip(np.asarray(q_des) - self.env.target, -STEP_SAFE, STEP_SAFE)
         self.last_clean = (self.env.target + delta, self.grip)
         if self.noise_std > 0 and self.noise_active:
-            delta = np.clip(delta + self.noise_rng.normal(0.0, self.noise_std, 6), -STEP_MAX, STEP_MAX)
+            delta = np.clip(delta + self.noise_rng.normal(0.0, self.noise_std, 6), -_d, _d)
         action = JointDelta([float(x) for x in delta], self.grip)
         if self.on_step is not None:
             self.on_step('pre', action)
-        res = self.env.step(action)
-        self.last = res
+        _1 = self.env.step(action)
+        self.last = _1
         self.log.steps += 1
         if self.on_step is not None:
-            self.on_step('post', res)
-        if res.done:
+            self.on_step('post', _1)
+        if _1.done:
             self.done = True
             raise EpisodeDone()
 
@@ -248,35 +248,35 @@ class Ctl:
 
     def servo(self, q_des: np.ndarray | None=None, tol: float=0.0015, max_n: int=30, gain: float=0.6, grip: float | None=None) -> float:
         q_des = self.env.target.copy() if q_des is None else np.asarray(q_des, float).copy()
-        cmd = self.env.target.copy()
+        _2 = self.env.target.copy()
         err = float('inf')
         for _ in range(max_n):
             e = q_des - self.env.data.qpos[:6]
             err = float(np.max(np.abs(e)))
             if err < tol:
                 break
-            cmd = cmd + gain * e * (np.abs(self.env.data.qvel[:6]).max() < 0.05)
-            cmd = np.clip(cmd, q_des - 0.12, q_des + 0.12)
-            self.step_to(cmd, grip)
+            _2 = _2 + gain * e * (np.abs(self.env.data.qvel[:6]).max() < 0.05)
+            _2 = np.clip(_2, q_des - 0.12, q_des + 0.12)
+            self.step_to(_2, grip)
         self.servo_offset = self.env.target - q_des
         return err
 
     def plan_line(self, p1: np.ndarray, R1: np.ndarray, q0: np.ndarray | None=None, res_lin: float=0.004, res_ang: float=0.03) -> list[np.ndarray]:
         q0 = self.q if q0 is None else q0
-        p0, R0 = self.kin.fk(q0)
-        dist = float(np.linalg.norm(p1 - p0))
-        ang = rot_angle(R1, R0)
-        n = max(1, int(math.ceil(max(dist / res_lin, ang / res_ang))))
-        qs, q = ([], q0)
+        _7, _4 = self.kin.fk(q0)
+        _6 = float(np.linalg.norm(p1 - _7))
+        _5 = rot_angle(R1, _4)
+        n = max(1, int(math.ceil(max(_6 / res_lin, _5 / res_ang))))
+        _8, q = ([], q0)
         for i in range(1, n + 1):
             t = i / n
-            p = p0 + t * (p1 - p0)
-            R = slerp_R(R0, R1, t)
-            q, err = self.kin.ik(p, R, q)
+            p = _7 + t * (p1 - _7)
+            _3 = _g(_4, R1, t)
+            q, err = self.kin.ik(p, _3, q)
             if err > 0.005:
                 raise ExpertFailure(f'IK failed on line at t={t:.2f}: err {err:.4f}')
-            qs.append(q)
-        return qs
+            _8.append(q)
+        return _8
 
     def follow(self, qs: list[np.ndarray], vmax: float=0.5, grip: float | None=None, final_tol: float=0.0001, wmax: float=3.0) -> None:
         if not qs:
@@ -291,43 +291,43 @@ class Ctl:
 
     def _follow(self, qs, vmax, grip, final_tol, wmax) -> None:
         i, n = (-1, len(qs))
-        p_prev, R_prev = self.kin.fk(self.env.target)
-        for _guard in range(4 * n + 200):
+        _db, _9 = self.kin.fk(self.env.target)
+        for _bb in range(4 * n + 200):
             cur = self.env.target
             j = i
             while j + 1 < n:
-                cand = qs[j + 1]
-                if np.max(np.abs(cand - cur)) > STEP_SAFE:
+                _cb = qs[j + 1]
+                if np.max(np.abs(_cb - cur)) > STEP_SAFE:
                     break
-                pc, Rc = self.kin.fk(cand)
-                if np.linalg.norm(pc - p_prev) > vmax * DT or rot_angle(Rc, R_prev) > wmax * DT:
+                _eb, _ab = self.kin.fk(_cb)
+                if np.linalg.norm(_eb - _db) > vmax * _a or rot_angle(_ab, _9) > wmax * _a:
                     break
                 j += 1
-            tgt = qs[min(j + 1, n - 1)] if j == i else qs[j]
-            self.step_to(tgt, grip)
-            p_prev, R_prev = self.kin.fk(self.env.target)
+            _fb = qs[min(j + 1, n - 1)] if j == i else qs[j]
+            self.step_to(_fb, grip)
+            _db, _9 = self.kin.fk(self.env.target)
             i = j
             if i >= n - 1 and np.max(np.abs(qs[-1] - self.env.target)) <= final_tol:
                 return
 
     def line(self, p1, R1, vmax=0.5, grip=None, wmax=3.0) -> None:
-        qs = self.plan_line(np.asarray(p1, float), R1)
-        self.follow(qs, vmax, grip, wmax=wmax)
+        _gb = self.plan_line(np.asarray(p1, float), R1)
+        self.follow(_gb, vmax, grip, wmax=wmax)
 
     def goto(self, p: np.ndarray, R: np.ndarray, grip=None, check_parts: bool=True, n_check: int=10, ignore: tuple=(), step: float=STEP_SAFE) -> bool:
         q0 = self.env.target.copy()
         seeds = [q0, np.array(HOME_Q)]
         if self.last_goto is not None:
             seeds.append(self.last_goto)
-        best, best_cost = (None, 1000000000.0)
+        best, _hb = (None, 1000000000.0)
         for s in seeds:
             q, err = self.kin.ik(np.asarray(p, float), R, s, iters=150)
             if err > 0.002:
                 continue
-            q[5] = q0[5] + wrap_angle(q[5] - q0[5])
-            cost = float(np.max(np.abs(q - q0)))
-            if cost < best_cost and (not self.collides(q, check_parts, ignore)):
-                best, best_cost = (q, cost)
+            q[5] = q0[5] + _h(q[5] - q0[5])
+            _ib = float(np.max(np.abs(q - q0)))
+            if _ib < _hb and (not self.collides(q, check_parts, ignore)):
+                best, _hb = (q, _ib)
         if best is None:
             return False
         self.kin.held_strict = True
