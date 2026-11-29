@@ -19,6 +19,12 @@ DAVE_PHOTOREAL (JSON), all optional:
                    0.80: same units, no scaling. "cap": also never opens past 0.80 (if the real driver refuses
                    more; no recording tells). "scale": reading x 0.80 with fingers fully open (the first
                    assumption, contradicted by the recordings; kept to reproduce the first runs)
+  cameras          "real": the calibrated real cameras (measured/cameras.json, the fitted wrist mount);
+                   "engine_wrist": the wrist camera on the engine's mount, for a policy in simulator mode. The side
+                   cameras stay the real ones either way (the room model has tripods standing at the real poses,
+                   40 and 61 mm from the engine's), so turn the policy's side-camera features off for such a run.
+                   Default: "real" with real_like, otherwise "engine_wrist"
+  lag              steps the pictures are late (default 1 with real_like, otherwise 0)
   place            {"part id": [x, y]}: start that part there instead of where the seed puts it (scenario runs)
   goal             the three goal pictures: "photoreal" (default: the engine's finished state drawn by the viewer),
                    "engine" (MuJoCo's, as in the simulator) or "blank" (black pictures: goal withheld)
@@ -27,9 +33,6 @@ DAVE_PHOTOREAL (JSON), all optional:
   out              directory: the pictures of every policy call as <task>_s<seed>/s<step>.jpg (left | right | wrist)
                    and goal.jpg, plus <task>_s<seed>/truth.json (true start positions of the parts)
 tracks/beta/vary.py runs in front as usual when DAVE_VARIATION or DAVE_VARIATION_LOG is set.
-
-The side cameras are the real, calibrated ones (measured/cameras.json), not the engine's jittered ones: a policy
-that uses side-camera geometry must be in its real-arm mode (real_like) for these pictures to be consistent.
 """
 from __future__ import annotations
 
@@ -63,6 +66,8 @@ REAL_OPEN = 0.80  # gripper command and reading at the start of the real episode
 CFG = {"hour": 15.75, "renderer": 2, "real_like": False, "place": {}, "out": None, "pictures": "photoreal",
        "goal": "photoreal", "gripper": "start",
        **json.loads(os.environ.get("DAVE_PHOTOREAL") or "{}")}
+CFG.setdefault("cameras", "real" if CFG["real_like"] else "engine_wrist")
+CFG.setdefault("lag", 1 if CFG["real_like"] else 0)
 BLANK = base64.b64encode((_b := io.BytesIO(), Image.new("RGB", (W, H)).save(_b, "JPEG", quality=80, subsampling=1),
                           _b.getvalue())[2]).decode("ascii")
 TIMES = {"draw_s": 0.0, "draws": 0, "load_s": 0.0, "loads": 0}
@@ -96,7 +101,7 @@ class Page:
             if not (self.scene / f.name).exists():
                 (self.scene / f.name).symlink_to(f)
         (self.scene / "states.json").write_text(json.dumps(
-            {"bodies": env.moving, "frames": [[v for p in poses(env, env.data).values() for v in p]]}))
+            {"bodies": env.moving, "frames": [[v for b in env.moving for v in (*env.data.xpos[b], *env.data.xquat[b])]]}))
         adapter = post(f"{self.url}/load?scene=./assets/{self.scene.name}/&renderer={CFG['renderer']}"
                        f"&hour={CFG['hour']}&background=1", b"").decode()
         self.loaded = key
@@ -120,7 +125,11 @@ class Page:
 
 
 def poses(env: TabletopEnv, d) -> dict:
-    return {str(b): [*d.xpos[b].tolist(), *d.xquat[b].tolist()] for b in env.moving}
+    out = {str(b): [*d.xpos[b].tolist(), *d.xquat[b].tolist()] for b in env.moving}
+    if CFG["cameras"] == "engine_wrist":  # camera pose in its parent body's frame, and field of view
+        m, c = env.model, env.model.camera("wrist").id
+        out["cameras"] = {"wrist": [*m.cam_pos[c].tolist(), *m.cam_quat[c].tolist(), float(m.cam_fovy[c])]}
+    return out
 
 
 def install() -> None:
@@ -162,13 +171,15 @@ def install() -> None:
     def placed(self, *args):
         ep, layout = draw_episode(self, *args)
         for part, (x, y) in CFG["place"].items():
+            if part not in layout:  # another task or variant (the engine warms every task up)
+                continue
             s = layout[part]
             layout[part] = dataclasses.replace(s, xy=np.array([x, y]), pos=np.array([x, y, s.pos[2]]))
         return ep, layout
 
     def images(frames, quality):
         env = live["env"]
-        state = live["before"] if CFG["real_like"] and live["before"] else poses(env, env.data)
+        state = live["before"] if CFG["lag"] and live["before"] else poses(env, env.data)
         out, strip = page.jpegs(state, env.step_count)
         if out_dir():
             Image.fromarray(strip).save(out_dir() / f"s{env.step_count:04d}.jpg", quality=92)
@@ -195,14 +206,14 @@ def install() -> None:
         return proprio(dataclasses.replace(raw, gripper=raw.gripper * REAL_OPEN) if CFG["gripper"] == "scale" else raw)
 
     TabletopEnv.reset, TabletopEnv.step = new_reset, new_step
+    if CFG["place"]:
+        TabletopEnv._draw_episode = placed
     if CFG["pictures"] == "engine":
         return
     # MuJoCo draws only what is still sent: the goal state (goal "engine", the task list), never the live cameras.
     TabletopEnv._grab = lambda self, data, camera, size=(640, 480): (
         np.zeros((size[1], size[0], 3), np.uint8) if data is self.data else grab(self, data, camera, size))
     schema.encode_policy_images, schema.GoalSet.jpeg, schema.encode_proprio = images, goal, new_proprio
-    if CFG["place"]:
-        TabletopEnv._draw_episode = placed
     if CFG["real_like"]:
         variation.draw_fixture = lambda *args, **kwargs: None  # the real fixture is at its nominal pose
 

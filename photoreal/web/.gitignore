@@ -3,3 +3,4 @@ assets/scene/
 out/
 assets/venue/*
 !assets/venue/real/
+assets/scene_loop_*/
