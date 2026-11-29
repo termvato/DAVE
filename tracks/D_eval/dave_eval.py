@@ -205,9 +205,20 @@ def run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval
     return _run_task(build, task, task_id, seeds, eval_seeds, safety, profile_json, frames, noise or {}, 0)
 
 
+def _save(save: str, jobs: list, out: list) -> list:
+    """Keep a batch's results on the volume (results/<run name>/<first task>.json), so a run launched with
+    `modal run --detach` survives the launching computer going away; `--collect <run name>` builds the file later."""
+    if save:
+        path = Path(f"/vol/results/{save}/{jobs[0][2]}{'_safe' if jobs[0][5] else ''}.json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(out, default=str))
+        VOL.commit()
+    return out
+
+
 @app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A100-40GB", "A10G"], cpu=24, memory=98304,
               timeout=7200)
-def run_batch(jobs: list) -> list:
+def run_batch(jobs: list, save: str = "") -> list:
     """Several task jobs at once in ONE GPU container (own ports, packs and logs per slot): the workspace's GPU
     container count, not GPU power, is the bottleneck for small policies."""
     from concurrent.futures import ThreadPoolExecutor
@@ -220,11 +231,11 @@ def run_batch(jobs: list) -> list:
                 out.append(f.result())
             except Exception as e:  # noqa: BLE001
                 out.append({"error": repr(e)[:500]})
-        return out
+        return _save(save, jobs, out)
 
 
 @app.function(image=photo_image, volumes={"/vol": VOL}, gpu=["A10G", "L4"], cpu=8, memory=32768, timeout=7200)
-def run_photo(jobs: list, photo: dict) -> list:
+def run_photo(jobs: list, photo: dict, save: str = "") -> list:
     """run_batch with the photoreal viewer's pictures (--images): one browser per job on this GPU."""
     from concurrent.futures import ThreadPoolExecutor
 
@@ -236,7 +247,7 @@ def run_photo(jobs: list, photo: dict) -> list:
                 out.append(f.result())
             except Exception as e:  # noqa: BLE001
                 out.append({"error": repr(e)[:500]})
-        return out
+        return _save(save, jobs, out)
 
 
 def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval_seeds: list[int],
@@ -521,7 +532,7 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
          post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = "",
          practice_round: int = 0, per_group: int = 4, phrasing_arm: str = "", frames: bool = False,
          stratified: bool = True, noise: str = "", only: str = "", name_tag: str = "", bank: bool = False,
-         wide_extras: bool = True, images: str = "", photo_gpu: str = ""):
+         wide_extras: bool = True, images: str = "", photo_gpu: str = "", collect: str = ""):
     build = build or tag or Path(code_dir).resolve().parent.name
     global ROUND, PER_GROUP, STRATIFIED
     ROUND, PER_GROUP, STRATIFIED = practice_round, per_group, stratified
@@ -564,7 +575,9 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     photo = {"hour": 15.75, "real_like": True, **(json.loads(images) if images.startswith("{") else {})} if images else None
     jit += f"_photo{photo['hour']}" if photo else ""
     jit += f"_{name_tag}" if name_tag else ""
-    name = f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}"  # result file name
+    # result file name; --collect NAME (with the run's other options unchanged): build the file of a detached run
+    name = collect or f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}"
+    print(f"run name {name}", flush=True)
     picks: dict[str, tuple[list[int], list[int]]] = {}  # --only: task -> (public-profile seeds, eval-profile seeds)
     for item in only.split(",") if only else []:
         t, seed, prof = item.split(":")
@@ -597,8 +610,11 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     batches = [jobs[i:i + per_container] for i in range(0, len(jobs), per_container)]
     res = []
     photo_fn = run_photo.with_options(gpu=photo_gpu) if photo_gpu else run_photo  # --photo-gpu H100: speed runs
-    runs = photo_fn.map(batches, kwargs={"photo": photo}, return_exceptions=True) if photo \
-        else run_batch.map(batches, return_exceptions=True)
+    if collect:
+        runs = [json.loads(b"".join(VOL.read_file(f"results/{name}/{bj[0][2]}{'_safe' if bj[0][5] else ''}.json"))) for bj in batches]
+    else:
+        runs = photo_fn.map(batches, kwargs={"photo": photo, "save": name}, return_exceptions=True) if photo \
+            else run_batch.map(batches, kwargs={"save": name}, return_exceptions=True)
     for bj, b in zip(batches, runs):
         res += b if isinstance(b, list) else [b] * len(bj)
     report = {"build": build, "set": set, "reps": reps, "round": practice_round if set == "practice" else None, "wall_s": round(time.time() - t0), "frames": fr or None, "seeds": "bank" if bank else "only" if only else "stratified" if stratified else "hashed", "noise": ncfg or None, "images": photo,
