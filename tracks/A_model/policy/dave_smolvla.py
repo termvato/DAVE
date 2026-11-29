@@ -23,6 +23,8 @@ import numpy as np
 
 from rc_sdk.policy import Policy
 
+from .ur_fk import flange
+
 HOME_Q = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307], dtype=np.float64)
 MAX_D = 0.05
 LIMITS = np.array([6.28319, 6.28319, 2.792526803190927, 6.28319, 6.28319, 6.28319])
@@ -40,6 +42,15 @@ GRIP_THRESH = float(os.environ.get("DAVE_GRIP_THRESH", "0.6"))
 # the episode's instruction). Overridden by /weights/dave_policy.json {"task_text", "n_exec", "grip_in_scale",
 # "grip_thresh"} so each package carries its own settings.
 TASK_TEXT = os.environ.get("DAVE_TASK_TEXT", "real_map")
+# The engine ends the episode (protective stop) when the flange goes over 0.6 m/s; the 0.05 rad clamp alone allows
+# more than twice that. Every returned step is shrunk so the commanded flange move stays under FLANGE_VMAX and the
+# commanded flange leads the arm's flange by at most FLANGE_LEAD (the servo catches up faster than it is commanded).
+# Same two rules as the demonstrations' expert (tracks/beta/expert_lib.py: 0.45 m/s, 0.04 m); the arm's position
+# inside a chunk is estimated (it closes SERVO_GAIN of its lead per step), hence the lower speed.
+DT = 0.05
+FLANGE_VMAX = float(os.environ.get("DAVE_FLANGE_VMAX", "0.40"))  # m/s
+FLANGE_LEAD = float(os.environ.get("DAVE_FLANGE_LEAD", "0.04"))  # m
+SERVO_GAIN = 0.4
 REL_MANUAL = False  # model predicts joints relative to the observed joints (ACT/SmolVLA trained with relative="manual")
 # Training-set phrasings (organisers' dataset task strings). Public tasks are mapped onto them; hidden tasks get the
 # instruction they come with.
@@ -91,7 +102,7 @@ class DaveSmolVLA(Policy):
             raise RuntimeError(f"{w} has no config.json / model.safetensors")
         _p("python", sys.version.split()[0], platform.machine(), "cpus", os.cpu_count(),
            "| memory.max", _read("/sys/fs/cgroup/memory.max"))
-        global N_EXEC, GRIP_IN_SCALE, GRIP_THRESH, TASK_TEXT, REL_MANUAL
+        global N_EXEC, GRIP_IN_SCALE, GRIP_THRESH, TASK_TEXT, REL_MANUAL, FLANGE_VMAX
         if (w / "dave_policy.json").is_file():
             import json
 
@@ -101,6 +112,7 @@ class DaveSmolVLA(Policy):
             GRIP_THRESH = float(st.get("grip_thresh", GRIP_THRESH))
             TASK_TEXT = str(st.get("task_text", TASK_TEXT))
             REL_MANUAL = bool(st.get("relative_manual", False))
+            FLANGE_VMAX = float(st.get("flange_vmax", FLANGE_VMAX))
         if os.environ.get("DAVE_N_EXEC_FORCE"):  # local/Modal scoring sweeps only
             N_EXEC = int(os.environ["DAVE_N_EXEC_FORCE"])
         import torch
@@ -221,10 +233,20 @@ class DaveSmolVLA(Policy):
         tgt = ep.target_at(step)
         actions = []
         n = max(1, min(16, N_EXEC, len(a)))
+        arm = flange(np.asarray(obs["proprio"]["joint_pos"], dtype=np.float64))  # measured now, estimated after
         for i in range(n):
             d = np.clip(a[i, :6] - tgt, -MAX_D, MAX_D)
             d = np.clip(tgt + d, -LIMITS, LIMITS) - tgt
+            here = flange(tgt)
+            dist = float(np.linalg.norm(flange(tgt + d) - here))
+            if dist > FLANGE_VMAX * DT:
+                d = d * (FLANGE_VMAX * DT / dist)
+            lead0 = float(np.linalg.norm(here - arm))
+            lead = float(np.linalg.norm(flange(tgt + d) - arm))
+            if lead > FLANGE_LEAD:
+                d = d * (0.0 if lead0 >= FLANGE_LEAD else float(np.clip((FLANGE_LEAD - lead0) / max(lead - lead0, 1e-9), 0.0, 1.0)))
             tgt = tgt + d
+            arm = arm + SERVO_GAIN * (flange(tgt) - arm)
             g = float(np.clip(a[i, 6], 0.0, 1.0)) if a.shape[1] > 6 else 1.0
             if GRIP_THRESH >= 0:
                 g = 0.0 if g < GRIP_THRESH else 1.0

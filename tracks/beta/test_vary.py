@@ -399,3 +399,28 @@ def test_spawn_axis_reparses_the_public_tasks_last() -> None:
     assert wide[0] > nut[0] and wide[1] == nut[1] and max(wide) <= 0.06
     hard = T.TableTask.from_json(json.loads((HARD / "hd_two_bolts.json").read_text()), default_visibility="public")
     assert max(max(p.spawn.jitter) for p in hard.parts) == pytest.approx(0.06)
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_policy_flange_kinematics_match_the_engine(seed: int) -> None:
+    """The learned-policy wrapper limits its flange speed with its own kinematics (no simulator in the judged
+    container): distances between flange positions must match the engine's model."""
+    import mujoco
+
+    sys.path.insert(0, str(HERE.parent / "A_model" / "policy"))
+    import ur_fk
+
+    env = T.TabletopEnv(TASK)
+    env.reset(1)
+    m, d = env.model, mujoco.MjData(env.model)
+    qadr = [m.jnt_qposadr[m.joint(j).id] for j in E.ARM_JOINTS] if hasattr(E, "ARM_JOINTS") else list(range(6))
+    rng = np.random.default_rng(seed)
+    qs = rng.uniform(-3.0, 3.0, (6, 6))
+    theirs = []
+    for q in qs:
+        d.qpos[qadr] = q
+        mujoco.mj_kinematics(m, d)
+        theirs.append(d.xpos[m.body("tool0").id].copy())
+    ours = [ur_fk.flange(q) for q in qs]
+    for i in range(1, len(qs)):
+        assert abs(np.linalg.norm(ours[i] - ours[0]) - np.linalg.norm(theirs[i] - theirs[0])) < 1e-6
