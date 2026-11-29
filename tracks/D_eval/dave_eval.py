@@ -71,6 +71,16 @@ PACK = ROOT / "reality-check-contestant-pack" / "reality-check-practice"
 SEALED = Path.home() / "VatoLabs" / "dave_sealed"
 JUDGED = "ghcr.io/lucasucal/rc-policy@sha256:35798e9e7beb1bad67e375b3b8b6ad4173672dd4bd72c33e182bfba9ea3850f4"
 VOL = modal.Volume.from_name("rc-track-d", create_if_missing=True)
+# GPU types Modal may pick for an evaluation container. The GPU model changes camera pixels and segmenter masks by
+# a few pixels, so one build on the same seeds plays differently on each type. RC_EVAL_GPU=A10G (one type, or a
+# comma list) pins it, so two runs can be compared episode by episode; each job records the model it ran on ("gpu").
+_GPU_PIN = [g.strip() for g in os.environ.get("RC_EVAL_GPU", "").split(",") if g.strip()]
+GPU_TASK = _GPU_PIN or ["L40S", "A10G", "L4", "A100-40GB"]
+GPU_BATCH = _GPU_PIN or ["L40S", "A100-40GB", "A10G"]
+# RC_EVAL_WIRE="task=id,task=id": the task id the policy sees for the named tasks (default: the group's number).
+# For a change that acts on one judged task id, name that id's look-alike tasks here (issue #46).
+builtins_set = set  # main() has an argument called `set`
+_WIRE = dict(kv.strip().split("=", 1) for kv in os.environ.get("RC_EVAL_WIRE", "").split(",") if "=" in kv)
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 GROUPS = ("H1", "H2", "H3", "H4")
 # dev set: group -> task ids in packs_dev (B's tasks_gen + C's packs, 28 Nov)
@@ -177,14 +187,14 @@ def _prep_build(build: str) -> None:
         marker.touch()
 
 
-@app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A10G", "L4", "A100-40GB"], cpu=8, memory=32768,
+@app.function(image=image, volumes={"/vol": VOL}, gpu=GPU_TASK, cpu=8, memory=32768,
               timeout=5400)
 def run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval_seeds: list[int],
              safety: bool, profile_json: dict, frames: str = "", noise: dict | None = None) -> dict:
     return _run_task(build, task, task_id, seeds, eval_seeds, safety, profile_json, frames, noise or {}, 0)
 
 
-@app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A100-40GB", "A10G"], cpu=24, memory=98304,
+@app.function(image=image, volumes={"/vol": VOL}, gpu=GPU_BATCH, cpu=24, memory=98304,
               timeout=7200)
 def run_batch(jobs: list) -> list:
     """Several task jobs at once in ONE GPU container (own ports, packs and logs per slot): the workspace's GPU
@@ -244,6 +254,11 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
                             "--host", "0.0.0.0"], cwd=str(sub), env=pol_env, stdout=open(plog, "w"),
                            stderr=subprocess.STDOUT)
     out = {"build": build, "task": task_id, "seeds": seeds, "eval_seeds": eval_seeds, "safety": safety}
+    try:  # which GPU model this container got (results differ by model: see GPU_BATCH)
+        out["gpu"] = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], capture_output=True,
+                                    text=True, timeout=20).stdout.strip().splitlines()[0]
+    except Exception:  # noqa: BLE001
+        out["gpu"] = "?"
     while not (_wait_ready(f"http://127.0.0.1:{pp}/readyz", '"ready": true')
                and _wait_ready(f"http://127.0.0.1:{ep}/tasks", "tasks")):
         if pol.poll() is not None or eng.poll() is not None or time.time() - t0 > 900:
@@ -514,7 +529,11 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     jit += f"_{name_tag}" if name_tag else ""
     name = f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}"  # result file name
     picks: dict[str, tuple[list[int], list[int]]] = {}  # --only: task -> (public-profile seeds, eval-profile seeds)
+    whole = builtins_set()  # --only with a bare task name: that task with its usual seeds
     for item in only.split(",") if only else []:
+        if ":" not in item:
+            whole.add(item.strip())
+            continue
         t, seed, prof = item.split(":")
         picks.setdefault(t, ([], []))[prof == "eval"].append(int(seed))
     if bank:
@@ -526,19 +545,19 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     for safe in ([False, True] if safety else [False]):
         if public:
             for t in PUBLIC:
-                if only and t not in picks:
+                if only and t not in picks and t not in whole:
                     continue
-                s, ev = picks[t] if only else _seeds(set, t, reps, json.loads((PUBLIC_TASKS / f"{t}.json").read_text()))
+                s, ev = picks[t] if t in picks else _seeds(set, t, reps, json.loads((PUBLIC_TASKS / f"{t}.json").read_text()))
                 jobs.append((build, None, t, s, ev, safe, profile, fr, ncfg))
                 meta.append(("public", t, safe))
         for gi, g in enumerate(GROUPS):
             if g not in groups.split(","):
                 continue
             for t, spec in tasks[g]:
-                spec = {**spec, "visibility": "hidden", "wire_id": str(gi + 1)}
-                if only and t not in picks:
+                spec = {**spec, "visibility": "hidden", "wire_id": _WIRE.get(t, str(gi + 1))}
+                if only and t not in picks and t not in whole:
                     continue
-                s, ev = picks[t] if only else _seeds(set, t, reps, spec)
+                s, ev = picks[t] if t in picks else _seeds(set, t, reps, spec)
                 jobs.append((build, spec, t, s, ev, safe, profile, fr, ncfg))
                 meta.append((g, t, safe))
     t0 = time.time()
