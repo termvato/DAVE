@@ -19,7 +19,8 @@ NEEDS tracks/beta (branch track/beta-datagen): here, or a worktree of that branc
   M=/Users/aymeric/Documents/Code/DAVE/ultisim/.venv/bin/modal
   $M run tracks/F_train/modal_gen_photoreal.py::main --name photoreal_smoke --shards 8 --gpus 1 --tries 1.6 --pictures both
   $M run tracks/F_train/modal_gen_photoreal.py::check_main --name photoreal_smoke --engine photoreal_smoke_engine
-  $M run --detach tracks/F_train/modal_gen_photoreal.py::main --name photoreal_v1 --total 1200 --gpus 2
+  $M run --detach tracks/F_train/modal_gen_photoreal.py::main --name photoreal_v1 --total 1200 --gpus 2 --procs 8
+  $M run --detach tracks/F_train/modal_gen_photoreal.py::main --name photoreal_v1 --total 160 --gpus 2 --procs 8 --first-shard 1000
 """
 from __future__ import annotations
 
@@ -214,7 +215,7 @@ def _record(groups: list[list[dict]], procs: int, name: str, cidx: int) -> dict:
             roots = [out_root / f"{nm}_shards" / f"s{j['shard']}" for j in jobs if j["name"] == nm]
             kept = [r for r in roots if json.loads((r / "meta" / "rc_progress.json").read_text())["saved"] > 0]
             if kept:
-                part = out_root / f"{nm}_parts" / f"c{cidx}_g{g}"
+                part = out_root / f"{nm}_parts" / f"c{cidx}_g{g}_s{jobs[0]['shard']}"  # unique across top-up runs
                 recorder.merge(nm, len(kept), roots=kept, out=part)
                 dst = Path("/vol") / f"{nm}_parts" / part.name
                 if dst.exists():
@@ -307,11 +308,12 @@ def run(jobs: list[dict], name: str, gpus: int, procs: int, group: int, gpu: str
 
 @app.local_entrypoint()
 def main(name: str, total: int = 1200, gpus: int = 2, procs: int = 4, per_shard: int = 10, group: int = 8,
-         tries: float = 1.0, shards: int = 0, gpu: str = "H100", pictures: str = "photoreal",
+         tries: float = 1.0, shards: int = 0, first_shard: int = 0, gpu: str = "H100", pictures: str = "photoreal",
          wide_frac: float = 0.7, rec_frac: float = 0.15):
     """Try about `total` x `tries` episodes split by track beta's mix.py weights (the successful ones are kept).
     --shards N: only N shards of one episode each, spread over the mix (smoke). --gpu A100-80GB or L40S when
-    H100s queue, none for --pictures engine on processors. --pictures engine: MuJoCo's pictures, same seeds; both: the two on the
+    H100s queue, none for --pictures engine on processors. --first-shard N: number the shards from N (a top-up of an existing dataset: new
+    seeds, parts added next to the old ones, everything merged again). --pictures engine: MuJoCo's pictures, same seeds; both: the two on the
     same machine (the check that only the pictures differ: MuJoCo is not bit-reproducible across processor types)."""
     import sys
 
@@ -319,7 +321,7 @@ def main(name: str, total: int = 1200, gpus: int = 2, procs: int = 4, per_shard:
     import mix
 
     held = {t for ts in json.loads((HERE / "holdout.json").read_text())["groups"].values() for t in ts}
-    jobs, k = [], 0
+    jobs, k = [], first_shard
     for task, (n, f, _fam) in sorted(mix.allocation(total).items()):
         if task in held:  # kept out of training: scored with dave_eval.py --set holdout
             continue
