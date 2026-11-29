@@ -31,11 +31,11 @@ class Twin:
     def __init__(self, engine_dir: str | None=None, expert_dir: str | None=None, log=print):
         _i(engine_dir)
         self.el, self.ex = _j(expert_dir)
-        _m(self.el)
+        _n(self.el)
         for kv in os.environ.get('RCP_BP', '').replace(';', ',').split(','):
             if '=' in kv:
-                _cb, _db = kv.split('=', 1)
-                setattr(self.ex.P, _cb, type(getattr(self.ex.P, _cb))(float(_db)))
+                _eb, _fb = kv.split('=', 1)
+                setattr(self.ex.P, _eb, type(getattr(self.ex.P, _eb))(float(_fb)))
         if os.environ.get('RCP_C2LAY', '1') == '1':
             from . import c2plan
             c2plan.install(self.ex, self.el)
@@ -69,49 +69,49 @@ class Twin:
         parts = []
         target_names = {g[0] for g in world.goals}
         from .geometry import TARGET_PARTS
-        _fb = [n for n, p in world.parts.items() if p.part_id in TARGET_PARTS]
-        _fb.sort(key=lambda n: (n not in target_names, -world.parts[n].conf))
-        for i, n in enumerate(_fb[:4]):
-            _pb = safe_name(n)
-            names[n] = _pb
+        _hb = [n for n, p in world.parts.items() if p.part_id in TARGET_PARTS]
+        _hb.sort(key=lambda n: (n not in target_names, -world.parts[n].conf))
+        for i, n in enumerate(_hb[:4]):
+            _rb = safe_name(n)
+            names[n] = _rb
             xy = _e[i]
-            parts.append({'id': _pb, 'part': world.parts[n].part_id, 'spawn': {'xy': list(xy), 'jitter': [0.0, 0.0], 'yaw_jitter_deg': 0}})
+            parts.append({'id': _rb, 'part': world.parts[n].part_id, 'spawn': {'xy': list(xy), 'jitter': [0.0, 0.0], 'yaw_jitter_deg': 0}})
         goals = []
-        _lb = {}
-        _ob = {}
+        _nb = {}
+        _qb = {}
         for g in world.goals:
-            _nb, seat = (g[0], g[1])
-            if _nb not in names:
+            _pb, seat = (g[0], g[1])
+            if _pb not in names:
                 continue
             if seat in ('tray', 'bore_m16', 'bore_m24', 'bore_m30', 'hex_m24', 'hex_m30', 'hex_m36'):
-                goals.append({'part': names[_nb], 'seat': seat})
+                goals.append({'part': names[_pb], 'seat': seat})
             elif seat == 'tray:standing':
-                goals.append({'part': names[_nb], 'seat': 'tray', 'pose': 'standing'})
+                goals.append({'part': names[_pb], 'seat': 'tray', 'pose': 'standing'})
             elif seat.endswith('+washer'):
                 bore = seat.split('+')[0]
                 w = next((names[n] for n, s_ in world.goals if n in names and s_ == bore and (world.parts[n].part_id == 'washer_m33')), None)
                 if w is None and len(parts) < 4:
                     w = 'c2_washer_seated'
                     parts.append({'id': w, 'part': 'washer_m33', 'spawn': {'xy': list(_e[len(parts)]), 'jitter': [0.0, 0.0], 'yaw_jitter_deg': 0}})
-                    _ob[w] = bore
+                    _qb[w] = bore
                 if w:
                     if not any((g_.get('part') == w for g_ in goals)):
                         goals.append({'part': w, 'seat': bore})
-                    goals.append({'part': names[_nb], 'seat': bore, 'on': w})
+                    goals.append({'part': names[_pb], 'seat': bore, 'on': w})
             elif seat == 'on':
                 b = next((names[n] for n, p in world.parts.items() if n in names and p.part_id.startswith('bolt') and (p.extra.get('pose') == 'standing')), None)
                 if b:
-                    goals.append({'part': names[_nb], 'on': b})
-                    _lb[b] = True
-        for _mb in parts:
-            if _mb['id'] in _lb:
-                _mb['spawn']['pose'] = 'standing'
-        seen, _qb = (set(), [])
+                    goals.append({'part': names[_pb], 'on': b})
+                    _nb[b] = True
+        for _ob in parts:
+            if _ob['id'] in _nb:
+                _ob['spawn']['pose'] = 'standing'
+        seen, _sb = (set(), [])
         for g_ in goals:
             if g_['part'] not in seen:
                 seen.add(g_['part'])
-                _qb.append(g_)
-        goals = _qb
+                _sb.append(g_)
+        goals = _sb
         if not goals:
             return (None, names)
         key = (tuple(((p['id'], p['part'], p['spawn'].get('pose', '')) for p in parts)), tuple(((g['part'], g.get('seat', ''), g.get('on', ''), g.get('pose', '')) for g in goals)), bool(ordered))
@@ -129,36 +129,36 @@ class Twin:
         env.render = False
         env.enforce_safety_stop = False
         env.reset(0)
-        _hb, _ib, _jb = world.fixture
+        _jb, _kb, _lb = world.fixture
         sb = os.environ.get('RCP_SEATBIAS', '' if os.environ.get('RCP_RETARGET', '0') == '1' else '-0.6:0.3')
         if sb and (not any((world.parts[g[0]].part_id.startswith('washer') for g in world.goals if g[0] in world.parts))):
-            _eb, by = (float(v) * 0.001 for v in sb.split(':'))
-            _hb, _ib = (_hb + _eb, _ib + by)
-        _gb = FixturePose(float(_hb), float(_ib), float(_jb))
-        env.fixture_pose = _gb
-        env.seats = seats_for(env.task.fixture_spec or FIXTURE_SPEC, _gb)
+            _gb, by = (float(v) * 0.001 for v in sb.split(':'))
+            _jb, _kb = (_jb + _gb, _kb + by)
+        _ib = FixturePose(float(_jb), float(_kb), float(_lb))
+        env.fixture_pose = _ib
+        env.seats = seats_for(env.task.fixture_spec or FIXTURE_SPEC, _ib)
         if env.episode is not None:
-            env.episode.fixture = _gb
+            env.episode.fixture = _ib
             env.episode.clutter_pose.clear()
         env.active_clutter = ()
         env._clutter_decoys = ()
         d, m = (env.data, env.model)
         mujoco.mj_resetData(m, d)
-        d.mocap_pos[env.fixture_mocap] = [_gb.x, _gb.y, 0.0]
-        d.mocap_quat[env.fixture_mocap] = _gb.quat()
-        for n, _pb in names.items():
+        d.mocap_pos[env.fixture_mocap] = [_ib.x, _ib.y, 0.0]
+        d.mocap_quat[env.fixture_mocap] = _ib.quat()
+        for n, _rb in names.items():
             p = world.parts[n]
             quat = np.zeros(4)
             mujoco.mju_mat2Quat(quat, np.asarray(p.rot, float).reshape(9))
-            env._set_part(d, _pb, np.asarray(p.pos, float) + np.array([0, 0, BASE_Z]), quat)
-        for _pb, bore in _ob.items():
+            env._set_part(d, _rb, np.asarray(p.pos, float) + np.array([0, 0, BASE_Z]), quat)
+        for _rb, bore in _qb.items():
             st = env.seats[bore]
-            th = env._parts[_pb].part.thickness
-            env._set_part(d, _pb, np.array([st.xy[0], st.xy[1], st.top_z + 0.5 * th + 0.0005]), np.array([1.0, 0, 0, 0]))
+            th = env._parts[_rb].part.thickness
+            env._set_part(d, _rb, np.array([st.xy[0], st.xy[1], st.top_z + 0.5 * th + 0.0005]), np.array([1.0, 0, 0, 0]))
         q = np.asarray(q, float)
         d.qpos[:6] = q
-        _kb = env.grip_closed_q + gripper * (env.grip_open_q - env.grip_closed_q)
-        d.qpos[env.grip_qadr] = _kb
+        _mb = env.grip_closed_q + gripper * (env.grip_open_q - env.grip_closed_q)
+        d.qpos[env.grip_qadr] = _mb
         d.ctrl[:6] = q
         d.ctrl[env.grip_act] = env.grip_closed_ctrl + gripper * (env.grip_open_ctrl - env.grip_closed_ctrl)
         mujoco.mj_forward(m, d)
@@ -178,49 +178,49 @@ class Twin:
         return (env, names)
 
     def plan(self, env, expert_fn) -> dict:
-        _sb = self.el
+        _ub = self.el
         actions, pred = ([], [])
 
         def on_step(kind, x):
             if kind == 'pre':
                 actions.append((list(x.values), float(x.gripper)))
             else:
-                _bc = x.obs
-                pred.append((_bc.joint_pos.copy(), float(_bc.gripper), env.target.copy()))
-        _rb = _sb.Ctl(env, on_step=on_step, max_steps=1200)
+                _dc = x.obs
+                pred.append((_dc.joint_pos.copy(), float(_dc.gripper), env.target.copy()))
+        _tb = _ub.Ctl(env, on_step=on_step, max_steps=1200)
         inhand = []
         if os.environ.get('RCP_INHAND', '0') == '1':
-            orig_phase = _rb.phase
+            orig_phase = _tb.phase
 
             def phase(name, _o=orig_phase):
                 if name.startswith('transit ') and len(actions) > 0:
-                    _fc = name.split(' ', 1)[1]
+                    _hc = name.split(' ', 1)[1]
                     try:
                         img = env._grab(env.data, 'wrist', (640, 360))
-                        pos = env.part_pose(_fc)[0] - np.array([0, 0, BASE_Z])
-                        inhand.append(dict(i=len(actions), part=_fc, img=img, pos=pos, q=np.asarray(env.data.qpos[:6], float).copy()))
+                        pos = env.part_pose(_hc)[0] - np.array([0, 0, BASE_Z])
+                        inhand.append(dict(i=len(actions), part=_hc, img=img, pos=pos, q=np.asarray(env.data.qpos[:6], float).copy()))
                     except Exception:
                         pass
                 return _o(name)
-            _rb.phase = phase
+            _tb.phase = phase
         ok, err = (True, None)
         try:
-            expert_fn(_rb)
-        except _sb.EpisodeDone:
+            expert_fn(_tb)
+        except _ub.EpisodeDone:
             pass
         except _a as exc:
-            _rb.hold(4, grip=1.0)
-            _tb = {}
+            _tb.hold(4, grip=1.0)
+            _vb = {}
             if os.environ.get('RCP_MV2', '0') == '1':
                 try:
-                    _tb = {n: (env.part_pose(n)[0] - np.array([0, 0, BASE_Z]), np.asarray(env.part_pose(n)[1])) for n in env.part_body if not n.startswith('clutter')}
+                    _vb = {n: (env.part_pose(n)[0] - np.array([0, 0, BASE_Z]), np.asarray(env.part_pose(n)[1])) for n in env.part_body if not n.startswith('clutter')}
                 except Exception:
-                    _tb = {}
-            return dict(actions=actions, pred=pred, ok=True, err=None, success=False, checkpoint=str(exc), force=float(getattr(env, 'safety_peaks', {}).get('tcp_force_n', 0.0)), phases=_rb.log.phases, final_ck=_tb)
+                    _vb = {}
+            return dict(actions=actions, pred=pred, ok=True, err=None, success=False, checkpoint=str(exc), force=float(getattr(env, 'safety_peaks', {}).get('tcp_force_n', 0.0)), phases=_tb.log.phases, final_ck=_vb)
         except Exception as exc:
             ok, err = (False, repr(exc))
-        success = bool(_rb.last is not None and _rb.last.success)
-        stop = (getattr(_rb.last, 'limits', None) or {}).get('protective_stop') if _rb.last is not None else None
+        success = bool(_tb.last is not None and _tb.last.success)
+        stop = (getattr(_tb.last, 'limits', None) or {}).get('protective_stop') if _tb.last is not None else None
         if stop and err is None:
             err = f'protective_stop {stop}'
         final = {}
@@ -230,7 +230,7 @@ class Twin:
                 final['_seats'] = {k: np.array(v.xy, float) for k, v in env.seats.items()}
             except Exception:
                 final = {}
-        return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=_rb.log.phases, inhand=inhand, final=final, force=float(getattr(env, 'safety_peaks', {}).get('tcp_force_n', 0.0)))
+        return dict(actions=actions, pred=pred, ok=ok, err=err, success=success, phases=_tb.log.phases, inhand=inhand, final=final, force=float(getattr(env, 'safety_peaks', {}).get('tcp_force_n', 0.0)))
 
 def _l():
     try:
@@ -239,20 +239,31 @@ def _l():
     except Exception:
         return set()
 
+def _m(args) -> bool:
+    if os.environ.get('RCP_SIDE_INSERT', '0') != '1':
+        return False
+    try:
+        _s, sc, name = args[:3]
+        if sc.part(name).diameter > 0.0161:
+            return False
+        return any((g.part == name and (g.seat or '').startswith('bore') for g in sc.env.task.goals))
+    except Exception:
+        return True
+
 class _a(Exception):
     pass
 
 def generic_expert(ex, el, checkpoints: bool=True, ordered: bool=False):
     if hasattr(ex, 'expert_generic'):
         if checkpoints and (not getattr(ex, '_c_wrapped', False)):
-            for _r, why in (('topple_nut', 'nut toppled'), ('lay_down_leaning_bolt', 'bolt laid down')):
-                orig = getattr(ex, _r)
+            for _t, why in (('topple_nut', 'nut toppled'), ('lay_down_leaning_bolt', 'bolt laid down')):
+                orig = getattr(ex, _t)
 
                 def wrapped(*a, _orig=orig, _why=why, **k):
                     _orig(*a, **k)
-                    if getattr(ex, '_c_checkpoints', True):
+                    if getattr(ex, '_c_checkpoints', True) and (not (_why == 'nut toppled' and getattr(ex, '_c_nut_nock', False))) and (not (_why == 'bolt laid down' and getattr(ex, '_c_bolt_nock', False) and (not _m(a)))):
                         raise _a(_why)
-                setattr(ex, _r, wrapped)
+                setattr(ex, _t, wrapped)
             ex._c_wrapped = True
 
         def run_b(ctl):
@@ -267,7 +278,7 @@ def _h(ex, el, checkpoints: bool=True, ordered: bool=False):
     def run(ctl):
         env = ctl.env
         sc = ex.Scene(env)
-        _xb = {g.part: g for g in env.task.goals}
+        _zb = {g.part: g for g in env.task.goals}
         if ordered:
             order = list(env.task.goals)
         else:
@@ -275,14 +286,14 @@ def _h(ex, el, checkpoints: bool=True, ordered: bool=False):
         for g in order:
             name = g.part
             part = sc.part(name)
-            for _wb in range(2):
-                if env._goal_ok(_xb[name]):
+            for _yb in range(2):
+                if env._goal_ok(_zb[name]):
                     break
                 try:
                     if not g.seat and g.on:
-                        _n(ctl, sc, ex, name, g.on)
+                        _q(ctl, sc, ex, name, g.on)
                     elif part.shape == 'washer' and g.seat.startswith('bore'):
-                        _q(ctl, sc, ex, name, g.seat)
+                        _r(ctl, sc, ex, name, g.seat)
                     elif g.seat == 'tray':
                         if part.shape == 'bolt':
                             ex.pick_bolt(ctl, sc, name)
@@ -297,8 +308,8 @@ def _h(ex, el, checkpoints: bool=True, ordered: bool=False):
                         ex.tray_place(ctl, sc, name)
                         ex.retreat(ctl)
                     elif g.seat.startswith('bore'):
-                        _vb, _ub = sc.pose(name)
-                        if abs(_ub[2, 0]) > math.sin(math.radians(45)):
+                        _xb, _wb = sc.pose(name)
+                        if abs(_wb[2, 0]) > math.sin(math.radians(45)):
                             ex.lay_down_leaning_bolt(ctl, sc, name)
                             if checkpoints:
                                 raise _a('bolt laid down')
@@ -319,37 +330,37 @@ def _h(ex, el, checkpoints: bool=True, ordered: bool=False):
     return run
 
 def _k(ctl, sc, ex, name, xy, z_centre, z_clear):
-    _v, _s = ex.in_hand(ctl, sc, name)
-    _u, _t = ctl.cmd_pose()
-    _w = np.array([xy[0], xy[1], z_centre]) - _t @ _v
-    ex.transit_to(ctl, _w, _t, max(_w[2] + 0.05, z_clear))
+    _x, _u = ex.in_hand(ctl, sc, name)
+    _w, _v = ctl.cmd_pose()
+    _y = np.array([xy[0], xy[1], z_centre]) - _v @ _x
+    ex.transit_to(ctl, _y, _v, max(_y[2] + 0.05, z_clear))
     ctl.settle(tol=0.002, max_n=8)
     ex.release(ctl, 0.75)
     ex.retreat(ctl, 0.05)
 
-def _q(ctl, sc, ex, name, seat_id):
+def _r(ctl, sc, ex, name, seat_id):
     seat = sc.seat(seat_id)
     part = sc.part(name)
     ex.pick_washer(ctl, sc, name)
     z = seat.top_z + 0.5 * part.thickness + 0.002
     _k(ctl, sc, ex, name, seat.xy, z, ex.BLOCK_TOP + 0.06)
 
-def _n(ctl, sc, ex, name, bolt):
+def _q(ctl, sc, ex, name, bolt):
     part = sc.part(name)
     pts = None
-    pos, _x = sc.pose(bolt)
-    _1 = sc.part(bolt)
-    under = pos + _x[:, 0] * _1.under_head_x
-    tip = pos + _x[:, 0] * _1.tip_x
+    pos, _z = sc.pose(bolt)
+    _3 = sc.part(bolt)
+    under = pos + _z[:, 0] * _3.under_head_x
+    tip = pos + _z[:, 0] * _3.tip_x
     ex.pick_washer(ctl, sc, name)
     z = under[2] + 0.5 * part.thickness + 0.003
-    _2, _y = ex.in_hand(ctl, sc, name)
-    _0, _z = ctl.cmd_pose()
-    above = np.array([tip[0], tip[1], tip[2] + 0.5 * part.thickness + 0.02]) - _z @ _2
-    ex.transit_to(ctl, above, _z, max(above[2], ex.BLOCK_TOP + 0.06))
+    _4, _0 = ex.in_hand(ctl, sc, name)
+    _2, _1 = ctl.cmd_pose()
+    above = np.array([tip[0], tip[1], tip[2] + 0.5 * part.thickness + 0.02]) - _1 @ _4
+    ex.transit_to(ctl, above, _1, max(above[2], ex.BLOCK_TOP + 0.06))
     ctl.settle(tol=0.002, max_n=8)
-    _3 = np.array([tip[0], tip[1], z]) - _z @ _2
-    ctl.line(_3, _z, vmax=0.1)
+    _5 = np.array([tip[0], tip[1], z]) - _1 @ _4
+    ctl.line(_5, _1, vmax=0.1)
     ctl.settle(tol=0.002, max_n=6)
     ex.release(ctl, 0.75)
     ex.retreat(ctl, 0.06)
@@ -358,41 +369,41 @@ def _n(ctl, sc, ex, name, bolt):
 def replay(env, actions) -> bool:
     from rc_engine.schema import JointDelta
     for d, g in actions:
-        _4 = env.step(JointDelta(list(d), float(g)))
-        if _4.done:
-            return bool(_4.success)
+        _6 = env.step(JointDelta(list(d), float(g)))
+        if _6.done:
+            return bool(_6.success)
     for _ in range(12):
-        _4 = env.step(JointDelta([0.0] * 6, float(actions[-1][1]) if actions else 1.0))
-        if _4.done:
-            return bool(_4.success)
+        _6 = env.step(JointDelta([0.0] * 6, float(actions[-1][1]) if actions else 1.0))
+        if _6.done:
+            return bool(_6.success)
     return False
 
 def replay_rec(env, actions) -> dict:
     from rc_engine.schema import JointDelta
     acts, pred = ([], [])
-    _5 = None
-    _6 = [(list(d), float(g)) for d, g in actions]
-    hold = [([0.0] * 6, _6[-1][1] if _6 else 1.0)] * 12
-    for d, g in _6 + hold:
-        _5 = env.step(JointDelta(list(d), float(g)))
+    _7 = None
+    _8 = [(list(d), float(g)) for d, g in actions]
+    hold = [([0.0] * 6, _8[-1][1] if _8 else 1.0)] * 12
+    for d, g in _8 + hold:
+        _7 = env.step(JointDelta(list(d), float(g)))
         acts.append((list(d), float(g)))
-        pred.append((_5.obs.joint_pos.copy(), float(_5.obs.gripper), env.target.copy()))
-        if _5.done:
+        pred.append((_7.obs.joint_pos.copy(), float(_7.obs.gripper), env.target.copy()))
+        if _7.done:
             break
     final = {}
     try:
         final = {n: env.part_pose(n)[0] - np.array([0, 0, BASE_Z]) for n in env.part_body if not n.startswith('clutter')}
     except Exception:
         final = {}
-    stop = (getattr(_5, 'limits', None) or {}).get('protective_stop') if _5 is not None else None
-    return dict(actions=acts, pred=pred, success=bool(_5 is not None and _5.done and _5.success and (not stop)), final=final, force=float(getattr(env, 'safety_peaks', {}).get('tcp_force_n', 0.0)))
+    stop = (getattr(_7, 'limits', None) or {}).get('protective_stop') if _7 is not None else None
+    return dict(actions=acts, pred=pred, success=bool(_7 is not None and _7.done and _7.success and (not stop)), final=final, force=float(getattr(env, 'safety_peaks', {}).get('tcp_force_n', 0.0)))
 
 def perturb_world(world, rng, sig_xy=0.001, sig_yaw=0.035, sig_fx=0.0007, sig_fyaw=0.004):
     import copy
     from .robot import rot_z
     w = copy.deepcopy(world)
-    _7, _8, _9 = w.fixture
-    w.fixture = (_7 + rng.normal(0, sig_fx), _8 + rng.normal(0, sig_fx), _9 + rng.normal(0, sig_fyaw))
+    _9, _ab, _bb = w.fixture
+    w.fixture = (_9 + rng.normal(0, sig_fx), _ab + rng.normal(0, sig_fx), _bb + rng.normal(0, sig_fyaw))
     for p in w.parts.values():
         p.pos = p.pos + np.array([rng.normal(0, sig_xy), rng.normal(0, sig_xy), 0.0])
         p.rot = rot_z(rng.normal(0, sig_yaw)) @ p.rot
@@ -416,24 +427,24 @@ class LiveRun:
 
         def step(action):
             run.out.put(('act', (list(action.values), float(action.gripper))))
-            _ec = orig_step(action)
+            _gc = orig_step(action)
             run.steps += 1
             if run.live or run.steps % 16 == 0:
                 run.out.put(('sync',))
                 obs = run.inp.get()
                 if obs is None:
                     raise el.EpisodeDone()
-                _cc = float(obs['proprio']['gripper'])
-                _dc = float(_ec.obs.gripper)
+                _ec = float(obs['proprio']['gripper'])
+                _fc = float(_gc.obs.gripper)
                 q = np.asarray(obs['proprio']['joint_pos'], float)
-                if abs(_cc - _dc) > 0.1 or (not run.live and np.max(np.abs(q - _ec.obs.joint_pos)) > 0.08):
-                    run.diverged = f'grip {_cc:.2f} vs twin {_dc:.2f}, dq {np.max(np.abs(q - _ec.obs.joint_pos)):.3f}'
+                if abs(_ec - _fc) > 0.1 or (not run.live and np.max(np.abs(q - _gc.obs.joint_pos)) > 0.08):
+                    run.diverged = f'grip {_ec:.2f} vs twin {_fc:.2f}, dq {np.max(np.abs(q - _gc.obs.joint_pos)):.3f}'
                     raise el.EpisodeDone()
                 if run.live:
                     env.data.qpos[:6] = q
                     env.data.qvel[:6] = np.asarray(obs['proprio']['joint_vel'], float)
                     mujoco.mj_forward(env.model, env.data)
-            return _ec
+            return _gc
         env.step = step
         ctl = el.Ctl(env, max_steps=1200)
         orig_phase = ctl.phase
@@ -484,13 +495,13 @@ _g = (math.radians(-157), math.radians(-33))
 _c = dict(bottom=-0.18, left=0.43, right=-0.58, back=-0.48, front=0.93)
 _d = dict(bottom=-0.195, left=0.445, right=-0.595, back=-0.495, front=0.945)
 
-def _m(el) -> None:
+def _n(el) -> None:
     if getattr(el, '_c_safety', False):
         return
-    _ab, _bb = (el.Ctl, el.Kin)
-    orig_step_to = _ab.step_to
-    orig_kin_init = _bb.__init__
-    orig_contacts = _bb.contacts
+    _cb, _db = (el.Ctl, el.Kin)
+    orig_step_to = _cb.step_to
+    orig_kin_init = _db.__init__
+    orig_contacts = _db.contacts
 
     def kin_init(self, env, *a, **k):
         orig_kin_init(self, env, *a, **k)
@@ -515,52 +526,52 @@ def _m(el) -> None:
         return out
 
     def flange_speed(kin, target, dq):
-        _yb = kin._sd
-        _yb.qpos[:6] = target
-        mujoco.mj_kinematics(kin.m, _yb)
-        mujoco.mj_comPos(kin.m, _yb)
-        mujoco.mj_jacBody(kin.m, _yb, kin._jf, None, kin._flange)
+        _0b = kin._sd
+        _0b.qpos[:6] = target
+        mujoco.mj_kinematics(kin.m, _0b)
+        mujoco.mj_comPos(kin.m, _0b)
+        mujoco.mj_jacBody(kin.m, _0b, kin._jf, None, kin._flange)
         return float(np.linalg.norm(kin._jf[:, kin._dofs] @ dq)) / 0.05
 
     def step_to(self, q_des, grip=None):
-        _1b = self.env.target.copy()
+        _3b = self.env.target.copy()
         if os.environ.get('RCP_BOXDBG') == '1':
-            _0b = self.kin._sd
-            _0b.qpos[:6] = np.asarray(q_des, float)
-            mujoco.mj_kinematics(self.kin.m, _0b)
-            pts = _0b.xpos[self.kin._boxb] - _0b.xpos[self.kin._base]
+            _2b = self.kin._sd
+            _2b.qpos[:6] = np.asarray(q_des, float)
+            mujoco.mj_kinematics(self.kin.m, _2b)
+            pts = _2b.xpos[self.kin._boxb] - _2b.xpos[self.kin._base]
             bad = [(i, np.round(p_, 3).tolist()) for i, p_ in enumerate(pts) if p_[1] < -0.59 or p_[1] > 0.44 or p_[0] > 0.94 or (p_[2] < -0.19)]
             if bad:
                 print('[boxdbg]', self.log.phases[-1] if self.log.phases else None, bad, np.round(q_des, 3).tolist())
-        _zb = np.clip(np.asarray(q_des, float) - _1b, -0.049, 0.049)
-        v = flange_speed(self.kin, _1b + _zb, _zb)
+        _1b = np.clip(np.asarray(q_des, float) - _3b, -0.049, 0.049)
+        v = flange_speed(self.kin, _3b + _1b, _1b)
         n = int(math.ceil(v / FLANGE_CAP))
         if n <= 1:
             return orig_step_to(self, q_des, grip)
         for k in range(1, n + 1):
-            orig_step_to(self, _1b + _zb * k / n, grip)
-    orig_plan_line = _ab.plan_line
+            orig_step_to(self, _3b + _1b * k / n, grip)
+    orig_plan_line = _cb.plan_line
 
     def out_of_box(kin, qs) -> bool:
-        _2b = kin._sd
+        _4b = kin._sd
         for q in qs[::2] + qs[-1:]:
-            _2b.qpos[:6] = q
-            mujoco.mj_kinematics(kin.m, _2b)
-            pts = _2b.xpos[kin._boxb] - _2b.xpos[kin._base]
+            _4b.qpos[:6] = q
+            mujoco.mj_kinematics(kin.m, _4b)
+            pts = _4b.xpos[kin._boxb] - _4b.xpos[kin._base]
             B = _d
             if (pts[:, 2] < B['bottom']).any() or (pts[:, 1] > B['left']).any() or (pts[:, 1] < B['right']).any() or (pts[:, 0] < B['back']).any() or (pts[:, 0] > B['front']).any() or (not _f[0] <= q[0] <= _f[1]) or (not _g[0] <= q[2] <= _g[1]):
                 return True
         return False
 
     def plan_line(self, p1, R1, q0=None, **kw):
-        _7b = orig_plan_line(self, p1, R1, q0, **kw)
-        if os.environ.get('RCP_LINEFIX', '0') != '1' or not out_of_box(self.kin, _7b):
-            return _7b
+        _9b = orig_plan_line(self, p1, R1, q0, **kw)
+        if os.environ.get('RCP_LINEFIX', '0') != '1' or not out_of_box(self.kin, _9b):
+            return _9b
         q0_ = self.q if q0 is None else q0
-        _5b, _3b = self.kin.fk(q0_)
+        _7b, _5b = self.kin.fk(q0_)
         p1 = np.asarray(p1, float)
-        mid = 0.5 * (_5b + p1)
-        for way in ((p1, _3b), (_5b, R1), (mid, _3b)):
+        mid = 0.5 * (_7b + p1)
+        for way in ((p1, _5b), (_7b, R1), (mid, _5b)):
             try:
                 a = orig_plan_line(self, way[0], way[1], q0_, **kw)
                 if way[0] is mid:
@@ -579,27 +590,27 @@ def _m(el) -> None:
                 js = [q0_ + (q1 - q0_) * (i / n) for i in range(1, n + 1)]
                 if not out_of_box(self.kin, js) and (not any((self.collides(q, False, ('safety_box',)) for q in js[::4]))):
                     if os.environ.get('RCP_BOXDBG') == '1':
-                        print('[boxdbg] line -> joint move', np.round(_5b, 3).tolist(), np.round(p1, 3).tolist())
+                        print('[boxdbg] line -> joint move', np.round(_7b, 3).tolist(), np.round(p1, 3).tolist())
                     return js
         except Exception:
             pass
         if os.environ.get('RCP_BOXDBG') == '1':
 
             def wy(q):
-                _gc = self.kin._sd
-                _gc.qpos[:6] = q
-                mujoco.mj_kinematics(self.kin.m, _gc)
-                return np.round((_gc.xpos[self.kin._boxb] - _gc.xpos[self.kin._base])[:, 1].min(), 3)
+                _ic = self.kin._sd
+                _ic.qpos[:6] = q
+                mujoco.mj_kinematics(self.kin.m, _ic)
+                return np.round((_ic.xpos[self.kin._boxb] - _ic.xpos[self.kin._base])[:, 1].min(), 3)
             try:
-                _6b, _4b = self.kin.ik(p1, R1, q0_, iters=200)
+                _8b, _6b = self.kin.ik(p1, R1, q0_, iters=200)
             except Exception:
-                _6b, _4b = (q0_, -1)
-            print('[boxdbg] line fix failed', np.round(_5b, 3).tolist(), np.round(p1, 3).tolist(), 'start ymin', wy(q0_), 'end ymin', wy(_6b), 'basemat', np.round(self.kin._sd.xmat[self.kin._base], 2).tolist(), 'pts', np.round(self.kin._sd.xpos[self.kin._boxb] - self.kin._sd.xpos[self.kin._base], 3).tolist(), 'ik err', round(float(_4b), 4), 'q0', np.round(q0_, 2).tolist(), 'q1', np.round(_6b, 2).tolist())
-        return _7b
-    _bb.__init__ = kin_init
-    _bb.contacts = contacts
-    _ab.step_to = step_to
-    _ab.plan_line = plan_line
+                _8b, _6b = (q0_, -1)
+            print('[boxdbg] line fix failed', np.round(_7b, 3).tolist(), np.round(p1, 3).tolist(), 'start ymin', wy(q0_), 'end ymin', wy(_8b), 'basemat', np.round(self.kin._sd.xmat[self.kin._base], 2).tolist(), 'pts', np.round(self.kin._sd.xpos[self.kin._boxb] - self.kin._sd.xpos[self.kin._base], 3).tolist(), 'ik err', round(float(_6b), 4), 'q0', np.round(q0_, 2).tolist(), 'q1', np.round(_8b, 2).tolist())
+        return _9b
+    _db.__init__ = kin_init
+    _db.contacts = contacts
+    _cb.step_to = step_to
+    _cb.plan_line = plan_line
     el._c_safety = True
 _b = [(0.7, -0.25), (0.64, -0.3), (0.76, -0.32), (0.7, -0.36), (0.62, -0.22), (0.78, -0.22), (0.6, -0.18), (0.68, -0.18), (0.56, -0.26), (0.84, -0.24)]
 
@@ -610,8 +621,8 @@ def relocate_expert(ex, el, name: str, state: dict, rank: int=0, then=None):
         env = ctl.env
         sc = ex.Scene(env)
         part = sc.part(name)
-        pos, _8b = sc.pose(name)
-        if part.shape == 'bolt' and abs(_8b[2, 0]) > 0.5:
+        pos, _ac = sc.pose(name)
+        if part.shape == 'bolt' and abs(_ac[2, 0]) > 0.5:
             ex._c_checkpoints = False
             ex.lay_down_leaning_bolt(ctl, sc, name)
             state['done'] = 'laid down'
@@ -636,10 +647,10 @@ def relocate_expert(ex, el, name: str, state: dict, rank: int=0, then=None):
             xy = np.asarray(xy)
             d = min([np.linalg.norm(xy - o) for o in others] + [1.0])
             return min(d, np.linalg.norm(xy - fx) - 0.12) - 0.3 * np.linalg.norm(xy - pos[:2])
-        _ac = sorted([s_ for s_ in _b if np.linalg.norm(np.asarray(s_) - pos[:2]) >= 0.06], key=free, reverse=True)
-        if rank >= len(_ac):
+        _cc = sorted([s_ for s_ in _b if np.linalg.norm(np.asarray(s_) - pos[:2]) >= 0.06], key=free, reverse=True)
+        if rank >= len(_cc):
             raise el.ExpertFailure('no relocation spot left')
-        spot = _ac[rank]
+        spot = _cc[rank]
         if part.shape == 'bolt':
             ex.pick_bolt(ctl, sc, name)
         elif part.shape == 'nut':
@@ -657,8 +668,8 @@ def relocate_expert(ex, el, name: str, state: dict, rank: int=0, then=None):
         finally:
             sc.seat = orig_seat
         ex.retreat(ctl)
-        _9b = sc.pose(name)[0]
-        if np.linalg.norm(_9b[:2] - np.asarray(spot)) > 0.06:
+        _bc = sc.pose(name)[0]
+        if np.linalg.norm(_bc[:2] - np.asarray(spot)) > 0.06:
             raise el.ExpertFailure('relocation missed the spot')
         state['done'] = f'moved to {spot}'
         ctl.hold(8, grip=1.0)

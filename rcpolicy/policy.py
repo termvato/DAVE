@@ -4,7 +4,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Any
-_a = {'RCP_SIDECAM': '1', 'RCP_EPMEM': '1', 'RCP_RETARGET': '1', 'RCP_R2C': '1', 'RCP_R2C_MODE': 'refine', 'RCP_FIXER': '1', 'RCP_MV2': '1', 'RCP_GOALSIDE': '1', 'RCP_PFIX': '1', 'RCP_TRAYFIX': '1', 'RCP_HOMESURVEY': '1', 'RCP_SIDE_INSERT': '1', 'RCP_WASHFIX': '1', 'RCP_WORDFIX': '1', 'SK_STANDSTEP': '0.049', 'RCP_LEARNCORR': '1'}
+_a = {'RCP_SIDECAM': '1', 'RCP_EPMEM': '1', 'RCP_RETARGET': '1', 'RCP_R2C': '1', 'RCP_R2C_MODE': 'refine', 'RCP_FIXER': '1', 'RCP_MV2': '1', 'RCP_GOALSIDE': '1', 'RCP_PFIX': '1', 'RCP_TRAYFIX': '1', 'RCP_HOMESURVEY': '1', 'RCP_SIDE_INSERT': '1', 'RCP_WASHFIX': '1', 'RCP_WORDFIX': '1', 'SK_STANDSTEP': '0.049', 'RCP_LEARNCORR': '1', 'RCP_NUT_NOCK': '1', 'RCP_NUT_NOCK_RB': '1', 'RC_NUT_EDGE_DIRECT': '1', 'RCP_SETTLE_WAIT': '1'}
 for _k, _v in _a.items():
     os.environ.setdefault(_k, _v)
 try:
