@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 import os
 import sys
+from functools import wraps
 
 import numpy as np
 
@@ -953,6 +954,52 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
             safe_retreat(ctl, 0.25)
 
 
+def _h4_trial(ctl, route, args, kwargs, max_steps=None):
+    preview = ctl.b1_preview(None)
+    env = preview.env
+    preview._h4_fast = max_steps is not None
+    if max_steps is not None:
+        env.max_steps = max_steps if env.max_steps is None else min(env.max_steps, max_steps)
+    try:
+        route(preview, *args, **kwargs)
+        while True:
+            preview.hold(1)
+    except EpisodeDone:
+        pass
+    except Exception:
+        return None
+    if not (preview.last and preview.last.success) or env.protective_stop:
+        return None
+    return (env.step_count, preview.last.quality, min(env.goal_quality(g)[0] for g in env.task.goals),
+            env.safety_peaks["tcp_force_n"])
+
+
+def _h4_retime_if_better(route):
+    @wraps(route)
+    def run(ctl, *args, **kwargs):
+        env = ctl.env
+        if (os.environ.get("RC_H4_FAST") != "1" or not hasattr(ctl.kin, "_sd") or len(env.task.goals) != 2
+                or ctl.noise_std or "step" in env.__dict__ or getattr(ctl, "_deadline", None) is not None
+                or getattr(ctl, "_in_search", False) or (_phase_search_enabled() and _ps_task_ok(ctl))
+                or not any(g.seat and env.seats[g.seat].kind == "hole_vertical"
+                           and env._parts[g.part].part.shape == "bolt" for g in env.task.goals)):
+            return route(ctl, *args, **kwargs)
+        baseline = _h4_trial(ctl, route, args, kwargs)
+        if baseline:
+            fast = _h4_trial(ctl, route, args, kwargs, max_steps=baseline[0] - 1)
+            if (fast and fast[0] < baseline[0] and fast[1] >= baseline[1] and fast[2] >= baseline[2]
+                    and fast[3] < 135.0):
+                ctl._h4_fast = True
+                try:
+                    return route(ctl, *args, **kwargs)
+                finally:
+                    ctl._h4_fast = False
+        return route(ctl, *args, **kwargs)
+
+    return run
+
+
+@_h4_retime_if_better
 def expert_bolt_and_nut(ctl: Ctl) -> None:
     env = ctl.env
     sc = Scene(env)
@@ -1967,6 +2014,7 @@ def _expert_phase_search(ctl: Ctl, ordered: bool | None = None, goal_order: list
     ctl.hold(end_h)
 
 
+@_h4_retime_if_better
 def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] | None = None) -> None:
     """Goal-driven expert for any engine task (public or generated), up to 3 attempts per goal.
 

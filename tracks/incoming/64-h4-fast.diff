@@ -1,0 +1,109 @@
+--- a/rcpolicy/bexpert/expert_lib.py
++++ b/rcpolicy/bexpert/expert_lib.py
+@@ -361,6 +361,10 @@
+     def joint_move(self, q1: np.ndarray, grip=None, step: float=STEP_SAFE) -> None:
+         q0 = self.env.target.copy()
+         d = q1 - q0
++        if (getattr(self, "_h4_fast", False) and self.log.phases
++                and self.log.phases[-1][1].startswith("approach ") and np.max(np.abs(d)) >= 1e-6):
++            self._h4_approach(q0, d, grip, min(step, STEP_SAFE))
++            return
+         n = max(1, int(math.ceil(np.max(np.abs(d)) / min(step, STEP_SAFE))))
+         self.noise_active = True
+         try:
+@@ -368,3 +372,26 @@
+                 self.step_to(q0 + d * k / n, grip)
+         finally:
+             self.noise_active = False
++
++    def _h4_approach(self, q0, delta, grip, joint_cap) -> None:
++        """Retime the same checked approach under the twin's flange step cap."""
++        kin = self.kin
++        interval = joint_cap / float(np.max(np.abs(delta)))
++        t = 0.0
++        self.noise_active = True
++        try:
++            while t < 1.0:
++                dt = min(interval, 1.0 - t)
++                for _ in range(5):
++                    kin._sd.qpos[:6] = q0 + delta * (t + dt)
++                    mujoco.mj_kinematics(kin.m, kin._sd)
++                    mujoco.mj_comPos(kin.m, kin._sd)
++                    mujoco.mj_jacBody(kin.m, kin._sd, kin._jf, None, kin._flange)
++                    speed = float(np.linalg.norm(kin._jf[:, kin._dofs] @ (delta * dt))) / DT
++                    if speed <= 0.515:
++                        break
++                    dt *= 0.515 / speed
++                t = min(t + dt, 1.0)
++                self.step_to(q0 + delta * t, grip)
++        finally:
++            self.noise_active = False
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -2,6 +2,7 @@
+ import math
+ import os
+ import sys
++from functools import wraps
+ import numpy as np
+ from expert_lib import Ctl, EpisodeDone, ExpertFailure, axis_angle_R, rot_angle, topdown_R, wrap
+ TABLE_Z = 0.0
+@@ -835,6 +836,50 @@
+             ctl.phase(f'reseat skipped: {exc}')
+             safe_retreat(ctl, 0.25)
+
++def _h4_trial(ctl, route, args, kwargs, max_steps=None):
++    preview = ctl.b1_preview(None)
++    env = preview.env
++    preview._h4_fast = max_steps is not None
++    if max_steps is not None:
++        env.max_steps = max_steps if env.max_steps is None else min(env.max_steps, max_steps)
++    try:
++        route(preview, *args, **kwargs)
++        while True:
++            preview.hold(1)
++    except EpisodeDone:
++        pass
++    except Exception:
++        return None
++    if not (preview.last and preview.last.success) or env.protective_stop:
++        return None
++    return (env.step_count, preview.last.quality, min(env.goal_quality(g)[0] for g in env.task.goals),
++            env.safety_peaks["tcp_force_n"])
++
++def _h4_retime_if_better(route):
++    @wraps(route)
++    def run(ctl, *args, **kwargs):
++        env = ctl.env
++        if (os.environ.get("RC_H4_FAST") != "1" or not hasattr(ctl.kin, "_sd") or len(env.task.goals) != 2
++                or ctl.noise_std or "step" in env.__dict__ or getattr(ctl, "_deadline", None) is not None
++                or getattr(ctl, "_in_search", False) or (_2() and _6(ctl))
++                or not any(g.seat and env.seats[g.seat].kind == "hole_vertical"
++                           and env._parts[g.part].part.shape == "bolt" for g in env.task.goals)):
++            return route(ctl, *args, **kwargs)
++        baseline = _h4_trial(ctl, route, args, kwargs)
++        if baseline:
++            fast = _h4_trial(ctl, route, args, kwargs, max_steps=baseline[0] - 1)
++            if (fast and fast[0] < baseline[0] and fast[1] >= baseline[1] and fast[2] >= baseline[2]
++                    and fast[3] < 135.0):
++                ctl._h4_fast = True
++                try:
++                    return route(ctl, *args, **kwargs)
++                finally:
++                    ctl._h4_fast = False
++        return route(ctl, *args, **kwargs)
++
++    return run
++
++@_h4_retime_if_better
+ def _ib(ctl: Ctl) -> None:
+     env = ctl.env
+     sc = Scene(env)
+@@ -1706,6 +1751,7 @@
+     _yj = int(_xj.get('end_hold', 10)) if _xj else 10
+     ctl.hold(_yj)
+
++@_h4_retime_if_better
+ def expert_generic(ctl: Ctl, ordered: bool | None=None, goal_order: list[str] | None=None) -> None:
+     if _2() and (not getattr(ctl, '_in_search', False)) and _6(ctl):
+         _x(ctl, ordered=ordered, goal_order=goal_order)
