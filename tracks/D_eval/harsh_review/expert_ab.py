@@ -10,7 +10,8 @@ File sets:
       git archive origin/main tracks/B_data | tar -x -C /tmp/base    ->  EXPERT_AB_BASE=/tmp/base/tracks/B_data
   B = this checkout's tracks/B_data
   $EXPERT_AB_POLICY = a checkout of the `submit` branch (only rcpolicy/twin.py is used)
-Arms (--arms): "name=files[,v_free][,rot_step]" separated by ";". The first arm is the reference.
+Arms (--arms): "name=files[,v_free][,rot_step][,KEY=VAL ...]" separated by ";" (KEY=VAL sets an environment switch
+of the expert for that arm, e.g. SK_STANDSTEP=0.049). The first arm is the reference.
 Scenes: every task named in the given dave_eval result files (dev and hard packs, the two public tasks), with the
 public-profile seeds of those files plus `--extra` plain seeds from 4000, all on the public variation profile.
 
@@ -141,12 +142,13 @@ if modal.is_local():
              .add_local_file(Path(POLICY, "rcpolicy", "twin.py"), "/pol/rcpolicy/twin.py")
              .add_local_file(Path(POLICY, "rcpolicy", "__init__.py"), "/pol/rcpolicy/__init__.py")
              .add_local_dir(ROOT / "tracks" / "D_eval" / "packs_dev", "/packs/dev")
-             .add_local_dir(ROOT / "tracks" / "D_eval" / "packs_hard" / "packs", "/packs/hard"))
+             .add_local_dir(ROOT / "tracks" / "D_eval" / "packs_hard" / "packs", "/packs/hard")
+             .add_local_dir(ROOT / "tracks" / "D_eval" / "packs_sweep" / "packs", "/packs/sweep"))
 app = modal.App("rc-expert-ab", image=image)
 
 
 def _play(files: str, arm: str, pack: str, task: str, seeds: list[int], v_free: float | None,
-          rot_step: float | None) -> list[dict]:
+          rot_step: float | None, env_kv: dict | None = None) -> list[dict]:
     import time
 
     for p in ("/pol", "/rc/engine", f"/arm/{files}"):
@@ -157,6 +159,11 @@ def _play(files: str, arm: str, pack: str, task: str, seeds: list[int], v_free: 
         os.environ.pop("SK_ROTSTEP", None)
     else:
         os.environ["SK_ROTSTEP"] = str(rot_step)
+    for k in list(os.environ):  # switches of an earlier arm served by this warm container
+        if k in getattr(sys.modules[__name__], "_AB_ENV_KEYS", set()):
+            os.environ.pop(k)
+    sys.modules[__name__]._AB_ENV_KEYS = set(env_kv or {})
+    os.environ.update({k: str(v) for k, v in (env_kv or {}).items()})
     import expert_lib as el  # noqa: PLC0415
     import experts as ex  # noqa: PLC0415
     from rc_engine.tasks.tabletop import TabletopEnv, load_task_file  # noqa: PLC0415
@@ -233,17 +240,20 @@ def main(results: str, arms: str = "A=A;B=B", extra: int = 6, out: str = ""):
     scenes = []
     for task, ss in sorted(seeds.items()):
         pack = ("dev" if (ROOT / "tracks" / "D_eval" / "packs_dev" / f"{task}.json").exists() else
-                "hard" if (ROOT / "tracks" / "D_eval" / "packs_hard" / "packs" / f"{task}.json").exists() else "public")
+                "hard" if (ROOT / "tracks" / "D_eval" / "packs_hard" / "packs" / f"{task}.json").exists() else
+                "sweep" if (ROOT / "tracks" / "D_eval" / "packs_sweep" / "packs" / f"{task}.json").exists() else "public")
         scenes.append((pack, task, ss + list(range(4000, 4000 + extra))))
     spec = {}
     for part in [x for x in arms.split(";") if x.strip()]:
-        name, rest = part.split("=")
-        bits = (rest.split(",") + ["", ""])[:3]
+        name, rest = part.split("=", 1)
+        toks = rest.split(",")
+        env_kv = dict(t.strip().split("=", 1) for t in toks if "=" in t)  # e.g. SK_STANDSTEP=0.049
+        bits = ([t for t in toks if "=" not in t] + ["", ""])[:3]
         spec[name.strip()] = (bits[0].strip(), float(bits[1]) if bits[1].strip() else None,
-                              float(bits[2]) if bits[2].strip() else None)
+                              float(bits[2]) if bits[2].strip() else None, env_kv)
     print(f"{len(scenes)} tasks, {sum(len(s[2]) for s in scenes)} scenes per arm, arms {spec}")
-    calls = {n: [(play_a if files == "A" else play_b).spawn(n, pack, task, ss, v, rot) for pack, task, ss in scenes]
-             for n, (files, v, rot) in spec.items()}
+    calls = {n: [(play_a if files == "A" else play_b).spawn(n, pack, task, ss, v, rot, env_kv) for pack, task, ss in scenes]
+             for n, (files, v, rot, env_kv) in spec.items()}
     rows = {n: [r for c in cs for r in c.get()] for n, cs in calls.items()}
     print(summary(rows))
     if out:
@@ -252,7 +262,7 @@ def main(results: str, arms: str = "A=A;B=B", extra: int = 6, out: str = ""):
         meta = {"files": {"A": {n: _sha(Path(os.environ["EXPERT_AB_BASE"]) / n) for n in names},
                           "B": {n: _sha(b_dir / n) for n in names}},
                 "twin": _sha(Path(os.environ["EXPERT_AB_POLICY"]) / "rcpolicy" / "twin.py"),
-                "arms": {n: {"files": f, "v_free": v, "rot_step": r} for n, (f, v, r) in spec.items()},
+                "arms": {n: {"files": f, "v_free": v, "rot_step": r, "env": e} for n, (f, v, r, e) in spec.items()},
                 "results": results, "extra": extra, "profile": "public"}
         Path(out).write_text(json.dumps({"meta": meta, "arms": rows}, indent=1))
         print("wrote", out)
