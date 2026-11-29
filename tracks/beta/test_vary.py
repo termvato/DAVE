@@ -335,6 +335,47 @@ def test_wire_reading_noise_and_determinism() -> None:
     assert a[:, 6].min() >= 0.0 and a[:, 6].max() <= 1.0 and (a[:, 6] == 0.0).any() and (a[:, 6] == 1.0).any()  # clipped
 
 
+def test_wire_real_gripper_reading() -> None:
+    """A held part reads pad gap / 149.4 mm once the fingers are still; free or moving fingers read as they are."""
+    def obs(g: float) -> dict:
+        o = _obs(0)
+        o["proprio"]["gripper"] = g
+        return o
+
+    def play(wire: vary.Wire, steps: list) -> list:
+        out = []
+        for cmd, g in steps:
+            if cmd is not None:
+                wire.action({"type": "action_chunk", "actions": [{"type": "joint_delta", "values": [0.0] * 6, "gripper": 1.0},
+                                                                 {"type": "joint_delta", "values": [0.0] * 6, "gripper": cmd}]})
+            o = obs(g)
+            wire.observation(o)
+            out.append(o["proprio"]["gripper"])
+        return out
+
+    # reset reading, open and free, closing (moving), stopped on a 30 mm shank (first reading: still the
+    # simulator's), held, held, opening again, closed on nothing (pads meet at about 0.06)
+    steps = [(None, 1.0), (0.55, 0.55), (0.0, 0.40), (0.0, 0.3212), (0.0, 0.3212), (0.0, 0.3210), (1.0, 0.9), (0.0, 0.06),
+             (0.0, 0.06)]
+    wire = vary.Wire({"real_grip": 0.1494}, 1)
+    state = wire.rng.bit_generator.state
+    seen = play(wire, steps)
+    assert seen[:4] == [1.0, 0.55, 0.40, 0.3212] and seen[6:8] == [0.9, 0.06]
+    assert abs(seen[4] - 0.030 / 0.1494) < 0.001 and abs(seen[5] - 0.030 / 0.1494) < 0.002  # 0.201: the real 0.203
+    assert seen[8] == 0.0  # shut on nothing: the real gripper reads its command
+    assert wire.rng.bit_generator.state == state  # no random draw
+    assert abs(vary.gap_for_opening(0.4243) - 0.046) < 0.0002  # the M30 nut across flats
+    wire.reset()
+    assert play(wire, [(None, 0.3212), (None, 0.3212)]) == [0.3212, 0.3212]  # a new scene: no command yet
+    assert play(vary.Wire({"gripper": 0.0}, 1), steps) == [g for _c, g in steps]  # axis off: readings untouched
+    # the axis draws nothing and is left out of the per-axis streams, so every other axis keeps its own
+    assert "real_grip" not in vary.DRAWING and vary.DRAWING == sorted(k for k in vary.AXES if k != "real_grip")
+    both, alone = vary.Wire({"real_grip": 0.1494, "gripper": 0.01, "joint_rad": 0.001}, 5), vary.Wire({"gripper": 0.01, "joint_rad": 0.001}, 5)
+    a, b = obs(0.7), obs(0.7)
+    both.observation(a), alone.observation(b)
+    assert a["proprio"] == b["proprio"]
+
+
 @pytest.mark.parametrize("delay", [1, 2])
 def test_wire_delay(delay: int) -> None:
     wire = vary.Wire({"delay": delay}, 1)

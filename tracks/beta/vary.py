@@ -7,7 +7,8 @@ track beta's training mix) and the wider engine profile (lighting, tints, camera
 
 Where an axis acts:
   wire    on what crosses the policy API (class Wire, used by the evaluator's pass-through): commanded target
-          jitter, joint / gripper reading noise, pixel noise, brightness, JPEG quality, reading delay
+          jitter, joint / gripper reading noise, pixel noise, brightness, JPEG quality, reading delay, the real
+          gripper's reading of a held part
   engine  inside the organisers' engine (configure(), then any TabletopEnv, or this file as a drop-in for
           `python -m rc_engine`): arm start offset, part mass and friction, pad friction, wrist camera pose, wider
           part start positions, clustered / heavy / piled clutter, fixture colour, mishap starts
@@ -50,6 +51,14 @@ PADS = ("gripper/left_pad1", "gripper/right_pad1")
 FIELDS = ("body_mass", "body_inertia", "body_subtreemass", "body_invweight0", "dof_invweight0", "dof_M0",
           "actuator_acc0", "geom_friction")
 KIT_CLUTTER = ("nut_m12", "nut_m16", "nut_m20", "washer_m12", "washer_m16", "washer_m20")
+# The simulator's gripper: reading (0..1) -> gap between the pads (m). Copied from the policy's own table,
+# rcpolicy/gripper.py (_O, _GAP, gap_for_opening) of the public build sub-25. Used by the real_grip wire axis.
+GRIP_O = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0)
+GRIP_GAP = (-0.0003, -0.0001, 0.0109, 0.0267, 0.0423, 0.0576, 0.0727, 0.1014, 0.1274)
+GRIP_HELD, GRIP_STILL = 0.03, 0.005  # real_grip: fingers this far short of the command, and this still, hold a part
+# Axes that draw random numbers, in the order that gives each its own stream. An axis marked "draws": false in
+# vary.json is left out, so adding one never moves the streams of the others.
+DRAWING = sorted(k for k, v in AXES.items() if v.get("draws", True))
 
 CFG: dict[str, float] = {}   # the engine axes in force (configure)
 DRAWN: dict[str, Any] = {}   # what the last reset drew
@@ -59,7 +68,12 @@ _home: tuple[float, ...] | None = None  # the shifted home of the reset in progr
 
 
 def _rng(seed: int, key: str) -> np.random.Generator:
-    return np.random.default_rng([int(seed), SALT, sorted(AXES).index(key)])
+    return np.random.default_rng([int(seed), SALT, DRAWING.index(key)])
+
+
+def gap_for_opening(o: float) -> float:
+    """Pad gap (m) of the simulator's gripper at reading `o` (rcpolicy/gripper.py)."""
+    return float(np.interp(o, GRIP_O, GRIP_GAP))
 
 
 # ------------------------------------------------------------------------------------------------- wire
@@ -78,9 +92,18 @@ class Wire:
         self.prev = np.zeros(6)
         self.gains = {c: 1.0 + self.cfg.get("gain", 0.0) * self.rng.standard_normal() for c in CAMS}
         self.line: list[tuple[dict, dict]] = []
+        self.grip_cmd: float | None = None   # real_grip: the last commanded gripper value
+        self.grip_seen: float | None = None  # real_grip: the engine's reading in the previous observation
 
     def action(self, action: dict) -> None:
-        """Jitter n_k on the commanded target: sent as delta + n_k - n_(k-1), so it does not accumulate."""
+        """Jitter n_k on the commanded target: sent as delta + n_k - n_(k-1), so it does not accumulate.
+        real_grip: remember the last commanded gripper value (of a chunk: its last action)."""
+        if self.cfg.get("real_grip"):
+            try:
+                last = (action["actions"] if action["type"] == "action_chunk" else [action])[-1]
+                self.grip_cmd = min(1.0, max(0.0, float(last["gripper"])))  # the engine clamps it the same way
+            except (KeyError, IndexError, TypeError, ValueError):
+                pass  # a malformed action is the engine's to refuse: the last command stands
         if "track_rad" not in self.cfg:
             return
         for a in (action["actions"] if action["type"] == "action_chunk" else [action]):
@@ -97,8 +120,25 @@ class Wire:
         Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(buf, "JPEG", quality=int(self.cfg.get("jpeg", 90)))
         return base64.b64encode(buf.getvalue()).decode()
 
+    def _real_grip(self, obs: dict) -> None:
+        """The real gripper's number for a held part (issue #50). The simulator's fingers stopped by a part read
+        opening_for_gap(width) (0.321 on a 30 mm shank); the real sensor reads width / 149.4 mm (0.203). Fingers
+        are taken as stopped by a part when the reading is more than GRIP_HELD above the last command and moved by
+        less than GRIP_STILL since the previous observation (one observation per /step, so per chunk: the first
+        reading after the fingers stop is still the simulator's). Free fingers read the same in both. No random
+        draw; the reading is replaced before the delay line and the additive gripper noise."""
+        pr = obs["proprio"] = dict(obs["proprio"])
+        g = float(pr["gripper"])
+        held = (self.grip_cmd is not None and self.grip_seen is not None
+                and g - self.grip_cmd > GRIP_HELD and abs(g - self.grip_seen) < GRIP_STILL)
+        self.grip_seen = g
+        if held:
+            pr["gripper"] = float(np.clip(gap_for_opening(g) / self.cfg["real_grip"], 0.0, 1.0))
+
     def observation(self, obs: dict) -> None:
         cfg = self.cfg
+        if cfg.get("real_grip"):
+            self._real_grip(obs)
         if cfg.get("delay"):  # the policy reads the cameras and joints of `delay` steps ago
             self.line = (self.line + [(obs["images"], obs["proprio"])])[-(int(cfg["delay"]) + 1):]
             obs["images"], obs["proprio"] = dict(self.line[0][0]), dict(self.line[0][1])
