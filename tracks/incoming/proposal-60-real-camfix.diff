@@ -1,0 +1,43 @@
+--- a/rcpolicy/robot.py
++++ b/rcpolicy/robot.py
+@@ -75,6 +75,7 @@
+ 
+     def set_real_camera(self, on: bool) -> None:
+         self.real_cam = bool(on)
++        self.cam_fix = None
+         if self.real_cam:
+             os.environ['SK_STANDSTEP'] = '0.02'
+         self.K_wrist = (self._K_real if self.real_cam else self._K_model).copy()
+@@ -95,6 +96,8 @@
+         if self.real_cam:
+             _m = self.data.xmat[self._tool0].reshape(3, 3)
+             pos, _l = (self.data.xpos[self._tool0] + _m @ self._real_p, _m @ self._real_R)
++        if getattr(self, 'cam_fix', None) is not None:
++            _l = _l @ self.cam_fix
+         return (pos, _l)
+ 
+     def silhouette(self, q, K, cam_pos, cam_R, shape, grow: float=1.2) -> np.ndarray:
+--- a/rcpolicy/perception.py
++++ b/rcpolicy/perception.py
+@@ -630,6 +630,21 @@
+             fixture, iou = _8(img, _re, K, _ge, _be)
+         if self.robot.real_cam:
+             self.log(f'[perc] real arm: fixture fit {(np.round(fixture, 4) if fixture else None)} iou {iou:.3f}; using the nominal pose')
++            if fixture is not None and iou >= 0.85 and os.environ.get('RCP_REALCAMFIX', '0') == '1':
++                from .robot import TABLE_Z as _tz
++                _zf = _tz + 0.02
++                _ua = np.array([fixture[0], fixture[1], _zf]) - _ge
++                _ub = np.array([G.NOMINAL[0], G.NOMINAL[1], _zf]) - _ge
++                _ua, _ub = (_ua / np.linalg.norm(_ua), _ub / np.linalg.norm(_ub))
++                _v = np.cross(_ua, _ub)
++                _s2 = float(_v @ _v)
++                if _s2 > 1e-12:
++                    _vx = np.array([[0, -_v[2], _v[1]], [_v[2], 0, -_v[0]], [-_v[1], _v[0], 0]])
++                    _dr = np.eye(3) + _vx + _vx @ _vx * ((1 - float(_ua @ _ub)) / _s2)
++                    _cf = _be.T @ _dr @ _be
++                    self.robot.cam_fix = _cf if self.robot.cam_fix is None else self.robot.cam_fix @ _cf
++                    self.log(f'[perc] real arm: camera turned by {math.degrees(math.asin(min(1.0, _s2 ** 0.5))):.2f} deg so the fixture fit lands on nominal')
++                    img, _re, _ge, _be = self.look(obs)
+             fixture = G.NOMINAL
+         _te = None
+         if fixture is not None and self._lc_on('FIX'):
