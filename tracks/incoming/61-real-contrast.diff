@@ -1,0 +1,26 @@
+--- a/rcpolicy/perception.py
++++ b/rcpolicy/perception.py
+@@ -129,6 +129,12 @@
+     sat, _zb = (float(hsv_img[..., 1][m].mean()), float(hsv_img[..., 2][m].mean()))
+     if sat >= _h or not _j[0] < _zb < _j[1]:
+         return False
++    _ct = float(os.environ.get('RCP_REALCONTRAST', '0') or 0)
++    if _ct > 0:
++        _rg = cv2.dilate(m.astype(np.uint8), np.ones((11, 11), np.uint8)).astype(bool) & ~m
++        _vv = hsv_img[..., 2].astype(float)
++        if _rg.any() and _zb - float(_vv[_rg].mean()) < _ct and float(_vv[m].std()) < 45.0:
++            return False
+     rng = float(np.linalg.norm(np.asarray(cam_pos) - np.asarray(pos)))
+     return inst['px'] * (rng / K[0, 0]) ** 2 >= _g
+ 
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -119,7 +119,7 @@
+         out, self.buf = (self.buf[:_a], self.buf[_a:])
+         return out
+     act_time = 0.0
+-    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_RETIME=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3+RCP_TRAYDROP=0.02+RCP_REALNUT30=1'
++    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_RETIME=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3+RCP_TRAYDROP=0.02+RCP_REALNUT30=1+RCP_REALCONTRAST=15'
+     TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1;bolt_to_tray:RCP_RETIME=1;2:RCP_RETIME=1'
+ 
+     def _apply_task_flags(self, task_id) -> None:
