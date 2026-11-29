@@ -1431,10 +1431,16 @@ def _verify_candidate(ctl: Ctl, sim, mode: str, cur_goal, rest_goals: list, para
     return nom
 
 
+_PS_TWIN_STATE = {"last_step": -1, "used": 0.0}
+
+
 def _search_boundary(ctl: Ctl, sc: Scene, mode: str, cur_goal, rem_goals: list, ordered: bool,
                      cur_params: dict | None, rem_boundaries: int) -> tuple[list, dict | None]:
     import time as _t
     budget_total = float(os.environ.get("RC_PHASE_SEARCH_BUDGET", "26.0"))
+    call_cap = getattr(ctl, "_ps_call_cap", None)
+    if call_cap is not None:
+        budget_total = min(budget_total, float(call_cap))
     used = float(getattr(ctl, "search_time_s", 0.0))
     left = budget_total - used
     if left < 1.5:
@@ -1555,6 +1561,8 @@ def _search_boundary(ctl: Ctl, sc: Scene, mode: str, cur_goal, rem_goals: list, 
         return best_order, best_params
     finally:
         ctl.search_time_s = float(getattr(ctl, "search_time_s", 0.0)) + (_t.perf_counter() - t0)
+        if getattr(ctl.env.task, "task_id", None) == "twin":
+            _PS_TWIN_STATE["used"] = ctl.search_time_s
 
 
 def _expert_phase_search(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] | None = None) -> None:
@@ -1568,7 +1576,14 @@ def _expert_phase_search(ctl: Ctl, ordered: bool | None = None, goal_order: list
     elif not ordered:
         goals.sort(key=lambda g: default_goal_rank(env, sc, g))
 
-    ctl.search_time_s = 0.0
+    if getattr(env.task, "task_id", None) == "twin":
+        if env.step_count < _PS_TWIN_STATE["last_step"]:
+            _PS_TWIN_STATE["used"] = 0.0
+        _PS_TWIN_STATE["last_step"] = env.step_count
+        ctl.search_time_s = _PS_TWIN_STATE["used"]
+        ctl._ps_call_cap = ctl.search_time_s + 5.0
+    else:
+        ctl.search_time_s = 0.0
     rem = [g for g in goals if not env._goal_ok(g)]
     cur_params = None
     rem, cur_params = _search_boundary(ctl, sc, "full", None, rem, ordered, cur_params, max(1, 2 * len(rem)))
