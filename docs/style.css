@@ -365,3 +365,5 @@ html { font-size: 1.111vw; }
 /* VLA chart: the scripted line draws itself left to right when it appears */
 #s-bets .sline { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.6s linear; }
 #s-bets:not([data-step="0"]) .sline { stroke-dashoffset: 0; }
+#s-bets .sline ~ g { opacity: 0; transition: opacity .4s; }
+#s-bets:not([data-step="0"]) .sline ~ g { opacity: 1; transition-delay: 2.4s; }
