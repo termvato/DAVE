@@ -1,0 +1,30 @@
+--- a/rcpolicy/robot.py
++++ b/rcpolicy/robot.py
+@@ -35,6 +35,8 @@
+ REAL_CAM_POS_TOOL0 = (-0.06888, -0.11256, 0.06864)
+ REAL_CAM_QUAT_TOOL0 = (-0.18411, -0.96407, 0.18776, 0.03781)
+ REAL_GRIPPER_START_MAX = 0.9
++SIM_START_Q = (-2.9320279878138145, -1.2789594204432009, -2.0761594414730618, -1.3655259247614349, 1.5704740055981032, 0.615173306957949)
++SIM_START_V = (4.56633460620384e-07, 4.05467657752886e-06, 1.5701697281936178e-05, 6.805549742961927e-06, 1.1893476546056227e-07, -3.04591202161808e-09)
+ 
+ class Robot:
+ 
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -152,6 +152,16 @@
+         except Exception:
+             g0 = 1.0
+         real = obs.get('step', 0) == 0 and 0.5 < g0 < REAL_GRIPPER_START_MAX
++        if not real and obs.get('step', 0) == 0 and (os.environ.get('RCP_REALQ0', '0') == '1'):
++            try:
++                from .robot import SIM_START_Q, SIM_START_V
++                dq0 = float(np.max(np.abs(np.asarray(obs['proprio']['joint_pos'], float) - np.asarray(SIM_START_Q))))
++                dv0 = float(np.max(np.abs(np.asarray(obs['proprio'].get('joint_vel', SIM_START_V), float) - np.asarray(SIM_START_V))))
++                if dq0 < 0.05 and (dq0 > 3e-06 or dv0 > 0.0002):
++                    real = True
++                    self.log(f'[agent] real arm (first joint reading {dq0:.2e} rad, velocity {dv0:.2e} rad/s off the simulator start)')
++            except Exception:
++                pass
+         self.robot.set_real_camera(real)
+         self._real_off = set()
+         from . import c2plan as _c2
