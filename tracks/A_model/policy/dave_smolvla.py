@@ -31,6 +31,9 @@ LIMITS = np.array([6.28319, 6.28319, 2.792526803190927, 6.28319, 6.28319, 6.2831
 N_EXEC = int(os.environ.get("DAVE_N_EXEC", "16"))  # actions returned per /act call (1..16)
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 CAMS = ("wrist", "left", "right")
+# FLUX 3 Action's DROID checkpoint (a LoRA adapter in /weights/flux_adapter, tracks/F_train/modal_flux.py): its camera
+# names, and 8 state/action channels = 7 joints + gripper CLOSED fraction. Ours: 6 joints + gripper OPEN fraction.
+DROID_VIEW = {"wrist_image_left": "wrist", "exterior_image_1_left": "left", "exterior_image_2_left": "right"}
 # Gripper calibration, real data -> sim: on the real arm "open" reads and is commanded as 0.8 (sim: 1.0), and grasps
 # are often commanded at 0.3-0.4 against the part (force-limited real gripper). The sim gripper is position-driven, so
 # a partial command may not squeeze. State in: sim opening x GRIP_IN_SCALE. Command out: < GRIP_THRESH -> 0 (close
@@ -98,7 +101,8 @@ class DaveSmolVLA(Policy):
 
         t0 = time.perf_counter()
         w = weights_dir()
-        if not (w / "config.json").is_file() or not (w / "model.safetensors").is_file():
+        root = w / "flux_adapter" if (w / "flux_adapter" / "adapter_config.json").is_file() else w
+        if root == w and (not (w / "config.json").is_file() or not (w / "model.safetensors").is_file()):
             raise RuntimeError(f"{w} has no config.json / model.safetensors")
         _p("python", sys.version.split()[0], platform.machine(), "cpus", os.cpu_count(),
            "| memory.max", _read("/sys/fs/cgroup/memory.max"))
@@ -122,7 +126,7 @@ class DaveSmolVLA(Policy):
         dev = "cuda" if torch.cuda.is_available() else "cpu"
         _p("torch", torch.__version__, "cuda", torch.version.cuda,
            torch.cuda.get_device_name(0) if dev == "cuda" else "cpu")
-        cfg = PreTrainedConfig.from_pretrained(str(w))
+        cfg = PreTrainedConfig.from_pretrained(str(root))
         cfg.device = dev
         overrides: dict[str, Any] = {"device_processor": {"device": dev}}
         if cfg.type == "smolvla":
@@ -140,10 +144,18 @@ class DaveSmolVLA(Policy):
             cfg.pretrained_backbone_weights = None
         if hasattr(cfg, "compile_model"):
             cfg.compile_model = False
-        cfg.n_action_steps = max(cfg.n_action_steps, N_EXEC)
-        self.policy = get_policy_class(cfg.type).from_pretrained(str(w), config=cfg).to(dev).eval()
+        self.droid = cfg.type == "flux3"
+        if self.droid:  # the adapter names its complete base (/weights/flux_droid); same steps as LeRobot's factory
+            from peft import PeftConfig, PeftModel
+
+            adapter = PeftConfig.from_pretrained(str(root))
+            base = get_policy_class(cfg.type).from_pretrained(adapter.base_model_name_or_path)
+            self.policy = PeftModel.from_pretrained(base, str(root), config=adapter).to(dev).eval()
+        else:
+            cfg.n_action_steps = max(cfg.n_action_steps, N_EXEC)
+            self.policy = get_policy_class(cfg.type).from_pretrained(str(w), config=cfg).to(dev).eval()
         self.pre, self.post = make_pre_post_processors(
-            self.policy.config, pretrained_path=str(w), preprocessor_overrides=overrides)
+            self.policy.config, pretrained_path=str(root), preprocessor_overrides=overrides)
         self.dev = dev
         self.img_keys = [k for k in self.policy.config.input_features if k.startswith("observation.images.")]
         self.has_vel = "observation.velocity" in self.policy.config.input_features
@@ -166,6 +178,7 @@ class DaveSmolVLA(Policy):
         out = {}
         for key in self.img_keys:
             view = key.rsplit(".", 1)[-1]
+            view = DROID_VIEW.get(view, view)
             group = "images"
             if view.startswith("goal_"):  # goal views of the finished scene (Track B features goal_{wrist,left,right})
                 group, view = "goal", view[5:]
@@ -181,11 +194,9 @@ class DaveSmolVLA(Policy):
         import torch
 
         pr = obs["proprio"]
-        frame: dict[str, Any] = {
-            "observation.state": torch.tensor(list(pr["joint_pos"]) + [float(pr["gripper"]) * GRIP_IN_SCALE],
-                                              dtype=torch.float32),
-            "task": task,
-        }
+        grip = float(pr["gripper"]) * GRIP_IN_SCALE
+        state = list(pr["joint_pos"]) + ([0.0, 1.0 - grip] if self.droid else [grip])
+        frame: dict[str, Any] = {"observation.state": torch.tensor(state, dtype=torch.float32), "task": task}
         if self.has_vel:
             frame["observation.velocity"] = torch.tensor(pr.get("joint_vel") or [0.0] * 6, dtype=torch.float32)
         frame.update(self._images(obs, warm))
@@ -196,6 +207,8 @@ class DaveSmolVLA(Policy):
         a = chunk.detach().float().cpu().numpy()
         while a.ndim > 2:
             a = a[0]
+        if self.droid:
+            a = np.concatenate([a[:, :6], 1.0 - a[:, 7:8]], axis=1)
         if REL_MANUAL:
             a = a.copy()
             a[:, :6] += np.asarray(pr["joint_pos"], dtype=a.dtype)

@@ -114,6 +114,50 @@ def flux_x8(run: str, data: str, episodes: str, steps: int, batch: int, workers:
 TRAIN = {1: flux_x1, 4: flux_x4, 8: flux_x8}
 
 
+@app.function(volumes={"/vol": VOL}, cpu=4, memory=16384, secrets=[HF], timeout=3600)
+def package_flux(run: str, out: str, step: str = "last", ema: bool = True, n_exec: int = 8) -> dict:
+    """Checkpoint -> /vol/package/<out>, everything FLUX needs offline under /weights: flux_adapter/ (our LoRA and
+    heads, EMA weights by default), flux_droid/ (the complete DROID policy the adapter sits on), flux_base/ (the
+    frozen video encoder and text encoder), dave_policy.json (settings of tracks/A_model/policy/dave_smolvla.py)."""
+    from huggingface_hub import snapshot_download
+
+    VOL.reload()
+    dst = Path(f"/vol/package/{out}")
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(f"/vol/runs/{run}/checkpoints/{step}/pretrained_model{'_ema' if ema else ''}", dst / "flux_adapter")
+    snapshot_download(DROID, local_dir=str(dst / "flux_droid"),  # not variants/ (49 GB of other weight files)
+                      allow_patterns=["config.json", "model.safetensors", "policy_*", "LICENSE.md", "README.md"])
+    cfg = json.loads((dst / "flux_adapter" / "config.json").read_text())
+    body, _, rev = cfg["video_vae_id"].partition("@")
+    repo, _, vae_file = body.partition(":")
+    text_dir = cfg["text_encoder_id"].partition("@")[0].partition(":")[2]
+    snapshot_download(repo, revision=rev or None, allow_patterns=[vae_file, f"{text_dir}/*"],
+                      local_dir=str(dst / "flux_base"))
+    for name in ("flux_adapter", "flux_droid"):
+        path = dst / name / "config.json"
+        doc = json.loads(path.read_text())
+        doc["video_vae_id"] = f"/weights/flux_base/{vae_file}"
+        doc["text_encoder_id"] = f"/weights/flux_base/{text_dir}"
+        if name == "flux_adapter":
+            doc["pretrained_path"] = "/weights/flux_droid"
+        path.write_text(json.dumps(doc, indent=1))
+    path = dst / "flux_adapter" / "adapter_config.json"
+    doc = json.loads(path.read_text())
+    doc["base_model_name_or_path"], doc["revision"] = "/weights/flux_droid", None
+    path.write_text(json.dumps(doc, indent=1))
+    for cache in dst.rglob(".cache"):
+        shutil.rmtree(cache, ignore_errors=True)
+    (dst / "dave_policy.json").write_text(json.dumps({"task_text": "instruction", "n_exec": n_exec,
+                                                      "grip_in_scale": 1.0, "grip_thresh": -1.0}))
+    VOL.commit()
+    sizes = {d.name: round(sum(q.stat().st_size for q in d.rglob("*") if q.is_file()) / 1e9, 2)
+             for d in dst.iterdir() if d.is_dir()}
+    res = {"package": str(dst), "GB": sizes, "droid_vae_id_was": cfg["video_vae_id"]}
+    print(json.dumps(res, indent=1))
+    return res
+
+
 @app.local_entrypoint()
 def train(run: str, data: str = "eren_t1k", episodes: str = "cyan_episodes_ok.json", steps: int = 10000, batch: int = 2,
           workers: int = 8, gpus: int = 1, extra: str = ""):

@@ -469,7 +469,7 @@ print('RESULT', json.dumps({{'load_s': round(load_s, 1), 'act_ms': [round(x, 1) 
     return res
 
 
-@app.function(image=judged, volumes={"/vol": VOL}, gpu=["L40S", "A10G", "A100-40GB"], cpu=8, memory=65536,
+@app.function(image=judged, volumes={"/vol": VOL}, gpu=["L40S", "A100-80GB", "H100"], cpu=8, memory=65536,
               timeout=1800)
 def openloop(package: str, data: str = "eren_t1k", episode: int = 0, frames: str = "0,40,100"):
     """Open-loop check of a package: the contest wrapper's own prediction on frames of a training episode, next to
@@ -510,7 +510,12 @@ for t in [int(x) for x in '{frames}'.split(',')]:
     out.append(r)
 print('RESULT', json.dumps(out))
 """
-    env = {**os.environ, "RC_WEIGHTS_DIR": f"/vol/package/{package}", "HF_HUB_OFFLINE": "1",
+    if os.path.islink("/weights"):
+        os.remove("/weights")
+    elif os.path.isdir("/weights"):
+        os.rmdir("/weights")
+    os.symlink(f"/vol/package/{package}", "/weights")  # FLUX packages name their parts by /weights paths
+    env = {**os.environ, "RC_WEIGHTS_DIR": "/weights", "HF_HUB_OFFLINE": "1",
            "TRANSFORMERS_OFFLINE": "1", "PYTHONPATH": ""}
     r = subprocess.run([sys.executable, "-c", code], cwd="/tmp", env=env, capture_output=True, text=True)
     lines = (r.stdout + r.stderr).splitlines()
@@ -589,9 +594,13 @@ def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool, 
     if safety:
         eng_env["RC_SAFETY_STOP"] = "enforce"
     eng_args = ["--task-packs", packs] if packs else []
-    eng = subprocess.Popen([sys.executable, "-m", "rc_engine", "--port", "8090", *eng_args], cwd="/pk/engine", env=eng_env,
+    # the engine, with every safety-box violation printed (the runner only says "protective_stop", not which limit)
+    boot = ("import runpy, sys\nimport rc_engine.arm_limits as A\nplain = A.SafetyBox.check\n"
+            "def check(self, data):\n    r = plain(self, data)\n    if r: print('SAFETYBOX', r[0], round(float(r[1]), 3), flush=True)\n    return r\n"
+            "A.SafetyBox.check = check\nsys.argv = ['rc_engine'] + sys.argv[1:]\nrunpy.run_module('rc_engine', run_name='__main__')\n")
+    eng = subprocess.Popen([sys.executable, "-c", boot, "--port", "8090", *eng_args], cwd="/pk/engine", env=eng_env,
                            stdout=open("/tmp/engine.log", "w"), stderr=subprocess.STDOUT)
-    pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "PYTHONPATH": "/repo/rc_sdk:/repo"}
+    pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "PYTHONPATH": "/repo/rc_sdk:/repo", "DAVE_DEBUG_DIR": "/tmp/dbg"}
     if n_exec:
         pol_env["DAVE_N_EXEC_FORCE"] = str(n_exec)
     if code:  # any team build, served by the image's own rc_runtime loader as in judging
@@ -638,6 +647,8 @@ def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool, 
         out["error"] = "no result"
         out["runner_tail"] = (r.stdout + r.stderr)[-3000:]
     out["table"] = [ln for ln in r.stdout.splitlines() if ln.startswith("  ")][:20]
+    out["stops"] = [ln for ln in Path("/tmp/engine.log").read_text().splitlines() if ln.startswith("SAFETYBOX")]
+    out["traces"] = {t.parent.name: t.read_text().splitlines() for t in sorted(Path("/tmp/dbg").glob("*/trace.txt"))}
     plog = Path("/tmp/policy.log").read_text().splitlines()
     out["policy_log"] = ([ln for ln in plog if "[dave]" in ln][:6] if not code
                          else [ln for ln in plog if "/act" not in ln and "readyz" not in ln][-12:])
@@ -674,12 +685,13 @@ def _score_local(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,b
     jobs = [(package, t, ",".join(str(s) for s in seeds[i:i + per_container]), n_exec, safety, packs, code)
             for t in tasks.split(",") for i in range(0, len(seeds), per_container)]
     res = list(score_one.starmap(jobs, return_exceptions=True))
-    eps, errors = [], []
+    eps, errors, extra = [], [], []
     for r in res:
         if isinstance(r, Exception) or "error" in r:
             errors.append(str(r)[:600] if isinstance(r, Exception) else {k: r[k] for k in r if k != "episodes"})
             continue
         eps += r["episodes"]
+        extra.append({k: r.get(k) for k in ("task", "seeds", "stops", "traces")})
     summary = {"package": package, "code": code, "bank": bank, "n_exec": n_exec, "safety": safety,
                "errors": len(errors)}
     for t in tasks.split(","):
@@ -707,7 +719,7 @@ def _score_local(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,b
     name = label or f"{package}_{bank}_n{n_exec}{'_safe' if safety else ''}"
     (HERE / "outputs").mkdir(exist_ok=True)
     (HERE / "outputs" / f"score_{name}.json").write_text(json.dumps({"summary": summary, "episodes": eps,
-                                                                    "errors": errors}, indent=1))
+                                                                    "errors": errors, "extra": extra}, indent=1))
     print(json.dumps(summary, indent=1))
     if errors:
         print("ERRORS", json.dumps(errors[:3], indent=1)[:3000])
