@@ -557,7 +557,9 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
             try:
                 recentre_bolt(ctl, sc, name, seat_id)
             except ExpertFailure:
-                pass
+                if X.holding(ctl, name):
+                    X.release(ctl, 0.5)
+                    X.safe_retreat(ctl, 0.25)
     else:
         soft_release(ctl, 0.5)
         ctl.hold(2)
