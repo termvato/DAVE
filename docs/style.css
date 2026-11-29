@@ -378,3 +378,9 @@ html { font-size: 1.111vw; }
 .ub-s svg { width: 1.6rem; height: 1.6rem; flex: none; fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ub-s b { display: block; font-size: .92rem; line-height: 1.15; } .ub-s span { display: block; font-size: .7rem; line-height: 1.25; color: var(--dim); margin: .15rem 0; } .ub-s em { font-style: normal; font-size: .78rem; font-weight: 650; color: var(--c); }
 .ub-link { position: absolute; right: 5vw; bottom: 3.2vh; font-size: .9rem; }
+/* thank-you slide: credits used */
+.credits-wrap { width: min(62rem, 80vw); margin: 4vh auto 0; } .credits { width: 100%; display: block; } .credits text { font-family: var(--head); fill: #1f1e1d; } .credits text.dim { fill: #6b6a65; }
+.credits-title { font: 600 1.05rem var(--head); color: var(--dim); text-align: left; margin-bottom: .6vh; }
+.credits-cap { font: italic 1.3rem var(--serif); color: var(--accent); margin-top: .8vh; }
+#s-thanks .thanks { font-size: 3.2vw; } #s-thanks .thanks2 { font-size: 1.9vw; margin-top: 1.5vh; }
+#s-thanks .credits-wrap { margin-top: 2.5vh; } #s-thanks .sub { margin-top: 1.5vh; }
