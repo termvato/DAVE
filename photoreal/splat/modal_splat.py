@@ -65,6 +65,7 @@ gs_image = (modal.Image.from_registry("nvidia/cuda:12.4.1-devel-ubuntu22.04", ad
             .run_commands("pip install --no-build-isolation git+https://github.com/nerfstudio-project/gsplat.git@v1.5.3"))
 colmap_image = modal.Image.from_registry("colmap/colmap:latest", add_python="3.11").pip_install("numpy<2", "opencv-python-headless")
 V = Path("/vol")
+CALLS = REPO / "tmp/splat/calls.json"  # detached training call ids (local)
 S = V / "splat"
 
 
@@ -302,7 +303,8 @@ def register(anchor_step: int = 2) -> dict:
 # ------------------------------------------------------------------ train (GPU gsplat)
 DEFAULT_CFG = {"steps": 30000, "cap_max": 1_500_000, "sh_degree": 2, "depth_w": 0.1, "depth_until": 1.0,
                "appearance": 1, "antialiased": 1, "ssim_w": 0.2, "opacity_reg": 0.01, "scale_reg": 0.01,
-               "video": 1, "lidar_sources": "c1,c2", "max_side": 1600, "eval_every": 8, "noise_lr": 5e5, "pose_opt": 1, "pose_lr": 1e-5}
+               "video": 1, "lidar_sources": "c1,c2", "max_side": 1600, "eval_every": 8, "noise_lr": 5e5, "pose_opt": 1, "pose_lr": 1e-5,
+               "linear": 1}
 
 
 @app.function(image=gs_image, gpu="L40S", cpu=8, memory=65536, volumes={"/vol": vol}, timeout=6 * 3600)
@@ -375,7 +377,8 @@ def train(name: str, overrides: dict) -> dict:
         "scales": torch.nn.Parameter(torch.log(knn)[:, None].repeat(1, 3)),
         "quats": torch.nn.Parameter(F.normalize(torch.rand(N, 4, device=dev), dim=-1)),
         "opacities": torch.nn.Parameter(torch.logit(torch.full((N,), 0.5, device=dev))),
-        "sh0": torch.nn.Parameter(((rgb - 0.5) / C0)[:, None, :]),
+        "sh0": torch.nn.Parameter((((torch.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+                                     if cfg["linear"] else rgb) - 0.5) / C0)[:, None, :]),
         "shN": torch.nn.Parameter(torch.zeros(N, K_sh - 1, 3, device=dev)),
     })
     lrs = {"means": 1.6e-4 * scene_scale, "scales": 5e-3, "quats": 1e-3, "opacities": 5e-2, "sh0": 2.5e-3, "shN": 2.5e-3 / 20}
@@ -420,7 +423,11 @@ def train(name: str, overrides: dict) -> dict:
                                    torch.sigmoid(params["opacities"]), colors, vm[None], view["K"][None],
                                    view["W"], view["H"], sh_degree=sh_deg, render_mode="RGB+ED", rasterize_mode=mode,
                                    packed=False)
-        return r[0, ..., :3], r[0, ..., 3], info
+        rgb = r[0, ..., :3]
+        if cfg["linear"]:  # composited in linear light (as the browser's scene pass), compared in sRGB
+            x = rgb.clamp_min(0)
+            rgb = torch.where(x <= 0.0031308, 12.92 * x, 1.055 * x.clamp_min(1e-8) ** (1 / 2.4) - 0.055)
+        return rgb, r[0, ..., 3], info
 
     def ssim(x, y):  # x, y: 1x3xHxW in 0..1, 11 px Gaussian window
         g = torch.exp(-(torch.arange(11, device=dev) - 5.0) ** 2 / (2 * 1.5 ** 2))
@@ -599,7 +606,9 @@ def render_ply(name: str, ply: str, cams_rel: str, frames: list[int], scale: flo
     g = lambda *k: torch.tensor(np.stack([v[x] for x in k], 1), device="cuda")
     nrest = len([n for n in v.dtype.names if n.startswith("f_rest_")])
     deg = int(round((nrest // 3 + 1) ** 0.5)) - 1
-    sh = torch.cat([g("f_dc_0", "f_dc_1", "f_dc_2")[:, None], g(*[f"f_rest_{j}" for j in range(nrest)]).view(-1, 3, nrest // 3).permute(0, 2, 1)], 1)
+    sh = g("f_dc_0", "f_dc_1", "f_dc_2")[:, None]
+    if nrest:
+        sh = torch.cat([sh, g(*[f"f_rest_{j}" for j in range(nrest)]).view(-1, 3, nrest // 3).permute(0, 2, 1)], 1)
     cams = cams or json.loads((V / "repo" / cams_rel).read_text())["frames"]
     out = {}
     for f in frames:
@@ -610,7 +619,11 @@ def render_ply(name: str, ply: str, cams_rel: str, frames: list[int], scale: flo
         r, _, _ = rasterization(g("x", "y", "z"), g("rot_0", "rot_1", "rot_2", "rot_3"), torch.exp(g("scale_0", "scale_1", "scale_2")),
                                 torch.sigmoid(torch.tensor(v["opacity"], device="cuda")), sh, vm[None], K[None], W, H, sh_degree=deg,
                                 rasterize_mode=mode)
-        im = (r[0].clamp(0, 1).cpu().numpy()[:, :, ::-1] * 255).astype(np.uint8)
+        x = r[0].clamp(0, 1)
+        res = S / "out" / name / "result.json"
+        if res.exists() and json.loads(res.read_text())["cfg"].get("linear"):  # linear-light splat -> sRGB
+            x = torch.where(x <= 0.0031308, 12.92 * x, 1.055 * x.clamp_min(1e-8) ** (1 / 2.4) - 0.055)
+        im = (x.cpu().numpy()[:, :, ::-1] * 255).astype(np.uint8)
         out[f"gsplat_{f:04d}.png"] = cv2.imencode(".png", im)[1].tobytes()
     return out
 
@@ -641,9 +654,12 @@ def video_masks(data: Path, names: list[str]) -> None:
 # ------------------------------------------------------------------ local entry
 def main() -> None:
     cmd, rest = sys.argv[1], sys.argv[2:]
-    if cmd == "upload":
+    if cmd == "upload":  # upload [<local ply> <run name>]: the venue video, or a PLY for render_ply checks
         with vol.batch_upload(force=True) as b:
-            b.put_file(str(REPO / "capture/video/robotics_hackathon.mp4"), "/splat/video/robotics_hackathon.mp4")
+            if rest:
+                b.put_file(rest[0], f"/splat/out/{rest[1]}/{Path(rest[0]).name}")
+            else:
+                b.put_file(str(REPO / "capture/video/robotics_hackathon.mp4"), "/splat/video/robotics_hackathon.mp4")
         print("uploaded the venue video to /splat/video/")
         return
     if cmd == "fetch":
@@ -660,7 +676,24 @@ def main() -> None:
         print(f"fetched to {dst}")
         return
     t0 = time.time()
-    with modal.enable_output(), app.run():
+    if cmd == "cancel":  # cancel <name ...>: detached trainings
+        calls = json.loads(CALLS.read_text())
+        for n in rest:
+            modal.FunctionCall.from_id(calls.pop(n)).cancel()
+            print("cancelled", n)
+        CALLS.write_text(json.dumps(calls, indent=1))
+        return
+    if cmd == "poll":  # results of detached trainings (ids in tmp/splat/calls.json); prints those finished
+        calls = json.loads(CALLS.read_text())
+        for n, cid in calls.items():
+            try:  # the only way Modal reports "not finished yet" on a non-blocking get
+                r = modal.FunctionCall.from_id(cid).get(timeout=0)
+            except TimeoutError:
+                print(n, "running")
+                continue
+            print(n, json.dumps({k: r[k] for k in ("train_seconds", "kept", "ply_mb", "heldout")}, indent=1))
+        return
+    with modal.enable_output(), app.run(detach=cmd == "train"):
         if cmd == "prep":
             print(prep.remote(*rest))
         elif cmd == "render_ply":  # render_ply <name> <ply> <cams json rel to repo> <frames> <out dir> [mode]
@@ -695,9 +728,11 @@ def main() -> None:
                     runs[-1][1][k] = v if isinstance(DEFAULT_CFG[k], str) else type(DEFAULT_CFG[k])(float(v))
                 else:
                     runs.append((a, {}))
-            calls = [train.spawn(n, o) for n, o in runs]
-            for c in calls:
-                print(json.dumps(c.get(), indent=1))
+            # Detached: the runs survive a dropped connection (an outage killed three before); poll for results.
+            calls = {n: train.spawn(n, o).object_id for n, o in runs}
+            CALLS.parent.mkdir(parents=True, exist_ok=True)
+            CALLS.write_text(json.dumps({**(json.loads(CALLS.read_text()) if CALLS.exists() else {}), **calls}, indent=1))
+            print(f"spawned {list(calls)}; poll with: uv run modal_splat.py poll")
         else:
             raise SystemExit(__doc__)
     print(f"wall {time.time() - t0:.0f} s")

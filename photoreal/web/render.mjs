@@ -31,6 +31,7 @@ page.on("pageerror", (e) => { throw new Error(`page error: ${e?.message} ${e?.st
 const tl = Date.now();
 await page.goto(`http://127.0.0.1:${port}/?headless=1&states=${opt('states', 'states.json')}`);
 await page.waitForFunction(() => window.simReady === true, null, { timeout: 120000 });
+if (fixed.background === 2) await page.evaluate(() => window.sim.useSplat());  // the splat loads on demand
 const tLoad = Date.now() - tl;
 const backend = await page.evaluate(() => window.sim.backend);
 const adapter = await page.evaluate(async () => {
