@@ -56,6 +56,7 @@ KIT_CLUTTER = ("nut_m12", "nut_m16", "nut_m20", "washer_m12", "washer_m16", "was
 GRIP_O = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0)
 GRIP_GAP = (-0.0003, -0.0001, 0.0109, 0.0267, 0.0423, 0.0576, 0.0727, 0.1014, 0.1274)
 GRIP_HELD, GRIP_STILL = 0.03, 0.005  # real_grip: fingers this far short of the command, and this still, hold a part
+GRIP_DEAD = 2  # real_grip_rate: steps from a closing command to the first movement of the real fingers
 # Axes that draw random numbers, in the order that gives each its own stream. An axis marked "draws": false in
 # vary.json is left out, so adding one never moves the streams of the others.
 DRAWING = sorted(k for k, v in AXES.items() if v.get("draws", True))
@@ -83,6 +84,8 @@ class Wire:
     def __init__(self, cfg: dict[str, float], seed: int) -> None:
         if set(cfg) - WIRE:
             raise ValueError(f"not wire axes: {sorted(set(cfg) - WIRE)}")
+        if cfg.get("real_grip_rate") and not cfg.get("real_grip"):
+            raise ValueError("real_grip_rate needs real_grip")
         self.cfg = cfg
         self.rng = np.random.default_rng([seed, 0xDA7E])
         self.reset()
@@ -94,14 +97,19 @@ class Wire:
         self.line: list[tuple[dict, dict]] = []
         self.grip_cmd: float | None = None   # real_grip: the last commanded gripper value
         self.grip_seen: float | None = None  # real_grip: the engine's reading in the previous observation
+        self.grip_cmds: list[float] = []     # real_grip_rate: the gripper command of every step of the last chunk
+        self.grip_rep: float | None = None   # real_grip_rate: the reading reported last
+        self.grip_last: float | None = None  # real_grip_rate: the previous step's command
+        self.grip_age = GRIP_DEAD            # real_grip_rate: steps since the command last went down
 
     def action(self, action: dict) -> None:
         """Jitter n_k on the commanded target: sent as delta + n_k - n_(k-1), so it does not accumulate.
         real_grip: remember the last commanded gripper value (of a chunk: its last action)."""
         if self.cfg.get("real_grip"):
             try:
-                last = (action["actions"] if action["type"] == "action_chunk" else [action])[-1]
-                self.grip_cmd = min(1.0, max(0.0, float(last["gripper"])))  # the engine clamps it the same way
+                acts = action["actions"] if action["type"] == "action_chunk" else [action]
+                self.grip_cmds = [min(1.0, max(0.0, float(a["gripper"]))) for a in acts]  # clamped as the engine does
+                self.grip_cmd = self.grip_cmds[-1]
             except (KeyError, IndexError, TypeError, ValueError):
                 pass  # a malformed action is the engine's to refuse: the last command stands
         if "track_rad" not in self.cfg:
@@ -126,14 +134,31 @@ class Wire:
         are taken as stopped by a part when the reading is more than GRIP_HELD above the last command and moved by
         less than GRIP_STILL since the previous observation (one observation per /step, so per chunk: the first
         reading after the fingers stop is still the simulator's). Free fingers read the same in both. No random
-        draw; the reading is replaced before the delay line and the additive gripper noise."""
+        draw; the reading is replaced before the delay line and the additive gripper noise.
+        real_grip_rate: the REPORTED reading also closes as slowly as the real gripper: toward the real number
+        (here for any fingers short of the command, still or not) by at most the rate per step, from GRIP_DEAD
+        steps after the command went down. A rising reading passes at once (the real gripper opens faster than
+        the simulator's). The simulated fingers themselves are not slowed."""
+        rate = self.cfg.get("real_grip_rate")
         pr = obs["proprio"] = dict(obs["proprio"])
         g = float(pr["gripper"])
-        held = (self.grip_cmd is not None and self.grip_seen is not None
-                and g - self.grip_cmd > GRIP_HELD and abs(g - self.grip_seen) < GRIP_STILL)
+        short = self.grip_cmd is not None and g - self.grip_cmd > GRIP_HELD
+        still = self.grip_seen is not None and abs(g - self.grip_seen) < GRIP_STILL
         self.grip_seen = g
-        if held:
-            pr["gripper"] = float(np.clip(gap_for_opening(g) / self.cfg["real_grip"], 0.0, 1.0))
+        real = float(np.clip(gap_for_opening(g) / self.cfg["real_grip"], 0.0, 1.0)) if short and (still or rate) else g
+        if rate:
+            moving = 0
+            for c in self.grip_cmds:  # one per step played since the previous observation
+                self.grip_age = 0 if self.grip_last is not None and c < self.grip_last - 1e-9 else self.grip_age + 1
+                self.grip_last = c
+                moving += self.grip_age >= GRIP_DEAD
+            self.grip_cmds = []
+            if self.grip_rep is None or real >= self.grip_rep:
+                self.grip_rep = real
+            else:
+                self.grip_rep = max(real, self.grip_rep - rate * moving)
+            real = self.grip_rep
+        pr["gripper"] = real
 
     def observation(self, obs: dict) -> None:
         cfg = self.cfg
