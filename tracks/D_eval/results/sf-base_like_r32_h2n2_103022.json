@@ -1,0 +1,99 @@
+{
+ "report": {
+  "build": "sf-base",
+  "set": "like",
+  "reps": 32,
+  "round": null,
+  "wall_s": 213,
+  "frames": null,
+  "seeds": "stratified",
+  "noise": null,
+  "images": null,
+  "variants": {
+   "normal": {
+    "proxy": "INVALID (3 tasks errored)",
+    "proxy_interval95": null,
+    "proxy_worst_task": "INVALID (3 tasks errored)",
+    "public": {
+     "bolt_to_tray": 0.0,
+     "bolt_and_nut_to_fixture": 0.0
+    },
+    "groups": {
+     "H1": null,
+     "H2": 0.0,
+     "H3": null,
+     "H4": null
+    },
+    "groups_worst_task": {
+     "H1": null,
+     "H2": 0.0,
+     "H3": null,
+     "H4": null
+    },
+    "tasks": {
+     "hd_bolt_stand_tray": {
+      "group": "H2",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_stand_tray_m16": {
+      "group": "H2",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "s_stand_tray_m30": {
+      "group": "H2",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     }
+    },
+    "errors": [
+     {
+      "task": "hd_bolt_stand_tray",
+      "error": "RemoteError('')"
+     },
+     {
+      "task": "s_stand_tray_m16",
+      "error": "RemoteError('')"
+     },
+     {
+      "task": "s_stand_tray_m30",
+      "error": "RemoteError('')"
+     }
+    ]
+   }
+  }
+ },
+ "raw": [
+  "RemoteError('')",
+  "RemoteError('')",
+  "RemoteError('')"
+ ]
+}
