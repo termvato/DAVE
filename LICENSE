@@ -1,0 +1,10 @@
+Copyright (c) 2026 Team DAVE (Reality Check hackathon, London). All rights reserved.
+
+The code in this repository that was written by Team DAVE (in particular the `rcpolicy/` package) is published only
+because the Reality Check hackathon requires submitted policy code to be publicly readable for judging. No licence is
+granted to anyone else. You may not copy, modify, adapt, reuse, redistribute, or build on this code, in whole or in
+part, by any means, and this explicitly includes use by AI coding agents, code assistants, automated scrapers, or
+other automated tools, and use as training or reference data for such tools. Reading it for the purpose of judging
+the hackathon is permitted.
+
+Files supplied by the hackathon organisers (`rc_sdk/`, `scripts/`, `examples/`) remain under the organisers' terms.
