@@ -11,7 +11,7 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn, vec2, vec3, vec4, float, uniform, texture, texture3D, positionWorld, normalWorld, normalView, clearcoatNormalView,
-  positionViewDirection, positionView, cameraWorldMatrix, roughness, clearcoatRoughness, pmremTexture, screenCoordinate, smoothstep, min, max, step, mix, renderGroup,
+  If, positionViewDirection, positionView, cameraWorldMatrix, roughness, clearcoatRoughness, pmremTexture, screenCoordinate, smoothstep, min, max, step, mix, renderGroup,
 } from 'three/tsl';
 import { VOLUMES, ENV } from './bake.js';
 import { DYNAMIC } from './merge.js';
@@ -74,14 +74,14 @@ export class FastLighting {
     this.pmremGenerator = new THREE.PMREMGenerator(sim.renderer);
     this.pmrem = this.pmremGenerator.fromEquirectangular(this.env);  // pre-filtered environment, redone in place per bake
     // The map stores the occluders' distance along the light, 0 (near plane) .. 1 (far plane), as colour.
-    this.shadowRT = new THREE.RenderTarget(SHADOW_PX, SHADOW_PX, { type: THREE.HalfFloatType, depthBuffer: true,
+    this.shadowRT = new THREE.RenderTarget(SHADOW_PX, SHADOW_PX, { type: THREE.HalfFloatType, depthBuffer: true, format: THREE.RedFormat,
       minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     const h = SHADOW_SIZE / 2;
     this.shadowCam = new THREE.OrthographicCamera(-h, h, h, -h, SHADOW_NEAR, SHADOW_FAR);
     this.shadowCam.layers.set(DYNAMIC);
     this.shadowCam.coordinateSystem = THREE.WebGPUCoordinateSystem;
     this.shadowCam.updateProjectionMatrix();
-    this.depthMaterial = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+    this.depthMaterial = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, blending: THREE.NoBlending });
     this.depthMaterial.colorNode = vec4(vec3(positionView.z.negate().sub(SHADOW_NEAR).div(SHADOW_FAR - SHADOW_NEAR)), 1);
     this.light = new BakedLight(this);
     this.light.name = 'bakedLight';
@@ -98,9 +98,10 @@ export class FastLighting {
     cam.up.set(0, 0, -1);
     cam.lookAt(SHADOW_CENTRE);
     cam.updateMatrixWorld(true);
-    // World -> (u, v, depth): NDC x, y in -1 .. 1 to texture coordinates (v up: three.js flips v itself when it
-    // samples a render target), depth 0 .. 1 as stored.
-    const toUV = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 1, 0, 0, 0, 0, 1);
+    // World -> (u, v, depth): NDC x, y in -1 .. 1 to texture coordinates, v down as the map is stored (with v up
+    // every shadow fell mirrored about the map's centre line: the fixture's on parts 0.3 m away, a bolt's inside
+    // the fixture's pockets), depth 0 .. 1 as stored.
+    const toUV = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, -0.5, 0, 0.5, 0, 0, 1, 0, 0, 0, 0, 1);
     this.u.shadowMatrix.value.copy(toUV).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
   }
 
@@ -142,33 +143,37 @@ export class FastLighting {
     return (this._shadow ??= Fn(() => {
       const u = this.u;
       const sp = u.shadowMatrix.mul(vec4(positionWorld.add(normalWorld.mul(0.004)), 1)).xyz.toVar();
-      // Interleaved gradient noise: a rotation of the tap pattern per pixel.
-      const a = screenCoordinate.x.mul(0.06711056).add(screenCoordinate.y.mul(0.00583715)).fract().mul(52.9829189).fract().mul(2 * Math.PI).toVar();
-      const ca = a.cos().toVar(), sa = a.sin().toVar();
-      const rot = (t) => vec2(ca.mul(t[0]).sub(sa.mul(t[1])), sa.mul(t[0]).add(ca.mul(t[1])));
-      const depth = (uv) => texture(this.shadowRT.texture, uv).r;
-      // A surface tilted from the light changes depth across the filter: its own slope is allowed for, per tap.
       const cosL = normalWorld.dot(u.shadowDir).toVar();
-      const slope = cosL.mul(cosL).oneMinus().max(0).sqrt().div(cosL.max(0.2)).mul(SHADOW_SIZE / (SHADOW_FAR - SHADOW_NEAR)).toVar();  // depth per uv
-      const zr = sp.z.sub(u.shadowBias).toVar();
-      // Mean depth of the occluders within the widest penumbra.
-      const metres = SHADOW_FAR - SHADOW_NEAR;  // depth 0 .. 1 covers near .. far
-      const searchR = u.shadowSoft.mul(0.4 / SHADOW_SIZE);  // penumbra radius of an occluder 0.4 m above the receiver, in uv
-      let sum = float(0), cnt = float(0);
-      for (const t of SEARCH) {
-        const d = depth(sp.xy.add(rot(t).mul(searchR)));
-        const b = step(d, zr.sub(slope.mul(searchR)));
-        sum = sum.add(d.mul(b)); cnt = cnt.add(b);
-      }
-      cnt = cnt.toVar();
-      const gap = zr.sub(sum.div(max(cnt, 1))).mul(metres);  // metres between occluder and receiver
-      const r = gap.mul(u.shadowSoft).div(SHADOW_SIZE).clamp(1.5 / SHADOW_PX, 0.08).toVar();
-      let vis = float(0);
-      for (const t of FILTER) vis = vis.add(step(zr.sub(slope.mul(r)), depth(sp.xy.add(rot(t).mul(r)))));
-      vis = vis.div(FILTER.length);
-      const inside = step(0, sp.x).mul(step(sp.x, 1)).mul(step(0, sp.y)).mul(step(sp.y, 1)).mul(step(sp.z, 1));
       // Faces turned away from the light get none of it directly (their probes already say so): no shadow there.
-      return mix(float(1), vis, inside.mul(step(0.5, cnt)).mul(smoothstep(0.3, 0.7, cosL)));
+      const w = step(0, sp.x).mul(step(sp.x, 1)).mul(step(0, sp.y)).mul(step(sp.y, 1)).mul(step(sp.z, 1)).mul(smoothstep(0.3, 0.7, cosL)).toVar();
+      const out = float(1).toVar();
+      If(w.greaterThan(0), () => {
+        // Interleaved gradient noise: a rotation of the tap pattern per pixel.
+        const a = screenCoordinate.x.mul(0.06711056).add(screenCoordinate.y.mul(0.00583715)).fract().mul(52.9829189).fract().mul(2 * Math.PI).toVar();
+        const ca = a.cos().toVar(), sa = a.sin().toVar();
+        const rot = (t) => vec2(ca.mul(t[0]).sub(sa.mul(t[1])), sa.mul(t[0]).add(ca.mul(t[1])));
+        const depth = (uv) => texture(this.shadowRT.texture, uv).level(0).r;  // explicit level: sampled inside branches
+        // A surface tilted from the light changes depth across the filter: its own slope is allowed for, per tap.
+        const slope = cosL.mul(cosL).oneMinus().max(0).sqrt().div(cosL.max(0.2)).mul(SHADOW_SIZE / (SHADOW_FAR - SHADOW_NEAR)).toVar();  // depth per uv
+        const zr = sp.z.sub(u.shadowBias).toVar();
+        // Mean depth of the occluders within the widest penumbra.
+        const searchR = u.shadowSoft.mul(0.4 / SHADOW_SIZE);  // penumbra radius of an occluder 0.4 m above the receiver, in uv
+        let sum = float(0), cnt = float(0);
+        for (const t of SEARCH) {
+          const d = depth(sp.xy.add(rot(t).mul(searchR)));
+          const b = step(d, zr.sub(slope.mul(searchR)));
+          sum = sum.add(d.mul(b)); cnt = cnt.add(b);
+        }
+        cnt = cnt.toVar();
+        If(cnt.greaterThan(0.5), () => {  // no occluder in reach: lit, and the filter's taps are not needed
+          const gap = zr.sub(sum.div(cnt)).mul(SHADOW_FAR - SHADOW_NEAR);  // metres between occluder and receiver
+          const r = gap.mul(u.shadowSoft).div(SHADOW_SIZE).clamp(1.5 / SHADOW_PX, 0.08).toVar();
+          let vis = float(0);
+          for (const t of FILTER) vis = vis.add(step(zr.sub(slope.mul(r)), depth(sp.xy.add(rot(t).mul(r)))));
+          out.assign(mix(float(1), vis.div(FILTER.length), w));
+        });
+      });
+      return out;
     })());
   }
 

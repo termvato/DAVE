@@ -58,7 +58,7 @@ export function robotMaterial(g, body, rgb, std, meta) {
     case 'fixtureText': return std({ color: srgb(80, 178, 202), roughness: 0.6 });  // tone on tone  // engraved in the body colour
     // Grey PLA: real (134, 135, 126) left frame 7, (120, 131, 136) wrist frame 2.
     // Between the crop medians above and the audit's wrist reading (170, 177, 184) (judge round 1: too dark).
-    case 'part': return std({ color: srgb(130, 133, 134), roughness: 0.7 });  // matte PLA (judge round 5)
+    case 'part': return std({ color: srgb(176, 180, 182), roughness: 0.7 });  // matte PLA (judge round 5)
     // Mount bracket: black on the real arm (judge round 4); its purple collar is added in addRobotExtras.
     case 'wristMount': return std({ color: srgb(26, 26, 27), roughness: 0.4, clearcoat: 0.2 });
     case 'gripperGrey': return std({ color: srgb(60, 61, 64), roughness: 0.4, metalness: 0.5 });

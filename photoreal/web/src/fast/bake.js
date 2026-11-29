@@ -266,8 +266,12 @@ export class FastBake {
     const bake = { key, volumes, env, shadow, ms: { prepare: Math.round(t1 - t0), volumes: Math.round(t2 - t1), shadowProbe: Math.round(t3 - t2),
       env: Math.round(performance.now() - t3), total: Math.round(performance.now() - t0) } };
     console.log(`fast bake: ${JSON.stringify({ ...bake.ms, filled: volumes.map((v) => v.filled), shadow })}`);
-    this.cache.set(key, bake);
-    if (this.cache.size > 16) this.cache.delete(this.cache.keys().next().value);  // about 10 MB per bake: keep the last 16
+    this.put(bake);
     return bake;
+  }
+
+  put(bake) {
+    this.cache.set(bake.key, bake);
+    if (this.cache.size > 16) this.cache.delete(this.cache.keys().next().value);  // about 10 MB per bake: keep the last 16
   }
 }

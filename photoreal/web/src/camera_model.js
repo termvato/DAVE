@@ -61,7 +61,7 @@ export function cameraModel(hdrColor, cameraName, sim) {
   // (as auto_gains() in camera/apply_camera.py).
   let mean = vec3(0);
   for (let j = 0; j < 7; j++) for (let i = 0; i < 12; i++) mean = mean.add(tex.sample(vec2((i + 0.5) / 12, (j + 0.5) / 7)).rgb);
-  mean = max(mean.div(84), vec3(1e-6));
+  mean = max(mean.div(84), vec3(1e-6)).toVertexStage();  // the same for every pixel: 84 taps per vertex, not per pixel
   const a = cam.auto;
   const M = max(dot(mean, vec3(0.2126, 0.7152, 0.0722)), float(1e-6));
   const ae = float(a.ref_luma).div(M).pow(a.alpha);

@@ -496,16 +496,30 @@ export class CellSim {
       fastPass.setMRT(mrt({ output, normal: packNormalToRGB(normalView) }));
       fastPass.getTexture('normal').type = THREE.UnsignedByteType;
       const fastColor = fastPass.getTextureNode('output'), fastNormal = fastPass.getTextureNode('normal');
-      const occlusion = ao(fastPass.getTextureNode('depth'), sample((c) => unpackRGBToNormal(fastNormal.sample(c))), this.active);
+      const depthTex = fastPass.getTextureNode('depth');
+      const viewDist = (d) => perspectiveDepthToViewZ(d, float(this.active.near), float(this.active.far)).negate();
+      const occlusion = ao(depthTex, sample((c) => unpackRGBToNormal(fastNormal.sample(c))), this.active);
       occlusion.radius.value = this.params.fastAoRadius;
       occlusion.scale.value = this.params.fastAoScale;
       occlusion.samples.value = 24;
       this.fastAo ??= [];
       this.fastAo.push(occlusion);
+      const dist = viewDist(depthTex);
+      // The occlusion pass has per-pixel noise (3 slice directions per pixel, turned by a 5 x 5 pattern): it stippled
+      // small parts and threads. It is drawn at half resolution and averaged here over 4 x 4 of its texels (4
+      // bilinear taps), each tap weighted down when its depth is not the pixel's (3 % of the distance), so the
+      // occlusion of a part does not bleed onto the table under it.
+      occlusion.resolutionScale = 0.5;
+      let sum = float(0), weight = float(0);
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const c = uv().add(vec2(2 * dx / this.size.width, 2 * dy / this.size.height));
+        const w = viewDist(depthTex.sample(c).r).sub(dist).abs().div(dist.mul(0.03)).oneMinus().max(0.001);
+        sum = sum.add(occlusion.getTextureNode().sample(c).r.mul(w));
+        weight = weight.add(w);
+      }
       // The cell only: beyond 1.5 to 2.5 m the occlusion is left out (at that distance it is depth-buffer noise
       // on the walls, and the room's own occlusion is in the baked probes).
-      const dist = perspectiveDepthToViewZ(fastPass.getTextureNode('depth'), float(this.active.near), float(this.active.far)).negate();
-      const occ = mix(occlusion.getTextureNode().r, float(1), smoothstep(1.5, 2.5, dist));
+      const occ = mix(sum.div(weight), float(1), smoothstep(1.5, 2.5, dist));
       pipeline.outputNode = vec4(cameraModel(vec4(fastColor.rgb.mul(occ), 1), name, this).rgb, 1);
       return pipeline;
     }

@@ -112,6 +112,17 @@ export class StaticMerge {
       out.renderOrder = list[0].renderOrder;
       out.matrixAutoUpdate = false;
       this.group.add(out);
+      // Depth first: the same geometry without colour, drawn before everything, so that the lit shader (the cost of
+      // the fast renderer's draw) runs once per pixel and not once per surface behind it.
+      const mat = out.material;
+      if (!mat.transparent && !mat.alphaTest && mat.depthWrite && !mat.alphaTestNode && !mat.opacityNode) {
+        this.depthOnly ??= new Map();
+        if (!this.depthOnly.has(mat.side)) this.depthOnly.set(mat.side, new THREE.MeshBasicNodeMaterial({ colorWrite: false, side: mat.side }));
+        const pre = new THREE.Mesh(geo, this.depthOnly.get(mat.side));
+        pre.renderOrder = -1e6;
+        pre.matrixAutoUpdate = false;
+        this.group.add(pre);
+      }
       for (const mesh of list) mesh.userData.mergedInto = out;
       merged += list.length;
       triangles += geo.attributes.position.count / 3;

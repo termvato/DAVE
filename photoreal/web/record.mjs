@@ -86,6 +86,7 @@ async function closeStreams(id) {
 async function body(req) { const chunks = []; for await (const c of req) chunks.push(c); return Buffer.concat(chunks); }
 
 const byId = new Map(episodes.map((e) => [String(e.id), e]));
+const bakes = new Map();  // lighting key -> promise of [meta JSON, volumes and environment bytes]
 const port = 8300 + Math.floor(Math.random() * 90);
 const server = await serve(port, async (req, res, url) => {
   if (url.pathname === '/record/states') {  // float32 frames of one episode
@@ -101,6 +102,20 @@ const server = await serve(port, async (req, res, url) => {
       return s.write(buf.subarray(i * W * H * 4, (i + 1) * W * H * 4)) ? null : once(s, 'drain');  // wait when the encoder is behind
     }));
     res.writeHead(204).end();
+    return true;
+  }
+  if (url.pathname === '/record/bake') {  // one bake per lighting for all the browsers: the first to ask makes it (204) and posts it
+    const key = url.searchParams.get('key');
+    if (req.method === 'POST') { bakes.get(key).done([req.headers['x-bake'], await body(req)]); res.writeHead(204).end(); return true; }
+    if (!bakes.has(key)) {
+      let done;
+      bakes.set(key, Object.assign(new Promise((ok) => { done = ok; }), { done }));
+      if (bakes.size > 64) bakes.delete(bakes.keys().next().value);  // about 10 MB each
+      res.writeHead(204).end();
+      return true;
+    }
+    const [meta, buf] = await bakes.get(key);
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': buf.length, 'x-bake': meta }).end(buf);
     return true;
   }
   if (url.pathname === '/record/h264' && req.method === 'POST') {  // a whole episode of one camera, Annex B
@@ -120,8 +135,8 @@ const server = await serve(port, async (req, res, url) => {
 // In the page: record one episode. Returns timings.
 async function recordEpisode({ id, count, bodies, params, lag, format, cams, W, H }) {
   const THREE = await import('three/webgpu');
-  const sim = window.sim, R = sim.renderer;
-  const rec = (window.rec ??= { rts: cams.map(() => new THREE.RenderTarget(W, H, { type: THREE.UnsignedByteType, depthBuffer: false })) });
+  const sim = window.sim, R = sim.renderer, dev = R.backend.device, bytes = 4 * W * H;
+  const rec = (window.rec ??= { pool: [], rts: cams.map(() => new THREE.RenderTarget(W, H, { type: THREE.UnsignedByteType, depthBuffer: false })) });
   if (JSON.stringify(bodies) !== JSON.stringify(sim.states.bodies)) throw new Error('the states file moves other bodies than the page was loaded with');
   const t0 = performance.now();
   const f32 = new Float32Array(await (await fetch(`/record/states?id=${id}`)).arrayBuffer());
@@ -129,6 +144,20 @@ async function recordEpisode({ id, count, bodies, params, lag, format, cams, W, 
   sim.states = { bodies, frames: Array.from({ length: count }, (_, i) => f32.subarray(i * n, (i + 1) * n)) };
   sim.setParams({ ...params, renderer: 2 });
   const tb = performance.now();
+  const B = sim.fast.bake, key = B.key(sim.params);
+  if (!B.cache.has(key)) {
+    const url = `/record/bake?key=${encodeURIComponent(key)}`, r = await fetch(url);
+    if (r.status === 200) {
+      const buf = await r.arrayBuffer();
+      let o = 0;
+      const volumes = sim.fast.lighting.volumes.map((v) => { const n = 72 * v.dims[0] * v.dims[1] * v.dims[2]; o += n; return { E: new Float32Array(buf, o - n, n / 4) }; });
+      B.put({ key, volumes, env: new Uint16Array(buf, o), ...JSON.parse(r.headers.get('x-bake')) });
+    } else {
+      const b = await B.get();
+      const w = await fetch(url, { method: 'POST', headers: { 'x-bake': JSON.stringify({ shadow: b.shadow, ms: b.ms }) }, body: new Blob([...b.volumes.map((v) => v.E), b.env]) });
+      if (!w.ok) throw new Error(`POST bake: HTTP ${w.status}`);
+    }
+  }
   if (sim.fastDirty) await sim.prepareFast();
   const t1 = performance.now();
   let encoders = null;
@@ -149,19 +178,30 @@ async function recordEpisode({ id, count, bodies, params, lag, format, cams, W, 
     const b = performance.now();
     sim.fastStep();
     const c0 = performance.now();
-    const reads = cams.map((c, i) => { sim.fastDraw(c, rec.rts[i]); return R.readRenderTargetPixelsAsync(rec.rts[i], 0, 0, W, H); });
+    // One read-back per step: the 3 targets are copied into one buffer (rows of 4 W bytes need no padding: a multiple of 256).
+    const buf = rec.pool.pop() ?? dev.createBuffer({ size: cams.length * bytes, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const enc = dev.createCommandEncoder();
+    cams.forEach((c, i) => {
+      sim.fastDraw(c, rec.rts[i]);
+      enc.copyTextureToBuffer({ texture: R.backend.get(rec.rts[i].texture).texture }, { buffer: buf, offset: i * bytes, bytesPerRow: 4 * W }, [W, H]);
+    });
+    dev.queue.submit([enc.finish()]);
+    const read = buf.mapAsync(GPUMapMode.READ);
     const d = performance.now();
     T.poses += b - a; T.shadow += c0 - b; T.draw += d - c0;
     queued++;
     // Frames leave in step order; at most 3 steps wait for their read-back or their encoder.
     chain = chain.then(async () => {
-      const px = await Promise.all(reads);
+      await read;
+      const px = new Uint8Array(buf.getMappedRange());
       if (format === 'h264') {
-        px.forEach((p, i) => { const f = new VideoFrame(p, { format: 'RGBA', codedWidth: W, codedHeight: H, timestamp: t * 50000 }); encoders[i].encode(f, { keyFrame: t % 2 === 0 }); f.close(); });
+        cams.forEach((_, i) => { const f = new VideoFrame(px.subarray(i * bytes, (i + 1) * bytes), { format: 'RGBA', codedWidth: W, codedHeight: H, timestamp: t * 50000 }); encoders[i].encode(f, { keyFrame: t % 2 === 0 }); f.close(); });
       } else {
-        const r = await fetch(`/record/frames?id=${id}`, { method: 'POST', body: new Blob(px) });
+        const r = await fetch(`/record/frames?id=${id}`, { method: 'POST', body: new Blob([px]) });
         if (!r.ok) throw new Error(`POST frames: HTTP ${r.status}`);
       }
+      buf.unmap();
+      rec.pool.push(buf);
       queued--;
     });
     if (queued >= 3) { const w = performance.now(); await chain; T.wait += performance.now() - w; }
@@ -176,7 +216,7 @@ async function recordEpisode({ id, count, bodies, params, lag, format, cams, W, 
       encoders[i].close();
     }));
   }
-  return { loadMs: tb - t0, bakeMs: t1 - tb, renderMs: t2 - t1, flushMs: performance.now() - t2, bake: sim.fast.bake.cache.get(sim.fast.bake.key(sim.params)).ms,
+  return { loadMs: tb - t0, bakeMs: t1 - tb, renderMs: t2 - t1, flushMs: performance.now() - t2, bake: B.cache.get(key).ms,
     shadow: sim.fast.lighting.u.shadowStrength.value, phases: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, +(v / count).toFixed(2)])) };
 }
 
