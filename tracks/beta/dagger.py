@@ -169,11 +169,14 @@ class PolicyActor:
 
     def sync(self, eid: str, step: int, delta, grip: float) -> None:
         """A step the expert executed: the policy's own target sum must include it (it never saw it)."""
+        # create the episode if the policy has not acted yet: else expert steps before its first chunk are lost and
+        # its target sum starts from home (trial seed 62900003: 0.818 rad off, protective stop)
         ep = self.p.episodes.get(eid)
-        if ep is not None:
-            ep.deltas[step] = np.asarray(delta, float)
-            ep.grips[step] = float(grip)
-            ep.memo.pop(step, None)
+        if ep is None:
+            ep = self.p.episodes[eid] = sys.modules[type(self.p).__module__]._Episode()
+        ep.deltas[step] = np.asarray(delta, float)
+        ep.grips[step] = float(grip)
+        ep.memo.pop(step, None)
 
 
 class NoisyLabel:

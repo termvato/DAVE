@@ -1,0 +1,176 @@
+{
+ "name": "eren_dagger_r1_trial2",
+ "beta": 0.5,
+ "build": "alpha_pi05_r6_250",
+ "parts": [
+  {
+   "cidx": 0,
+   "episodes": 5,
+   "success": 4,
+   "frames": 3350,
+   "label_s": 11.799999999999999,
+   "policy_s": 85.19999999999999,
+   "fail": 0,
+   "wall_s": 173.6,
+   "episodes_meta": [
+    {
+     "episode_index": 0,
+     "seed": 62900000,
+     "task_id": "g_b24_hole",
+     "instruction": "Seat the bolt in the hole that fits it.",
+     "beta": 0.5,
+     "profile": "wide",
+     "recovery": "dagger",
+     "room": "workshop",
+     "success": true,
+     "score": 81.58963082164934,
+     "frames": 760,
+     "engine_steps": 760,
+     "protective_stop": null,
+     "policy_frac": 0.526,
+     "restarts": 6,
+     "label_s": 2.0,
+     "policy_s": 20.5,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "nut_m20",
+       "nut_m12",
+       "washer_m16"
+      ]
+     },
+     "fixture": [
+      0.644890312047579,
+      -0.0027672878793965922,
+      -1.6756538779437722
+     ]
+    },
+    {
+     "episode_index": 1,
+     "seed": 62900001,
+     "task_id": "g_b24_hole",
+     "instruction": "Insert the bolt into the hole that matches its size.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "real_cell",
+     "success": true,
+     "score": 81.0540454434621,
+     "frames": 588,
+     "engine_steps": 588,
+     "protective_stop": null,
+     "policy_frac": 0.463,
+     "restarts": 8,
+     "label_s": 1.4,
+     "policy_s": 14.0,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": []
+     },
+     "fixture": [
+      0.5613840670455554,
+      -0.0033592335462153625,
+      -1.6399892571336943
+     ]
+    },
+    {
+     "episode_index": 2,
+     "seed": 62900002,
+     "task_id": "g_b24_hole",
+     "instruction": "Stand the bolt head-up in its hole.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "industrial_bay",
+     "success": true,
+     "score": 96.73536254994691,
+     "frames": 266,
+     "engine_steps": 266,
+     "protective_stop": null,
+     "policy_frac": 0.391,
+     "restarts": 5,
+     "label_s": 2.0,
+     "policy_s": 5.3,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_nut_m14",
+       "ps_nut_m14",
+       "nut_m12"
+      ]
+     },
+     "fixture": [
+      0.5805854930599548,
+      0.030281875169970565,
+      -1.665855518993293
+     ]
+    },
+    {
+     "episode_index": 3,
+     "seed": 62900003,
+     "task_id": "g_b24_hole",
+     "instruction": "Insert the bolt into the hole that matches its size.",
+     "beta": 0.5,
+     "profile": "public",
+     "recovery": "dagger",
+     "room": "real_cell",
+     "success": true,
+     "score": 86.62729500038108,
+     "frames": 536,
+     "engine_steps": 536,
+     "protective_stop": null,
+     "policy_frac": 0.448,
+     "restarts": 13,
+     "label_s": 3.8,
+     "policy_s": 12.4,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "ps_nut_m27",
+       "ps_washer_m10"
+      ]
+     },
+     "fixture": [
+      0.6308481449483281,
+      0.03205925494924865,
+      -1.4152878767312431
+     ]
+    },
+    {
+     "episode_index": 4,
+     "seed": 62900004,
+     "task_id": "g_b24_hole",
+     "instruction": "Insert the bolt into the hole that matches its size.",
+     "beta": 0.5,
+     "profile": "wide",
+     "recovery": "dagger",
+     "room": "real_cell",
+     "success": false,
+     "score": 1.3256785594964458,
+     "frames": 1200,
+     "engine_steps": 1200,
+     "protective_stop": null,
+     "policy_frac": 0.527,
+     "restarts": 16,
+     "label_s": 2.6,
+     "policy_s": 33.0,
+     "clutter_plan": {
+      "heavy": false,
+      "parts": [
+       "nut_m24",
+       "washer_m20",
+       "ps_bolt_m18x55"
+      ]
+     },
+     "fixture": [
+      0.5913470248576804,
+      -0.048388584949287695,
+      -1.886874672964361
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "wall_s": 351
+}
