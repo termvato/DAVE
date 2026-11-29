@@ -109,6 +109,8 @@ class Wire:
             pr["joint_pos"] = (np.asarray(pr["joint_pos"]) + cfg["joint_rad"] * self.rng.standard_normal(6)).tolist()
         if "gripper" in cfg:
             pr["gripper"] = float(np.clip(pr["gripper"] + cfg["gripper"] * self.rng.standard_normal(), 0.0, 1.0))
+        if cfg.get("gripper_scale"):  # forced-real checks: the real gripper reads 0.80 when fully open
+            pr["gripper"] = float(pr["gripper"]) * float(cfg["gripper_scale"])
 
 
 # ------------------------------------------------------------------------------------------------- engine

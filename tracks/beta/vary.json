@@ -58,6 +58,14 @@
    "label": "Reading delay (steps of 50 ms)",
    "basis": "estimate: camera capture plus transport takes 30 to 80 ms on a real cell; not in the realistic preset for now (the judged simulator has none)"
   },
+  "gripper_scale": {
+    "sd": 0.8,
+    "max": 1.0,
+    "where": "wire",
+    "scaled": false,
+    "label": "Gripper reading scale (the real gripper reads 0.80 fully open)",
+    "basis": "organisers: hand-guiding opens the real gripper to 0.8; the policy takes a first reading between 0.5 and 0.9 as the real arm. For forced-real checks only, never in a preset"
+  },
   "spawn_m": {
    "sd": 0.06,
    "max": 0.06,
