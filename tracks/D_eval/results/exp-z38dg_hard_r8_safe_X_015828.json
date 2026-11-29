@@ -1,0 +1,480 @@
+{
+ "report": {
+  "build": "exp-z38dg",
+  "set": "hard",
+  "reps": 8,
+  "round": null,
+  "wall_s": 525,
+  "frames": "exp-z38dg_hard_r8_safe_X_015828",
+  "seeds": "only",
+  "noise": null,
+  "variants": {
+   "normal": {
+    "proxy": null,
+    "proxy_interval95": null,
+    "proxy_worst_task": null,
+    "public": {
+     "bolt_to_tray": 0.0,
+     "bolt_and_nut_to_fixture": 0.0
+    },
+    "groups": {
+     "H1": 78.17,
+     "H2": null,
+     "H3": null,
+     "H4": null
+    },
+    "groups_worst_task": {
+     "H1": 78.17,
+     "H2": null,
+     "H3": null,
+     "H4": null
+    },
+    "tasks": {
+     "hd_two_bolts": {
+      "group": "H1",
+      "n": 1,
+      "success": 1,
+      "wilson95": [
+       0.207,
+       1.0
+      ],
+      "points": 78.17,
+      "precision": 1.0,
+      "steps_success": 963,
+      "end_reasons": {
+       "null": 1
+      },
+      "act_p50_ms": 2.9,
+      "load_s": 13.9
+     }
+    },
+    "errors": []
+   },
+   "safety_enforce": {
+    "proxy": null,
+    "proxy_interval95": null,
+    "proxy_worst_task": null,
+    "public": {
+     "bolt_to_tray": 0.0,
+     "bolt_and_nut_to_fixture": 0.0
+    },
+    "groups": {
+     "H1": 78.17,
+     "H2": null,
+     "H3": null,
+     "H4": null
+    },
+    "groups_worst_task": {
+     "H1": 78.17,
+     "H2": null,
+     "H3": null,
+     "H4": null
+    },
+    "tasks": {
+     "hd_two_bolts": {
+      "group": "H1",
+      "n": 1,
+      "success": 1,
+      "wilson95": [
+       0.207,
+       1.0
+      ],
+      "points": 78.17,
+      "precision": 1.0,
+      "steps_success": 963,
+      "end_reasons": {
+       "null": 1
+      },
+      "act_p50_ms": 2.8,
+      "load_s": 13.9
+     }
+    },
+    "errors": []
+   }
+  }
+ },
+ "raw": [
+  {
+   "build": "exp-z38dg",
+   "task": "hd_two_bolts",
+   "seeds": [
+    13149959
+   ],
+   "eval_seeds": [],
+   "safety": false,
+   "load_s": 13.9,
+   "episodes": [
+    {
+     "task": "hd_two_bolts",
+     "seed": 13149959,
+     "success": true,
+     "score": 78.17426702652422,
+     "steps": 963,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 127,
+      "total_s": 12.537,
+      "p50_ms": 2.9,
+      "p95_ms": 291.7
+     },
+     "safety_peaks": {
+      "tcp_force_n": 39.568484514811246,
+      "momentum_kg_m_s": 5.633105751073602,
+      "power_w": 54.75002215690256
+     },
+     "profile": "public",
+     "log": [
+      "[fix] task 1 rep 1: history [], rungs that finished a rep []",
+      "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+      "[fix] task 1 rep closed at step 12: finished, rungs [], stalls []",
+      "[fix] task 1 rep 2: history [([], True)], rungs that finished a rep []",
+      "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+      "[perc] colour gate: fixture cyan 0.99 parts grey 0.87 -> plain segmenter",
+      "[perc] fixture [ 0.6178  0.0235 -1.6799] iou 0.979",
+      "[side] left camera calibrated on the fixture (plain net): iou 0.688 -> 0.953 shift 4 mm",
+      "[side] right camera calibrated on the fixture (plain net): iou 0.756 -> 0.956 shift 11 mm",
+      "[goalside] residual [('left', 'extra', 411, [0.667, -0.273], False), ('left', 'missing', 488, [0.296, -0.366], True), ('left', 'missing', 70, [0.041, -0.393], True), ('right', 'extra', 605, [0.608, -0.151], False), ('right', 'extra', 402, [0.675, -0.293], False), ('right', 'missing', 132, [0.514, 0.06], True), ('right', 'missing', 359, [0.618, 0.049], True)]",
+      "[goalside] {'bolt_m24x70': 'move', 'nut_m24': 'move'}",
+      "[perc] parts [('bolt_m24x70', [0.581, -0.134, -0.142], 'leaning'), ('clutter', [0.789, -0.273, -0.182], None), ('nut_m24', [0.654, -0.28, -0.169], None)]",
+      "[mv2] side size bolt_m24x70 (bolt_m24x70, leaning):  -> None",
+      "[mv2] side size nut_m24 (nut_m24, None): left h 66 (raw 66) w 24 d 0 mm, right h 44 (raw 62) w 25 d 36 mm -> None",
+      "[perc] goal view seats ['bore_m16', 'bore_m24', 'tray']",
+      "[perc] goals [('bolt_m24x70', 'bore_m24')]",
+      "[policy] step 26 act 0.56s",
+      "[perc] fixture refined [ 0.6178  0.0235 -1.6799] -> [ 0.6173  0.0241 -1.681 ] iou 0.984",
+      "[perc] refine bolt head width 43.2 mm -> bolt_m24x70",
+      "[perc] refine bolt_m24x70: inst bolt_m24x70 px 1818 at [335.0, 183.0] cam [0.591, -0.117, 0.186]",
+      "[perc] refine bolt_m24x70: [0.581, -0.134, -0.142] -> [0.587, -0.134, -0.142] pose leaning",
+      "[agent] twin plan [('bolt_m24x70', 'bore_m24')]: 157 steps, success False, err None, 0.5s, force 38 N",
+      "[agent] twin checkpoint: bolt laid down",
+      "[policy] step 65 act 1.21s",
+      "[agent] diverged at plan step 113: grip 0.21 vs 0.07, dq 0.006",
+      "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+      "[perc] survey fixture [ 0.6177  0.0238 -1.6695] -> close-look fixture [ 0.6173  0.0241 -1.681 ]",
+      "[perc] fixture [ 0.6173  0.0241 -1.681 ] iou 0.976",
+      "[goalside] residual [('left', 'extra', 416, [0.667, -0.272], False), ('left', 'missing', 488, [0.296, -0.366], True), ('left', 'missing', 70, [0.041, -0.393], True), ('right', 'extra', 607, [0.541, -0.194], False), ('right', 'extra', 403, [0.675, -0.293], False), ('right', 'missing', 132, [0.514, 0.06], True), ('right', 'missing', 359, [0.618, 0.049], True)]",
+      "[goalside] {'bolt_m24x70': None, 'bolt_m16x50': 'move'}",
+      "[perc] parts [('bolt_m24x70', [0.479, -0.174, -0.172], 'lying'), ('clutter', [0.789, -0.272, -0.182], None), ('bolt_m16x50', [0.656, -0.278, -0.157], 'standing')]",
+      "[mv2] side size bolt_m24x70 (bolt_m24x70, lying): right h 8 (raw 50) w 54 d 109 mm -> lying",
+      "[mv2] side size bolt_m16x50 (bolt_m16x50, standing): left h 66 (raw 66) w 24 d 0 mm, right h 49 (raw 65) w 25 d 30 mm -> None",
+      "[perc] goals [('bolt_m24x70', 'bore_m24')]",
+      "[perc] refine bolt_m24x70: alternative view yaw 180 h 0.36",
+      "[perc] refine bolt head width 43.2 mm -> bolt_m24x70",
+      "[r2c] bolt_m24x70 bolt_m24x70 heur lying -> lying iou 0.9444 [0.4727, -0.1737, -0.172] -> [0.4735, -0.1732, -0.1714] lying:0.944",
+      "[perc] refine bolt_m24x70: inst bolt_m24x70 px 1889 at [319.0, 172.0] cam [0.484, -0.167, 0.179]",
+      "[perc] refine bolt_m24x70: [0.479, -0.174, -0.172] -> [0.473, -0.173, -0.171] pose lying",
+      "[agent] twin plan [('bolt_m24x70', 'bore_m24')]: 199 steps, success True, err None, 0.7s, force 3 N",
+      "[agent] robustness: plan holds in 3/3 perturbed twins; chosen 3/3 (1.4s)",
+      "[agent] speed search: 199 -> 194 steps (cap 0.55, peak flange 0.48 m/s, holds 3/3, 2.1s)",
+      "[policy] step 315 act 4.96s",
+      "[agent] plan covered all goals but the episode continues: no goal counted as placed",
+      "[agent] plan finished but episode continues: re-survey",
+      "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+      "[perc] survey fixture [ 0.6172  0.0233 -1.6728] -> close-look fixture [ 0.6173  0.0241 -1.681 ]",
+      "[perc] fixture [ 0.6173  0.0241 -1.681 ] iou 0.952",
+      "[goalside] residual [('left', 'extra', 411, [0.667, -0.273], False), ('left', 'missing', 70, [0.041, -0.393], True), ('right', 'extra', 407, [0.675, -0.293], False), ('right', 'missing', 132, [0.514, 0.06], True)]",
+      "[goalside] {'bolt_m30x100': 'stay', 'bolt_m16x50': 'move'}",
+      "[perc] parts [('bolt_m30x100', [0.657, -0.152, -0.124], 'leaning'), ('clutter', [0.789, -0.273, -0.182], None), ('bolt_m16x50', [0.656, -0.278, -0.157], 'standing')]",
+      "[mv2] side size bolt_m16x50 (bolt_m16x50, standing): left h 66 (raw 66) w 24 d 0 mm, right h 48 (raw 65) w 25 d 32 mm -> None",
+      "[perc] verify bore_m24: blob centre off 0.1 mm, length 40.4 mm -> upright head True",
+      "[perc] bore_m24 verified occupied (close look) and no bolt_m24x70 on the table: goal done",
+      "[perc] refine bolt head width 26.2 mm -> bolt_m16x50",
+      "[perc] refine bolt_m16x50: inst bolt_m16x50 px 483 at [347.0, 190.0] cam [0.668, -0.25, 0.177]",
+      "[perc] refine bolt_m16x50: [0.656, -0.278, -0.157] -> [0.655, -0.28, -0.157] pose standing",
+      "[goalside] no goal left but bolt_m16x50 (close look: bolt_m24x70) is on the table and not in the goal frame: bore_m24 reopened",
+      "[perc] goals [('bolt_m16x50', 'bore_m24')]",
+      "[perc] refine bolt head width 25.5 mm -> bolt_m16x50",
+      "[perc] refine bolt_m16x50: inst bolt_m16x50 px 473 at [341.0, 186.0] cam [0.664, -0.256, 0.175]",
+      "[perc] refine bolt_m16x50: [0.655, -0.28, -0.157] -> [0.655, -0.28, -0.157] pose standing",
+      "[agent] goal re-targeted: bolt_m16x50 is bolt_m16x50 -> bore_m16",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16')]: 123 steps, success False, err None, 0.5s, force 22 N",
+      "[agent] twin checkpoint: bolt laid down",
+      "[policy] step 651 act 0.75s",
+      "[mv2] side views: scene as planned after 'bolt laid down': no wrist re-survey; placed [], moved [('bolt_m16x50', [0.588, -0.319, -0.177])]",
+      "[perc] refine bolt head width 31.7 mm -> bolt_m16x50",
+      "[perc] refine bolt_m16x50: inst bolt_m16x50 px 1055 at [328.0, 183.0] cam [0.597, -0.311, 0.172]",
+      "[perc] refine bolt_m16x50: [0.588, -0.319, -0.177] -> [0.581, -0.321, -0.177] pose lying",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16')]: 162 steps, success True, err None, 0.5s, force 1 N",
+      "[agent] robustness: plan holds in 3/3 perturbed twins; chosen 3/3 (1.2s)",
+      "[policy] step 801 act 3.70s"
+     ],
+     "drawn": {
+      "seed": 13149959,
+      "profile": "public",
+      "room": "real_cell",
+      "fixture": [
+       0.6171,
+       0.024,
+       -1.682
+      ],
+      "camera_shift_m": {
+       "left": 0.0194,
+       "right": 0.0218
+      },
+      "ambient": 1.088,
+      "start": "home",
+      "parts": {
+       "b1": [
+        0.6539,
+        -0.2819
+       ],
+       "b2": [
+        0.5868,
+        -0.1323
+       ]
+      }
+     }
+    }
+   ],
+   "wall_s": 55.3,
+   "policy_log_tail": [
+    "[policy] step 651 act 0.75s",
+    "[mv2] side views: scene as planned after 'bolt laid down': no wrist re-survey; placed [], moved [('bolt_m16x50', [0.588, -0.319, -0.177])]",
+    "[perc] refine bolt head width 31.7 mm -> bolt_m16x50",
+    "[perc] refine bolt_m16x50: inst bolt_m16x50 px 1055 at [328.0, 183.0] cam [0.597, -0.311, 0.172]",
+    "[perc] refine bolt_m16x50: [0.588, -0.319, -0.177] -> [0.581, -0.321, -0.177] pose lying",
+    "[agent] twin plan [('bolt_m16x50', 'bore_m16')]: 162 steps, success True, err None, 0.5s, force 1 N",
+    "[agent] robustness: plan holds in 3/3 perturbed twins; chosen 3/3 (1.2s)",
+    "[policy] step 801 act 3.70s"
+   ],
+   "policy_log": [
+    "[rc_runtime] serving HTTP contract v0, schema 3, on port 8280",
+    "[policy] twin ready in 0.1s",
+    "[policy] loaded in 1.6s (device cuda)",
+    "[rc_runtime] ready",
+    "[fix] task 1 rep 1: history [], rungs that finished a rep []",
+    "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+    "[fix] task 1 rep closed at step 12: finished, rungs [], stalls []",
+    "[fix] task 1 rep 2: history [([], True)], rungs that finished a rep []",
+    "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+    "[perc] colour gate: fixture cyan 0.99 parts grey 0.87 -> plain segmenter",
+    "[perc] fixture [ 0.6178  0.0235 -1.6799] iou 0.979",
+    "[side] left camera calibrated on the fixture (plain net): iou 0.688 -> 0.953 shift 4 mm",
+    "[side] right camera calibrated on the fixture (plain net): iou 0.756 -> 0.956 shift 11 mm",
+    "[goalside] residual [('left', 'extra', 411, [0.667, -0.273], False), ('left', 'missing', 488, [0.296, -0.366], True), ('left', 'missing', 70, [0.041, -0.393], True), ('right', 'extra', 605, [0.608, -0.151], False), ('right', 'extra', 402, [0.675, -0.293], False), ('right', 'missing', 132, [0.514, 0.06], True), ('right', 'missing', 359, [0.618, 0.049], True)]",
+    "[goalside] {'bolt_m24x70': 'move', 'nut_m24': 'move'}",
+    "[perc] parts [('bolt_m24x70', [0.581, -0.134, -0.142], 'leaning'), ('clutter', [0.789, -0.273, -0.182], None), ('nut_m24', [0.654, -0.28, -0.169], None)]",
+    "[mv2] side size bolt_m24x70 (bolt_m24x70, leaning):  -> None",
+    "[mv2] side size nut_m24 (nut_m24, None): left h 66 (raw 66) w 24 d 0 mm, right h 44 (raw 62) w 25 d 36 mm -> None",
+    "[perc] goal view seats ['bore_m16', 'bore_m24', 'tray']",
+    "[perc] goals [('bolt_m24x70', 'bore_m24')]",
+    "[policy] step 26 act 0.56s",
+    "[perc] fixture refined [ 0.6178  0.0235 -1.6799] -> [ 0.6173  0.0241 -1.681 ] iou 0.984",
+    "[perc] refine bolt head width 43.2 mm -> bolt_m24x70",
+    "[perc] refine bolt_m24x70: inst bolt_m24x70 px 1818 at [335.0, 183.0] cam [0.591, -0.117, 0.186]",
+    "[perc] refine bolt_m24x70: [0.581, -0.134, -0.142] -> [0.587, -0.134, -0.142] pose leaning",
+    "[agent] twin plan [('bolt_m24x70', 'bore_m24')]: 157 steps, success False, err None, 0.5s, force 38 N",
+    "[agent] twin checkpoint: bolt laid down",
+    "[policy] step 65 act 1.21s",
+    "[agent] diverged at plan step 113: grip 0.21 vs 0.07, dq 0.006",
+    "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+    "[perc] survey fixture [ 0.6177  0.0238 -1.6695] -> close-look fixture [ 0.6173  0.0241 -1.681 ]",
+    "[perc] fixture [ 0.6173  0.0241 -1.681 ] iou 0.976",
+    "[goalside] residual [('left', 'extra', 416, [0.667, -0.272], False), ('left', 'missing', 488, [0.296, -0.366], True), ('left', 'missing', 70, [0.041, -0.393], True), ('right', 'extra', 607, [0.541, -0.194], False), ('right', 'extra', 403, [0.675, -0.293], False), ('right', 'missing', 132, [0.514, 0.06], True), ('right', 'missing', 359, [0.618, 0.049], True)]",
+    "[goalside] {'bolt_m24x70': None, 'bolt_m16x50': 'move'}",
+    "[perc] parts [('bolt_m24x70', [0.479, -0.174, -0.172], 'lying'), ('clutter', [0.789, -0.272, -0.182], None), ('bolt_m16x50', [0.656, -0.278, -0.157], 'standing')]",
+    "[mv2] side size bolt_m24x70 (bolt_m24x70, lying): right h 8 (raw 50) w 54 d 109 mm -> lying",
+    "[mv2] side size bolt_m16x50 (bolt_m16x50, standing): left h 66 (raw 66) w 24 d 0 mm, right h 49 (raw 65) w 25 d 30 mm -> None",
+    "[perc] goals [('bolt_m24x70', 'bore_m24')]",
+    "[perc] refine bolt_m24x70: alternative view yaw 180 h 0.36",
+    "[perc] refine bolt head width 43.2 mm -> bolt_m24x70"
+   ]
+  },
+  {
+   "build": "exp-z38dg",
+   "task": "hd_two_bolts",
+   "seeds": [
+    13149959
+   ],
+   "eval_seeds": [],
+   "safety": true,
+   "load_s": 13.9,
+   "episodes": [
+    {
+     "task": "hd_two_bolts",
+     "seed": 13149959,
+     "success": true,
+     "score": 78.17426702652422,
+     "steps": 963,
+     "quality": 1.0,
+     "quality_limit": null,
+     "end_reason": null,
+     "failure_code": null,
+     "clamps": {},
+     "held": {},
+     "act": {
+      "calls": 127,
+      "total_s": 12.565,
+      "p50_ms": 2.8,
+      "p95_ms": 291.4
+     },
+     "safety_peaks": {
+      "tcp_force_n": 39.568484514811246,
+      "momentum_kg_m_s": 5.633105751073602,
+      "power_w": 54.75002215690256
+     },
+     "profile": "public",
+     "log": [
+      "[fix] task 1 rep 1: history [], rungs that finished a rep []",
+      "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+      "[fix] task 1 rep closed at step 12: finished, rungs [], stalls []",
+      "[fix] task 1 rep 2: history [([], True)], rungs that finished a rep []",
+      "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+      "[perc] colour gate: fixture cyan 0.99 parts grey 0.87 -> plain segmenter",
+      "[perc] fixture [ 0.6178  0.0235 -1.6799] iou 0.979",
+      "[side] left camera calibrated on the fixture (plain net): iou 0.688 -> 0.953 shift 4 mm",
+      "[side] right camera calibrated on the fixture (plain net): iou 0.756 -> 0.956 shift 11 mm",
+      "[goalside] residual [('left', 'extra', 411, [0.667, -0.273], False), ('left', 'missing', 488, [0.296, -0.366], True), ('left', 'missing', 70, [0.041, -0.393], True), ('right', 'extra', 605, [0.608, -0.151], False), ('right', 'extra', 402, [0.675, -0.293], False), ('right', 'missing', 132, [0.514, 0.06], True), ('right', 'missing', 359, [0.618, 0.049], True)]",
+      "[goalside] {'bolt_m24x70': 'move', 'nut_m24': 'move'}",
+      "[perc] parts [('bolt_m24x70', [0.581, -0.134, -0.142], 'leaning'), ('clutter', [0.789, -0.273, -0.182], None), ('nut_m24', [0.654, -0.28, -0.169], None)]",
+      "[mv2] side size bolt_m24x70 (bolt_m24x70, leaning):  -> None",
+      "[mv2] side size nut_m24 (nut_m24, None): left h 66 (raw 66) w 24 d 0 mm, right h 44 (raw 62) w 25 d 36 mm -> None",
+      "[perc] goal view seats ['bore_m16', 'bore_m24', 'tray']",
+      "[perc] goals [('bolt_m24x70', 'bore_m24')]",
+      "[policy] step 26 act 0.55s",
+      "[perc] fixture refined [ 0.6178  0.0235 -1.6799] -> [ 0.6173  0.0241 -1.681 ] iou 0.984",
+      "[perc] refine bolt head width 43.2 mm -> bolt_m24x70",
+      "[perc] refine bolt_m24x70: inst bolt_m24x70 px 1818 at [335.0, 183.0] cam [0.591, -0.117, 0.186]",
+      "[perc] refine bolt_m24x70: [0.581, -0.134, -0.142] -> [0.587, -0.134, -0.142] pose leaning",
+      "[agent] twin plan [('bolt_m24x70', 'bore_m24')]: 157 steps, success False, err None, 0.5s, force 38 N",
+      "[agent] twin checkpoint: bolt laid down",
+      "[policy] step 65 act 1.19s",
+      "[agent] diverged at plan step 113: grip 0.21 vs 0.07, dq 0.006",
+      "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+      "[perc] survey fixture [ 0.6177  0.0238 -1.6695] -> close-look fixture [ 0.6173  0.0241 -1.681 ]",
+      "[perc] fixture [ 0.6173  0.0241 -1.681 ] iou 0.976",
+      "[goalside] residual [('left', 'extra', 416, [0.667, -0.272], False), ('left', 'missing', 488, [0.296, -0.366], True), ('left', 'missing', 70, [0.041, -0.393], True), ('right', 'extra', 607, [0.541, -0.194], False), ('right', 'extra', 403, [0.675, -0.293], False), ('right', 'missing', 132, [0.514, 0.06], True), ('right', 'missing', 359, [0.618, 0.049], True)]",
+      "[goalside] {'bolt_m24x70': None, 'bolt_m16x50': 'move'}",
+      "[perc] parts [('bolt_m24x70', [0.479, -0.174, -0.172], 'lying'), ('clutter', [0.789, -0.272, -0.182], None), ('bolt_m16x50', [0.656, -0.278, -0.157], 'standing')]",
+      "[mv2] side size bolt_m24x70 (bolt_m24x70, lying): right h 8 (raw 50) w 54 d 109 mm -> lying",
+      "[mv2] side size bolt_m16x50 (bolt_m16x50, standing): left h 66 (raw 66) w 24 d 0 mm, right h 49 (raw 65) w 25 d 30 mm -> None",
+      "[perc] goals [('bolt_m24x70', 'bore_m24')]",
+      "[perc] refine bolt_m24x70: alternative view yaw 180 h 0.36",
+      "[perc] refine bolt head width 43.2 mm -> bolt_m24x70",
+      "[r2c] bolt_m24x70 bolt_m24x70 heur lying -> lying iou 0.9444 [0.4727, -0.1737, -0.172] -> [0.4735, -0.1732, -0.1714] lying:0.944",
+      "[perc] refine bolt_m24x70: inst bolt_m24x70 px 1889 at [319.0, 172.0] cam [0.484, -0.167, 0.179]",
+      "[perc] refine bolt_m24x70: [0.479, -0.174, -0.172] -> [0.473, -0.173, -0.171] pose lying",
+      "[agent] twin plan [('bolt_m24x70', 'bore_m24')]: 199 steps, success True, err None, 0.7s, force 3 N",
+      "[agent] robustness: plan holds in 3/3 perturbed twins; chosen 3/3 (1.4s)",
+      "[agent] speed search: 199 -> 194 steps (cap 0.55, peak flange 0.48 m/s, holds 3/3, 2.0s)",
+      "[policy] step 315 act 4.94s",
+      "[agent] plan covered all goals but the episode continues: no goal counted as placed",
+      "[agent] plan finished but episode continues: re-survey",
+      "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+      "[perc] survey fixture [ 0.6172  0.0233 -1.6728] -> close-look fixture [ 0.6173  0.0241 -1.681 ]",
+      "[perc] fixture [ 0.6173  0.0241 -1.681 ] iou 0.952",
+      "[goalside] residual [('left', 'extra', 411, [0.667, -0.273], False), ('left', 'missing', 70, [0.041, -0.393], True), ('right', 'extra', 407, [0.675, -0.293], False), ('right', 'missing', 132, [0.514, 0.06], True)]",
+      "[goalside] {'bolt_m30x100': 'stay', 'bolt_m16x50': 'move'}",
+      "[perc] parts [('bolt_m30x100', [0.657, -0.152, -0.124], 'leaning'), ('clutter', [0.789, -0.273, -0.182], None), ('bolt_m16x50', [0.656, -0.278, -0.157], 'standing')]",
+      "[mv2] side size bolt_m16x50 (bolt_m16x50, standing): left h 66 (raw 66) w 24 d 0 mm, right h 48 (raw 65) w 25 d 32 mm -> None",
+      "[perc] verify bore_m24: blob centre off 0.1 mm, length 40.4 mm -> upright head True",
+      "[perc] bore_m24 verified occupied (close look) and no bolt_m24x70 on the table: goal done",
+      "[perc] refine bolt head width 26.2 mm -> bolt_m16x50",
+      "[perc] refine bolt_m16x50: inst bolt_m16x50 px 483 at [347.0, 190.0] cam [0.668, -0.25, 0.177]",
+      "[perc] refine bolt_m16x50: [0.656, -0.278, -0.157] -> [0.655, -0.28, -0.157] pose standing",
+      "[goalside] no goal left but bolt_m16x50 (close look: bolt_m24x70) is on the table and not in the goal frame: bore_m24 reopened",
+      "[perc] goals [('bolt_m16x50', 'bore_m24')]",
+      "[perc] refine bolt head width 25.5 mm -> bolt_m16x50",
+      "[perc] refine bolt_m16x50: inst bolt_m16x50 px 473 at [341.0, 186.0] cam [0.664, -0.256, 0.175]",
+      "[perc] refine bolt_m16x50: [0.655, -0.28, -0.157] -> [0.655, -0.28, -0.157] pose standing",
+      "[agent] goal re-targeted: bolt_m16x50 is bolt_m16x50 -> bore_m16",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16')]: 123 steps, success False, err None, 0.5s, force 22 N",
+      "[agent] twin checkpoint: bolt laid down",
+      "[policy] step 651 act 0.78s",
+      "[mv2] side views: scene as planned after 'bolt laid down': no wrist re-survey; placed [], moved [('bolt_m16x50', [0.588, -0.319, -0.177])]",
+      "[perc] refine bolt head width 31.7 mm -> bolt_m16x50",
+      "[perc] refine bolt_m16x50: inst bolt_m16x50 px 1055 at [328.0, 183.0] cam [0.597, -0.311, 0.172]",
+      "[perc] refine bolt_m16x50: [0.588, -0.319, -0.177] -> [0.581, -0.321, -0.177] pose lying",
+      "[agent] twin plan [('bolt_m16x50', 'bore_m16')]: 162 steps, success True, err None, 0.5s, force 1 N",
+      "[agent] robustness: plan holds in 3/3 perturbed twins; chosen 3/3 (1.2s)",
+      "[policy] step 801 act 3.74s"
+     ],
+     "drawn": {
+      "seed": 13149959,
+      "profile": "public",
+      "room": "real_cell",
+      "fixture": [
+       0.6171,
+       0.024,
+       -1.682
+      ],
+      "camera_shift_m": {
+       "left": 0.0194,
+       "right": 0.0218
+      },
+      "ambient": 1.088,
+      "start": "home",
+      "parts": {
+       "b1": [
+        0.6539,
+        -0.2819
+       ],
+       "b2": [
+        0.5868,
+        -0.1323
+       ]
+      }
+     }
+    }
+   ],
+   "wall_s": 55.3,
+   "policy_log_tail": [
+    "[policy] step 651 act 0.78s",
+    "[mv2] side views: scene as planned after 'bolt laid down': no wrist re-survey; placed [], moved [('bolt_m16x50', [0.588, -0.319, -0.177])]",
+    "[perc] refine bolt head width 31.7 mm -> bolt_m16x50",
+    "[perc] refine bolt_m16x50: inst bolt_m16x50 px 1055 at [328.0, 183.0] cam [0.597, -0.311, 0.172]",
+    "[perc] refine bolt_m16x50: [0.588, -0.319, -0.177] -> [0.581, -0.321, -0.177] pose lying",
+    "[agent] twin plan [('bolt_m16x50', 'bore_m16')]: 162 steps, success True, err None, 0.5s, force 1 N",
+    "[agent] robustness: plan holds in 3/3 perturbed twins; chosen 3/3 (1.2s)",
+    "[policy] step 801 act 3.74s"
+   ],
+   "policy_log": [
+    "[rc_runtime] serving HTTP contract v0, schema 3, on port 8282",
+    "[policy] twin ready in 0.1s",
+    "[policy] loaded in 1.6s (device cuda)",
+    "[rc_runtime] ready",
+    "[fix] task 1 rep 1: history [], rungs that finished a rep []",
+    "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+    "[fix] task 1 rep closed at step 12: finished, rungs [], stalls []",
+    "[fix] task 1 rep 2: history [([], True)], rungs that finished a rep []",
+    "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+    "[perc] colour gate: fixture cyan 0.99 parts grey 0.87 -> plain segmenter",
+    "[perc] fixture [ 0.6178  0.0235 -1.6799] iou 0.979",
+    "[side] left camera calibrated on the fixture (plain net): iou 0.688 -> 0.953 shift 4 mm",
+    "[side] right camera calibrated on the fixture (plain net): iou 0.756 -> 0.956 shift 11 mm",
+    "[goalside] residual [('left', 'extra', 411, [0.667, -0.273], False), ('left', 'missing', 488, [0.296, -0.366], True), ('left', 'missing', 70, [0.041, -0.393], True), ('right', 'extra', 605, [0.608, -0.151], False), ('right', 'extra', 402, [0.675, -0.293], False), ('right', 'missing', 132, [0.514, 0.06], True), ('right', 'missing', 359, [0.618, 0.049], True)]",
+    "[goalside] {'bolt_m24x70': 'move', 'nut_m24': 'move'}",
+    "[perc] parts [('bolt_m24x70', [0.581, -0.134, -0.142], 'leaning'), ('clutter', [0.789, -0.273, -0.182], None), ('nut_m24', [0.654, -0.28, -0.169], None)]",
+    "[mv2] side size bolt_m24x70 (bolt_m24x70, leaning):  -> None",
+    "[mv2] side size nut_m24 (nut_m24, None): left h 66 (raw 66) w 24 d 0 mm, right h 44 (raw 62) w 25 d 36 mm -> None",
+    "[perc] goal view seats ['bore_m16', 'bore_m24', 'tray']",
+    "[perc] goals [('bolt_m24x70', 'bore_m24')]",
+    "[policy] step 26 act 0.55s",
+    "[perc] fixture refined [ 0.6178  0.0235 -1.6799] -> [ 0.6173  0.0241 -1.681 ] iou 0.984",
+    "[perc] refine bolt head width 43.2 mm -> bolt_m24x70",
+    "[perc] refine bolt_m24x70: inst bolt_m24x70 px 1818 at [335.0, 183.0] cam [0.591, -0.117, 0.186]",
+    "[perc] refine bolt_m24x70: [0.581, -0.134, -0.142] -> [0.587, -0.134, -0.142] pose leaning",
+    "[agent] twin plan [('bolt_m24x70', 'bore_m24')]: 157 steps, success False, err None, 0.5s, force 38 N",
+    "[agent] twin checkpoint: bolt laid down",
+    "[policy] step 65 act 1.19s",
+    "[agent] diverged at plan step 113: grip 0.21 vs 0.07, dq 0.006",
+    "[perc] instruction: 'Each bolt goes into the hole of its size.' -> [('bolt', None, 'hole')]",
+    "[perc] survey fixture [ 0.6177  0.0238 -1.6695] -> close-look fixture [ 0.6173  0.0241 -1.681 ]",
+    "[perc] fixture [ 0.6173  0.0241 -1.681 ] iou 0.976",
+    "[goalside] residual [('left', 'extra', 416, [0.667, -0.272], False), ('left', 'missing', 488, [0.296, -0.366], True), ('left', 'missing', 70, [0.041, -0.393], True), ('right', 'extra', 607, [0.541, -0.194], False), ('right', 'extra', 403, [0.675, -0.293], False), ('right', 'missing', 132, [0.514, 0.06], True), ('right', 'missing', 359, [0.618, 0.049], True)]",
+    "[goalside] {'bolt_m24x70': None, 'bolt_m16x50': 'move'}",
+    "[perc] parts [('bolt_m24x70', [0.479, -0.174, -0.172], 'lying'), ('clutter', [0.789, -0.272, -0.182], None), ('bolt_m16x50', [0.656, -0.278, -0.157], 'standing')]",
+    "[mv2] side size bolt_m24x70 (bolt_m24x70, lying): right h 8 (raw 50) w 54 d 109 mm -> lying",
+    "[mv2] side size bolt_m16x50 (bolt_m16x50, standing): left h 66 (raw 66) w 24 d 0 mm, right h 49 (raw 65) w 25 d 30 mm -> None",
+    "[perc] goals [('bolt_m24x70', 'bore_m24')]",
+    "[perc] refine bolt_m24x70: alternative view yaw 180 h 0.36",
+    "[perc] refine bolt head width 43.2 mm -> bolt_m24x70"
+   ]
+  }
+ ]
+}
