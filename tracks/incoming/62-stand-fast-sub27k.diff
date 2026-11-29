@@ -1,0 +1,75 @@
+diff --color -ru k27/rcpolicy/bexpert/experts.py k27p/rcpolicy/bexpert/experts.py
+--- a/rcpolicy/bexpert/experts.py	2026-11-29 07:39:58
++++ b/rcpolicy/bexpert/experts.py	2026-11-29 07:59:30
+@@ -665,8 +665,11 @@
+         raise ExpertFailure('no feasible tilted bolt grasp')
+     _ke, _ce = _he[i]
+     grasp(ctl, sc, name, _ke, _ce, part.diameter, pre_open=0.02)
++    _stf = toward_head and os.environ.get('RC_STAND_FAST') == '1'
++    if _stf:
++        ctl.phase(f'lift {name}')
+     p, _de = ctl.cmd_pose()
+-    ctl.line(p + np.array([0, 0, 0.05]), _de, vmax=P.v_near)
++    ctl.line(p + np.array([0, 0, 0.05]), _de, vmax=P.v_free if _stf else P.v_near)
+     if not holding(ctl, name):
+         raise ExpertFailure(f'{name} dropped on lift')
+ 
+@@ -869,8 +872,32 @@
+             safe_retreat(ctl)
+ _h = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])
+ 
++def _stand_fast_place(ctl: Ctl, name: str, pg: np.ndarray, Rg: np.ndarray) -> None:
++    print(f'[experts] stand fast: placing {name}', file=sys.stderr, flush=True)
++    p_now, R_now = ctl.cmd_pose()
++    ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
++    high = pg + np.array([0, 0, 0.06])
++    stand_step = float(os.environ.get('SK_STANDSTEP', '0.02'))
++    for z in (high[2], max(0.36, high[2]), max(0.4, high[2])):
++        carry = np.array([high[0], high[1], z])
++        if ctl.goto(carry, Rg, step=stand_step):
++            break
++    else:
++        ctl.line(carry, Rg, vmax=P.v_free, wmax=0.6)
++    ctl.phase(f'place {name}')
++    pre = pg + np.array([0, 0, 0.03])
++    ctl.line(pre, Rg, vmax=P.v_free)
++    descend_slow(ctl, pg, Rg)
++    ctl.settle(tol=0.006, max_n=2)
++    ctl.kin.held = None
++    ctl.phase(f'release {name}')
++    ctl.hold(3, grip=0.6)
++    p, Rr = ctl.cmd_pose()
++    ctl.line(p - Rr[:, 2] * 0.03 + np.array([0, 0, 0.02]), Rr, vmax=P.v_near)
++
+ def _x(ctl: Ctl, sc: Scene, name: str) -> None:
+     part = sc.part(name)
++    _stf = os.environ.get('RC_STAND_FAST') == '1'
+     _ag, _4f = sc.pose(name)
+     if abs(_4f[2, 0]) > math.sin(math.radians(45)):
+         pick_bolt(ctl, sc, name)
+@@ -878,13 +905,13 @@
+         retreat(ctl)
+         return
+     try:
+-        pick_bolt_tilted(ctl, sc, name, toward_head=True, flip=1)
++        pick_bolt_tilted(ctl, sc, name, phi=_d + math.radians(5) if _stf else None, toward_head=True, flip=1)
+     except ExpertFailure:
+         pick_bolt_tilted(ctl, sc, name, toward_head=True)
+     tray = sc.seat('tray')
+     _cg, _5f = in_hand(ctl, sc, name)
+     ctl.kin.held = (name, _cg, _5f)
+-    _gg = tray.floor_z + 0.5 * (part.length + part.head_height) + 0.006
++    _gg = tray.floor_z + 0.5 * (part.length + part.head_height) + (0.003 if _stf else 0.006)
+     _bg = []
+     for k in range(24):
+         _7f = Rz(k * math.pi / 12) @ _h
+@@ -897,6 +924,9 @@
+         raise ExpertFailure('no feasible pose to stand the bolt in the tray')
+     _eg, _8f = _bg[i]
+     ctl.phase(f'transit {name}')
++    if _stf:
++        _stand_fast_place(ctl, name, _eg, _8f)
++        return
+     _dg, _6f = ctl.cmd_pose()
+     ctl.line(np.array([_dg[0], _dg[1], max(_dg[2], P.z_safe)]), _6f, vmax=P.v_free)
+     high = _eg + np.array([0, 0, 0.06])
