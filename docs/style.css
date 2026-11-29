@@ -346,3 +346,8 @@ html { font-size: 1.111vw; }
 #viewer-status { position: absolute; left: 0; right: 0; top: 1.2rem; text-align: center; font: 500 .95rem var(--head); color: #fff; text-shadow: 0 1px 4px #000; pointer-events: none; z-index: 3; }
 #viewer-still:not(.gone) { pointer-events: auto; }
 .slide.warm:not(.on):not(.out) { display: flex; visibility: hidden; pointer-events: none; z-index: 0; }
+/* every chart sits on the same card as the UltiBench figure */
+#disc-chart, #eval-chart { background: #FAF9F5; border-radius: 14px; padding: 1.2rem 1.4rem 1rem 1rem; box-sizing: border-box; }
+#disc-chart text, #eval-chart text { fill: #1F1E1D; } #eval-chart .diag { stroke: #6B6A66; }
+#race { background: #FAF9F5; border-radius: 14px; } .bar-row { padding-right: 1.5rem; }
+#race { overflow: hidden; inset: 8.5vh 6vw 6vh 0; }

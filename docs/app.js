@@ -222,7 +222,7 @@ hooks['s-viz'] = { enter: () => $('#s-viz').classList.remove('revealed') };
 
 // ---------- race
 const R = DATA.race.map((f) => ({ t: Date.parse(f.t), s: f.s }));
-const TEAMS = [...new Set(R.flatMap((f) => Object.keys(f.s)))], ROWS = 12, DUR = 28000;
+const TEAMS = [...new Set(R.flatMap((f) => Object.keys(f.s)))], ROWS = 10, DUR = 28000;
 let raceRaf = 0;
 const rows = {};
 TEAMS.forEach((name, i) => {
