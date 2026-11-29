@@ -53,6 +53,14 @@ def parse(instruction: str) -> list[dict]:
     out = _parse(text)
     if not out:
         out = _parse_generic(text)
+    if os.environ.get('RCP_WORDFIX', '0') == '1' and _STAND_RE.search(text):
+        for m in out:
+            if m.get('dest') == 'tray' and m.get('kind') in ('bolt', 'any'):
+                m['standing'] = True
+    if os.environ.get('RCP_WORDFIX', '0') == '1':
+        out = _washer_on_fallback(text, out)
+    if os.environ.get('RCP_WORDFIX', '0') == '1' and len(out) >= 2:
+        out = _order_words(text, out)
     if excl:
         out = [m for m in out if not any((m['kind'] == k and (mod is None or m.get('mod') == mod) and (m['kind'] != 'any') and (mod is not None or m.get('mod') is None) for k, mod in excl))]
         for m in out:
@@ -66,6 +74,60 @@ def parse(instruction: str) -> list[dict]:
                 m['mod'] = None
             m['not_mod'] = neg
     return out
+_STAND_RE = re.compile('\\b(?:stands?|stood|standing|upright|vertical(?:ly)?|upside[\\s-]?down|invert(?:ed)?|head[\\s-]?(?:down|first)|on\\s+(?:its|the|his)\\s+(?:head|end)|on\\s+end|head\\s+(?:at|on|to)\\s+the\\s+bottom|(?:shank|shaft|thread|threads|tip)\\s+(?:pointing\\s+|facing\\s+)?up(?:ward|wards)?)\\b', re.I)
+_WASHER_RE = re.compile('\\b(?:washers?|rings?)\\b', re.I)
+_BOLT_RE = re.compile('\\b(?:bolts?|screws?)\\b', re.I)
+_ORDER_RE = re.compile('\\b(?:afterward|lastly|subsequently|later|thereafter|in\\s+(?:that|this)\\s+order|in\\s+the\\s+order\\s+(?:given|listed|stated|named)|start(?:ing)?\\s+with|begin(?:ning)?\\s+with|finish(?:ing)?\\s+with|end(?:ing)?\\s+with|as\\s+soon\\s+as|only\\s+(?:when|after|once)|not\\s+until|until|already)\\b', re.I)
+_SECOND_FIRST_RE = re.compile('\\b(?:as\\s+soon\\s+as|only\\s+(?:when|after|once)|not\\s+until|until)\\b', re.I)
+_KIND_RE = {'bolt': re.compile('\\b(?:bolts?|screws?)\\b', re.I), 'nut': re.compile('\\bnuts?\\b', re.I), 'washer': re.compile('\\b(?:washers?|rings?)\\b', re.I)}
+
+def _order_words(text: str, out: list[dict]) -> list[dict]:
+    if not _ORDER_RE.search(text):
+        return out
+    out = [dict(m, ordered=True) for m in out]
+    if len(out) != 2 or out[0].get('kind') == out[1].get('kind'):
+        return out
+    pos = {}
+    for m in out:
+        r = _KIND_RE.get(m.get('kind'))
+        hit = r.search(text) if r else None
+        if hit is None:
+            return out
+        pos[m['kind']] = hit.start()
+    named = sorted(pos, key=pos.get)
+    first = None
+    c = _SECOND_FIRST_RE.search(text)
+    if c is not None and pos[named[0]] < c.start() < pos[named[1]]:
+        first = named[1]
+    a = re.search('\\balready\\b', text, flags=re.I)
+    if first is None and a is not None:
+        before = [k for k in named if pos[k] < a.start()]
+        if before:
+            first = before[-1]
+    if first is not None and out[0].get('kind') != first:
+        out = [out[1], out[0]]
+    return out
+
+def scene_fallback(parts: dict) -> list[tuple[str, str]]:
+    shape = {n: G.KIT[p.part_id]['shape'] for n, p in parts.items() if p.part_id in G.TARGET_PARTS}
+    washers = [n for n, k in shape.items() if k == 'washer']
+    bolts = [n for n, k in shape.items() if k == 'bolt']
+    if len(washers) == 1 and len(bolts) == 1:
+        return [(washers[0], 'on')]
+    return []
+
+def _washer_on_fallback(text: str, out: list[dict]) -> list[dict]:
+    toks = re.findall('[a-z0-9]+', text.lower())
+    if not (_WASHER_RE.search(text) and _BOLT_RE.search(text)):
+        return out
+    if any((w in TRAY_WORDS or w in HOLE_WORDS or w in POCKET_WORDS for w in toks)) or 'nut' in toks or 'nuts' in toks:
+        return out
+    if any((w in KEEP_VERBS for w in toks)):
+        return out
+    only_through = bool(out) and all((m.get('dest') == 'through' for m in out))
+    if out and (not only_through):
+        return out
+    return [dict(kind='washer', mod=None, idx=0, count=1, dest='on', on_kind='bolt', standing=False, ordered=False)]
 
 def _parse_generic(text: str) -> list[dict]:
     saved = dict(PART_WORDS)

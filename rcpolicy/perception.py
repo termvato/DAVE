@@ -727,6 +727,10 @@ class Perceiver:
             self.ordered = any((m.get('ordered') for m in mentions))
             goals = task_parse.apply_seat_words(obs.get('instruction', ''), goals, table)
             goals = self.merge_goal_view(obs, goals, table)
+            if not goals and os.environ.get('RCP_WORDFIX', '0') == '1':
+                goals = task_parse.scene_fallback(table)
+                if goals:
+                    self.log(f'[perc] no goal from text or goal view: one washer and one bolt -> {goals}')
             goals = dedupe_seats(goals, table, self.log)
             if os.environ.get('RCP_GOALSIDE', '0') == '1':
                 goals = (yield from self._gs_swap(agent, goals, table))
