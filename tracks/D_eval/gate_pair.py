@@ -1,6 +1,6 @@
 """Paired gate of a candidate build against a base build, from dave_eval result files.
 
-  python tracks/D_eval/gate_pair.py "BASE_GLOB[,BASE_GLOB...]" "CAND_GLOB[,CAND_GLOB...]" [--all-gpu]
+  python tracks/D_eval/gate_pair.py "BASE_GLOB[,BASE_GLOB...]" "CAND_GLOB[,CAND_GLOB...]" [--all-gpu] [--diff]
 
 Episodes are paired by (set file kind, task, seed, mode); only pairs whose two jobs recorded the same GPU model
 count (the GPU model changes pixels, so runs on different models differ on their own; --all-gpu keeps every pair).
@@ -13,16 +13,32 @@ the two public tasks; enforced stops; per task rows for every task that changed;
   4. neither public task is lower (mean points, normal mode);
   5. no job errored (the evaluator runs the judged loader, so this is the self-test).
 A lost episode or a lower mean inside one standard error is reported as MARGINAL, not hidden.
+--diff lists every changed episode with the first policy log line that differs once wall-clock figures are
+removed (two runs of one build can differ where a time budget cut a search short).
 """
 from __future__ import annotations
 
 import glob
 import json
 import math
+import re
 import statistics as st
 import sys
 
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
+_TIME = re.compile(r"\b\d+(?:\.\d+)?s\b")
+
+
+def first_difference(eb: dict, ec: dict) -> str:
+    """Where the two policy logs of one episode first differ once wall-clock figures are taken out. Wall-clock
+    budgets steer the policy (speed search, retimer, remaining /act budget), so two runs of the SAME build can
+    differ on a slow container; such a pair typically first differs at a search or budget line."""
+    lb = [_TIME.sub("Ts", l) for l in (eb.get("log") or []) if not l.startswith("[policy] step")]
+    lc = [_TIME.sub("Ts", l) for l in (ec.get("log") or []) if not l.startswith("[policy] step")]
+    for x, y in zip(lb, lc):
+        if x != y:
+            return f"base: {x[:95]} | candidate: {y[:95]}"
+    return "one log is a prefix of the other" if len(lb) != len(lc) else "logs equal apart from timings"
 
 
 def load(pats: str) -> tuple[dict, int]:
@@ -70,6 +86,11 @@ def main() -> None:
               + (f" | steps {st.mean(b[k]['steps'] for k in both):.0f} -> {st.mean(c[k]['steps'] for k in both):.0f}, "
                  f"quality {st.mean(b[k]['quality'] for k in both):.3f} -> {st.mean(c[k]['quality'] for k in both):.3f}" if both else "")
               + (f" | protective stops {stops_b} -> {stops_c}" if mode == "enforced" else ""))
+        if "--diff" in sys.argv:
+            for k in ks:
+                if abs(c[k]["score"] - b[k]["score"]) > 1e-9:
+                    print(f"     changed {k[1]} {k[2]}: {b[k]['score']:.2f} at {b[k]['steps']} -> {c[k]['score']:.2f} at {c[k]['steps']} | "
+                          f"first difference: {first_difference(b[k], c[k])}")
         for k in lost:
             print(f"     LOST   {k[1]} {k[2]}: {b[k]['score']:.1f} at {b[k]['steps']} steps -> {c[k]['score']:.1f}")
         for k in gained:

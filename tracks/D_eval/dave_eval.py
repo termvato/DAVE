@@ -38,6 +38,7 @@ Score: per task mean points (judged formula, engine-v2), successes with Wilson 9
       JSON gives values directly, e.g. '{"pixel": 5, "mass": 0.3, "start_recovery": 1, "start_home": 1}'. Every draw
       depends only on the episode seed, so a varied run pairs with the plain run of the same seeds (report.py pair).
       --only task:seed:profile[,...] replays just those episodes (profile public or eval); no proxy.
+      --cell: every repetition with the fixture at its nominal pose in the venue's room (the real-arm final's layout).
       --bank replays the regression bank of the set: every episode any build ever failed (fail_bank.json, made by
       `python tracks/D_eval/report.py bank`); no proxy, compare with report.py pair.
       Wider-profile repetitions (1 in 4) also get mildly reworded instructions (phrasing_test/phrasings.json, arm
@@ -489,7 +490,7 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
          post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = "",
          practice_round: int = 0, per_group: int = 4, phrasing_arm: str = "", frames: bool = False,
          stratified: bool = True, noise: str = "", only: str = "", name_tag: str = "", bank: bool = False,
-         wide_extras: bool = True):
+         wide_extras: bool = True, cell: bool = False):
     build = build or tag or Path(code_dir).resolve().parent.name
     global ROUND, PER_GROUP, STRATIFIED
     ROUND, PER_GROUP, STRATIFIED = practice_round, per_group, stratified
@@ -512,8 +513,15 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
         profile = {**pub, "profile": "eval"}
         if phrasing_arm != "base":
             profile["instructions"] = json.loads((HERE / "phrasing_test" / "phrasings.json").read_text())[phrasing_arm]
+    if cell:  # REAL-CELL column: every repetition as the real-arm final lays it out (RULES.md, "Real-arm final"):
+        # the fixture at its nominal pose with no variation, the venue's room; everything else on the public ranges.
+        # With it the policy's real-arm mode (nominal fixture assumed) can be rehearsed in the simulator.
+        ALL_EVAL = True
+        pub = json.loads((PACK / "engine" / "rc_engine" / "assets" / "variation" / "public.json").read_text())
+        pub.pop("notes", None)
+        profile = {**pub, "profile": "eval", "fixture_pose": {"xy_m": 0.0, "yaw_deg": 0.0}, "rooms": ["real_cell"]}
     tasks = _load_set(set)
-    if wide_extras and not cam_jitter and not phrasing_arm:
+    if wide_extras and not cam_jitter and not phrasing_arm and not cell:
         profile["instructions"] = json.loads((HERE / "phrasing_test" / "phrasings.json").read_text())["mild"]
         specs = {t: json.loads((PUBLIC_TASKS / f"{t}.json").read_text()) for t in PUBLIC}
         specs.update({t: spec for lst in tasks.values() for t, spec in lst})
@@ -523,6 +531,7 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     jit = f"_cam{cam_jitter.replace(',', '-')}" if cam_jitter else ""
     jit += f"_round{practice_round}" if set in ("practice", "mix") else ""
     jit += f"_phr-{phrasing_arm}" if phrasing_arm else ""
+    jit += "_cell" if cell else ""
     ncfg = noise_config(noise)
     jit += f"_noise{noise}" if ncfg and not noise.lstrip().startswith("{") else ("_noisecustom" if ncfg else "")
     jit += "_bank" if bank else ""
