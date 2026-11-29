@@ -1,0 +1,27 @@
+--- a/rcpolicy/perception.py
++++ b/rcpolicy/perception.py
+@@ -1244,6 +1244,24 @@
+                 d += 80
+             if d < bd:
+                 best, bd = (inst, d)
++        if (best is None or bd > 150) and os.environ.get('RCP_LOOKTRUST', '0') == '1' and (not part.extra.get('probe')) and (G.KIT.get(part.part_id, {}).get('shape') == 'nut') and (part.part_id in ('nut_m24', 'nut_m30', 'nut_m36')):
++            try:
++                near = [i_ for i_ in insts if i_['px'] >= 150 and float(np.linalg.norm(i_['centroid'] - expect)) <= float(os.environ.get('RCP_LOOKTRUST_PX', '30'))]
++                if len(near) == 1 and near[0]['cls'] == 'clutter':
++                    kc = G.KIT[part.part_id]
++                    pts_ = mask_points(near[0]['mask'], K, cp, cR, TABLE_Z + kc['th'])
++                    if len(pts_) >= 30:
++                        yaw_ = hex_yaw(pts_, kc['af'])
++                        ns_ = np.array([[math.cos(yaw_ + k_ * math.pi / 3), math.sin(yaw_ + k_ * math.pi / 3)] for k_ in range(3)])
++                        pr_ = pts_ @ ns_.T
++                        e_ = float(np.mean(pr_.max(0) - pr_.min(0))) * 1000 - kc['af'] * 1000
++                        if -float(os.environ.get('RCP_LOOKTRUST_LO', '3.5')) <= e_ <= float(os.environ.get('RCP_LOOKTRUST_HI', '5.0')):
++                            best, bd = (near[0], float(np.linalg.norm(near[0]['centroid'] - expect)))
++                            self.log(f'[perc] refine {part.name}: the close look calls the object at its place clutter; it measures as {part.part_id} ({e_:+.1f} mm across flats): kept')
++                        else:
++                            self.log(f'[perc] refine {part.name}: clutter at its place does not measure as {part.part_id} ({e_:+.1f} mm across flats)')
++            except Exception as exc_:
++                self.log(f'[perc] looktrust skipped: {exc_!r}'[:160])
+         if best is None or bd > 150:
+             self.log(f'[perc] refine {part.name}: not found (best d {bd:.0f}px)')
+             tray_bolt = any((sg == 'tray' and str(pid_).startswith('bolt') for sg, pid_ in (x for x in getattr(agent, '_placed', set()) if isinstance(x, tuple))))
