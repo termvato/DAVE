@@ -1,0 +1,43 @@
+{
+ "run_id": "20261129-013633_X_eren_beta-dagger-round-1-alpha-pi05-r",
+ "track": "X",
+ "kind": "datagen",
+ "owner": "eren",
+ "what": "beta DAgger round 1: alpha_pi05_r6_250 drives (beta 0.5, 8 exec/chunk), persistent expert labels action.clean; all 126 tasks x 8 eps; trial 3/5",
+ "status": "killed",
+ "device": "Modal L4/A10G/L40S",
+ "data": "beta-data:/eren_dagger_r1_parts",
+ "config": {
+  "build": "alpha_pi05_r6_250",
+  "beta": "0.5",
+  "n": "8",
+  "per_part": "5",
+  "seed0": "62000000"
+ },
+ "parent": null,
+ "started": "2026-11-29T01:36:33+00:00",
+ "ended": "2026-11-29T02:53:01+00:00",
+ "gpu_hours": null,
+ "cost_usd": 46.3,
+ "checkpoint": null,
+ "metrics": {
+  "r1b_success": {
+   "k": 324,
+   "n": 695,
+   "rate": 0.4662,
+   "wilson95": [
+    0.4294,
+    0.5034
+   ]
+  }
+ },
+ "leaderboard": null,
+ "summary": "Stopped by Eren. Round 1 had a sync bug in dagger.py (expert steps before the policy's first chunk were not passed to its target, 0.818 rad off; fixed cfa498e); stopped after 667 eps (169 ok), $19.27, eren_dagger_r1_parts. Fix trial 4/5, 0 stops, $0.17. Round 1b (fixed) stopped after 695 eps (324 ok, 0 protective stops), $26.86, eren_dagger_r1b_parts. Stopped because the team moved to Vato's method (DAgger data only helps the VLA). Cost was 2-3x the $15-20 estimate.",
+ "notes": [],
+ "git": {
+  "commit": "d7debe9",
+  "dirty": false
+ },
+ "extra": {},
+ "schema_version": 1
+}
