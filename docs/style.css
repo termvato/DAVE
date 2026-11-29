@@ -402,3 +402,7 @@ html { font-size: 1.111vw; }
 #s-sim .ub-lab { font: 600 .85rem var(--head); color: var(--dim); margin-right: .5rem; white-space: nowrap; }
 #s-sim .ub-s { flex: none; padding: .25rem .6rem .25rem .45rem; }
 [data-theme="anthropic"] .card.key.acc, [data-theme="anthropic"] .card.key.acc b { color: var(--accent); } [data-theme="anthropic"] .card.key.acc::before { background: var(--accent); }
+/* policy slide: a small network icon on the components that are neural networks */
+#s-policy .nn { width: 1.05em; height: 1.05em; vertical-align: -.16em; margin-right: .3em; fill: currentColor; stroke: currentColor; stroke-width: 1.1; }
+#s-policy .nn circle { stroke: none; } #s-policy .nn path { fill: none; }
+#s-policy .pp-legend-nn { font: 400 .78rem var(--head); color: var(--dim); margin-left: .9rem; white-space: nowrap; }

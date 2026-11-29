@@ -366,15 +366,16 @@
   <!-- 9 POLICY -->
   <section class="slide brick" id="s-policy" data-steps="6" data-trans="flip" data-node="policy">
     <h2>The policy: MoS (Mixture of Stuff)</h2>
-    <div class="pp-legend"><span>Components:</span><span class="pp-tag">from outside</span><span class="pp-tag ours">ours, built at the event</span></div>
+    <div class="pp-legend"><span>Components:</span><span class="pp-tag">from outside</span><span class="pp-tag ours">ours, built at the event</span>
+      <span class="pp-legend-nn"><svg class="nn" viewBox="0 0 24 24"><path d="M5 6 12 4M5 6l7 6M5 6l7 14M5 18 12 4M5 18l7-6M5 18l7 2M12 4l7 8M12 12h7M12 20l7-8"/><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="19" cy="12" r="2"/></svg>neural network</span></div>
     <div class="pp-pipe">
       <div class="pp-box a1 a2"><b>1. Segment</b>
         <p>A network labels every pixel of the wrist picture: fixture, robot, each bolt, nut and washer size, clutter.</p>
-        <div class="pp-tags"><span class="pp-tag">ResNet-18 design</span><span class="pp-tag">PyTorch</span><span class="pp-tag ours">U-Net weights, 11 classes</span><span class="pp-tag ours">robust and side-camera nets</span></div>
+        <div class="pp-tags"><span class="pp-tag"><svg class="nn" viewBox="0 0 24 24"><path d="M5 6 12 4M5 6l7 6M5 6l7 14M5 18 12 4M5 18l7-6M5 18l7 2M12 4l7 8M12 12h7M12 20l7-8"/><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="19" cy="12" r="2"/></svg>ResNet-18 design</span><span class="pp-tag ours"><svg class="nn" viewBox="0 0 24 24"><path d="M5 6 12 4M5 6l7 6M5 6l7 14M5 18 12 4M5 18l7-6M5 18l7 2M12 4l7 8M12 12h7M12 20l7-8"/><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="19" cy="12" r="2"/></svg>U-Net weights, 11 classes</span><span class="pp-tag ours"><svg class="nn" viewBox="0 0 24 24"><path d="M5 6 12 4M5 6l7 6M5 6l7 14M5 18 12 4M5 18l7-6M5 18l7 2M12 4l7 8M12 12h7M12 20l7-8"/><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="19" cy="12" r="2"/></svg>robust and side-camera nets</span></div>
       </div>
       <div class="pp-box a1 a2"><b>2. Geometry</b>
         <p>Labelled pixels become 3D positions. Last, a small CNN nudges each by a few millimetres, only when sure.</p>
-        <div class="pp-tags"><span class="pp-tag">organisers' part meshes</span><span class="pp-tag">OpenCV</span><span class="pp-tag ours">position fit, mesh fit</span><span class="pp-tag ours">task reader</span><span class="pp-tag ours hot">correction CNN</span></div>
+        <div class="pp-tags"><span class="pp-tag">organisers' part meshes</span><span class="pp-tag">OpenCV</span><span class="pp-tag ours">position fit, mesh fit</span><span class="pp-tag ours">task reader</span><span class="pp-tag ours hot"><svg class="nn" viewBox="0 0 24 24"><path d="M5 6 12 4M5 6l7 6M5 6l7 14M5 18 12 4M5 18l7-6M5 18l7 2M12 4l7 8M12 12h7M12 20l7-8"/><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="19" cy="12" r="2"/></svg>correction CNN</span></div>
       </div>
       <div class="pp-box a3 loop"><b>3. Twin</b>
         <p>A private copy of the organisers' simulator, rebuilt with every part placed where the cameras saw it.</p>
