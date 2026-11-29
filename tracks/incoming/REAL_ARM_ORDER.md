@@ -3,7 +3,7 @@
 All are against the readable sub-25 tree and apply in this order (checked: `git apply`-style with `patch -p1` on
 `refs/pubtags/sub-25`, each on top of the ones before). Everything is real-arm only except 55, which is on by default.
 Apply in the order of the table (63 before 60). Not in the candidate: 56 (gripper caliper, optional, no measured gain) and
-59 on main (`RCP_PICLAG`, untested).
+59 on main (`RCP_PICLAG`: the same mechanism as 60, settle then hold; applying both would wait twice at every look).
 
 | # | file | branch | switch |
 |---|---|---|---|
