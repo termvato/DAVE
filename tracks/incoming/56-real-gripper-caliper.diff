@@ -1,0 +1,155 @@
+diff --color -ru base/rcpolicy/agent.py new/rcpolicy/agent.py
+--- a/rcpolicy/agent.py	2026-11-29 04:58:34
++++ b/rcpolicy/agent.py	2026-11-29 05:11:03
+@@ -154,6 +154,7 @@
+         real = obs.get('step', 0) == 0 and 0.5 < g0 < REAL_GRIPPER_START_MAX
+         self.robot.set_real_camera(real)
+         self._real_off = set()
++        GR.CAL.reset()
+         from . import c2plan as _c2
+         _c2.REAL = bool(real)
+         if real:
+@@ -1064,6 +1065,14 @@
+             return alt
+         return plan
+ 
++    def _closing_nut(self, plan, i) -> bool:
++        from .twin import safe_name
++        if not plan.get('ctx'):
++            return False
++        w0, s0 = (plan['ctx'][0], plan['ctx'][3])
++        close = [nm[len('close '):] for ps, nm in plan.get('phases') or [] if nm.startswith('close ') and ps - s0 < i]
++        return bool(close) and any((safe_name(n) == close[-1] and w0.parts[n].part_id.startswith('nut') for n in w0.parts))
++
+     def _f3_retype(self, plan, i, g):
+         from .twin import safe_name
+         w0 = plan['ctx'][0]
+@@ -1418,6 +1427,18 @@
+                 nxt = [c for c in checks if i < c <= i + n]
+                 if nxt:
+                     n = min(nxt) - i
++                if os.environ.get('RCP_REALGRIP', '0') == '3' and GR.CAL.kind is None:
++                    if GR.CAL.cmd is None:
++                        GR.CAL.cmd = float(obs['proprio']['gripper'])
++                    if GR.CAL.top is not None and GR.CAL.age < 2:
++                        n = min(n, 2 - GR.CAL.age)
++                    else:
++                        c0 = GR.CAL.cmd
++                        for k in range(i, i + n):
++                            if c0 is not None and acts[k][1] < c0 - 0.02:
++                                n = min(n, k + 3 - i)
++                                break
++                            c0 = acts[k][1]
+                 chunk = acts[i:i + n]
+                 for d, g in chunk:
+                     self.motion._act(self.motion.target + np.asarray(d), g)
+@@ -1429,7 +1450,13 @@
+                 q = np.array(obs['proprio']['joint_pos'])
+                 g = obs['proprio']['gripper']
+                 rg = os.environ.get('RCP_REALGRIP', '0')
+-                if rg == '1':
++                if rg == '3':
++                    for _d, _g in chunk:
++                        GR.CAL.command(_g)
++                    if GR.CAL.observe(g, pred[i - 1][1]):
++                        self.log(GR.CAL.note(g, pred[i - 1][1]))
++                    rg = '3' if GR.CAL.kind == 'real' else '0'
++                if rg in ('1', '3'):
+                     g_was, g_cmd, waited = (was['proprio']['gripper'], chunk[-1][1], 0)
+                     while i in checks and waited < 16 and (abs(g - g_was) > 0.005):
+                         g_was, waited = (g, waited + 2)
+@@ -1439,7 +1466,7 @@
+                         g = obs['proprio']['gripper']
+                     g_raw, g_twin = (g, pred[i - 1][1])
+                     firm = i in checks and abs(g - g_was) <= 0.005 and (g - g_cmd > 0.03)
+-                    g = GR.either_scale(g, g_cmd, g_twin)
++                    g = GR.real_only(g, g_cmd, g_twin) if rg == '3' else GR.either_scale(g, g_cmd, g_twin)
+                     if i == n:
+                         self._g_plan0 = was['proprio']['gripper']
+                     if i not in checks:
+@@ -1454,6 +1481,8 @@
+                         self.log(f'[agent] grasp check at plan step {i}: gripper reads {g_raw:.3f}, taken as {g:.3f} (twin {g_twin:.3f}), waited {waited} steps')
+                 qp, gp, _t = pred[i - 1]
+                 tol_g = 0.06 if i in checks else 0.1
++                if rg == '3' and i in checks and self._closing_nut(plan, i):
++                    tol_g = 0.035
+                 tol_q = 0.025 if guard[i - 1] else 0.08
+                 if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > tol_q:
+                     self.log(f'[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}')
+@@ -1664,6 +1693,8 @@
+         g = obs['proprio']['gripper']
+         if os.environ.get('RCP_REALGRIP', '0') == '1':
+             g = GR.either_scale(g, 0.0, GR.opening_for_gap(width))
++        elif os.environ.get('RCP_REALGRIP', '0') == '3' and GR.CAL.kind == 'real':
++            g = GR.real_only(g, 0.0, GR.opening_for_gap(width))
+         self.log(f'[agent] grasp {part.name}: gripper {g:.3f} (expect gap {width * 1000:.0f} mm)')
+         yield self.motion.line(np.array([p[0], p[1], site_z + 0.15]), R, vmax=0.5, grip=0.0)
+         self.held = dict(part=part, width=width, grasp_p=p, site_z=site_z, yaw=yaw)
+diff --color -ru base/rcpolicy/gripper.py new/rcpolicy/gripper.py
+--- a/rcpolicy/gripper.py	2026-11-29 04:58:34
++++ b/rcpolicy/gripper.py	2026-11-29 05:01:19
+@@ -22,6 +22,38 @@
+     alt = real_to_twin(g, cmd)
+     return alt if abs(alt - pred) < abs(g - pred) else g
+ 
++def real_only(g: float, cmd: float, pred: float) -> float:
++    if cmd < 0.05 and g < 0.12 and (pred < 0.12):
++        return pred
++    return real_to_twin(g, cmd)
++
++class Caliper:
++
++    def __init__(self) -> None:
++        self.reset()
++
++    def reset(self) -> None:
++        self.kind, self.cmd, self.top, self.age = (None, None, None, 0)
++
++    def command(self, cmd: float) -> None:
++        if self.cmd is not None and cmd < self.cmd - 0.02:
++            self.top, self.age = (self.cmd, 0)
++        elif self.top is not None:
++            self.age += 1
++        self.cmd = cmd
++
++    def observe(self, g: float, pred: float) -> bool:
++        if self.kind is not None or self.top is None:
++            return False
++        if self.top - 0.042 * max(0, self.age - 1) - pred <= 0.06:
++            return False
++        self.kind = 'simulator' if abs(g - pred) <= 0.03 else 'real'
++        return True
++
++    def note(self, g: float, pred: float) -> str:
++        return f'[agent] gripper convention: {self.kind} (reads {g:.3f}, twin {pred:.3f}, {self.age + 1} steps after a closing command from {self.top:.2f})'
++CAL = Caliper()
++
+ def depth_for_gap(gap: float) -> float:
+     return float(np.interp(gap, _GAP[1:], _DEPTH[1:]))
+ 
+diff --color -ru base/rcpolicy/twin.py new/rcpolicy/twin.py
+--- a/rcpolicy/twin.py	2026-11-29 04:58:34
++++ b/rcpolicy/twin.py	2026-11-29 05:01:19
+@@ -416,6 +416,9 @@
+ 
+         def step(action):
+             run.out.put(('act', (list(action.values), float(action.gripper))))
++            if os.environ.get('RCP_REALGRIP', '0') == '3':
++                from .gripper import CAL
++                CAL.command(float(action.gripper))
+             res = orig_step(action)
+             run.steps += 1
+             if run.live or run.steps % 16 == 0:
+@@ -428,6 +431,12 @@
+                 if os.environ.get('RCP_REALGRIP', '0') == '1':
+                     from .gripper import either_scale
+                     g_real = either_scale(g_real, float(action.gripper), g_twin)
++                elif os.environ.get('RCP_REALGRIP', '0') == '3':
++                    from .gripper import CAL, real_only
++                    if CAL.observe(g_real, g_twin):
++                        run.twin.log(CAL.note(g_real, g_twin))
++                    if CAL.kind == 'real':
++                        g_real = real_only(g_real, float(action.gripper), g_twin)
+                 q = np.asarray(obs['proprio']['joint_pos'], float)
+                 if abs(g_real - g_twin) > 0.1 or (not run.live and np.max(np.abs(q - res.obs.joint_pos)) > 0.08):
+                     run.diverged = f'grip {g_real:.2f} vs twin {g_twin:.2f}, dq {np.max(np.abs(q - res.obs.joint_pos)):.3f}'
