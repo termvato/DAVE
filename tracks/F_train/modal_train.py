@@ -340,6 +340,40 @@ def probe_loader(data: str = "eren_t1k", episodes: str = "cyan_episodes.json", n
     return res
 
 
+@app.function(image=judged_train, volumes={"/vol": VOL}, cpu=16, memory=32768, secrets=[HF], timeout=4 * 3600)
+def push_dataset(data: str, repo: str) -> dict:
+    """A LeRobot dataset of the volume (/vol/data/<data>) to a PRIVATE Hugging Face dataset repository, as it is
+    (meta/, data/, videos/ at the root), with a short card so the Hub shows it as a LeRobot dataset."""
+    import json
+
+    from huggingface_hub import HfApi
+
+    root = Path(f"/vol/data/{data}")
+    info = json.loads((root / "meta" / "info.json").read_text())
+    api = HfApi()
+    api.create_repo(repo, repo_type="dataset", private=True, exist_ok=True)
+    card = ("---\nlicense: other\ntask_categories:\n- robotics\ntags:\n- LeRobot\nconfigs:\n- config_name: default\n"
+            "  data_files: data/*/*.parquet\n---\n\n"
+            f"# {data}\n\nReality Check (UR12e + Robotiq 2F-140) expert episodes recorded in the simulator, with the "
+            "three cameras and the three goal views drawn by our photoreal renderer.\n\n"
+            f"- episodes: {info['total_episodes']}, frames: {info['total_frames']}, tasks: {info.get('total_tasks')}, "
+            f"{info['fps']} Hz, LeRobot {info.get('codebase_version')}\n"
+            "- `action.clean` is the expert's intended joint target; `meta/photoreal_episodes.jsonl` holds each "
+            "episode's rendering settings (hour, cloud, lights, camera jitter, exposure).\n")
+    api.upload_file(path_or_fileobj=card.encode(), path_in_repo="README.md", repo_id=repo, repo_type="dataset")
+    api.upload_large_folder(repo_id=repo, repo_type="dataset", folder_path=str(root), num_workers=12)
+    files = api.list_repo_files(repo, repo_type="dataset")
+    res = {"repo": repo, "files": len(files), "videos": sum(f.endswith(".mp4") for f in files)}
+    print(json.dumps(res))
+    return res
+
+
+@app.local_entrypoint()
+def push(data: str, repo: str):
+    call = push_dataset.spawn(data, repo)  # wait-free: the upload must not depend on this computer staying awake
+    print("spawned", call.object_id, "->", f"https://huggingface.co/datasets/{repo}")
+
+
 @app.local_entrypoint()
 def probe(data: str = "eren_t1k", episodes: str = "cyan_episodes.json", n: int = 3000):
     print(probe_loader.remote(data, episodes, n))
