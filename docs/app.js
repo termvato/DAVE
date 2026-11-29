@@ -229,7 +229,7 @@ hooks['s-eval'] = {
   step(i) {
     const from = this.k, to = i ? 1 : 0, v = Object.values(DATA.eval), gap = (q) => (v.reduce((p, e) => p + Math.abs(e[q] - e[3]), 0) / v.length).toFixed(2);
     tween('eval', Math.abs(to - from) * 5200 + 1, (e) => drawEval(this.k = from + (to - from) * e, i === 2));
-    $('#eval-gap').textContent = i ? `calibrated: mean gap ${gap(2)} points` : `plain mean over 32 seeds: mean gap ${gap(0)} points`;
+    $('#eval-gap').textContent = i ? `calibrated: mean gap ${gap(2)} points` : `plain mean: mean gap ${gap(0)} points`;
   },
 };
 
