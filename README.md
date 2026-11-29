@@ -17,7 +17,7 @@
 | `tools/modal_run_viewer.py`, `tools/run_viewer.py` | watch a submitted build (`sub-NN`) play an episode on Modal: replay with pause and slider, score |
 | `research_flux_20261128.md` | FLUX 3 Action as a learned policy: what we built, results (0 on public tasks), lessons; code on branch `flux/track-f` |
 | `pre_event/` | pre-event research and rehearsal tools |
-| `ultisim/` (not in this repository) | our physics simulator, its own repository: `git clone git@github.com:aymeric-roucher/ultisim.git ultisim` at the root. Needed only by `tracks/D_eval/headline_plot.py` (chart theme) |
+| `ultisim/` | our physics simulator, a git submodule of the public repository https://github.com/aymeric-roucher/ultisim. Fetch it with `git submodule update --init`; move to its latest version with `git submodule update --remote ultisim` |
 
 Start here: `SETUP_DISCORD.md`, then `PLAN.md`, then `pre_event/briefing_20261128.md`.
 

@@ -18,6 +18,3 @@ leaderboard/.webhook
 
 # episode viewer: single-episode noise replays
 tracks/D_eval/results/*_rerun_*.json
-
-# the simulator is its own repository (github.com/aymeric-roucher/ultisim), cloned here
-ultisim/
