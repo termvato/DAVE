@@ -609,6 +609,37 @@ def place_washer(ctl: Ctl, sc, name: str, centre: np.ndarray, guide_top: float |
     Rg = Rfix @ R_now
     pg = centre - Rg @ p_l
     low = 0.5 * part.thickness
+    if guide_top is not None and os.environ.get("RC_WASH_FAST") == "1":
+        above = np.array([pg[0], pg[1], guide_top + low + 0.023 + (pg[2] - centre[2])])
+        try:
+            direct = ctl.plan_line(above, Rg)
+        except ExpertFailure:
+            direct = []
+        if direct:
+            local = (p_l, R_l)
+            ctl.kin.held = (name, *local)
+            ctl.kin.held_strict = True
+            try:
+                clear = all(not ctl.collides(q, check_parts=True, clearance=True) for q in direct)
+            finally:
+                ctl.kin.held = None
+                ctl.kin.held_strict = False
+            if clear:
+                ctl.phase(f"transit {name}")
+                ctl.follow(direct, vmax=0.50, wmax=X.P.w_bolt)
+                ctl.settle(tol=0.001, max_n=10)
+                p_l, _ = X.in_hand(ctl, sc, name)
+                pg = centre - Rg @ p_l
+                ctl.phase(f"ride {name}")
+                lag0 = tool_lag(ctl)
+                guarded_line(ctl, pg + np.array([0, 0, 0.012]), Rg, 0.18, lag0)
+                guarded_line(ctl, pg, Rg, X.P.v_contact, lag0)
+                ctl.hold(4)
+                ctl.settle(tol=0.001, max_n=6)
+                ctl.phase(f"release {name}")
+                X.release(ctl, 0.75)
+                X.retreat(ctl, 0.05)
+                return
     z_travel = max(X.BLOCK_TOP + X.P.clear + low + 0.01, (guide_top or 0) + low + 0.03) + (pg[2] - centre[2])
     ctl.phase(f"transit {name}")
     p, R = ctl.cmd_pose()

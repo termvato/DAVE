@@ -1,0 +1,121 @@
+diff --git a/rcpolicy/bexpert/expert_lib.py b/rcpolicy/bexpert/expert_lib.py
+index fc3640e..baeae5d 100644
+--- a/rcpolicy/bexpert/expert_lib.py
++++ b/rcpolicy/bexpert/expert_lib.py
+@@ -249,6 +249,7 @@ class Ctl:
+         self.noise_active = False  # noise only in free-space moves (fast lines, joint moves)
+         self.noise_rng = np.random.default_rng(0)
+         self.last_clean = None
++        self.flange_cap = None
+ 
+     # -- state
+     @property
+@@ -267,6 +268,21 @@ class Ctl:
+ 
+     # -- one step
+     def step_to(self, q_des: np.ndarray, grip: float | None = None) -> None:
++        if self.flange_cap is not None:
++            q0 = self.q
++            delta = np.clip(np.asarray(q_des) - q0, -STEP_SAFE, STEP_SAFE)
++            self.kin.d.qpos[:6] = q0 + delta
++            mujoco.mj_kinematics(self.kin.m, self.kin.d)
++            mujoco.mj_comPos(self.kin.m, self.kin.d)
++            mujoco.mj_jacBody(self.kin.m, self.kin.d, self.kin.jacp, None, self.kin.m.body("tool0").id)
++            speed = np.linalg.norm(self.kin.jacp[:, :6] @ delta) / DT
++            n = max(1, math.ceil(speed / self.flange_cap))
++            for i in range(1, n + 1):
++                self._step_to(q0 + delta * (i / n), grip)
++            return
++        self._step_to(q_des, grip)
++
++    def _step_to(self, q_des: np.ndarray, grip: float | None) -> None:
+         if grip is not None:
+             self.grip = float(np.clip(grip, 0.0, 1.0))
+         delta = np.clip(np.asarray(q_des) - self.env.target, -STEP_SAFE, STEP_SAFE)
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index 5007d99..b49f4d2 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -396,14 +396,15 @@ def pick_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
+         raise ExpertFailure(f"{name} dropped on lift")
+ 
+ 
+-def pick_washer(ctl: Ctl, sc: Scene, name: str) -> None:
++def pick_washer(ctl: Ctl, sc: Scene, name: str, clear_z: float | None = None) -> None:
+     pos, R = sc.pose(name)
+     part = sc.part(name)
+     yaw = cur_yaw(ctl)
+     g = g_for_gap(part.outer_diameter)
+     z = 0.0012 + tip_depth(g)
+     grasp(ctl, sc, name, np.array([pos[0], pos[1], z]), topdown_R(yaw), part.outer_diameter, pre_open=0.02)
+-    lift(ctl, P.lift_h)
++    dz = P.lift_h if clear_z is None else max(P.lift_h, clear_z - sc.lowest_z(name))
++    lift(ctl, dz, v=P.v_near if clear_z is None else 0.35)
+     if not holding(ctl, name):
+         raise ExpertFailure(f"{name} dropped on lift")
+ 
+@@ -1010,10 +1011,18 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
+     if seat is None:  # a washer onto a standing bolt
+         if part.shape != "washer" or not goal.on:
+             raise ExpertFailure(f"goal kind not supported: {goal}")
+-        pick_washer(ctl, sc, name)
+-        pts = sc.env.bolt_points(goal.on)
+-        c = pts["under_head"] + np.array([0, 0, 0.5 * part.thickness + 0.006])
+-        place_washer(ctl, sc, name, c, guide_top=float(pts["tip"][2]))
++        cap = ctl.flange_cap
++        fast = os.environ.get("RC_WASH_FAST") == "1"
++        if fast:
++            ctl.flange_cap = min(cap, 0.50) if cap is not None else 0.50
++        try:
++            clear_z = float(sc.env.bolt_points(goal.on)["tip"][2]) + 0.023 if fast else None
++            pick_washer(ctl, sc, name, clear_z)
++            pts = sc.env.bolt_points(goal.on)
++            c = pts["under_head"] + np.array([0, 0, 0.5 * part.thickness + (0.004 if fast else 0.006)])
++            place_washer(ctl, sc, name, c, guide_top=float(pts["tip"][2]))
++        finally:
++            ctl.flange_cap = cap
+         return
+     if part.shape == "nut" and is_on_edge(sc, name):
+         topple_nut(ctl, sc, name)
+diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
+index 5d4c8d6..2f961d3 100644
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -609,6 +609,37 @@ def place_washer(ctl: Ctl, sc, name: str, centre: np.ndarray, guide_top: float |
+     Rg = Rfix @ R_now
+     pg = centre - Rg @ p_l
+     low = 0.5 * part.thickness
++    if guide_top is not None and os.environ.get("RC_WASH_FAST") == "1":
++        above = np.array([pg[0], pg[1], guide_top + low + 0.023 + (pg[2] - centre[2])])
++        try:
++            direct = ctl.plan_line(above, Rg)
++        except ExpertFailure:
++            direct = []
++        if direct:
++            local = (p_l, R_l)
++            ctl.kin.held = (name, *local)
++            ctl.kin.held_strict = True
++            try:
++                clear = all(not ctl.collides(q, check_parts=True, clearance=True) for q in direct)
++            finally:
++                ctl.kin.held = None
++                ctl.kin.held_strict = False
++            if clear:
++                ctl.phase(f"transit {name}")
++                ctl.follow(direct, vmax=0.50, wmax=X.P.w_bolt)
++                ctl.settle(tol=0.001, max_n=10)
++                p_l, _ = X.in_hand(ctl, sc, name)
++                pg = centre - Rg @ p_l
++                ctl.phase(f"ride {name}")
++                lag0 = tool_lag(ctl)
++                guarded_line(ctl, pg + np.array([0, 0, 0.012]), Rg, 0.18, lag0)
++                guarded_line(ctl, pg, Rg, X.P.v_contact, lag0)
++                ctl.hold(4)
++                ctl.settle(tol=0.001, max_n=6)
++                ctl.phase(f"release {name}")
++                X.release(ctl, 0.75)
++                X.retreat(ctl, 0.05)
++                return
+     z_travel = max(X.BLOCK_TOP + X.P.clear + low + 0.01, (guide_top or 0) + low + 0.03) + (pg[2] - centre[2])
+     ctl.phase(f"transit {name}")
+     p, R = ctl.cmd_pose()

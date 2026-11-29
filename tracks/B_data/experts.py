@@ -396,14 +396,15 @@ def pick_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
         raise ExpertFailure(f"{name} dropped on lift")
 
 
-def pick_washer(ctl: Ctl, sc: Scene, name: str) -> None:
+def pick_washer(ctl: Ctl, sc: Scene, name: str, clear_z: float | None = None) -> None:
     pos, R = sc.pose(name)
     part = sc.part(name)
     yaw = cur_yaw(ctl)
     g = g_for_gap(part.outer_diameter)
     z = 0.0012 + tip_depth(g)
     grasp(ctl, sc, name, np.array([pos[0], pos[1], z]), topdown_R(yaw), part.outer_diameter, pre_open=0.02)
-    lift(ctl, P.lift_h)
+    dz = P.lift_h if clear_z is None else max(P.lift_h, clear_z - sc.lowest_z(name))
+    lift(ctl, dz, v=P.v_near if clear_z is None else 0.35)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped on lift")
 
@@ -1010,10 +1011,18 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
     if seat is None:  # a washer onto a standing bolt
         if part.shape != "washer" or not goal.on:
             raise ExpertFailure(f"goal kind not supported: {goal}")
-        pick_washer(ctl, sc, name)
-        pts = sc.env.bolt_points(goal.on)
-        c = pts["under_head"] + np.array([0, 0, 0.5 * part.thickness + 0.006])
-        place_washer(ctl, sc, name, c, guide_top=float(pts["tip"][2]))
+        cap = ctl.flange_cap
+        fast = os.environ.get("RC_WASH_FAST") == "1"
+        if fast:
+            ctl.flange_cap = min(cap, 0.50) if cap is not None else 0.50
+        try:
+            clear_z = float(sc.env.bolt_points(goal.on)["tip"][2]) + 0.023 if fast else None
+            pick_washer(ctl, sc, name, clear_z)
+            pts = sc.env.bolt_points(goal.on)
+            c = pts["under_head"] + np.array([0, 0, 0.5 * part.thickness + (0.004 if fast else 0.006)])
+            place_washer(ctl, sc, name, c, guide_top=float(pts["tip"][2]))
+        finally:
+            ctl.flange_cap = cap
         return
     if part.shape == "nut" and is_on_edge(sc, name):
         topple_nut(ctl, sc, name)
