@@ -1,0 +1,75 @@
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -725,8 +725,11 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
+         raise ExpertFailure("no feasible tilted bolt grasp")
+     pg, Rg = cands[i]
+     grasp(ctl, sc, name, pg, Rg, part.diameter, pre_open=0.02)
++    stand_fast = toward_head and os.environ.get("RC_STAND_FAST") == "1"
++    if stand_fast:
++        ctl.phase(f"lift {name}")
+     p, Rn = ctl.cmd_pose()
+-    ctl.line(p + np.array([0, 0, 0.05]), Rn, vmax=P.v_near)
++    ctl.line(p + np.array([0, 0, 0.05]), Rn, vmax=P.v_free if stand_fast else P.v_near)
+     if not holding(ctl, name):
+         raise ExpertFailure(f"{name} dropped on lift")
+
+@@ -946,23 +949,46 @@ def _nut_goal(ctl: Ctl, sc: Scene, nut: str, seat_id: str, met) -> None:
+ _HEAD_DOWN = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])  # body x -> world -z (standing on its head)
+
+
++def _stand_fast_place(ctl: Ctl, name: str, pg: np.ndarray, Rg: np.ndarray) -> None:
++    p_now, R_now = ctl.cmd_pose()
++    ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
++    high = pg + np.array([0, 0, 0.06])
++    for z in (high[2], max(0.36, high[2]), max(0.40, high[2])):
++        carry = np.array([high[0], high[1], z])
++        if ctl.goto(carry, Rg, step=0.049):
++            break
++    else:
++        ctl.line(carry, Rg, vmax=P.v_free, wmax=0.6)
++    ctl.phase(f"place {name}")
++    pre = pg + np.array([0, 0, 0.03])
++    ctl.line(pre, Rg, vmax=P.v_free)
++    descend_slow(ctl, pg, Rg)
++    ctl.settle(tol=0.006, max_n=2)
++    ctl.kin.held = None
++    ctl.phase(f"release {name}")
++    ctl.hold(3, grip=0.6)
++    p, Rr = ctl.cmd_pose()
++    ctl.line(p - Rr[:, 2] * 0.03 + np.array([0, 0, 0.02]), Rr, vmax=P.v_near)
++
++
+ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
+     """Goal pose 'standing' in the tray: the bolt on its head, shank up."""
+     part = sc.part(name)
+     _p, R = sc.pose(name)
++    fast = os.environ.get("RC_STAND_FAST") == "1"
+     if abs(R[2, 0]) > math.sin(math.radians(45)):  # already head-down (standing / leaning): carry it hanging
+         pick_bolt(ctl, sc, name)
+         tray_place(ctl, sc, name)  # plumbs a hanging bolt head-down and sets it on its head
+         retreat(ctl)
+         return
+     try:  # flip 1 keeps the wrist camera bracket above the tool when the bolt is turned head-down
+-        pick_bolt_tilted(ctl, sc, name, toward_head=True, flip=1)
++        pick_bolt_tilted(ctl, sc, name, phi=BOLT_PHI + math.radians(5) if fast else None, toward_head=True, flip=1)
+     except ExpertFailure:
+         pick_bolt_tilted(ctl, sc, name, toward_head=True)
+     tray = sc.seat("tray")
+     p_l, R_l = in_hand(ctl, sc, name)
+     ctl.kin.held = (name, p_l, R_l)
+-    z_c = tray.floor_z + 0.5 * (part.length + part.head_height) + 0.006
++    z_c = tray.floor_z + 0.5 * (part.length + part.head_height) + (0.003 if fast else 0.006)
+     cands = []
+     for k in range(24):
+         R_part = Rz(k * math.pi / 12) @ _HEAD_DOWN
+@@ -975,6 +1001,9 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
+         raise ExpertFailure("no feasible pose to stand the bolt in the tray")
+     pg, Rg = cands[i]
+     ctl.phase(f"transit {name}")
++    if fast:
++        _stand_fast_place(ctl, name, pg, Rg)
++        return
+     p_now, R_now = ctl.cmd_pose()
+     ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
+     high = pg + np.array([0, 0, 0.06])
