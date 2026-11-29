@@ -57,6 +57,7 @@ GRIP_O = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0)
 GRIP_GAP = (-0.0003, -0.0001, 0.0109, 0.0267, 0.0423, 0.0576, 0.0727, 0.1014, 0.1274)
 GRIP_HELD, GRIP_STILL = 0.03, 0.005  # real_grip: fingers this far short of the command, and this still, hold a part
 GRIP_DEAD = 2  # real_grip_rate: steps from a closing command to the first movement of the real fingers
+GRIP_SHUT = 0.064  # real_grip_held: the simulator's held reading is GRIP_SHUT + width / real_grip_held
 # Axes that draw random numbers, in the order that gives each its own stream. An axis marked "draws": false in
 # vary.json is left out, so adding one never moves the streams of the others.
 DRAWING = sorted(k for k, v in AXES.items() if v.get("draws", True))
@@ -84,8 +85,8 @@ class Wire:
     def __init__(self, cfg: dict[str, float], seed: int) -> None:
         if set(cfg) - WIRE:
             raise ValueError(f"not wire axes: {sorted(set(cfg) - WIRE)}")
-        if cfg.get("real_grip_rate") and not cfg.get("real_grip"):
-            raise ValueError("real_grip_rate needs real_grip")
+        if (cfg.get("real_grip_rate") or cfg.get("real_grip_held")) and not cfg.get("real_grip"):
+            raise ValueError("real_grip_rate and real_grip_held need real_grip")
         self.cfg = cfg
         self.rng = np.random.default_rng([seed, 0xDA7E])
         self.reset()
@@ -138,14 +139,21 @@ class Wire:
         real_grip_rate: the REPORTED reading also closes as slowly as the real gripper: toward the real number
         (here for any fingers short of the command, still or not) by at most the rate per step, from GRIP_DEAD
         steps after the command went down. A rising reading passes at once (the real gripper opens faster than
-        the simulator's). The simulated fingers themselves are not slowed."""
+        the simulator's). The simulated fingers themselves are not slowed.
+        real_grip_held: the width of the held part is taken from the simulator's reading under load (measured:
+        0.064 + width / 157 mm) instead of the free-finger table, which is about 10 mm short on parts of 30 mm and
+        more."""
         rate = self.cfg.get("real_grip_rate")
         pr = obs["proprio"] = dict(obs["proprio"])
         g = float(pr["gripper"])
         short = self.grip_cmd is not None and g - self.grip_cmd > GRIP_HELD
         still = self.grip_seen is not None and abs(g - self.grip_seen) < GRIP_STILL
         self.grip_seen = g
-        real = float(np.clip(gap_for_opening(g) / self.cfg["real_grip"], 0.0, 1.0)) if short and (still or rate) else g
+        # the width between the stopped fingers: from the free-finger table, or (real_grip_held) from the reading the
+        # simulator's gripper gives under load, GRIP_SHUT + width / real_grip_held
+        held = self.cfg.get("real_grip_held")
+        width = (g - GRIP_SHUT) * held if held else gap_for_opening(g)
+        real = float(np.clip(width / self.cfg["real_grip"], 0.0, 1.0)) if short and (still or rate) else g
         if rate:
             moving = 0
             for c in self.grip_cmds:  # one per step played since the previous observation

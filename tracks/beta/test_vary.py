@@ -391,7 +391,11 @@ def test_wire_real_gripper_reading() -> None:
     assert seen == [1.0, 1.0, 0.55, 0.298, 0.214, 0.201, 0.201, 0.8]
     with pytest.raises(ValueError):
         vary.Wire({"real_grip_rate": 0.042}, 1)
-    assert "real_grip_rate" not in vary.DRAWING and len(vary.DRAWING) == len(vary.AXES) - 2
+    assert not [k for k in vary.DRAWING if k.startswith("real_grip")] and len(vary.DRAWING) == len(vary.AXES) - 3
+    # the simulator's reading under load: M30 shank 0.255 -> 30 mm -> 0.201, M30 nut 0.357 -> 46 mm -> 0.308, shut -> 0.009
+    for g, real in [(0.255, 0.201), (0.357, 0.308), (0.445, 0.400), (0.073, 0.009)]:
+        loaded = vary.Wire({"real_grip": 0.1494, "real_grip_held": 0.157}, 1)
+        assert abs(play(loaded, [(None, 1.0), (0.0, g), (0.0, g)])[-1] - real) < 0.001
 
 
 @pytest.mark.parametrize("delay", [1, 2])

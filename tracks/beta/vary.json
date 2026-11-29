@@ -76,6 +76,15 @@
    "label": "Real gripper closing speed (reading units per step, after 2 steps of dead time)",
    "basis": "measured: in the real episodes the gripper reading moves 0.040 to 0.044 per step and starts 2 to 3 steps after the command; the simulator's fingers close on a part in 2 to 3 steps (issue #50). Only the reported reading is slowed, the simulated fingers are not. Needs real_grip"
   },
+  "real_grip_held": {
+   "sd": 0.157,
+   "max": 0.157,
+   "where": "wire",
+   "scaled": false,
+   "draws": false,
+   "label": "Simulator's own reading of a held part (m of part width per unit, above 0.064)",
+   "basis": "measured in closed loop (29 Nov, sub-25, results mrg-rg-on-a4): the simulator's gripper holding a part reads 0.064 + width / 157 mm (M30 shank 30 mm 0.255, M30 nut 46 mm 0.357, washer 60 mm 0.445, shut 0.073), not the free-finger table's value for that gap (0.321, 0.424). With this axis the real reading of a held part is its true width / real_grip (0.201, 0.308); without it real_grip takes the width from the free-finger table and reads about 0.07 too low on parts of 30 mm and more. Needs real_grip"
+  },
   "spawn_m": {
    "sd": 0.06,
    "max": 0.06,
