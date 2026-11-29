@@ -9,7 +9,7 @@ import modal
 ROOT = Path("/Users/aymeric/Documents/Code/DAVE")
 JUDGED = "ghcr.io/lucasucal/rc-policy@sha256:35798e9e7beb1bad67e375b3b8b6ad4173672dd4bd72c33e182bfba9ea3850f4"
 image = (modal.Image.from_registry(JUDGED).entrypoint([])
-         .add_local_dir(ROOT / "tmp" / "sub27d", "/code", copy=True, ignore=["**/__pycache__"]))
+         .add_local_dir(ROOT / "tmp" / __import__("os").environ.get("RR_TREE", "sub27d"), "/code", copy=True, ignore=["**/__pycache__"]))
 app = modal.App("rc-aym-realreplay")
 vol = modal.Volume.from_name("rc-track-d")
 data = modal.Volume.from_name("rc-aym-data", create_if_missing=True)
