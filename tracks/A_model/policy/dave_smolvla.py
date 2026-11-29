@@ -29,6 +29,9 @@ HOME_Q = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.61517
 MAX_D = 0.05
 LIMITS = np.array([6.28319, 6.28319, 2.792526803190927, 6.28319, 6.28319, 6.28319])
 N_EXEC = int(os.environ.get("DAVE_N_EXEC", "16"))  # actions returned per /act call (1..16)
+# Steps between two model calls. Above N_EXEC the calls in between return the next actions of the SAME predicted
+# chunk (no inference): fewer replans, less dithering between two plans at a grasp. 0 = replan at every call.
+N_REPLAN = int(os.environ.get("DAVE_N_REPLAN", "0"))
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")
 CAMS = ("wrist", "left", "right")
 # FLUX 3 Action's DROID checkpoint (a LoRA adapter in /weights/flux_adapter, tracks/F_train/modal_flux.py): its camera
@@ -86,6 +89,8 @@ class _Episode:
         self.grips: dict[int, float] = {}
         self.memo: dict[int, dict[str, Any]] = {}
         self.phase = 0  # bolt_and_nut_to_fixture: 0 = bolt, 1 = nut
+        self.chunk: np.ndarray | None = None  # the last predicted chunk and the step it was predicted at
+        self.chunk_step = 0
 
     def target_at(self, step: int) -> np.ndarray:
         t = HOME_Q.copy()
@@ -108,7 +113,7 @@ class DaveSmolVLA(Policy):
             raise RuntimeError(f"{w} has no config.json / model.safetensors")
         _p("python", sys.version.split()[0], platform.machine(), "cpus", os.cpu_count(),
            "| memory.max", _read("/sys/fs/cgroup/memory.max"))
-        global N_EXEC, GRIP_IN_SCALE, GRIP_THRESH, TASK_TEXT, REL_MANUAL, FLANGE_VMAX
+        global N_EXEC, GRIP_IN_SCALE, GRIP_THRESH, TASK_TEXT, REL_MANUAL, FLANGE_VMAX, N_REPLAN
         if (w / "dave_policy.json").is_file():
             import json
 
@@ -119,6 +124,7 @@ class DaveSmolVLA(Policy):
             TASK_TEXT = str(st.get("task_text", TASK_TEXT))
             REL_MANUAL = bool(st.get("relative_manual", False))
             FLANGE_VMAX = float(st.get("flange_vmax", FLANGE_VMAX))
+            N_REPLAN = int(os.environ.get("DAVE_N_REPLAN") or st.get("n_replan", N_REPLAN))
         if os.environ.get("DAVE_N_EXEC_FORCE"):  # local/Modal scoring sweeps only
             N_EXEC = int(os.environ["DAVE_N_EXEC_FORCE"])
         import torch
@@ -244,10 +250,13 @@ class DaveSmolVLA(Policy):
             return ep.memo[step]
         t = time.perf_counter()
         task = self._task_text(obs, ep, step)
-        a = self._infer(obs, task)
+        every = max(N_REPLAN, 1)
+        if ep.chunk is None or step - ep.chunk_step >= min(every, len(ep.chunk)) or step < ep.chunk_step:
+            ep.chunk, ep.chunk_step = self._infer(obs, task), step
+        a = ep.chunk[step - ep.chunk_step:]
         tgt = ep.target_at(step)
         actions = []
-        n = max(1, min(16, N_EXEC, len(a)))
+        n = max(1, min(16, N_EXEC, len(a), max(every, N_EXEC) - (step - ep.chunk_step)))
         arm = flange(np.asarray(obs["proprio"]["joint_pos"], dtype=np.float64))  # measured now, estimated after
         for i in range(n):
             d = np.clip(a[i, :6] - tgt, -MAX_D, MAX_D)

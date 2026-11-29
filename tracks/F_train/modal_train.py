@@ -545,7 +545,7 @@ judged_score = (
 
 
 def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool, packs: str = "",
-                code: str = "") -> dict:
+                code: str = "", env: str = "") -> dict:
     """Engine + our policy server + the organisers' runner (--judged) in one judged-image container."""
     import json
     import os
@@ -573,6 +573,7 @@ def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool, 
     pol_env = {**base, "RC_WEIGHTS_DIR": "/weights", "PYTHONPATH": "/repo/rc_sdk:/repo", "DAVE_DEBUG_DIR": "/tmp/dbg"}
     if n_exec:
         pol_env["DAVE_N_EXEC_FORCE"] = str(n_exec)
+    pol_env.update(kv.split("=", 1) for kv in env.split(",") if kv)  # wrapper settings, e.g. DAVE_N_REPLAN=32
     if code:  # any team build, served by the image's own rc_runtime loader as in judging
         sub = Path("/sub")
         if sub.exists():
@@ -628,19 +629,20 @@ def _score_impl(package: str, task: str, seeds: str, n_exec: int, safety: bool, 
 @app.function(image=judged_score, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu=["L40S", "A10G", "L4", "A100-40GB"],
               cpu=8, memory=32768, timeout=3600)
 def score_one(package: str, task: str, seeds: str, n_exec: int = 0, safety: bool = False, packs: str = "",
-              code: str = "") -> dict:
-    return _score_impl(package, task, seeds, n_exec, safety, packs, code)
+              code: str = "", env: str = "") -> dict:
+    return _score_impl(package, task, seeds, n_exec, safety, packs, code, env)
 
 
 @app.local_entrypoint()
 def score(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,bolt_and_nut_to_fixture", n_exec: int = 0,
-          safety: bool = False, per_container: int = 2, label: str = "", packs: str = "", code: str = ""):
-    _score_local(package, bank, tasks, n_exec, safety, per_container, label, packs, code)
+          safety: bool = False, per_container: int = 2, label: str = "", packs: str = "", code: str = "",
+          env: str = ""):
+    _score_local(package, bank, tasks, n_exec, safety, per_container, label, packs, code, env)
 
 
 def _score_local(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,bolt_and_nut_to_fixture",
                  n_exec: int = 0, safety: bool = False, per_container: int = 2, label: str = "", packs: str = "",
-                 code: str = ""):
+                 code: str = "", env: str = ""):
     """Score a package on a seed bank (tracks/B_data/seed_bank.json name or spec), fanned out over containers."""
     import json
     import math
@@ -652,7 +654,7 @@ def _score_local(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,b
     for part in spec.split(","):
         a, _, b = part.partition("-")
         seeds += list(range(int(a), int(b or a) + 1))
-    jobs = [(package, t, ",".join(str(s) for s in seeds[i:i + per_container]), n_exec, safety, packs, code)
+    jobs = [(package, t, ",".join(str(s) for s in seeds[i:i + per_container]), n_exec, safety, packs, code, env)
             for t in tasks.split(",") for i in range(0, len(seeds), per_container)]
     res = list(score_one.starmap(jobs, return_exceptions=True))
     eps, errors, extra = [], [], []
@@ -662,7 +664,7 @@ def _score_local(package: str, bank: str = "smoke", tasks: str = "bolt_to_tray,b
             continue
         eps += r["episodes"]
         extra.append({k: r.get(k) for k in ("task", "seeds", "stops", "traces")})
-    summary = {"package": package, "code": code, "bank": bank, "n_exec": n_exec, "safety": safety,
+    summary = {"package": package, "code": code, "bank": bank, "n_exec": n_exec, "safety": safety, "env": env,
                "errors": len(errors)}
     for t in tasks.split(","):
         e = [x for x in eps if x["task"] == t]
