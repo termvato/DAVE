@@ -142,6 +142,7 @@ function drawDiscord(k) {  // k = 0: humans only, on their own scale; k = 1: age
   const max = (maxH * 1.25) * (1 - k) + maxAll * 1.05 * k, W = 560, H = 300, pad = 34, bw = (W - pad) / n, sy = (H - 45) / max, y0 = H - 25;
   const step = [2, 5, 10, 25, 50].find((s) => max / s <= 6);
   for (let v = 0; v <= max; v += step) { const y = y0 - v * sy; svg('line', { x1: pad, x2: W, y1: y, y2: y, stroke: INK, 'stroke-opacity': v ? 0.1 : 1 }, c); svg('text', { x: pad - 6, y: y + 3.5, 'font-size': 10, 'text-anchor': 'end' }, c).textContent = v; }
+  svg('path', { d: `M${pad},12 V${y0} H${W - 2}`, fill: 'none', stroke: INK, 'stroke-width': 1.2 }, c); svg('polygon', { points: `${pad},2 ${pad - 4},13 ${pad + 4},13`, fill: INK }, c);
   D.agents.forEach((a, i) => {
     const h = D.humans[i], x = pad + i * bw + 1.5, ah = a * k * sy;
     svg('rect', { x, y: y0 - ah, width: bw - 3, height: ah, fill: 'var(--accent2)' }, c);
