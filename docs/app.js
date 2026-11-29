@@ -92,6 +92,7 @@ slides.filter((s) => s.dataset.node).forEach((s) => {
   b.textContent = n.name; b.dataset.node = n.id; b.onclick = () => go(idx(n.slide)); $('#strip').appendChild(b);
 });
 const treeBtn = document.createElement('button'); treeBtn.textContent = 'Tree'; treeBtn.onclick = () => go(idx('s-tree')); $('#strip').prepend(treeBtn);
+const introBtn = document.createElement('button'); introBtn.textContent = 'Intro'; introBtn.onclick = () => go(0); $('#strip').prepend(introBtn);
 function drawTree() {  // lines are redrawn on each visit so they draw themselves again, leftmost first, each from left to right
   const L = $('#tree-lines'); L.innerHTML = ''; L.setAttribute('viewBox', `0 0 ${TW} ${TH}`);
   const edges = NODES.flatMap((n) => n.to.map((t) => [n, NODES.find((k) => k.id === t)])).sort((p, q) => p[0].x - q[0].x || p[1].x - q[1].x);
