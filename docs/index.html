@@ -67,10 +67,10 @@
     <div class="cols">
       <div class="col">
         <div class="card"><b>Problem:</b> one submission per hour, and hidden tasks are 75% of the score. The leaderboard cannot be the test loop.</div>
-        <div class="card"><b>Diversify the MuJoCo scenes.</b> 58 generated tasks on top of the 2 public ones: every part in every seat, sizes, counts, orders, reworded instructions, camera jitter.</div>
-        <div class="card"><b>Score like the judges.</b> Same engine and scorer, a look-alike set of hidden-style tasks, 32 seeds each on Modal.</div>
-        <div class="card st1"><b>Map the internal number to the real one.</b> The plain mean read 1.8 points off. Uneven runs are what costs on the judges' 4 fixed starts, so each task loses one standard deviation σ, then a straight line fitted on our judged submissions.</div>
-        <div class="card st2 key"><b>Last submission: Vato forecast 97.57. Judged: 97.57. Error 0.00.</b> With proper evaluation on our side, we forecast our own scores precisely enough to not waste submissions.</div>
+        <div class="card"><b>Our own test bench.</b> 58 generated MuJoCo tasks beyond the 2 public ones, the judges' engine and scorer, 32 seeds each.</div>
+        <div class="card st1"><b>Our plain average was 1.8 points too optimistic.</b> The judges run each task only 4 times, so a task that fails now and then costs more than its average says.</div>
+        <div class="card st1"><b>So we penalise inconsistency.</b> Each task counts as its average minus its spread σ (how much its 32 runs vary). One straight line then maps that onto the judges' scale.</div>
+        <div class="card st2 key"><b>Last submission: Vato forecast 97.57. Judged: 97.57. Error 0.00.</b> We knew our score before submitting, so no submission was wasted.</div>
       </div>
       <div class="col">
         <div class="chart-title">Our number against the judged total <span class="lg" id="eval-gap"></span></div>
