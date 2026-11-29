@@ -288,6 +288,44 @@ def judged(base: list[str], cand: list[str], anchor: str) -> None:
           f"[{lo:+.2f}, {hi:+.2f}]\n(local sampling noise only; the fixed judged scenes add their own, see TOOLS.md)")
 
 
+def headline(eps: list[dict], groups: dict[str, list[str]], cal: dict) -> float:
+    """The one number we report for a build: an estimate of its judged total. Per task: mean of the episode scores
+    minus cal["sd"] standard deviations (uneven episodes are what costs on the judge's 4 fixed starts); a judged row
+    is the mean of its tasks; contest weights; then the straight line cal["intercept"] + cal["slope"] * x."""
+    scores: dict[str, list[float]] = defaultdict(list)
+    for e in eps:
+        scores[e["task"]].append(e["score"])
+    rows = {**{t: [t] for t in PUBLIC}, **groups}
+    x = sum(WEIGHT[r] * statistics.mean(statistics.mean(scores[t]) - cal["sd"] * statistics.pstdev(scores[t]) for t in ts)
+            for r, ts in rows.items())
+    return cal["intercept"] + cal["slope"] * x
+
+
+def headline_fit() -> None:
+    """Refit the straight line of headline.json on its listed builds (result file per judged build) and print each
+    build's headline next to its judged total, with the error when that build is left out of the fit."""
+    path = HERE / "headline.json"
+    cal = json.loads(path.read_text())
+    judged_total = {b: j["total"] for b, j in json.loads((HERE / "judged.json").read_text())["builds"].items()}
+    groups = json.loads((HERE / "like_set.json").read_text())["groups"]
+    builds = sorted(cal["fitted_on"])
+    x = [headline(load(str(HERE / "results" / cal["fitted_on"][b]))[1], groups, {"sd": cal["sd"], "intercept": 0.0, "slope": 1.0})
+         for b in builds]
+    y = [judged_total[b] for b in builds]
+
+    def line(xs: list[float], ys: list[float]) -> tuple[float, float]:
+        mx, my = statistics.mean(xs), statistics.mean(ys)
+        slope = sum((a - mx) * (b - my) for a, b in zip(xs, ys)) / sum((a - mx) ** 2 for a in xs)
+        return my - slope * mx, slope
+
+    cal["intercept"], cal["slope"] = line(x, y)
+    path.write_text(json.dumps(cal, indent=1) + "\n")
+    print(f"headline = {cal['intercept']:.2f} + {cal['slope']:.3f} x weighted (task mean - {cal['sd']} standard deviations), {len(builds)} builds")
+    for i, b in enumerate(builds):
+        ic, sl = line(x[:i] + x[i + 1:], y[:i] + y[i + 1:])
+        print(f"  {b}: headline {cal['intercept'] + cal['slope'] * x[i]:6.2f}   judged {y[i]:6.2f}   left out of the fit: {ic + sl * x[i] - y[i]:+.2f}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -304,7 +342,15 @@ def main() -> None:
     p.add_argument("--base", nargs="+", required=True)
     p.add_argument("--cand", nargs="+", required=True)
     p.add_argument("--anchor", required=True, help="the build of judged.json that --base is")
+    sub.add_parser("headline").add_argument("files", nargs="+")
+    sub.add_parser("headline-fit")
     args = ap.parse_args()
+    if args.cmd == "headline-fit":
+        return headline_fit()
+    if args.cmd == "headline":
+        cal = json.loads((HERE / "headline.json").read_text())
+        groups = json.loads((HERE / "like_set.json").read_text())["groups"]
+        return print(f"headline (estimated judged total) {headline([e for f in args.files for e in load(f)[1]], groups, cal):.2f}")
     if args.cmd == "judged":
         return judged(args.base, args.cand, args.anchor)
     if args.cmd == "cal":

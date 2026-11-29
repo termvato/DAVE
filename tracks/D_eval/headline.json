@@ -1,0 +1,14 @@
+{
+ "note": "Headline number of track D (report.py headline): intercept + slope x weighted (task mean - sd standard deviations) on the look-alike set, 32 seeds. fitted_on: result file per judged build used for the straight line.",
+ "sd": 1.0,
+ "intercept": -8.674201139540827,
+ "slope": 1.1785827439618886,
+ "fitted_on": {
+  "sub-22": "like-s22_like_r32_034327.json",
+  "sub-23": "like-s23_like_r32_054621.json",
+  "sub-24": "like-s24_like_r32_034522.json",
+  "sub-25": "like-s25_like_r32_034340.json",
+  "sub-26": "like-s26_like_r32_054631.json",
+  "sub-27": "aymh-s27_like_r32_s27-full_081344.json"
+ }
+}

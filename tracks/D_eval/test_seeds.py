@@ -63,3 +63,17 @@ def test_judged_change(row: str, change: float, flips: int, total: float) -> Non
     assert out["rows"][row]["change"] == pytest.approx(change)
     assert out["rows"][row]["flips"] == flips
     assert out["total"] == pytest.approx(total)
+
+
+@pytest.mark.parametrize("scores,cal,want", [
+    ([90.0, 90.0], {"sd": 1.0, "intercept": 0.0, "slope": 1.0}, 90.0),      # no spread: the weighted mean
+    ([80.0, 100.0], {"sd": 1.0, "intercept": 0.0, "slope": 1.0}, 80.0),     # mean 90 minus one standard deviation (10)
+    ([80.0, 100.0], {"sd": 0.5, "intercept": 0.0, "slope": 1.0}, 85.0),     # half the penalty
+    ([80.0, 100.0], {"sd": 1.0, "intercept": -8.0, "slope": 1.2}, 88.0),    # then the straight-line calibration
+])
+def test_headline(scores: list[float], cal: dict, want: float) -> None:
+    import report
+
+    groups = {"H1": ["a"], "H2": ["b"], "H3": ["c", "d"], "H4": ["e"]}
+    eps = [_ep(t, s, x) for t in [*report.PUBLIC, "a", "b", "c", "d", "e"] for s, x in enumerate(scores)]
+    assert report.headline(eps, groups, cal) == pytest.approx(want)
