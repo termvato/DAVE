@@ -1155,16 +1155,18 @@ class _UseParams:
 
 
 def _get_shadow_env(ctl: Ctl):
+    env = ctl.env
     sim = getattr(ctl, "_search_env", None)
     if sim is not None:
+        if getattr(env, "variant", 0) != getattr(sim, "variant", 0):
+            sim._use_variant(env.variant)
         return sim
     from rc_engine.tasks.tabletop import TabletopEnv
-    env = ctl.env
     sim = TabletopEnv(env.task_def)
     sim.render = False
     sim.profile = env.profile
     if getattr(env, "variant", 0) != getattr(sim, "variant", 0):
-        sim._switch_variant(env.variant)
+        sim._use_variant(env.variant)
     sim.reset(0)
     sim.enforce_safety_stop = True
     ctl._search_env = sim
