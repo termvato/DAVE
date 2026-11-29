@@ -213,7 +213,7 @@ function drawEval(k, showF) {  // k = 0 plain averages, 1 after subtracting sigm
   const xs = E.map(([, v]) => pos(v)), ys = E.map(([, v]) => v[3]), mx = xs.reduce((p, q) => p + q) / xs.length, my = ys.reduce((p, q) => p + q) / ys.length;
   const sl = xs.reduce((p, x, i) => p + (x - mx) * (ys[i] - my), 0) / xs.reduce((p, x) => p + (x - mx) ** 2, 0), ic = my - sl * mx;
   const scatter = Math.sqrt(xs.reduce((p, x, i) => p + (ys[i] - ic - sl * x) ** 2, 0) / xs.length);
-  { const y0 = Math.max(lo, 82.5), y1 = Math.min(hi, 97.5); svg('line', { x1: X((y0 - ic) / sl), y1: Y(y0), x2: X((y1 - ic) / sl), y2: Y(y1), stroke: scatter < 0.2 ? 'var(--accent)' : '#6B6A66', 'stroke-width': 2.2, 'stroke-opacity': 0.9 }, c); }
+  { const y0 = Math.max(lo, 82.5, ic + sl * (lo + 0.3)), y1 = Math.min(hi, 97.5, ic + sl * hi); svg('line', { x1: X((y0 - ic) / sl), y1: Y(y0), x2: X((y1 - ic) / sl), y2: Y(y1), stroke: scatter < 0.2 ? 'var(--accent)' : '#6B6A66', 'stroke-width': 2.2, 'stroke-opacity': 0.9 }, c); }
   // sigma: a whisker grows to the left of each marker, then the marker slides to its end
   const sig = pa > 0 && k <= 1;  // whiskers and sigma labels vanish the instant the affine map starts
   if (sig) for (const [, v] of E) { const y = Y(v[3]), xe = X(v[0] + (v[1] - v[0]) * pa), op = 1; svg('line', { x1: X(v[0]), x2: xe, y1: y, y2: y, stroke: RED, 'stroke-width': 1.6, 'stroke-opacity': op }, c); svg('line', { x1: xe, x2: xe, y1: y - 5, y2: y + 5, stroke: RED, 'stroke-width': 1.6, 'stroke-opacity': op }, c); }
