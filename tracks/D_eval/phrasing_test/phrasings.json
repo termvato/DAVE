@@ -226,5 +226,43 @@
    "Cover the largest hole with the washer, lying flat.",
    "Over the largest hole is where the washer goes, flat."
   ]
+ },
+ "pose": {
+  "s_stand_tray_m16": [
+   "Put the bolt in the tray so that it stands on its head.",
+   "Place the bolt in the tray head-down, shank pointing up.",
+   "Set the bolt on its head in the tray.",
+   "Place the bolt head down in the tray."
+  ],
+  "s_stand_tray_m30": [
+   "Put the bolt in the tray so that it stands on its head.",
+   "Place the bolt in the tray head-down, shank pointing up.",
+   "Set the bolt on its head in the tray.",
+   "Place the bolt head down in the tray."
+  ],
+  "hd_bolt_stand_tray": [
+   "Put the bolt in the tray so that it stands on its head.",
+   "Place the bolt in the tray head-down, shank pointing up.",
+   "Set the bolt on its head in the tray.",
+   "Place the bolt head down in the tray."
+  ],
+  "s_w33_on_m24": [
+   "Lower the washer down the bolt's shank.",
+   "Ring the bolt with the washer.",
+   "Cap the upright bolt with the washer.",
+   "Pass the bolt's shank through the washer."
+  ],
+  "g_w33_on_b30": [
+   "Lower the washer down the bolt's shank.",
+   "Ring the bolt with the washer.",
+   "Cap the upright bolt with the washer.",
+   "Pass the bolt's shank through the washer."
+  ],
+  "hd_w33_on_b30": [
+   "Lower the washer down the bolt's shank.",
+   "Ring the bolt with the washer.",
+   "Cap the upright bolt with the washer.",
+   "Pass the bolt's shank through the washer."
+  ]
  }
 }
