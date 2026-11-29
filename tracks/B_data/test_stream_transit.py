@@ -41,7 +41,7 @@ def test_lag_clearance_rejection_uses_legacy_transit(monkeypatch, tight):
         step_to(qs[-1])
 
     def corner_plan(pts, corners, check, speeds):
-        return pts, [], [(corners[0], tight)], speeds
+        return pts, [], [(c, tight) for c in corners[:1]], speeds
 
     monkeypatch.setattr(L, "STREAM", True)
     monkeypatch.setattr(experts, "stream_clear", lambda ctl, name: clear)
@@ -54,4 +54,7 @@ def test_lag_clearance_rejection_uses_legacy_transit(monkeypatch, tight):
 
     assert len(blocked) == (1 if tight else 2)
     assert fallback == [lift]
-    np.testing.assert_allclose([q[4] for q in emitted], [0, 1 / 30, 2 / 30, 0.1])
+    # the fallback joint move is still retimed under the stream caps (0.04 rad per step here)
+    wrist = [q[4] for q in emitted]
+    assert wrist[0] == 0 and wrist[-1] == pytest.approx(0.1)
+    assert max(np.diff(wrist)) <= 0.04 + 1e-9

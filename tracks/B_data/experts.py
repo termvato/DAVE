@@ -134,9 +134,9 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
         return
     if p_now[2] < high[2] - 0.01 and _near_fixture(sc, p_now, p_now):
         ctl.line(np.array([p_now[0], p_now[1], high[2]]), _R, vmax=P.v_free, grip=grip)
-    if not ctl.goto(high, R, grip=grip, stream=False):
-        safe_retreat(ctl, max(0.30, high[2]), stream=False)
-        if not ctl.goto(high, R, grip=grip, stream=False):
+    if not ctl.goto(high, R, grip=grip):
+        safe_retreat(ctl, max(0.30, high[2]))
+        if not ctl.goto(high, R, grip=grip):
             ctl.line(high, R, vmax=P.v_free, grip=grip)
     if _near_fixture(sc, high, high, 0.03):
         ctl.settle(tol=P.corner_tol, max_n=8)  # no corner cutting down onto the block edge
@@ -272,7 +272,7 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
         descend_slow(ctl, p_goal, R_goal, grip)
 
 
-def safe_retreat(ctl: Ctl, z: float = 0.30, *, stream: bool = True) -> None:
+def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
     """Up to a safe height; if the straight line has no IK, a joint move to a top-down pose above."""
     ctl.kin.held = None
     p, R = ctl.cmd_pose()
@@ -280,7 +280,7 @@ def safe_retreat(ctl: Ctl, z: float = 0.30, *, stream: bool = True) -> None:
         ctl.line(np.array([p[0], p[1], max(z, p[2])]), R, vmax=P.v_free)
     except ExpertFailure:
         q, err = ctl.kin.ik(np.array([p[0], p[1], max(z, p[2])]), topdown_R(cur_yaw(ctl)), ctl.q, iters=200)
-        ctl.joint_move(q, stream=stream)
+        ctl.joint_move(q)
 
 
 def release(ctl: Ctl, width_open: float = 0.6) -> None:

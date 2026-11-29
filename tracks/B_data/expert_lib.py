@@ -593,14 +593,14 @@ class Ctl:
         return best
 
     def goto(self, p: np.ndarray, R: np.ndarray, grip=None, check_parts: bool = True, n_check: int = 10,
-             ignore: tuple = (), step: float = STEP_SAFE, *, stream: bool = True) -> bool:
+             ignore: tuple = (), step: float = STEP_SAFE) -> bool:
         """Joint-space move (fastest) to an IK solution of (p, R): several IK seeds, the collision-free one
         nearest the current target, path sampled for collisions. Returns False (no motion) if none found."""
         best = self.plan_goto(p, R, check_parts, n_check, ignore)
         if best is None:
             return False
         self.last_goto = best.copy()
-        self.joint_move(best, grip, step, stream=stream)
+        self.joint_move(best, grip, step)
         return True
 
     def collides(self, q: np.ndarray, check_parts: bool, ignore: tuple = (), clearance: bool = False) -> bool:
@@ -608,9 +608,9 @@ class Ctl:
         hits = [h for h in hits if not any(n in h[0] or n in h[1] for n in ignore)]
         return bool(hits)
 
-    def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE, *, stream: bool = True) -> None:
+    def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE) -> None:
         """Straight line in joint space at `step` rad per control step on the fastest joint."""
-        if STREAM and stream:
+        if STREAM:  # same straight line, retimed under the flange cap (no clearance test: it cannot refuse)
             self.stream([[q1]], grip, step=min(step, STREAM_JSTEP))
             return
         q0 = self.env.target.copy()

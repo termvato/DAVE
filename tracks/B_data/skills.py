@@ -201,7 +201,7 @@ def run_transit(ctl: Ctl, plan, rot_step: float, name: str | None = None) -> Non
             ctl.follow(x, vmax=X.P.v_free)
             ctl.settle(tol=X.P.corner_tol, max_n=6)
         else:
-            ctl.joint_move(x, step=rot_step, stream=False)
+            ctl.joint_move(x, step=rot_step)
 
 
 # ----------------------------------------------------------------------------- force-stopped (guarded) seating

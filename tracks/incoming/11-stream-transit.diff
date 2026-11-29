@@ -1,5 +1,5 @@
 diff --git a/rcpolicy/bexpert/expert_lib.py b/rcpolicy/bexpert/expert_lib.py
-index fc3640e..8c1ce16 100644
+index fc3640e..6a79772 100644
 --- a/rcpolicy/bexpert/expert_lib.py
 +++ b/rcpolicy/bexpert/expert_lib.py
 @@ -11,6 +11,7 @@ from __future__ import annotations
@@ -244,7 +244,7 @@ index fc3640e..8c1ce16 100644
          seeds = [q0, np.array(HOME_Q)]
          if self.last_goto is not None:
              seeds.append(self.last_goto)
-@@ -391,16 +582,25 @@ class Ctl:
+@@ -391,14 +582,23 @@ class Ctl:
              if cost < best_cost and not self.collides(q, check_parts, ignore):
                  best, best_cost = q, cost
          if best is None:
@@ -261,33 +261,27 @@ index fc3640e..8c1ce16 100644
 +        return best
 +
 +    def goto(self, p: np.ndarray, R: np.ndarray, grip=None, check_parts: bool = True, n_check: int = 10,
-+             ignore: tuple = (), step: float = STEP_SAFE, *, stream: bool = True) -> bool:
++             ignore: tuple = (), step: float = STEP_SAFE) -> bool:
 +        """Joint-space move (fastest) to an IK solution of (p, R): several IK seeds, the collision-free one
 +        nearest the current target, path sampled for collisions. Returns False (no motion) if none found."""
 +        best = self.plan_goto(p, R, check_parts, n_check, ignore)
 +        if best is None:
 +            return False
          self.last_goto = best.copy()
--        self.joint_move(best, grip, step)
-+        self.joint_move(best, grip, step, stream=stream)
+         self.joint_move(best, grip, step)
          return True
+@@ -410,6 +610,9 @@ class Ctl:
  
-     def collides(self, q: np.ndarray, check_parts: bool, ignore: tuple = (), clearance: bool = False) -> bool:
-@@ -408,8 +608,11 @@ class Ctl:
-         hits = [h for h in hits if not any(n in h[0] or n in h[1] for n in ignore)]
-         return bool(hits)
- 
--    def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE) -> None:
-+    def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE, *, stream: bool = True) -> None:
+     def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE) -> None:
          """Straight line in joint space at `step` rad per control step on the fastest joint."""
-+        if STREAM and stream:
++        if STREAM:  # same straight line, retimed under the flange cap (no clearance test: it cannot refuse)
 +            self.stream([[q1]], grip, step=min(step, STREAM_JSTEP))
 +            return
          q0 = self.env.target.copy()
          d = q1 - q0
          n = max(1, int(math.ceil(np.max(np.abs(d)) / min(step, STEP_SAFE))))
 diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
-index 5007d99..504528e 100644
+index 5007d99..f5590cb 100644
 --- a/rcpolicy/bexpert/experts.py
 +++ b/rcpolicy/bexpert/experts.py
 @@ -11,6 +11,7 @@ import sys
@@ -298,7 +292,7 @@ index 5007d99..504528e 100644
  from expert_lib import (Ctl, EpisodeDone, ExpertFailure, axis_angle_R, rot_angle, topdown_R, wrap)
  
  TABLE_Z = 0.0
-@@ -129,17 +130,59 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
+@@ -129,6 +130,8 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
          high[2] = max(p_target[2] + 0.03, z_clear)
      else:
          high[2] = p_target[2] + 0.03
@@ -306,15 +300,8 @@ index 5007d99..504528e 100644
 +        return
      if p_now[2] < high[2] - 0.01 and _near_fixture(sc, p_now, p_now):
          ctl.line(np.array([p_now[0], p_now[1], high[2]]), _R, vmax=P.v_free, grip=grip)
--    if not ctl.goto(high, R, grip=grip):
--        safe_retreat(ctl, max(0.30, high[2]))
--        if not ctl.goto(high, R, grip=grip):
-+    if not ctl.goto(high, R, grip=grip, stream=False):
-+        safe_retreat(ctl, max(0.30, high[2]), stream=False)
-+        if not ctl.goto(high, R, grip=grip, stream=False):
-             ctl.line(high, R, vmax=P.v_free, grip=grip)
-     if _near_fixture(sc, high, high, 0.03):
-         ctl.settle(tol=P.corner_tol, max_n=8)  # no corner cutting down onto the block edge
+     if not ctl.goto(high, R, grip=grip):
+@@ -140,6 +143,46 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
      ctl.line(p_target, R, vmax=P.v_free, grip=grip)
  
  
@@ -387,26 +374,8 @@ index 5007d99..504528e 100644
      if p[2] < z_travel - 1e-3:
          ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free, grip=grip)
          ctl.settle(tol=P.corner_tol, max_n=6)  # no corner cutting over the block edge
-@@ -210,7 +272,7 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
-         descend_slow(ctl, p_goal, R_goal, grip)
- 
- 
--def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
-+def safe_retreat(ctl: Ctl, z: float = 0.30, *, stream: bool = True) -> None:
-     """Up to a safe height; if the straight line has no IK, a joint move to a top-down pose above."""
-     ctl.kin.held = None
-     p, R = ctl.cmd_pose()
-@@ -218,7 +280,7 @@ def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
-         ctl.line(np.array([p[0], p[1], max(z, p[2])]), R, vmax=P.v_free)
-     except ExpertFailure:
-         q, err = ctl.kin.ik(np.array([p[0], p[1], max(z, p[2])]), topdown_R(cur_yaw(ctl)), ctl.q, iters=200)
--        ctl.joint_move(q)
-+        ctl.joint_move(q, stream=stream)
- 
- 
- def release(ctl: Ctl, width_open: float = 0.6) -> None:
 diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
-index 5d4c8d6..13f1a79 100644
+index 5d4c8d6..16f2e42 100644
 --- a/rcpolicy/bexpert/skills.py
 +++ b/rcpolicy/bexpert/skills.py
 @@ -35,6 +35,7 @@ if str(BDATA) not in sys.path:
@@ -417,7 +386,7 @@ index 5d4c8d6..13f1a79 100644
  from expert_lib import Ctl, ExpertFailure, axis_angle_R  # noqa: E402
  
  
-@@ -189,13 +190,18 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
+@@ -189,7 +190,12 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
      return None
  
  
@@ -431,13 +400,6 @@ index 5d4c8d6..13f1a79 100644
      for kind, x in plan:
          if kind == "line":
              ctl.follow(x, vmax=X.P.v_free)
-             ctl.settle(tol=X.P.corner_tol, max_n=6)
-         else:
--            ctl.joint_move(x, step=rot_step)
-+            ctl.joint_move(x, step=rot_step, stream=False)
- 
- 
- # ----------------------------------------------------------------------------- force-stopped (guarded) seating
 @@ -349,7 +355,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
                  depth_adj = 0.0
      ctl.depth_adj = depth_adj
