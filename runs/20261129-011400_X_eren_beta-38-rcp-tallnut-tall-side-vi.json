@@ -1,0 +1,30 @@
+{
+ "run_id": "20261129-011400_X_eren_beta-38-rcp-tallnut-tall-side-vi",
+ "track": "X",
+ "kind": "eval",
+ "owner": "eren",
+ "what": "beta #38: RCP_TALLNUT (tall side-view nut = standing bolt) vs plain, sub-21 weights, dev + hard, 8 reps, normal + enforced; targeted 8 seeds already 16/16",
+ "status": "running",
+ "device": "Modal GPU (rc-track-d evaluator)",
+ "data": "packs_dev + packs_hard",
+ "config": {
+  "build": "exp-b38on",
+  "base": "exp-b38off"
+ },
+ "parent": null,
+ "started": "2026-11-29T01:14:00+00:00",
+ "ended": null,
+ "gpu_hours": null,
+ "cost_usd": null,
+ "checkpoint": null,
+ "metrics": {},
+ "leaderboard": null,
+ "summary": null,
+ "notes": [],
+ "git": {
+  "commit": "ce4d796",
+  "dirty": false
+ },
+ "extra": {},
+ "schema_version": 1
+}

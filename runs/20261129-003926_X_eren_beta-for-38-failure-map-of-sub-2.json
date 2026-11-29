@@ -1,0 +1,42 @@
+{
+ "run_id": "20261129-003926_X_eren_beta-for-38-failure-map-of-sub-2",
+ "track": "X",
+ "kind": "eval",
+ "owner": "eren",
+ "what": "beta for #38: failure map of sub-21 on single-bolt + tray/decoy tasks (hd_bolt_var, hd_b30_stand_d24, hd_tray_three, hd_bn_dec, s_b24_leaning, s_b30_leaning), 64 stratified seeds each, normal + enforced, frames",
+ "status": "done",
+ "device": "Modal GPU (rc-track-d evaluator)",
+ "data": "packs_hard + packs_sweep",
+ "config": {
+  "build": "sub-21",
+  "reps": "64"
+ },
+ "parent": null,
+ "started": "2026-11-29T00:39:26+00:00",
+ "ended": "2026-11-29T01:14:00+00:00",
+ "gpu_hours": null,
+ "cost_usd": 6.0,
+ "checkpoint": null,
+ "metrics": {
+  "bolt_fixture_success": {
+   "k": 359,
+   "n": 384,
+   "rate": 0.9349,
+   "wilson95": [
+    0.9057,
+    0.9555
+   ]
+  }
+ },
+ "leaderboard": null,
+ "summary": "768 eps. Leaning bolts 128/128. 13 bolt/fixture misses (12 repeat in enforced), all goal part never moved: standing bolt read as nut, leaning M16 read as M24/M30, decoy moved. Cost ~6 USD (rc-track-d today 7.4 incl. tests). #38 comment 7248469262",
+ "notes": [
+  "2026-11-29T01:14:07+00:00 metric corrected: 25 misses over both modes (13 normal + 12 enforced), not 13"
+ ],
+ "git": {
+  "commit": "ce4d796",
+  "dirty": false
+ },
+ "extra": {},
+ "schema_version": 1
+}
