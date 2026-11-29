@@ -57,9 +57,30 @@ def mesh_arrays(m: mujoco.MjModel, mid: int) -> tuple[np.ndarray, np.ndarray, np
 
 
 def export(out: Path, task_id: str, seed: int, frames: int) -> None:
-    out.mkdir(parents=True, exist_ok=True)
     env = builtin_catalog().make(task_id)
     env.reset(seed, {"room": ROOM})
+    moving = write_scene(out, env, task_id, seed)
+    m, d = env.model, env.data
+
+    # A demo motion around home so the arm and gripper move; replay real episodes with replay_states.py.
+    qadr = [int(m.jnt_qposadr[m.joint(j).id]) for j in ARM_JOINTS]
+    gadr = int(m.jnt_qposadr[m.joint(GRIPPER_JOINT).id])
+    glo, ghi = m.jnt_range[m.joint(GRIPPER_JOINT).id]
+    states = []
+    for t in range(frames):
+        phase = 2 * np.pi * t / frames
+        d.qpos[qadr] = np.array(HOME_Q) + 0.35 * np.sin(phase + np.arange(6))
+        d.qpos[gadr] = glo + (ghi - glo) * 0.5 * (1 + np.sin(2 * phase))
+        mujoco.mj_kinematics(m, d)
+        states.append([round(v, 6) for b in moving for v in (*d.xpos[b], *d.xquat[b])])
+    (out / "states.json").write_text(json.dumps({"bodies": moving, "frames": states}))
+    print(f"{frames} demo frames, {len(moving)} moving bodies -> {out}")
+
+
+def write_scene(out: Path, env, task_id: str, seed: int) -> list[int]:
+    """scene.json, meshes.bin and textures of a reset env (any task: closed_loop.py exports each episode's own
+    model); returns the moving body ids."""
+    out.mkdir(parents=True, exist_ok=True)
     m, d = env.model, env.data
 
     geoms = [g for g in range(m.ngeom) if visible(m, g)]
@@ -119,20 +140,8 @@ def export(out: Path, task_id: str, seed: int, frames: int) -> None:
     }
     (out / "scene.json").write_text(json.dumps(scene))
 
-    # A demo motion around home so the arm and gripper move; replay real episodes with replay_states.py.
-    qadr = [int(m.jnt_qposadr[m.joint(j).id]) for j in ARM_JOINTS]
-    gadr = int(m.jnt_qposadr[m.joint(GRIPPER_JOINT).id])
-    glo, ghi = m.jnt_range[m.joint(GRIPPER_JOINT).id]
-    states = []
-    for t in range(frames):
-        phase = 2 * np.pi * t / frames
-        d.qpos[qadr] = np.array(HOME_Q) + 0.35 * np.sin(phase + np.arange(6))
-        d.qpos[gadr] = glo + (ghi - glo) * 0.5 * (1 + np.sin(2 * phase))
-        mujoco.mj_kinematics(m, d)
-        states.append([round(v, 6) for b in moving for v in (*d.xpos[b], *d.xquat[b])])
-    (out / "states.json").write_text(json.dumps({"bodies": moving, "frames": states}))
-    print(f"{len(geom_out)} geoms, {len(meshes)} meshes ({len(blob) / 1e6:.1f} MB), {len(textures)} textures, "
-          f"{len(moving)} moving bodies, {frames} frames -> {out}")
+    print(f"{len(geom_out)} geoms, {len(meshes)} meshes ({len(blob) / 1e6:.1f} MB), {len(textures)} textures -> {out}")
+    return moving
 
 
 if __name__ == "__main__":

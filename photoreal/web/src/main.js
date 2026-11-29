@@ -22,7 +22,7 @@ const weights = q.has('measure') ? null : await fetch('./assets/load_weights.jso
 const STEPS = ['scene', 'tape and cameras', 'lights', 'robot extras', 'shaders',
   ...MODULES.map((m) => `venue: ${m}`)];
 const progress = new LoadProgress(weights || Object.fromEntries(STEPS.map((k) => [k, 1])), show);
-const sim = await new CellSim(document.getElementById('view'), size).init('./assets/scene/', q.get('states') || 'states.json', progress);
+const sim = await new CellSim(document.getElementById('view'), size).init(q.get('scene') || './assets/scene/', q.get('states') || 'states.json', progress);
 document.getElementById('progress').remove();
 window.sim = sim;
 const params = {};
