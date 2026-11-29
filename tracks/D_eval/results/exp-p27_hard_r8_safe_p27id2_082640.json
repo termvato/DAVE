@@ -1,0 +1,118 @@
+{
+ "report": {
+  "build": "exp-p27",
+  "set": "hard",
+  "reps": 8,
+  "round": null,
+  "wall_s": 4,
+  "frames": null,
+  "seeds": "only",
+  "noise": null,
+  "variants": {
+   "normal": {
+    "proxy": "INVALID (1 tasks errored)",
+    "proxy_interval95": null,
+    "proxy_worst_task": "INVALID (1 tasks errored)",
+    "public": {
+     "bolt_to_tray": 0.0,
+     "bolt_and_nut_to_fixture": 0.0
+    },
+    "groups": {
+     "H1": null,
+     "H2": null,
+     "H3": 0.0,
+     "H4": null
+    },
+    "groups_worst_task": {
+     "H1": null,
+     "H2": null,
+     "H3": 0.0,
+     "H4": null
+    },
+    "tasks": {
+     "hd_bolt_stand_tray": {
+      "group": "H3",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     }
+    },
+    "errors": [
+     {
+      "task": "hd_bolt_stand_tray",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     }
+    ]
+   },
+   "safety_enforce": {
+    "proxy": "INVALID (1 tasks errored)",
+    "proxy_interval95": null,
+    "proxy_worst_task": "INVALID (1 tasks errored)",
+    "public": {
+     "bolt_to_tray": 0.0,
+     "bolt_and_nut_to_fixture": 0.0
+    },
+    "groups": {
+     "H1": null,
+     "H2": null,
+     "H3": 0.0,
+     "H4": null
+    },
+    "groups_worst_task": {
+     "H1": null,
+     "H2": null,
+     "H3": 0.0,
+     "H4": null
+    },
+    "tasks": {
+     "hd_bolt_stand_tray": {
+      "group": "H3",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     }
+    },
+    "errors": [
+     {
+      "task": "hd_bolt_stand_tray",
+      "error": {
+       "error": "FileNotFoundError(2, 'No such file or directory')",
+       "runner_errors": null,
+       "policy_log": null,
+       "engine_log": null
+      }
+     }
+    ]
+   }
+  }
+ },
+ "raw": [
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  },
+  {
+   "error": "FileNotFoundError(2, 'No such file or directory')"
+  }
+ ]
+}
