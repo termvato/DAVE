@@ -217,14 +217,14 @@ function drawEval(k, showF) {  // k from 0 (plain mean) to 1 (calibrated), in th
   }
   if (pa > 0.5 && pc < 1) for (const g of groups) { const v = g.v[g.v.length - 1]; svg('text', { x: X((v[0] + v[1]) / 2), y: Y(v[3]) - 9, 'font-size': 17, 'font-style': 'italic', 'text-anchor': 'middle', style: `fill:#d11f1f;font-family:${MATH}`, 'fill-opacity': (1 - pc) * cl((pa - 0.5) * 2) }, c).textContent = '\u03c3'; }
   if (pa > 0 && pc < 1) { const t = svg('text', { x: X(lo) + 12, y: Y(hi) + 20, 'font-size': 12.5, style: 'fill:#d11f1f', 'fill-opacity': pa * (1 - pc) }, c); const s = svg('tspan', { 'font-style': 'italic', 'font-size': 16, style: `font-family:${MATH}` }, t); s.textContent = '\u03c3'; svg('tspan', {}, t).textContent = '  = how much a build\u2019s runs vary'; }
-  for (const [, v] of E) svg('circle', { cx: X(pos(v)), cy: Y(v[3]), r: 7, fill: pc >= 1 ? 'var(--accent2)' : 'var(--accent)', stroke: '#FAF9F5', 'stroke-width': 1.5 }, c);
+  for (const [, v] of E) svg('circle', { cx: X(pos(v)), cy: Y(v[3]), r: 7, fill: pc >= 1 ? 'var(--accent2)' : 'var(--accent)', stroke: INK, 'stroke-width': 1.3 }, c);
   for (const g of groups) { const x = Math.max(...g.v.map(pos)), y = g.v.reduce((p, q) => p + q[3], 0) / g.v.length; svg('text', { x: X(x) + 12, y: Y(y) + 16, 'font-size': 11 }, c).textContent = 'sub-' + g.n.join(', '); }
   // the formula, written as it is applied
   // the formula: first the subtraction alone, then the full line once it is applied (two texts cross-fading, so nothing leaves a gap)
   const formula = (o, dy, parts) => { const f = svg('text', { x: X(hi) - 4, y: Y(lo) - 14 - dy, 'text-anchor': 'end', 'font-size': 17, 'fill-opacity': o, style: `fill:${INK};font-family:${MATH}` }, c); for (const [t, it] of parts) { const s = svg('tspan', it ? { 'font-style': 'italic' } : {}, f); s.textContent = t; } };
   formula(pa * (1 - pc), 0, [['x', 1], [' = '], ['\u03bc', 1], [' \u2212 '], ['\u03c3', 1]]);
   formula(pc, 0, [['x', 1], [' = \u2212 8.67 + 1.179 \u00d7 ('], ['\u03bc', 1], [' \u2212 '], ['\u03c3', 1], [')']]);
-  if (showF) { const F = DATA.forecast; svg('circle', { cx: X(F.pred), cy: Y(F.judged), r: 9, fill: '#d11f1f' }, c); svg('text', { x: X(F.pred) - 14, y: Y(F.judged) + 4, 'font-size': 11, 'text-anchor': 'end', style: 'fill:#d11f1f' }, c).textContent = `${F.build}: forecast ${F.pred}, judged ${F.judged}, error 0.00`; }
+  if (showF) { const F = DATA.forecast; svg('circle', { cx: X(F.pred), cy: Y(F.judged), r: 9, fill: '#d11f1f', stroke: INK, 'stroke-width': 1.3 }, c); svg('text', { x: X(F.pred) - 14, y: Y(F.judged) + 4, 'font-size': 11, 'text-anchor': 'end', style: 'fill:#d11f1f' }, c).textContent = `${F.build}: forecast ${F.pred}, judged ${F.judged}, error 0.00`; }
 }
 hooks['s-eval'] = {
   enter() { this.k = 0; drawEval(0, false); },
