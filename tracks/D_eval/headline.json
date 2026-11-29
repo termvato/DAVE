@@ -1,14 +1,20 @@
 {
- "note": "Headline number of track D (report.py headline): intercept + slope x weighted (task mean - sd standard deviations) on the look-alike set, 32 seeds. fitted_on: result file per judged build used for the straight line.",
- "sd": 1.0,
- "intercept": -8.674201139540827,
- "slope": 1.1785827439618886,
- "fitted_on": {
-  "sub-22": "like-s22_like_r32_034327.json",
-  "sub-23": "like-s23_like_r32_054621.json",
-  "sub-24": "like-s24_like_r32_034522.json",
-  "sub-25": "like-s25_like_r32_034340.json",
-  "sub-26": "like-s26_like_r32_054631.json",
-  "sub-27": "aymh-s27_like_r32_s27-full_081344.json"
+ "note": "The number we report is the plain contest-weighted mean of episode scores on the look-alike set (sd 0, intercept 0, slope 1): over the 13 judged submissions scored so far (sub-10 to sub-29) it has the best correlation with the judged total (0.963, mean gap 2.07). 'rejected' keeps the mean minus one standard deviation calibration, fitted on six submissions: it matched those to 0.07 but missed the seven others by 5.48 on average.",
+ "sd": 0.0,
+ "intercept": 0.0,
+ "slope": 1.0,
+ "fitted_on": {},
+ "rejected": {
+  "sd": 1.0,
+  "intercept": -8.674201139540827,
+  "slope": 1.1785827439618886,
+  "fitted_on": {
+   "sub-22": "like-s22_like_r32_034327.json",
+   "sub-23": "like-s23_like_r32_054621.json",
+   "sub-24": "like-s24_like_r32_034522.json",
+   "sub-25": "like-s25_like_r32_034340.json",
+   "sub-26": "like-s26_like_r32_054631.json",
+   "sub-27": "aymh-s27_like_r32_s27-full_081344.json"
+  }
  }
 }
