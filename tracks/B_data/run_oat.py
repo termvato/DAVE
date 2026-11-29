@@ -102,7 +102,9 @@ def task_gate(task, before, after):
         failures.append(("finishes", task))
     if b_precision < a_precision - PRECISION_EPS:
         failures.append(("precision", task))
-    if b_peak > max(FORCE_LIMIT, a_peak):
+    if b_peak > max(FORCE_LIMIT, a_peak) or any(
+        row["peak_tcp_force_n"] <= FORCE_LIMIT < after[k]["peak_tcp_force_n"] for k, row in before.items()
+    ):
         failures.append(("force", task))
     return metrics, failures
 
