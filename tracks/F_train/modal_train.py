@@ -84,6 +84,11 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
     t0 = time.time()
     root = "/tmp/data"
     shutil.copytree(data, root, dirs_exist_ok=True, ignore=shutil.ignore_patterns("tmp*"))
+    if no_goal:  # goal views out of the dataset description too, so their three videos are not decoded
+        desc = Path(root) / "meta" / "info.json"
+        doc = json.loads(desc.read_text())
+        doc["features"] = {k: v for k, v in doc["features"].items() if not k.startswith("observation.images.goal_")}
+        desc.write_text(json.dumps(doc, indent=1))
     base = snapshot_download(BASES[policy], local_dir=f"/tmp/{policy}_base") if policy in BASES else None
     if policy == "pi05":  # saved preprocessor names the gated tokenizer repo: use a local copy
         snapshot_download("google/paligemma-3b-pt-224", local_dir="/paligemma_tok",
@@ -109,8 +114,6 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
     # several GPUs: LeRobot 0.7.0's documented launch is torchrun (plain torchrun = one full replica per GPU);
     # `batch` is per GPU, so a step sees batch x gpus samples
     head = [sys.executable] if gpus == 1 else ["torchrun", f"--nproc-per-node={gpus}"]
-    if no_goal:  # the three live cameras only (pi0.5 is built for three pictures); the task comes from the instruction
-        drop += [f"observation.images.goal_{c}" for c in ("wrist", "left", "right")]
     picked = [f"--dataset.episodes={json.dumps(json.loads(Path(episodes).read_text())).replace(' ', '')}"] if episodes else []
     cmd = [*head, "/a/train07/train07.py", f"--dave.p_goal={p_goal}", f"--dave.p_text={p_text}",
            f"--dave.aug={str(aug).lower()}", f"--dave.drop_features={','.join(drop) or 'none'}", *rename,
@@ -124,7 +127,9 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
     if relative == "native":
         cmd += ["--policy.use_relative_actions=true"]
     if policy == "pi05":
-        cmd += ["--policy.dtype=float32", "--accelerator.mixed_precision=bf16", "--policy.gradient_checkpointing=true",
+        # bfloat16 weights (vision path stays float32 inside LeRobot): with float32, the 4.1 billion weights plus
+        # their gradients and the two Adam buffers take 66 of the card's 80 GB and the run dies in the optimizer.
+        cmd += ["--policy.dtype=bfloat16", "--accelerator.mixed_precision=bf16", "--policy.gradient_checkpointing=true",
                 "--policy.compile_model=false", "--policy.text_tokenizer_name=/paligemma_tok"]
     cmd += [x for x in extra.split() if x]
     print("::", " ".join(cmd), flush=True)
@@ -162,17 +167,31 @@ def train07_h100(data: str, run: str, policy: str = "smolvla", steps: int = 200,
                          1, episodes, no_goal)
 
 
-def _multi(n: int):
-    @app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu=f"H100:{n}", cpu=min(64, 12 * n),
-                  memory=65536 * n, secrets=[HF], timeout=12 * 3600, name=f"train07_x{n}", serialized=True)
-    def run_(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
-             p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
-        return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key,
-                             relative, n, episodes, no_goal)
-    return run_
+@app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu="H100:2", cpu=24,
+              memory=131072, secrets=[HF], timeout=12 * 3600)
+def train07_x2(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
+               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
+    return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
+                         2, episodes, no_goal)
 
 
-MULTI = {n: _multi(n) for n in (2, 8)}  # H100s in one container (Modal's limit per container is 8)
+@app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu="H100:4", cpu=48,
+              memory=262144, secrets=[HF], timeout=12 * 3600)
+def train07_x4(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
+               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
+    return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
+                         4, episodes, no_goal)
+
+
+@app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu="H100:8", cpu=64,
+              memory=262144, secrets=[HF], timeout=12 * 3600)
+def train07_x8(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
+               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
+    return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
+                         8, episodes, no_goal)
+
+
+MULTI = {2: train07_x2, 4: train07_x4, 8: train07_x8}  # H100s in one container (Modal allows at most 8)
 
 
 @app.local_entrypoint()
@@ -225,6 +244,95 @@ def fetch_parts(repo: str = "DAVE-realityhack/eren-beta-sim-t1k", out: str = "er
            "cyan_frames": sum(lengths[i] for i in cyan), "seconds": round(time.time() - t0)}
     print(json.dumps(res))
     return res
+
+
+@app.function(image=judged_train, volumes={"/vol": VOL}, cpu=16, memory=32768, timeout=3600)
+def scan_videos(data: str = "eren_t1k") -> dict:
+    """Find episodes with a frame the data loader cannot decode. LeRobot 0.7.0 asks the decoder for frame
+    round(timestamp x the file's AVERAGE frame rate); when a file's average rate is a hair above the nominal one,
+    the last frames of its last episode map past the end ("Invalid frame index=N ... must be less than N") and the
+    run dies. Writes meta/short_videos.json {camera: [episodes]} and meta/cyan_ok_episodes.json (cyan fixture AND
+    every frame of the three live cameras decodable)."""
+    import json
+
+    from lerobot.datasets.dataset_metadata import LeRobotDatasetMetadata
+    from torchcodec.decoders import VideoDecoder
+
+    root = Path(f"/vol/data/{data}")
+    meta = LeRobotDatasetMetadata(f"local/{data}", root=root)
+    frames: dict[str, tuple[int, float]] = {}
+    short: dict[str, list[int]] = {}
+    missing = 0
+    for key in meta.video_keys:
+        ends = meta.episodes[f"videos/{key}/to_timestamp"]
+        for ep, end in enumerate(ends):
+            path = str(root / meta.get_video_file_path(ep, key))
+            if path not in frames:
+                md = VideoDecoder(path).metadata
+                frames[path] = (md.num_frames, md.average_fps)
+            n, rate = frames[path]
+            lack = round((end - 1.0 / meta.fps) * rate) - (n - 1)  # the episode's last frame, as the loader indexes it
+            if lack > 0:
+                short.setdefault(key, []).append(ep)
+                missing = max(missing, lack)
+    live = {e for k, v in short.items() if "goal" not in k for e in v}
+    cyan = json.loads((root / "meta" / "cyan_episodes.json").read_text())
+    ok = [e for e in cyan if e not in live]
+    (root / "meta" / "short_videos.json").write_text(json.dumps(short))
+    (root / "meta" / "cyan_ok_episodes.json").write_text(json.dumps(ok))
+    VOL.commit()
+    rates = sorted(r for _n, r in frames.values())
+    res = {"video_files": len(frames), "average_rate_min_max": [rates[0], rates[-1]],
+           "short_episodes_per_camera": {k: len(v) for k, v in short.items()},
+           "most_frames_missing": missing, "cyan": len(cyan), "cyan_ok": len(ok)}
+    print(json.dumps(res))
+    return res
+
+
+@app.function(image=judged_train, volumes={"/vol": VOL}, cpu=16, memory=32768, timeout=3600)
+def probe_loader(data: str = "eren_t1k", episodes: str = "cyan_episodes.json", n: int = 3000) -> dict:
+    """Read n random samples the way training does (episode subset, 50-step action window) and report every sample
+    that fails to load: which episode, which frame of it, how long the episode is."""
+    import json
+    import random
+
+    from lerobot.datasets.lerobot_dataset import LeRobotDataset
+
+    root = Path(f"/vol/data/{data}")
+    chosen = json.loads((root / "meta" / episodes).read_text()) if episodes else None
+    ds = LeRobotDataset(f"local/{data}", root=root, episodes=chosen,
+                        delta_timestamps={"action.clean": [i / 20 for i in range(50)]})
+    lengths = [int(x) for x in ds.meta.episodes["length"]]
+    rng = random.Random(0)
+    fails, first = [], None
+    frames = [int(x) for x in ds.hf_dataset["frame_index"]]
+    eps = [int(x) for x in ds.hf_dataset["episode_index"]]
+    ends = [k for k in range(len(ds)) if frames[k] >= lengths[eps[k]] - 2 or frames[k] == 0]  # every episode's edges
+    for k in ends + rng.sample(range(len(ds)), min(n, len(ds))):
+        row = ds.hf_dataset[k]
+        ep, frame = int(row["episode_index"]), int(row["frame_index"])
+        try:
+            ds[k]
+        except Exception as e:  # noqa: BLE001 - a probe: every failure is recorded and reported
+            fails.append({"row": k, "episode": ep, "frame": frame, "length": lengths[ep], "error": repr(e)[:160]})
+    if chosen:  # the same list without the episodes that have an unreadable frame
+        bad = {f["episode"] for f in fails}
+        (root / "meta" / episodes.replace(".json", "_ok.json")).write_text(json.dumps([e for e in chosen if e not in bad]))
+        VOL.commit()
+    res = {"rows": len(ds), "episodes": ds.num_episodes, "tried": len(ends) + min(n, len(ds)), "failed": len(fails),
+           "fails": fails[:12], "from_end": sorted({f["length"] - 1 - f["frame"] for f in fails})[:12]}
+    print(json.dumps(res))
+    return res
+
+
+@app.local_entrypoint()
+def probe(data: str = "eren_t1k", episodes: str = "cyan_episodes.json", n: int = 3000):
+    print(probe_loader.remote(data, episodes, n))
+
+
+@app.local_entrypoint()
+def scan(data: str = "eren_t1k"):
+    print(scan_videos.remote(data))
 
 
 @app.local_entrypoint()

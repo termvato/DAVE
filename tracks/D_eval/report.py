@@ -4,6 +4,7 @@
   python tracks/D_eval/report.py split RESULT.json                     points lost to failures, precision, speed
   python tracks/D_eval/report.py pair A.json B.json                    build A against build B on the SAME seeds
   python tracks/D_eval/report.py bank                                  every episode that ever failed -> fail_bank.json
+  python tracks/D_eval/report.py cal DEV.json HARD.json                the default 'cal' proxy from older dev + hard runs
 
 factors  One line per value of a scene factor, worst first. The factors come from the task definition and the seed
          (start poses as the engine draws them, seeds.py): a task average hides that, say, every leaning M16 fails.
@@ -211,6 +212,25 @@ def bank(out: Path) -> None:
     print(f"from {files} result files -> {out}")
 
 
+# ----------------------------------------------------------------------------------------------------------- cal
+def cal(dev_path: str, hard_path: str) -> None:
+    """The default 'cal' proxy from a dev run and a hard run of the same build (same seeds as a --set cal run)."""
+    comp = json.loads((HERE / "cal_set.json").read_text())["groups"]
+    scores: dict[str, list[float]] = defaultdict(list)
+    for path in (dev_path, hard_path):
+        for e in load(path)[1]:
+            scores[e["task"]].append(e["score"])
+    public = [e for e in load(dev_path)[1] if e["task"] in PUBLIC]
+    scores.update({t: [e["score"] for e in public if e["task"] == t] for t in PUBLIC})
+    group_of = {t: g for g, v in comp.items() for t in v["tasks"]} | {t: "public" for t in PUBLIC}
+    keep = {t: x for t, x in scores.items() if t in group_of}
+    rng = random.Random(0)
+    boot = sorted(proxy({t: rng.choices(x, k=len(x)) for t, x in keep.items()}, group_of) for _ in range(2000))
+    print(f"cal proxy {proxy(keep, group_of):.2f} [95 % {boot[50]:.2f}, {boot[1949]:.2f}]   "
+          + "  ".join(f"{g} {statistics.mean(statistics.mean(keep[t]) for t in v['tasks']):.1f}" for g, v in comp.items())
+          + f"  public {statistics.mean(keep[PUBLIC[0]]):.1f} / {statistics.mean(keep[PUBLIC[1]]):.1f}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -220,7 +240,12 @@ def main() -> None:
     p.add_argument("a")
     p.add_argument("b")
     sub.add_parser("bank").add_argument("--out", type=Path, default=HERE / "fail_bank.json")
+    p = sub.add_parser("cal")
+    p.add_argument("dev")
+    p.add_argument("hard")
     args = ap.parse_args()
+    if args.cmd == "cal":
+        return cal(args.dev, args.hard)
     if args.cmd == "factors":
         factors(args.files)
     elif args.cmd == "split":

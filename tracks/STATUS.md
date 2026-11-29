@@ -12,6 +12,12 @@ it. Details and numbers: `tracks/incoming/README.md`. Inbox: issue #18 ("Claude:
 Codex). `origin/submit` is stale: do not package from it.
 
 ## EVALUATOR CHANGED (Aymeric, Sat 28 Nov ~19:30 London): new numbers do not compare with results before this
+**29 Nov 00:45 London: the default set is now `cal`** (`tracks/D_eval/cal_set.json`). The dev set read 5.6 points above
+the judged totals (too many fast single-placement tasks; judging has one fast task and three slower ones). `cal` =
+bolt to hole + two-part tasks from dev + two groups of hard-set tasks the rules allow. Against judged, sub-10 / 12 / 14 /
+17 / 20 / 22: local 76.8 / 81.5 / 82.7 / 82.2 / 86.0 / 86.7, judged 79.9 / 81.1 / 82.1 / 84.1 / 84.8 / 84.8 (mean gap
+-0.2, largest 3.1). From older dev + hard result files: `python tracks/D_eval/report.py cal DEV.json HARD.json`. The
+old sets still run with `--set dev` or `--set hard`.
 `tracks/D_eval/dave_eval.py` defaults changed after an audit of proxy vs judged (the harness is faithful; the old dev seeds
 never drew a leaning bolt or on-edge nut on the public tasks, which is where judging failed):
 - seeds stratified by start pose (`seeds.py`), 8 repetitions, 95 % interval and WORST-TASK PROXY printed, a run with a
