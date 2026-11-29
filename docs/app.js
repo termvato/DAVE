@@ -237,7 +237,7 @@ hooks['s-eval'] = {
 
 // ---------- viewer (loaded one slide ahead, dropped when far so the path tracer does not eat the GPU)
 function manageViewer() {
-  const f = $('#viewer'), near = ['s-comms', 's-eval', 's-sim', 's-viz', 's-expert'].includes(slides[cur].id), want = near ? 'viewer/index.html' : 'about:blank';
+  const f = $('#viewer'), near = ['s-comms', 's-eval', 's-sim', 's-viz', 's-expert'].includes(slides[cur].id), want = near ? 'viewer/index.html?hour=14.7' : 'about:blank';
   // the path tracer only runs while its slide is on screen and the fade is over: rendering behind other slides made every transition stutter
   clearTimeout(manageViewer.t); const show = slides[cur].id === 's-viz', setPaused = (v) => { const w = f.contentWindow; if (w) w.simPaused = v; };
   if (show) manageViewer.t = setTimeout(() => setPaused(false), 700); else setPaused(true);
