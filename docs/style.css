@@ -249,7 +249,7 @@ svg text { fill: var(--dim); font-family: var(--body); }
 [data-theme="anthropic"] #count, [data-theme="anthropic"] #theme-pick, [data-theme="anthropic"] #theme { font-family: var(--body); }
 
 /* ---------- research tree: same layout as the poster, in every theme */
-#tree { position: relative; flex: none; display: block; width: 90vw; aspect-ratio: 1684 / 368; margin: auto; }
+#tree { position: relative; flex: none; display: block; width: 90vw; aspect-ratio: 1684 / 318; margin: auto; }
 #tree-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #tree-lines path, [data-theme="anthropic"] #tree-lines path { fill: none; stroke: #55534e; stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .45s ease-out forwards; }
 [data-theme="palantir"] #tree-lines path { stroke: #8f99a8; }

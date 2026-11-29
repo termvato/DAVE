@@ -79,18 +79,17 @@ const ICON = {  // line icons drawn for this page, 24 x 24, stroke only
   race: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
 };
 const NODES = [  // same layout and colours as the poster (design space 1684 x 380)
-  { id: 'comms', slide: 's-comms', name: 'Communication', desc: 'humans and agents', x: 60, y: 150, c: ['#1f3f8f', '#e3ebf8'], to: ['eval', 'expert', 'sim', 'viz'] },
-  { id: 'eval', slide: 's-eval', name: 'Solid evaluation', desc: 'predict the judges', x: 400, y: 0, c: ['var(--accent-color)', '#dcecfa'], to: ['policy'] },
-  { id: 'sim', slide: 's-sim', name: 'Solid simulation', desc: 'ultisim against MuJoCo', x: 400, y: 200, c: ['#2f7d4f', '#e1f0e6'], to: ['real'] },
-  { id: 'viz', slide: 's-viz', name: 'Solid visualization', desc: 'a photoreal twin of the room', x: 400, y: 300, c: ['#7a5bb5', '#ebe5f6'], to: ['synth', 'real'] },
-  { id: 'expert', slide: 's-expert', name: 'Scripted expert', desc: 'plans every task', x: 400, y: 100, c: ['#8a6a2f', '#f3ead8'], to: ['policy', 'synth'] },
-  { id: 'synth', slide: 's-synth', name: 'Synthetic data', desc: 'expert demos at scale', x: 740, y: 300, c: ['#3f8a5c', '#e1f0e6'], to: ['bets'] },
-  { id: 'bets', slide: 's-bets', name: 'VLAs', desc: 'not enough time', x: 1080, y: 300, c: ['#7d7b74', '#ebe9e2'], to: [], dead: true },
-  { id: 'policy', slide: 's-policy', name: 'The policy', desc: 'MoS: Mixture of Stuff', x: 715, y: 80, w: 290, h: 108, c: ['#b07a1c', '#f6ecd6'], to: ['real'] },
-  { id: 'real', slide: 's-real', name: 'Real-arm readiness', desc: 'calibrated on real frames', x: 1080, y: 200, c: ['#b0487a', '#f6e3ec'], to: ['race'] },
+  { id: 'comms', slide: 's-comms', name: 'Communication', desc: 'humans and agents', x: 60, y: 150, c: ['#1f3f8f', '#e3ebf8'], to: ['eval', 'sim', 'viz'] },
+  { id: 'eval', slide: 's-eval', name: 'Solid evaluation', desc: 'predict the judges', x: 400, y: 50, c: ['var(--accent-color)', '#dcecfa'], to: ['policy'] },
+  { id: 'sim', slide: 's-sim', name: 'Solid simulation', desc: 'ultisim against MuJoCo', x: 400, y: 150, c: ['#2f7d4f', '#e1f0e6'], to: ['real'] },
+  { id: 'viz', slide: 's-viz', name: 'Solid visualization', desc: 'a photoreal twin of the room', x: 400, y: 250, c: ['#7a5bb5', '#ebe5f6'], to: ['synth', 'real'] },
+  { id: 'synth', slide: 's-synth', name: 'Synthetic data', desc: 'expert demos at scale', x: 740, y: 250, c: ['#3f8a5c', '#e1f0e6'], to: ['bets'] },
+  { id: 'bets', slide: 's-bets', name: 'VLAs', desc: 'not enough time', x: 1080, y: 250, c: ['#7d7b74', '#ebe9e2'], to: [], dead: true },
+  { id: 'policy', slide: 's-policy', name: 'The policy', desc: 'MoS: Mixture of Stuff', x: 715, y: 30, w: 290, h: 108, c: ['#b07a1c', '#f6ecd6'], to: ['real'] },
+  { id: 'real', slide: 's-real', name: 'Real-arm readiness', desc: 'calibrated on real frames', x: 1080, y: 150, c: ['#b0487a', '#f6e3ec'], to: ['race'] },
   { id: 'race', slide: 's-race', name: 'The leaderboard', desc: 'rank 2 of 21', x: 1400, y: 150, c: ['#2b8a94', '#dff0f1'], to: [] },
 ];
-const NW = 270, NH = 68, TW = 1684, TH = 368;
+const NW = 270, NH = 68, TW = 1684, TH = 318;
 const seen = new Set();
 NODES.forEach((n) => {
   const b = document.createElement('button'); b.className = 'node' + (n.dead ? ' dead' : '') + (n.w ? ' wide' : ''); b.id = 'node-' + n.id;
@@ -237,7 +236,7 @@ hooks['s-eval'] = {
 
 // ---------- viewer (loaded one slide ahead, dropped when far so the path tracer does not eat the GPU)
 function manageViewer() {
-  const f = $('#viewer'), near = ['s-comms', 's-eval', 's-sim', 's-viz', 's-expert'].includes(slides[cur].id), want = near ? 'viewer/index.html?hour=14.7' : 'about:blank';
+  const f = $('#viewer'), near = ['s-comms', 's-eval', 's-sim', 's-viz', 's-synth'].includes(slides[cur].id), want = near ? 'viewer/index.html?hour=14.7' : 'about:blank';
   // the path tracer only runs while its slide is on screen and the fade is over: rendering behind other slides made every transition stutter
   clearTimeout(manageViewer.t); const show = slides[cur].id === 's-viz', setPaused = (v) => { const w = f.contentWindow; if (w) w.simPaused = v; };
   if (show) manageViewer.t = setTimeout(() => setPaused(false), 700); else setPaused(true);
