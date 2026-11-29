@@ -1,0 +1,29 @@
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -1440,6 +1440,13 @@
+                     g_raw, g_twin = (g, pred[i - 1][1])
+                     firm = i in checks and abs(g - g_was) <= 0.005 and (g - g_cmd > 0.03)
+                     g = GR.either_scale(g, g_cmd, g_twin)
++                    if i == n:
++                        self._g_plan0 = was['proprio']['gripper']
++                    if i not in checks:
++                        cm = [self._g_plan0] + [a[1] for a in acts[:i]]
++                        j = next((k for k in range(i, max(0, i - 40), -1) if abs(cm[k] - cm[k - 1]) > 0.02), None)
++                        if j is not None and i - j + 1 < abs(cm[j] - cm[j - 1]) / 0.04 + 4:
++                            g = g_twin
+                     if firm and plan.get('goals') and all((sg == 'tray' for _n, sg in plan['goals'])):
+                         g = g_twin
+                         self.log(f'[agent] tray goal: any firm grasp will do (gripper reads {g_raw:.3f}, twin {g_twin:.3f})')
+--- a/rcpolicy/gripper.py
++++ b/rcpolicy/gripper.py
+@@ -12,8 +12,8 @@
+     return float(np.interp(o, _O, _GAP))
+ 
+ def real_to_twin(g: float, cmd: float, k: float=0.1494) -> float:
+-    if g - cmd > 0.03:
+-        return opening_for_gap(g * k)
++    if g - cmd > 0.03 or cmd < 0.05:
++        return 0.064 + g * k / 0.157
+     return g
+ 
+ def either_scale(g: float, cmd: float, pred: float) -> float:

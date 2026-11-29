@@ -1,0 +1,80 @@
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -119,7 +119,7 @@
+         out, self.buf = (self.buf[:MAX_CHUNK], self.buf[MAX_CHUNK:])
+         return out
+     act_time = 0.0
+-    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0'
++    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_REALGRIP=1'
+     TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1'
+ 
+     def _apply_task_flags(self, task_id) -> None:
+@@ -1424,9 +1424,27 @@
+                 self.motion.target = pred[i + n - 1][2].copy()
+                 yield chunk
+                 i += n
++                was = obs
+                 obs = (yield OBS)
+                 q = np.array(obs['proprio']['joint_pos'])
+                 g = obs['proprio']['gripper']
++                rg = os.environ.get('RCP_REALGRIP', '0')
++                if rg == '1':
++                    g_was, g_cmd, waited = (was['proprio']['gripper'], chunk[-1][1], 0)
++                    while i in checks and waited < 16 and (abs(g - g_was) > 0.005):
++                        g_was, waited = (g, waited + 2)
++                        yield self.motion.hold(2, grip=g_cmd)
++                        obs = (yield OBS)
++                        q = np.array(obs['proprio']['joint_pos'])
++                        g = obs['proprio']['gripper']
++                    g_raw, g_twin = (g, pred[i - 1][1])
++                    firm = i in checks and abs(g - g_was) <= 0.005 and (g - g_cmd > 0.03)
++                    g = GR.either_scale(g, g_cmd, g_twin)
++                    if firm and plan.get('goals') and all((sg == 'tray' for _n, sg in plan['goals'])):
++                        g = g_twin
++                        self.log(f'[agent] tray goal: any firm grasp will do (gripper reads {g_raw:.3f}, twin {g_twin:.3f})')
++                    if i in checks:
++                        self.log(f'[agent] grasp check at plan step {i}: gripper reads {g_raw:.3f}, taken as {g:.3f} (twin {g_twin:.3f}), waited {waited} steps')
+                 qp, gp, _t = pred[i - 1]
+                 tol_g = 0.06 if i in checks else 0.1
+                 tol_q = 0.025 if guard[i - 1] else 0.08
+@@ -1637,6 +1655,8 @@
+         yield self.motion.hold(8, grip=0.0)
+         obs = (yield OBS)
+         g = obs['proprio']['gripper']
++        if os.environ.get('RCP_REALGRIP', '0') == '1':
++            g = GR.either_scale(g, 0.0, GR.opening_for_gap(width))
+         self.log(f'[agent] grasp {part.name}: gripper {g:.3f} (expect gap {width * 1000:.0f} mm)')
+         yield self.motion.line(np.array([p[0], p[1], site_z + 0.15]), R, vmax=0.5, grip=0.0)
+         self.held = dict(part=part, width=width, grasp_p=p, site_z=site_z, yaw=yaw)
+--- a/rcpolicy/gripper.py
++++ b/rcpolicy/gripper.py
+@@ -11,6 +11,17 @@
+ def gap_for_opening(o: float) -> float:
+     return float(np.interp(o, _O, _GAP))
+ 
++def real_to_twin(g: float, cmd: float, k: float=0.1494) -> float:
++    if g - cmd > 0.03:
++        return opening_for_gap(g * k)
++    return g
++
++def either_scale(g: float, cmd: float, pred: float) -> float:
++    if cmd < 0.05 and g - cmd <= 0.03 and (pred < 0.12):
++        return pred
++    alt = real_to_twin(g, cmd)
++    return alt if abs(alt - pred) < abs(g - pred) else g
++
+ def depth_for_gap(gap: float) -> float:
+     return float(np.interp(gap, _GAP[1:], _DEPTH[1:]))
+ 
+--- a/rcpolicy/twin.py
++++ b/rcpolicy/twin.py
+@@ -425,6 +425,9 @@
+                     raise el.EpisodeDone()
+                 g_real = float(obs['proprio']['gripper'])
+                 g_twin = float(res.obs.gripper)
++                if os.environ.get('RCP_REALGRIP', '0') == '1':
++                    from .gripper import either_scale
++                    g_real = either_scale(g_real, float(action.gripper), g_twin)
+                 q = np.asarray(obs['proprio']['joint_pos'], float)
+                 if abs(g_real - g_twin) > 0.1 or (not run.live and np.max(np.abs(q - res.obs.joint_pos)) > 0.08):
+                     run.diverged = f'grip {g_real:.2f} vs twin {g_twin:.2f}, dq {np.max(np.abs(q - res.obs.joint_pos)):.3f}'

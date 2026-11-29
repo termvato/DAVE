@@ -65,7 +65,7 @@
    "scaled": false,
    "draws": false,
    "label": "Real gripper reading while a part is held (m of pad gap per unit)",
-   "basis": "measured: in the organisers' 90 real episodes the gripper reading while a part is held is the pad gap / 149.4 mm (M30 bolt shank 30 mm reads 0.203, M30 nut across flats 46 mm reads 0.308); the simulator's gripper reads 0.321 and 0.424 for the same parts (issue #50). Free fingers read the command in both. Not in any preset: the judged simulator reports its own scale"
+   "basis": "measured: in the organisers' 90 real episodes the gripper reading while a part is held is the pad gap / 149.4 mm (M30 bolt shank 30 mm reads 0.203, M30 nut across flats 46 mm reads 0.308); the policy's free-finger table (rcpolicy/gripper.py) gives 0.321 and 0.424 for those gaps (issue #50). Without real_grip_held the width is taken from that table, which is about 10 mm short for a held part of 30 mm or more, so the reading comes out about 0.07 too low: set real_grip_held with it. Free fingers read the command in both. Not in any preset: the judged simulator reports its own scale"
   },
   "real_grip_rate": {
    "sd": 0.042,

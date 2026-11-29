@@ -1,0 +1,76 @@
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -67,6 +67,8 @@
+             out, self._pending = (out[:MAX_CHUNK], out[MAX_CHUNK:])
+             return out
+         finally:
++            if out:
++                self._g_sent = out[-1][1]
+             dt = _t.time() - t_in
+             self.act_time += dt
+             if self.memory is not None:
+@@ -75,6 +77,8 @@
+                 self.fixer.note_act(int(obs.get('step', 0)), len(out))
+     _pending: list = []
+     _pending_ep = None
++    _g_sent = 1.0
++    _grip_real = None
+     _real_target = None
+     _real_target_ep = None
+     _target_at_chunk_start = HOME_Q
+@@ -102,6 +106,8 @@
+         ep = obs.get('episode_id')
+         if self.gen is None or (obs.get('step', 0) == 0 and ep != self.episode) or ep != self.episode:
+             self._start(obs)
++        if self._grip_real and os.environ.get('RCP_REALGRIP', '0') == '2':
++            obs = dict(obs, proprio=dict(obs['proprio'], gripper=GR.real_intake(float(obs['proprio']['gripper']), self._g_sent)))
+         self.obs = obs
+         if self.waiting:
+             self.waiting = False
+@@ -145,6 +151,7 @@
+         self.episode = obs.get('episode_id')
+         self.act_time = 0.0
+         self._real_target = None
++        self._grip_real = None
+         self._target_at_chunk_start = HOME_Q.copy()
+         from .robot import REAL_GRIPPER_START_MAX
+         try:
+@@ -1429,7 +1436,7 @@
+                 q = np.array(obs['proprio']['joint_pos'])
+                 g = obs['proprio']['gripper']
+                 rg = os.environ.get('RCP_REALGRIP', '0')
+-                if rg == '1':
++                if rg in ('1', '2'):
+                     g_was, g_cmd, waited = (was['proprio']['gripper'], chunk[-1][1], 0)
+                     while i in checks and waited < 16 and (abs(g - g_was) > 0.005):
+                         g_was, waited = (g, waited + 2)
+@@ -1439,7 +1446,14 @@
+                         g = obs['proprio']['gripper']
+                     g_raw, g_twin = (g, pred[i - 1][1])
+                     firm = i in checks and abs(g - g_was) <= 0.005 and (g - g_cmd > 0.03)
+-                    g = GR.either_scale(g, g_cmd, g_twin)
++                    if rg == '1':
++                        g = GR.either_scale(g, g_cmd, g_twin)
++                    elif i in checks and self._grip_real is None:
++                        if abs(g - g_twin) <= 0.06:
++                            self._grip_real = False
++                        elif abs(GR.real_intake(g, g_cmd) - g_twin) <= 0.06:
++                            self._grip_real, g = (True, GR.real_intake(g, g_cmd))
++                        self.log('[agent] gripper scale at the first grasp check: ' + ('real' if self._grip_real else 'simulator' if self._grip_real is False else 'undecided'))
+                     if firm and plan.get('goals') and all((sg == 'tray' for _n, sg in plan['goals'])):
+                         g = g_twin
+                         self.log(f'[agent] tray goal: any firm grasp will do (gripper reads {g_raw:.3f}, twin {g_twin:.3f})')
+--- a/rcpolicy/gripper.py
++++ b/rcpolicy/gripper.py
+@@ -16,6 +16,11 @@
+         return opening_for_gap(g * k)
+     return g
+ 
++def real_intake(g: float, cmd: float, k: float=0.1494) -> float:
++    if g - cmd > 0.03 or cmd < 0.05:
++        return opening_for_gap(g * k)
++    return g
++
+ def either_scale(g: float, cmd: float, pred: float) -> float:
+     if cmd < 0.05 and g - cmd <= 0.03 and (pred < 0.12):
+         return pred
