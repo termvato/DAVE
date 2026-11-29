@@ -443,8 +443,6 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
     if tf:
         best_cost = 1e9
         for _c, j in scored[:12]:
-            if _c / min(rot_step, STEP_SAFE) >= best_cost:
-                break
             high = pres[j] + np.array([0, 0, high_h])
             p_cand = _plan_transit_fast(ctl, name, local, high, cands[j][1], rot_step)
             if p_cand is not None:
