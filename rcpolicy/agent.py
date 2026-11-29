@@ -119,8 +119,8 @@ class Agent:
         out, self.buf = (self.buf[:_a], self.buf[_a:])
         return out
     act_time = 0.0
-    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0'
-    TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1'
+    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_RETIME=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8'
+    TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1;bolt_to_tray:RCP_RETIME=1;2:RCP_RETIME=1'
 
     def _apply_task_flags(self, task_id) -> None:
         for k, v in getattr(self, '_flag_undo', {}).items():
@@ -152,6 +152,16 @@ class Agent:
         except Exception:
             _l = 1.0
         real = obs.get('step', 0) == 0 and 0.5 < _l < REAL_GRIPPER_START_MAX
+        if not real and obs.get('step', 0) == 0 and (os.environ.get('RCP_REALQ0', '0') == '1'):
+            try:
+                from .robot import SIM_START_Q, SIM_START_V
+                _q0d = float(np.max(np.abs(np.asarray(obs['proprio']['joint_pos'], float) - np.asarray(SIM_START_Q))))
+                _v0d = float(np.max(np.abs(np.asarray(obs['proprio'].get('joint_vel', SIM_START_V), float) - np.asarray(SIM_START_V))))
+                if _q0d < 0.05 and (_q0d > 3e-06 or _v0d > 0.0002):
+                    real = True
+                    self.log(f'[agent] real arm (first joint reading {_q0d:.2e} rad, velocity {_v0d:.2e} rad/s off the simulator start)')
+            except Exception:
+                pass
         self.robot.set_real_camera(real)
         self._real_off = set()
         from . import c2plan as _c2
@@ -164,6 +174,8 @@ class Agent:
                 os.environ[k] = v
             self._real_off = {kv.partition('=')[0] for kv in os.environ.get('RCP_REALFLAGS', self.REAL_FLAGS_DEFAULT).split('+') if kv}
             self.log(f'[agent] real arm switches {os.environ.get('RCP_REALFLAGS', self.REAL_FLAGS_DEFAULT)}')
+        _lagset = os.environ.get('RCP_LAGTOL', '0') if real else '0'
+        self._configured_reading_lag = {'1': 1, '2': 2}.get(_lagset, 0)
         from . import memory as _mem
         if self.memory is None and _mem.enabled():
             self.memory = _mem.TaskMemory(log=self.log)
@@ -179,6 +191,10 @@ class Agent:
         self.buf, self.waiting, self.finished = ([], False, False)
         self.gen = self._safe_script(obs)
         self._primed = False
+
+    @property
+    def reading_lag(self) -> int:
+        return getattr(self, '_configured_reading_lag', 0) if self.robot.real_cam else 0
 
     def _advance(self, value) -> None:
         try:
@@ -1011,7 +1027,7 @@ class Agent:
                 continue
             f0, f1 = (plan.get('final') or {}, r['final'])
             _he = max([float(np.linalg.norm(np.asarray(f1[n_]) - np.asarray(f0[n_]))) for n_, _s in plan.get('goals') or [] if n_ in f0 and n_ in f1] or [0.0])
-            if _he > tol and (not all((sg == 'tray' for _n, sg in plan.get('goals') or []))):
+            if _he > tol and (not all((sg in ('tray', 'tray:standing') for _n, sg in plan.get('goals') or []))):
                 continue
             alt = dict(plan)
             alt.update(actions=r['actions'], pred=r['pred'], phases=phases, final=dict(r['final'], _seats=f0.get('_seats', {})), force=r['force'], inhand=[], fcap=min(0.55, max(plan.get('fcap', type(self).FLANGE_CAP), _oe + 0.02)))
@@ -1024,7 +1040,7 @@ class Agent:
                 _je, _ = self.twin.build(_pe, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
                 fin.append(replay_rec(_je, _ge)['final'] if _je is not None else {})
             _ie = max([float(np.linalg.norm(np.asarray(fin[1][n_]) - np.asarray(fin[0][n_]))) for n_, _s in plan.get('goals') or [] if n_ in fin[0] and n_ in fin[1]] or [0.0])
-            if _ie > tol and (not all((sg == 'tray' for _n, sg in plan.get('goals') or []))):
+            if _ie > tol and (not all((sg in ('tray', 'tray:standing') for _n, sg in plan.get('goals') or []))):
                 continue
             self.log(f'[agent] retime level {_le}: {_me} -> {len(alt['actions'])} steps (peak flange {_oe:.2f} m/s, final shift {1000 * _he:.2f} mm, force {r['force']:.0f} N, holds {k}/{k}, {_t.time() - _ne:.1f}s)')
             return alt
@@ -1367,7 +1383,7 @@ class Agent:
                 world = (yield from self._init_world((yield _b)))
                 self.world = world
                 continue
-            if os.environ.get('RCP_LIVE', '0') == '1' and plan.get('goals') is not None:
+            if not self.reading_lag and os.environ.get('RCP_LIVE', '0') == '1' and plan.get('goals') is not None:
                 _mg = (yield from self._run_live(world, plan['goals'], obs))
                 if _mg is None or _mg.get('diverged') or (not _mg.get('success')):
                     for _n, sg in plan['goals'][:1]:
@@ -1439,13 +1455,42 @@ class Agent:
                 self.motion.target = pred[i + n - 1][2].copy()
                 yield chunk
                 i += n
+                _rgwas = obs
                 obs = (yield _b)
                 q = np.array(obs['proprio']['joint_pos'])
                 g = obs['proprio']['gripper']
+                if os.environ.get('RCP_REALGRIP', '0') == '1':
+                    _rgw, _rgc, _rgn = (_rgwas['proprio']['gripper'], chunk[-1][1], 0)
+                    while i in checks and _rgn < 16 and (abs(g - _rgw) > 0.005):
+                        _rgw, _rgn = (g, _rgn + 2)
+                        yield self.motion.hold(2, grip=_rgc)
+                        obs = (yield _b)
+                        q = np.array(obs['proprio']['joint_pos'])
+                        g = obs['proprio']['gripper']
+                    _rgraw, _rgtw = (g, pred[i - 1][1])
+                    _rgfirm = i in checks and abs(g - _rgw) <= 0.005 and (g - _rgc > 0.03)
+                    g = GR.either_scale(g, _rgc, _rgtw)
+                    if i == n:
+                        self._g_plan0 = _rgwas['proprio']['gripper']
+                    if i not in checks:
+                        _rgcm = [getattr(self, '_g_plan0', _rgwas['proprio']['gripper'])] + [a_[1] for a_ in acts[:i]]
+                        _rgj = next((k_ for k_ in range(i, max(0, i - 40), -1) if abs(_rgcm[k_] - _rgcm[k_ - 1]) > 0.02), None)
+                        if _rgj is not None and i - _rgj + 1 < abs(_rgcm[_rgj] - _rgcm[_rgj - 1]) / 0.04 + 4:
+                            g = _rgtw
+                    if _rgfirm and plan.get('goals') and all((sg == 'tray' for _n, sg in plan['goals'])):
+                        g = _rgtw
+                        self.log(f'[agent] tray goal: any firm grasp will do (gripper reads {_rgraw:.3f}, twin {_rgtw:.3f})')
+                    if i in checks:
+                        self.log(f'[agent] grasp check at plan step {i}: gripper reads {_rgraw:.3f}, taken as {g:.3f} (twin {_rgtw:.3f}), waited {_rgn} steps')
                 _lg, _2f, _of = pred[i - 1]
                 _tg = 0.06 if i in checks else 0.1
                 _ug = 0.025 if guard[i - 1] else 0.08
-                if abs(g - _2f) > _tg or np.max(np.abs(q - _lg)) > _ug:
+                _lagm = abs(g - _2f) > _tg or np.max(np.abs(q - _lg)) > _ug
+                if _lagm and self.reading_lag:
+                    from .lag_reading import matching_age
+                    _lage = pred[max(0, i - 1 - self.reading_lag):i - 1]
+                    _lagm = matching_age(_lage, q, g, _ug, _tg) is None
+                if _lagm:
                     self.log(f'[agent] diverged at plan step {i}: grip {g:.2f} vs {_2f:.2f}, dq {np.max(np.abs(q - _lg)):.3f}')
                     diverged = True
                     if _xf is not None:
@@ -1653,9 +1698,11 @@ class Agent:
             self.log(f'[agent] pick IK: {exc}')
             return False
         yield from self.settle()
-        yield self.motion.hold(8, grip=0.0)
+        yield self.motion.hold(max(8, int(os.environ.get('RCP_REALCLOSE', '0') or 0)), grip=0.0)
         obs = (yield _b)
         g = obs['proprio']['gripper']
+        if os.environ.get('RCP_REALGRIP', '0') == '1':
+            g = GR.either_scale(g, 0.0, GR.opening_for_gap(width))
         self.log(f'[agent] grasp {part.name}: gripper {g:.3f} (expect gap {width * 1000:.0f} mm)')
         yield self.motion.line(np.array([p[0], p[1], site_z + 0.15]), _dh, vmax=0.5, grip=0.0)
         self.held = dict(part=part, width=width, grasp_p=p, site_z=site_z, yaw=yaw)
@@ -1674,7 +1721,7 @@ class Agent:
         yield self.motion.line(np.array([p[0], p[1], site_z + 0.1]), _hh, vmax=0.8, grip=_ih)
         yield self.motion.line(np.array([p[0], p[1], site_z]), _hh, vmax=0.3, grip=_ih)
         yield from self.settle()
-        yield self.motion.hold(8, grip=0.0)
+        yield self.motion.hold(max(8, int(os.environ.get('RCP_REALCLOSE', '0') or 0)), grip=0.0)
         yield self.motion.line(np.array([p[0], p[1], site_z + 0.15]), _hh, vmax=0.5, grip=0.0)
         self.held = dict(part=part, width=width, grasp_p=p, site_z=site_z, yaw=yaw, standing=True)
         return True
@@ -1695,7 +1742,7 @@ class Agent:
         yield self.motion.line(np.array([g[0], g[1], site_z + 0.1]), _kh, vmax=0.8, grip=_mh)
         yield self.motion.line(np.array([g[0], g[1], site_z]), _kh, vmax=0.3, grip=_mh)
         yield from self.settle()
-        yield self.motion.hold(8, grip=0.0)
+        yield self.motion.hold(max(8, int(os.environ.get('RCP_REALCLOSE', '0') or 0)), grip=0.0)
         yield self.motion.line(np.array([g[0], g[1], site_z + 0.15]), _kh, vmax=0.5, grip=0.0)
         self.held = dict(part=part, width=width, grasp_p=g, site_z=site_z, yaw=yaw, standing=True)
         return True
@@ -1719,5 +1766,5 @@ class Agent:
         yield self.motion.line(np.array([c[0], c[1], _ph + 0.05]), _oh, vmax=0.8, grip=0.0)
         yield self.motion.line(np.array([c[0], c[1], _ph]), _oh, vmax=0.4, grip=0.0)
         yield from self.settle()
-        yield self.motion.hold(6, grip=1.0)
+        yield self.motion.hold(max(6, int(os.environ.get('RCP_REALOPEN', '0') or 0)), grip=1.0)
         yield self.motion.line(np.array([c[0], c[1], _ph + 0.1]), _oh, vmax=0.6, grip=1.0)
