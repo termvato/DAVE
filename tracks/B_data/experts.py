@@ -272,7 +272,7 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
     """Free move to p_target, coming down vertically; over or near the fixture the pads first clear its top
     (contact with the block edge costs hundreds of newtons of TCP force)."""
     p_now, _R = ctl.cmd_pose()
-    if (_tray_order() and getattr(ctl, "_tray_mode", False)
+    if (getattr(ctl, "_tray_mode", False)
             and not _crosses_block(sc, p_now, p_target)
             and not _near_fixture(sc, p_target, p_target, 0.04)
             and ctl.goto(p_target, R, grip=grip, check_parts=True)):
@@ -289,8 +289,9 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
         safe_retreat(ctl, max(0.30, high[2]))
         if not ctl.goto(high, R, grip=grip):
             ctl.line(high, R, vmax=P.v_free, grip=grip)
-    if _near_fixture(sc, high, high, 0.04 if _tray_order() else 0.03):
-        ctl.settle(tol=0.01 if _tray_order() else P.corner_tol, max_n=10 if _tray_order() else 8)  # no corner cutting down onto the block edge
+    tray_mode = getattr(ctl, "_tray_mode", False)
+    if _near_fixture(sc, high, high, 0.04 if tray_mode else 0.03):
+        ctl.settle(tol=0.01 if tray_mode else P.corner_tol, max_n=10 if tray_mode else 8)  # no corner cutting down onto the block edge
     ctl.line(p_target, R, vmax=P.v_free, grip=grip)
 
 
@@ -479,7 +480,7 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
         a_vert = abs(a_l[2]) > 0.7  # bolt roughly along the approach: carried hanging
     else:
         a_vert = True
-    if _tray_order():
+    if getattr(ctl, "_tray_mode", False):
         _p_now, _ = ctl.cmd_pose()
         next_xy = getattr(ctl, "_tray_next_xy", None)
         drop_xy = _tray_drop_xy(sc, tray, name, _p_now[:2], next_xy=next_xy,
@@ -651,13 +652,10 @@ def pick_washer(ctl: Ctl, sc: Scene, name: str) -> None:
     z = 0.0012 + tip_depth(g)
     p = np.array([pos[0], pos[1], z])
     Rg = topdown_R(yaw)
-    if _tray_order() and getattr(ctl, "_tray_mode", False):
+    if getattr(ctl, "_tray_mode", False):
         Rg = _best_grasp_R(ctl, p, Rg, tuple(k * math.pi / 4 for k in range(8)))
     grasp(ctl, sc, name, p, Rg, part.outer_diameter, pre_open=0.02)
-    if _tray_order() and getattr(ctl, "_tray_mode", False):
-        lift(ctl, 0.05, v=P.v_free)
-    else:
-        lift(ctl, P.lift_h)
+    lift(ctl, P.lift_h)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped on lift")
 
@@ -667,25 +665,21 @@ def expert_bolt_to_tray(ctl: Ctl) -> None:
     sc = Scene(env)
     name = env.task.goals[0].part
     shape = sc.part(name).shape
-    ctl._tray_mode = _tray_order()
-    try:
-        for attempt in range(3):
-            try:
-                if shape == "bolt":
-                    pick_bolt(ctl, sc, name)
-                else:
-                    pick_washer(ctl, sc, name)
-                tray_place(ctl, sc, name)
-                retreat(ctl)
-                ctl.hold(12)
-                return
-            except ExpertFailure as exc:
-                ctl.phase(f"retry after: {exc}")
-                ctl.hold(2, grip=1.0)
-                retreat(ctl, 0.08)
-        raise ExpertFailure("bolt_to_tray: out of attempts")
-    finally:
-        ctl._tray_mode = False
+    for attempt in range(3):
+        try:
+            if shape == "bolt":
+                pick_bolt(ctl, sc, name)
+            else:
+                pick_washer(ctl, sc, name)
+            tray_place(ctl, sc, name)
+            retreat(ctl)
+            ctl.hold(12)
+            return
+        except ExpertFailure as exc:
+            ctl.phase(f"retry after: {exc}")
+            ctl.hold(2, grip=1.0)
+            retreat(ctl, 0.08)
+    raise ExpertFailure("bolt_to_tray: out of attempts")
 
 
 # ----------------------------------------------------------------------------- runner
@@ -1279,7 +1273,7 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
     if part.shape == "nut" and is_on_edge(sc, name):
         topple_nut(ctl, sc, name)
     if seat.kind == "tray":
-        ctl._tray_mode = _tray_order()
+        ctl._tray_mode = bool(getattr(ctl, "_tray_multi", False))
         try:
             if part.shape == "bolt":
                 pick_bolt(ctl, sc, name)
@@ -1288,7 +1282,7 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
             else:
                 pick_nut(ctl, sc, name)
             tray_place(ctl, sc, name)
-            if _tray_order() and getattr(ctl, "_tray_next_xy", None) is not None:
+            if ctl._tray_mode and getattr(ctl, "_tray_next_xy", None) is not None:
                 retreat(ctl, 0.03)
             else:
                 retreat(ctl)
@@ -1401,14 +1395,19 @@ def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] 
     sc = Scene(env)
     goals = list(env.task.goals)
     ordered = env.task.ordered if ordered is None else ordered
+    tray_goal_count = sum(
+        1 for g in goals
+        if g.seat and env.seats.get(g.seat) is not None and env.seats[g.seat].kind == "tray"
+    )
+    use_opt = _tray_order() and tray_goal_count >= 2
     if goal_order:
         rank = {n: i for i, n in enumerate(goal_order)}
         goals.sort(key=lambda g: rank.get(g.part, len(rank)))
     elif not ordered:
         goals.sort(key=lambda g: default_goal_rank(env, sc, g))
-        if _tray_order():
+        if use_opt:
             goals = _optimize_goal_order(ctl, sc, goals)
-    use_opt = _tray_order()
+    ctl._tray_multi = use_opt
     try:
         for idx, goal in enumerate(goals):
             ctl._tray_next_xy = sc.pose(goals[idx + 1].part)[0][:2] if (use_opt and idx + 1 < len(goals)) else None
@@ -1457,6 +1456,7 @@ def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] 
                         ctl.hold(2, grip=1.0)
                         safe_retreat(ctl)
     finally:
+        ctl._tray_multi = False
         ctl._tray_next_xy = None
     ctl.hold(10)
 
