@@ -113,7 +113,9 @@ function drawTree() {  // links spread like a shortest-path wave: every link adv
     return { n, m, d: `M${n.x + nw},${ay} H${ex} V${my} H${m.x}`, len: (ex - n.x - nw) + Math.abs(my - ay) + (m.x - ex) };
   }));
   const at = { [NODES.find((n) => !edges.some((e) => e.m === n)).id]: 0 };  // arrival time of the wave at each node
-  for (let pass = 0; pass < NODES.length; pass++) for (const e of edges) if (at[e.n.id] !== undefined) at[e.m.id] = Math.min(at[e.m.id] ?? Infinity, at[e.n.id] + e.len / SPEED);
+  // a brick is reached only when ALL its incoming links have arrived, so nothing leaves a brick before every line into it is complete
+  const PAUSE = 0.12;  // a short beat on each brick before its outgoing links start
+  for (let pass = 0; pass < NODES.length; pass++) for (const n of NODES) { const inc = edges.filter((e) => e.m === n); if (inc.length && inc.every((e) => at[e.n.id] !== undefined)) at[n.id] = Math.max(...inc.map((e) => at[e.n.id] + e.len / SPEED)) + PAUSE; }
   for (const e of edges) {
     const p = svg('path', { d: e.d, pathLength: 1 }, L);
     Object.assign(p.style, { stroke: e.n.c[0], animationTimingFunction: 'linear', animationDuration: `${e.len / SPEED}s`, animationDelay: `${T0 + at[e.n.id]}s` });
@@ -214,26 +216,28 @@ function drawEval(k, showF) {  // k from 0 (plain mean) to 1 (calibrated), in th
     for (const x of [x0, x1]) svg('line', { x1: x, x2: x, y1: y - 5, y2: y + 5, stroke: '#d11f1f', 'stroke-width': 1.6, 'stroke-opacity': op }, c);
   }
   if (pa > 0.5 && pc < 1) for (const g of groups) { const v = g.v[g.v.length - 1]; svg('text', { x: X((v[0] + v[1]) / 2), y: Y(v[3]) - 9, 'font-size': 17, 'font-style': 'italic', 'text-anchor': 'middle', style: `fill:#d11f1f;font-family:${MATH}`, 'fill-opacity': (1 - pc) * cl((pa - 0.5) * 2) }, c).textContent = '\u03c3'; }
-  for (const [, v] of E) svg('circle', { cx: X(pos(v)), cy: Y(v[3]), r: 7, fill: pc >= 1 ? 'var(--accent2)' : 'var(--accent)', stroke: '#FAF9F5', 'stroke-width': 1.5 }, c);
+  if (pa > 0 && pc < 1) { const t = svg('text', { x: X(lo) + 12, y: Y(hi) + 20, 'font-size': 12.5, style: 'fill:#d11f1f', 'fill-opacity': pa * (1 - pc) }, c); const s = svg('tspan', { 'font-style': 'italic', 'font-size': 16, style: `font-family:${MATH}` }, t); s.textContent = '\u03c3'; svg('tspan', {}, t).textContent = '  = how much a build\u2019s runs vary'; }
+  for (const [, v] of E) svg('circle', { cx: X(pos(v)), cy: Y(v[3]), r: 7, fill: pc >= 1 ? 'var(--accent2)' : 'var(--accent)', stroke: INK, 'stroke-width': 1.3 }, c);
   for (const g of groups) { const x = Math.max(...g.v.map(pos)), y = g.v.reduce((p, q) => p + q[3], 0) / g.v.length; svg('text', { x: X(x) + 12, y: Y(y) + 16, 'font-size': 11 }, c).textContent = 'sub-' + g.n.join(', '); }
   // the formula, written as it is applied
-  const f = svg('text', { x: X(hi) - 4, y: Y(lo) - 14, 'text-anchor': 'end', 'font-size': 17, style: `fill:${INK};font-family:${MATH}` }, c);
-  const part = (t, o, it) => { const s = svg('tspan', { 'fill-opacity': o, ...(it ? { 'font-style': 'italic' } : {}) }, f); s.textContent = t; };
-  part('x', 1, 1); part(' = ', 1); part('\u2212 8.67 + 1.179 \u00d7 (', pc); part('\u03bc', 1, 1); part(' \u2212 ', pa); part('\u03c3', pa, 1); part(')', pc);
-  if (showF) { const F = DATA.forecast; svg('circle', { cx: X(F.pred), cy: Y(F.judged), r: 9, fill: '#d11f1f' }, c); svg('text', { x: X(F.pred) - 14, y: Y(F.judged) + 4, 'font-size': 11, 'text-anchor': 'end', style: 'fill:#d11f1f' }, c).textContent = `${F.build}: forecast ${F.pred}, judged ${F.judged}, error 0.00`; }
+  // the formula: first the subtraction alone, then the full line once it is applied (two texts cross-fading, so nothing leaves a gap)
+  const formula = (o, dy, parts) => { const f = svg('text', { x: X(hi) - 4, y: Y(lo) - 14 - dy, 'text-anchor': 'end', 'font-size': 17, 'fill-opacity': o, style: `fill:${INK};font-family:${MATH}` }, c); for (const [t, it] of parts) { const s = svg('tspan', it ? { 'font-style': 'italic' } : {}, f); s.textContent = t; } };
+  formula(pa * (1 - pc), 0, [['x', 1], [' = '], ['\u03bc', 1], [' \u2212 '], ['\u03c3', 1]]);
+  formula(pc, 0, [['x', 1], [' = \u2212 8.67 + 1.179 \u00d7 ('], ['\u03bc', 1], [' \u2212 '], ['\u03c3', 1], [')']]);
+  if (showF) { const F = DATA.forecast; svg('circle', { cx: X(F.pred), cy: Y(F.judged), r: 9, fill: '#d11f1f', stroke: INK, 'stroke-width': 1.3 }, c); svg('text', { x: X(F.pred) - 14, y: Y(F.judged) + 4, 'font-size': 11, 'text-anchor': 'end', style: 'fill:#d11f1f' }, c).textContent = `${F.build}: forecast ${F.pred}, judged ${F.judged}, error 0.00`; }
 }
 hooks['s-eval'] = {
   enter() { this.k = 0; drawEval(0, false); },
   step(i) {
     const from = this.k, to = i ? 1 : 0, v = Object.values(DATA.eval), gap = (q) => (v.reduce((p, e) => p + Math.abs(e[q] - e[3]), 0) / v.length).toFixed(2);
     tween('eval', Math.abs(to - from) * 5200 + 1, (e) => drawEval(this.k = from + (to - from) * e, i === 2));
-    $('#eval-gap').textContent = i ? `calibrated: mean gap ${gap(2)} points` : `plain mean over 32 seeds: mean gap ${gap(0)} points`;
+    $('#eval-gap').textContent = i ? `calibrated: mean gap ${gap(2)} points` : `plain mean: mean gap ${gap(0)} points`;
   },
 };
 
 // ---------- viewer (loaded one slide ahead, dropped when far so the path tracer does not eat the GPU)
 function manageViewer() {
-  const f = $('#viewer'), near = ['s-comms', 's-eval', 's-sim', 's-viz', 's-expert'].includes(slides[cur].id), want = near ? 'viewer/index.html' : 'about:blank';
+  const f = $('#viewer'), near = ['s-comms', 's-eval', 's-sim', 's-viz', 's-expert'].includes(slides[cur].id), want = near ? 'viewer/index.html?hour=14.7' : 'about:blank';
   // the path tracer only runs while its slide is on screen and the fade is over: rendering behind other slides made every transition stutter
   clearTimeout(manageViewer.t); const show = slides[cur].id === 's-viz', setPaused = (v) => { const w = f.contentWindow; if (w) w.simPaused = v; };
   if (show) manageViewer.t = setTimeout(() => setPaused(false), 700); else setPaused(true);

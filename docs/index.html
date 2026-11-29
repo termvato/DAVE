@@ -67,10 +67,10 @@
     <div class="cols">
       <div class="col">
         <div class="card"><b>Problem:</b> one submission per hour, and hidden tasks are 75% of the score. The leaderboard cannot be the test loop.</div>
-        <div class="card"><b>Diversify the MuJoCo scenes.</b> 58 generated tasks on top of the 2 public ones: every part in every seat, sizes, counts, orders, reworded instructions, camera jitter.</div>
-        <div class="card"><b>Score like the judges.</b> Same engine and scorer, a look-alike set of hidden-style tasks, 32 seeds each on Modal.</div>
-        <div class="card st1"><b>Map the internal number to the real one.</b> The plain mean read 1.8 points off. Uneven runs are what costs on the judges' 4 fixed starts, so each task loses one standard deviation σ, then a straight line fitted on our judged submissions.</div>
-        <div class="card st2 key"><b>Last submission: Vato forecast 97.57. Judged: 97.57. Error 0.00.</b> With proper evaluation on our side, we forecast our own scores precisely enough to not waste submissions.</div>
+        <div class="card"><b>Our own test bench.</b> 58 generated MuJoCo tasks beyond the 2 public ones, the judges' engine and scorer, 32 seeds each.</div>
+        <div class="card st1"><b>Our plain average was 1.8 points too optimistic.</b> The judges run each task only 4 times, so a task that fails now and then costs more than its average says.</div>
+        <div class="card st1"><b>So we penalise inconsistency.</b> Each task counts as its average minus its spread σ (how much its 32 runs vary). One straight line then maps that onto the judges' scale.</div>
+        <div class="card st2 key"><b>Last submission: Vato forecast 97.57. Judged: 97.57. Error 0.00.</b> We knew our score before submitting, so no submission was wasted.</div>
       </div>
       <div class="col">
         <div class="chart-title">Our number against the judged total <span class="lg" id="eval-gap"></span></div>
@@ -83,7 +83,9 @@
   <section class="slide brick" id="s-sim" data-steps="2" data-trans="fade" data-node="sim">
     <h2>Solid simulation: ultisim</h2>
     <svg id="ub-chart" viewBox="0 0 1100 600"></svg>
-    <a class="link-btn st1" style="align-self:center" href="https://github.com/aymeric-roucher/ultisim" target="_blank">github.com/aymeric-roucher/ultisim</a>
+    <div class="ub-cap st1"><b>Scored on six kinds of contact, five of them recorded on real hardware.</b> Each simulator replays the recorded commands; the score is how close it lands to what really happened. Settings are fitted on a training share and scored on the rest.</div>
+    <div class="ub-src st1"><div class="ub-s" style="--c:#3d6fc4;--t:#e3ebf8"><svg viewBox="0 0 24 24"><rect x="11" y="7" width="10" height="10" rx="1.5"/><path d="M2 12h7"/><path d="m6 9 3 3-3 3"/></svg><div><b>Planar push</b><span>MIT Push dataset, a real ABB arm pushing a block</span><em>271 pushes</em></div></div><div class="ub-s" style="--c:#b07a1c;--t:#f6ecd6"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><div><b>Ring insertion</b><span>Franka arm with a force sensor, copper rings</span><em>216 insertions</em></div></div><div class="ub-s" style="--c:#b0487a;--t:#f6e3ec"><svg viewBox="0 0 24 24"><path d="M4 21h8"/><path d="M8 21v-3"/><circle cx="8" cy="16" r="2"/><path d="M9.2 14.4 13 9"/><circle cx="14" cy="7.5" r="1.8"/><path d="M15.6 8.4 19 11"/><path d="M17.5 12.5 19 11l1.5 1.5"/></svg><div><b>Gripper closing</b><span>The real UR12e and its gripper, Reality Check dataset</span><em>92 recordings</em></div></div><div class="ub-s" style="--c:#7a5bb5;--t:#ebe5f6"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><div><b>Silicone stretch</b><span>Biaxial stretch tests on 5 silicone materials</span><em>20 specimens</em></div></div><div class="ub-s" style="--c:#2f7d4f;--t:#e1f0e6"><svg viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2z"/><circle cx="12" cy="12" r="3"/></svg><div><b>Hex peg in socket</b><span>A real arm, 0.88 mm of clearance</span><em>58 insertions</em></div></div><div class="ub-s" style="--c:#6b6a65;--t:#ebe9e2"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M8 20 14 5"/><path d="M12.2 4.3 15.8 5.7"/></svg><div><b>Leaning bolt</b><span>No recording: the exact answer from statics</span><em>5 set-ups</em></div></div></div>
+    <a class="link-btn st1 ub-link" href="https://github.com/aymeric-roucher/ultisim" target="_blank">github.com/aymeric-roucher/ultisim</a>
   </section>
 
   <!-- 8 VIZ -->
@@ -97,10 +99,12 @@
         <div class="photo-cap">A photo of the room we worked in.</div>
       </div>
       <div class="viz-side">
-        <div class="card"><b>Photoreal renderer in the browser (WebGPU).</b> MuJoCo stays the truth for geometry and poses; we draw it with a path tracer, the room modelled from the organisers' LiDAR scans.</div>
-        <div class="card">Sun on a London late-November arc, clouds, rain, lamps, sensor noise: every knob randomisable for training pictures.</div>
+        <div class="card"><b>We filmed the room and scanned it with a phone LiDAR.</b> Three scans and one walk-around video.</div>
+        <div class="card"><b>Agents split the room into parts</b> (floor, ceiling, walls, furniture, table, props, plants, the view outside) and rebuilt each one in 3D.</div>
+        <div class="card"><b>Every version was scored against our own LiDAR</b>, ray by ray. After 114 scored versions the median distance error is about 1%.</div>
+        <div class="card">The robot, fixture and parts come from the organisers' MuJoCo scene; a path tracer in the browser draws it all.</div>
         <a class="link-btn" href="https://huggingface.co/datasets/DAVE-realityhack/photoreal-sim-v1" target="_blank">Dataset: DAVE-realityhack/photoreal-sim-v1</a>
-        <a class="link-btn" href="viewer/" target="_blank">Open the viewer full screen, with all knobs</a>
+        <a class="link-btn" href="viewer/index.html?hour=14.7" target="_blank">Open the viewer full screen, with all knobs</a>
       </div>
     </div>
   </section>
@@ -229,29 +233,29 @@
         <div class="card st2 key"><b>Saturday 14:40: with the true scene, 96.6 points on 74 tasks.</b> Moving was solved. What was left was seeing.</div>
       </div>
       <div class="col">
-        <div class="chart-title">Expert with true poses, bolt and nut into the fixture, 100 starts</div>
+        <div class="chart-title">Expert with true poses, bolt and nut into the fixture, share of 100 starts</div>
         <svg class="fig" viewBox="0 0 560 400" role="img" aria-label="Finished runs with protective stops enforced go from 86 to 94 to 99 of 100, runs above the force limit from 12 to 3 to 0">
           <text x="0" y="22" font-size="15" class="dim">Finished, protective stops enforced</text>
           <line x1="0" y1="180" x2="560" y2="180" stroke="#6b6a65" stroke-width="2"/>
           <text x="0" y="222" font-size="15" class="dim">Runs above the 150 N tool-force limit</text>
           <line x1="0" y1="340" x2="560" y2="340" stroke="#6b6a65" stroke-width="2"/>
           <g>
-            <rect x="50" y="59.6" width="90" height="120.4" rx="10" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
-            <text x="95" y="50" font-size="22" font-weight="600" text-anchor="middle">86</text>
-            <rect x="50" y="256" width="90" height="84" rx="10" fill="#f6ddd4" stroke="#d2694b" stroke-width="2"/>
-            <text x="95" y="247" font-size="22" font-weight="600" text-anchor="middle">12</text>
+            <path d="M50,180 V69.6 Q50,59.6 60,59.6 H130 Q140,59.6 140,69.6 V180 Z" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
+            <text x="95" y="50" font-size="22" font-weight="600" text-anchor="middle">86%</text>
+            <path d="M50,340 V266 Q50,256 60,256 H130 Q140,256 140,266 V340 Z" fill="#f6ddd4" stroke="#d2694b" stroke-width="2"/>
+            <text x="95" y="247" font-size="22" font-weight="600" text-anchor="middle">12%</text>
             <text x="95" y="366" font-size="15" text-anchor="middle">before</text>
           </g>
           <g class="st1">
-            <rect x="235" y="48.4" width="90" height="131.6" rx="10" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
-            <text x="280" y="39" font-size="22" font-weight="600" text-anchor="middle">94</text>
-            <rect x="235" y="319" width="90" height="21" rx="6" fill="#f6ddd4" stroke="#d2694b" stroke-width="2"/>
-            <text x="280" y="310" font-size="22" font-weight="600" text-anchor="middle">3</text>
+            <path d="M235,180 V58.4 Q235,48.4 245,48.4 H315 Q325,48.4 325,58.4 V180 Z" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
+            <text x="280" y="39" font-size="22" font-weight="600" text-anchor="middle">94%</text>
+            <path d="M235,340 V325 Q235,319 241,319 H319 Q325,319 325,325 V340 Z" fill="#f6ddd4" stroke="#d2694b" stroke-width="2"/>
+            <text x="280" y="310" font-size="22" font-weight="600" text-anchor="middle">3%</text>
             <text x="280" y="366" font-size="15" text-anchor="middle">Sat 13:39</text>
             <text x="280" y="386" font-size="14" text-anchor="middle" class="dim">gentle contact</text>
-            <rect x="420" y="41.4" width="90" height="138.6" rx="10" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
-            <text x="465" y="32" font-size="22" font-weight="600" text-anchor="middle">99</text>
-            <text x="465" y="330" font-size="22" font-weight="600" text-anchor="middle">0</text>
+            <path d="M420,180 V51.4 Q420,41.4 430,41.4 H500 Q510,41.4 510,51.4 V180 Z" fill="#cfdcf2" stroke="#3d6fc4" stroke-width="2"/>
+            <text x="465" y="32" font-size="22" font-weight="600" text-anchor="middle">99%</text>
+            <text x="465" y="330" font-size="22" font-weight="600" text-anchor="middle">0%</text>
             <text x="465" y="366" font-size="15" text-anchor="middle">Sat 14:31</text>
             <text x="465" y="386" font-size="14" text-anchor="middle" class="dim">re-grip and centre the bolt</text>
           </g>
@@ -316,17 +320,11 @@
   </section>
 
   <section class="slide brick" id="s-bets" data-steps="3" data-trans="fade" data-node="bets">
-    <h2>VLAs: we did not have enough time to set them up</h2>
+    <h2>VLAs: we did not have enough time (or skills) to set them up</h2>
     <div class="cols">
       <div class="col">
         <svg class="fig" viewBox="0 0 760 440" role="img" aria-label="Points over the 24 hours: every learned policy stays at or below 26 points while the scripted policy climbs from 14.8 to 97">
           <rect x="1" y="1" width="758" height="438" rx="14" fill="#faf9f5"/>
-          <rect x="62" y="16" width="12" height="16" rx="2" fill="#3d6fc4"/>
-          <text x="82" y="29" font-size="14">Learned policy: mean points on the two public tasks, our scorer</text>
-          <g class="st1">
-            <line x1="520" y1="24" x2="548" y2="24" stroke="#d2694b" stroke-width="3"/>
-            <text x="556" y="29" font-size="14">Scripted policy: judged total</text>
-          </g>
           <g stroke="#1f1e1d" stroke-opacity=".08" stroke-width="1.5">
             <line x1="60" y1="280" x2="730" y2="280"/><line x1="60" y1="200" x2="730" y2="200"/><line x1="60" y1="120" x2="730" y2="120"/><line x1="60" y1="40" x2="730" y2="40"/>
           </g>
@@ -339,18 +337,19 @@
             <text x="72" y="382">Sat 12:00</text><text x="171.7" y="382">16:00</text><text x="283.3" y="382">20:00</text><text x="395" y="382">Sun 00:00</text><text x="506.7" y="382">04:00</text><text x="618.3" y="382">08:00</text><text x="718" y="382">12:00</text>
           </g>
           <g class="st1">
-            <path d="M60,312.6 H87.9 V260.6 H115.8 V192.3 H171.7 V131.6 H191.7 V104.4 H232.6 V100.6 H340.6 V88.6 H410.4 V88 H437.3 V63.2 H465.3 V56.4 H623.4 V55.6 H651.4 V49.1 H725.8 V48.2 H730" fill="none" stroke="#d2694b" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M60,312.6 H87.9 V260.6 H115.8 V192.3 H171.7 V131.6 H191.7 V104.4 H232.6 V100.6 H340.6 V88.6 H410.4 V88 H437.3 V63.2 H465.3 V56.4 H623.4 V55.6 H651.4 V49.1 H725.8 V48.2 H730" class="sline" pathLength="1" fill="none" stroke="#d2694b" stroke-width="3" stroke-linejoin="round"/>
+            <text x="236" y="91" font-size="15" font-weight="600" style="fill:#d2694b">Scripted policy</text>
             <g stroke="#6b6a66" stroke-width="1.5" stroke-dasharray="4 5">
               <line x1="425.2" y1="268" x2="425.2" y2="92"/><line x1="466.9" y1="351" x2="466.9" y2="62"/><line x1="574.1" y1="286" x2="574.1" y2="62"/>
             </g>
             <g font-size="15" font-weight="600" style="fill:#d2694b">
-              <circle cx="425.2" cy="88" r="5" fill="#d2694b"/><text x="417" y="80" text-anchor="end" style="fill:#d2694b">85.01</text>
-              <circle cx="574.1" cy="56.4" r="5" fill="#d2694b"/><text x="574.1" y="44" text-anchor="middle" style="fill:#d2694b">94.88</text>
+              <circle cx="425.2" cy="88" r="5.5" fill="#d2694b" stroke="#1f1e1d" stroke-width="1.3"/><text x="417" y="80" text-anchor="end" style="fill:#d2694b">85.01</text>
+              <circle cx="574.1" cy="56.4" r="5.5" fill="#d2694b" stroke="#1f1e1d" stroke-width="1.3"/><text x="574.1" y="44" text-anchor="middle" style="fill:#d2694b">94.88</text>
               <text x="60" y="304" dx="34" style="fill:#d2694b">14.80</text>
             </g>
           </g>
           <g fill="#3d6fc4">
-            <rect x="56.6" y="356.0" width="18" height="4.0" rx="3"/><rect x="262.7" y="356.0" width="18" height="4.0" rx="3"/><rect x="416.2" y="276.8" width="18" height="83.2" rx="3"/><rect x="451.6" y="356.0" width="18" height="4.0" rx="3"/><rect x="464.2" y="356.0" width="18" height="4.0" rx="3"/><rect x="565.1" y="295.4" width="18" height="64.6" rx="3"/>
+            <path d="M56.6,360 V359 Q56.6,356 59.6,356 H71.6 Q74.6,356 74.6,359 V360 Z"/><path d="M262.7,360 V359 Q262.7,356 265.7,356 H277.7 Q280.7,356 280.7,359 V360 Z"/><path d="M416.2,360 V279.8 Q416.2,276.8 419.2,276.8 H431.2 Q434.2,276.8 434.2,279.8 V360 Z"/><path d="M451.6,360 V359 Q451.6,356 454.6,356 H466.6 Q469.6,356 469.6,359 V360 Z"/><path d="M464.2,360 V359 Q464.2,356 467.2,356 H479.2 Q482.2,356 482.2,359 V360 Z"/><path d="M565.1,360 V298.4 Q565.1,295.4 568.1,295.4 H580.1 Q583.1,295.4 583.1,298.4 V360 Z"/>
           </g>
           <g font-size="13.5">
             <text x="76" y="346"><tspan font-weight="600">Lead</tspan> SmolVLA, real data: 0</text>
@@ -362,8 +361,7 @@
             <text x="587" y="310" class="dim">tray 3 of 8, fixture 0 of 4</text>
             <text x="486" y="346"><tspan font-weight="600">Eren</tspan> SmolVLA, pi0.5: 0 of 144 each</text>
           </g>
-          <text x="60" y="412" font-size="12.5" class="dim">Not the same measure: learned runs are our own scoring of 4 to 8 starts per public task, unfinished runs counted</text>
-          <text x="60" y="428" font-size="12.5" class="dim">as 0 (Eren: 18 practice tasks). The scripted line is the judged total, public and hidden tasks.</text>
+          <text x="60" y="412" font-size="12.5" class="dim">Bars: our own test on the two public tasks, a failed try counts as 0. Line: the judges' score on all tasks.</text>
           <g fill="#1f1e1d"><polygon points="60,26 55,39 65,39"/><polygon points="748,360 735,355 735,365"/></g>
           <path d="M60,38 V360 H736" fill="none" stroke="#1f1e1d" stroke-width="1.3"/>
           <text x="20" y="200" font-size="13" text-anchor="middle" transform="rotate(-90 20 200)">Score (points)</text>
@@ -585,7 +583,21 @@
   <!-- 11 THANKS -->
   <section class="slide center" id="s-thanks" data-steps="1" data-trans="zoom">
     <div class="thanks">Thank you to the organizers,<br>and to the competing teams.</div>
-    <div class="thanks2">It was a super fun and challenging time!</div>
+    <div class="thanks2">It was super fun and challenging!</div>
+    <div class="credits-wrap">
+      <div class="credits-title">Modal credits we burned, per person and per task</div>
+      <svg class="credits" viewBox="0 0 860 210" role="img" aria-label="Modal credits used per person and per task">
+        <line x1="110" y1="10" x2="110" y2="176" stroke="#1f1e1d" stroke-width="1.3"/><text x="100" y="35" font-size="16" text-anchor="end">Vato</text><rect x="110.0" y="18" width="391.1" height="24" fill="#b07a1c"><title>Policy building: $704</title></rect><rect x="501.1" y="18" width="174.2" height="24" fill="#c2583a"><title>Evaluation: $313</title></rect><rect x="675.2" y="18" width="74.8" height="24" fill="#c9c7bd"><title>Other: $135</title></rect><text x="760.0" y="35" font-size="15" font-weight="600">$1,152</text><text x="100" y="75" font-size="16" text-anchor="end">Aymeric</text><rect x="110.0" y="58" width="150.2" height="24" fill="#c2583a"><title>Evaluation: $270</title></rect><rect x="260.2" y="58" width="108.4" height="24" fill="#7d7b74"><title>VLA training: $195</title></rect><rect x="368.6" y="58" width="50.7" height="24" fill="#2f7d4f"><title>Simulation and rendering: $91</title></rect><rect x="419.3" y="58" width="3.2" height="24" fill="#c9c7bd"><title>Other: $6</title></rect><text x="432.5" y="75" font-size="15" font-weight="600">$562</text><text x="100" y="115" font-size="16" text-anchor="end">Dan</text><text x="120" y="115" font-size="14" class="dim">not reported yet</text><text x="100" y="155" font-size="16" text-anchor="end">Eren</text><text x="120" y="155" font-size="14" class="dim">not reported yet</text><rect x="110" y="186" width="12" height="12" fill="#b07a1c"/><text x="127" y="197" font-size="12.5">Policy building</text><rect x="256.0" y="186" width="12" height="12" fill="#c2583a"/><text x="273.0" y="197" font-size="12.5">Evaluation</text><rect x="366.0" y="186" width="12" height="12" fill="#7d7b74"/><text x="383.0" y="197" font-size="12.5">VLA training</text><rect x="490.4" y="186" width="12" height="12" fill="#2f7d4f"/><text x="507.4" y="197" font-size="12.5">Simulation and rendering</text><rect x="701.2" y="186" width="12" height="12" fill="#c9c7bd"/><text x="718.2" y="197" font-size="12.5">Other</text>
+      </svg>
+      <div class="credits-title" style="margin-top:1.6vh">Devin subscription used</div>
+      <svg class="credits" viewBox="0 0 860 44" role="img" aria-label="Devin subscription: 100 percent used">
+        <line x1="110" y1="2" x2="110" y2="42" stroke="#1f1e1d" stroke-width="1.3"/>
+        <text x="100" y="27" font-size="16" text-anchor="end">Devin</text>
+        <rect x="110" y="10" width="640" height="24" fill="#3d6fc4"/>
+        <text x="760" y="27" font-size="15" font-weight="600">100%</text>
+      </svg>
+      <div class="credits-cap">Please give us more credits.</div>
+    </div>
     <div class="sub">Dan &middot; Aymeric &middot; Vato &middot; Eren &middot; and a few hundred agents</div>
   </section>
 </div>

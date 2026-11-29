@@ -358,3 +358,36 @@ html { font-size: 1.111vw; }
 #tree .node.wide .n-i { width: 2.4vw; height: 2.4vw; } #tree .node.wide { padding: 0 1.1vw; gap: .8vw; }
 #tree .node .n-t b { color: #1f1e1d; }
 #s-comms .ag, [data-theme="anthropic"] #s-comms .card b .ag { color: var(--accent2); font-weight: 650; }
+/* body text is sans; the serif is kept only for the subtitle under the very large titles */
+:root, [data-theme="anthropic"] { --serif: "Tiempos Text", "Source Serif 4", Georgia, serif; --body: "Styrene A", "Styrene B", "Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+[data-theme="anthropic"] .sub, .sub { font-family: var(--serif); font-style: italic; }
+[data-theme="anthropic"] .card { font-weight: 400; line-height: 1.42; } [data-theme="anthropic"] .card b { font-weight: 700; }
+/* VLA chart: the scripted line draws itself left to right when it appears */
+#s-bets .sline { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.6s linear; }
+#s-bets:not([data-step="0"]) .sline { stroke-dashoffset: 0; }
+#s-bets .sline ~ g { opacity: 0; transition: opacity .4s; }
+#s-bets:not([data-step="0"]) .sline ~ g { opacity: 1; transition-delay: 2.4s; }
+/* the chart title never wraps, so the chart below it cannot shift when its text changes; revealed items fade in place */
+.chart-title { white-space: nowrap; align-items: baseline; } .chart-title > * { white-space: nowrap; }
+.st1, .st2 { transform: none; transition: opacity .5s; }
+/* simulation slide: one coloured card per data source under the chart */
+#s-sim #ub-chart { flex: 1 1 0; min-height: 0; margin-bottom: .8vh; }
+.ub-cap { font: 400 1rem/1.35 var(--body); color: var(--dim); margin: 0 0 1vh; } .ub-cap b { color: var(--fg); font-weight: 650; }
+.ub-src { display: grid; grid-template-columns: repeat(6, 1fr); gap: .7rem; margin-bottom: 9vh; }
+.ub-s { display: flex; gap: .55rem; align-items: flex-start; background: var(--t); border: 2px solid var(--c); border-radius: 10px; padding: .5rem .6rem; font-family: var(--head); }
+.ub-s svg { width: 1.6rem; height: 1.6rem; flex: none; fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ub-s b { display: block; font-size: .92rem; line-height: 1.15; } .ub-s span { display: block; font-size: .7rem; line-height: 1.25; color: var(--dim); margin: .15rem 0; } .ub-s em { font-style: normal; font-size: .78rem; font-weight: 650; color: var(--c); }
+.ub-link { position: absolute; right: 5vw; bottom: 3.2vh; font-size: .9rem; }
+/* thank-you slide: credits used */
+.credits-wrap { width: min(62rem, 80vw); margin: 4vh auto 0; } .credits { width: 100%; display: block; } .credits text { font-family: var(--head); fill: #1f1e1d; } .credits text.dim { fill: #6b6a65; }
+.credits-title { font: 600 1.05rem var(--head); color: var(--dim); text-align: left; margin-bottom: .6vh; }
+.credits-cap { font: italic 1.3rem var(--serif); color: var(--accent); margin-top: .8vh; }
+#s-thanks .thanks { font-size: 3.2vw; } #s-thanks .thanks2 { font-size: 1.9vw; margin-top: 1.5vh; }
+#s-thanks .credits-wrap { margin-top: 2.5vh; } #s-thanks .sub { margin-top: 1.5vh; }
+/* simulation slide: compact source chips on the bottom line, right of the navigation buttons, so the chart keeps its height */
+#s-sim .ub-cap { font-size: .9rem; margin: 0 0 8.5vh; }
+#s-sim .ub-src { position: absolute; left: 25vw; right: 5vw; bottom: 3vh; margin: 0; gap: .45rem; }
+#s-sim .ub-s { padding: .3rem .45rem; gap: .4rem; align-items: center; border-width: 1.5px; } #s-sim .ub-s svg { width: 1.25rem; height: 1.25rem; }
+#s-sim .ub-s span { display: none; } #s-sim .ub-s b { font-size: .78rem; white-space: nowrap; } #s-sim .ub-s em { font-size: .7rem; white-space: nowrap; display: block; }
+#s-sim .ub-link { position: absolute; right: 5vw; top: 6.5vh; bottom: auto; font-size: .85rem; padding: .35em .9em; }
+#s-sim .ub-src { left: 29vw; } #s-sim .ub-cap { margin-bottom: 7vh; } #s-sim .ub-link { top: 11vh; }
