@@ -62,15 +62,16 @@
   </section>
 
   <!-- 6 EVAL -->
-  <section class="slide brick" id="s-eval" data-steps="3" data-trans="fade" data-node="eval">
+  <section class="slide brick" id="s-eval" data-steps="4" data-trans="fade" data-node="eval">
     <h2>Solid evaluation</h2>
     <div class="cols">
       <div class="col">
-        <div class="card"><b>Problem:</b> one submission per hour, and hidden tasks are 75% of the score. The leaderboard cannot be the test loop.</div>
-        <div class="card"><b>Our own test bench.</b> 58 generated MuJoCo tasks beyond the 2 public ones, the judges' engine and scorer, 32 seeds each.</div>
-        <div class="card st1"><b>Our plain average was 1.8 points too optimistic.</b> The judges run each task only 4 times, so a task that fails now and then costs more than its average says.</div>
-        <div class="card st1"><b class="red">So we penalise inconsistency.</b> Each task counts as its average minus its spread σ (how much its 32 runs vary). One straight line then maps that onto the judges' scale.</div>
-        <div class="card st2 key"><b>Last submission: Vato forecast 97.57. Judged: 97.57. Error 0.00.</b> We knew our score before submitting, so no submission was wasted.</div>
+        <div class="card"><b>Problem:</b> one submission per hour, and hidden tasks are 75% of the score.</div>
+        <div class="card"><b>Our own test bench:</b> 58 generated tasks, the judges' scorer, 32 seeds each.</div>
+        <div class="card"><b>Plain average:</b> our builds draw roughly a line, but scattered, and 1.8 points off the judges.</div>
+        <div class="card st1"><b class="red">Subtract the spread σ.</b> Uneven tasks cost more on the judges' 4 runs. The builds now fall on one clean line.</div>
+        <div class="card st2"><b>One affine map</b> puts that line on the judges' scale: forecast = judged.</div>
+        <div class="card st3 key"><b>Last submission: Vato forecast 97.57. Judged 97.57. Error 0.00.</b></div>
       </div>
       <div class="col">
         <div class="chart-title">Our number against the judged total <span class="lg" id="eval-gap"></span></div>
@@ -84,7 +85,7 @@
     <h2>Solid simulation: ultisim</h2>
     <svg id="ub-chart" viewBox="0 0 1100 600"></svg>
     <div class="ub-cap st1"><b>Scored on six kinds of contact, five of them recorded on real hardware.</b> Each simulator replays the recorded commands; the score is how close it lands to what really happened. Settings are fitted on a training share and scored on the rest.</div>
-    <div class="ub-src st1"><div class="ub-s" style="--c:#1f3f8f;--t:#e3ebf8"><svg viewBox="0 0 24 24"><rect x="11" y="7" width="10" height="10" rx="1.5"/><path d="M2 12h7"/><path d="m6 9 3 3-3 3"/></svg><div><b>Planar push</b><span>MIT Push dataset, a real ABB arm pushing a block</span><em>271 pushes</em></div></div><div class="ub-s" style="--c:#b07a1c;--t:#f6ecd6"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><div><b>Ring insertion</b><span>Franka arm with a force sensor, copper rings</span><em>216 insertions</em></div></div><div class="ub-s" style="--c:#b0487a;--t:#f6e3ec"><svg viewBox="0 0 24 24"><path d="M4 21h8"/><path d="M8 21v-3"/><circle cx="8" cy="16" r="2"/><path d="M9.2 14.4 13 9"/><circle cx="14" cy="7.5" r="1.8"/><path d="M15.6 8.4 19 11"/><path d="M17.5 12.5 19 11l1.5 1.5"/></svg><div><b>Gripper closing</b><span>The real UR12e and its gripper, Reality Check dataset</span><em>92 recordings</em></div></div><div class="ub-s" style="--c:#7a5bb5;--t:#ebe5f6"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><div><b>Silicone stretch</b><span>Biaxial stretch tests on 5 silicone materials</span><em>20 specimens</em></div></div><div class="ub-s" style="--c:#2f7d4f;--t:#e1f0e6"><svg viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2z"/><circle cx="12" cy="12" r="3"/></svg><div><b>Hex peg in socket</b><span>A real arm, 0.88 mm of clearance</span><em>58 insertions</em></div></div><div class="ub-s" style="--c:#6b6a65;--t:#ebe9e2"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M8 20 14 5"/><path d="M12.2 4.3 15.8 5.7"/></svg><div><b>Leaning bolt</b><span>No recording: the exact answer from statics</span><em>5 set-ups</em></div></div></div>
+    <div class="ub-src st1"><div class="ub-lab">Where the episodes come from</div><div class="ub-s" style="--c:#1f3f8f;--t:#e3ebf8"><svg viewBox="0 0 24 24"><rect x="11" y="7" width="10" height="10" rx="1.5"/><path d="M2 12h7"/><path d="m6 9 3 3-3 3"/></svg><div><b>Planar push</b><span>MIT Push dataset, a real ABB arm pushing a block</span><em>271 pushes</em></div></div><div class="ub-s" style="--c:#b07a1c;--t:#f6ecd6"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><div><b>Ring insertion</b><span>Franka arm with a force sensor, copper rings</span><em>216 insertions</em></div></div><div class="ub-s" style="--c:#b0487a;--t:#f6e3ec"><svg viewBox="0 0 24 24"><path d="M4 21h8"/><path d="M8 21v-3"/><circle cx="8" cy="16" r="2"/><path d="M9.2 14.4 13 9"/><circle cx="14" cy="7.5" r="1.8"/><path d="M15.6 8.4 19 11"/><path d="M17.5 12.5 19 11l1.5 1.5"/></svg><div><b>Gripper closing</b><span>The real UR12e and its gripper, Reality Check dataset</span><em>92 recordings</em></div></div><div class="ub-s" style="--c:#7a5bb5;--t:#ebe5f6"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><div><b>Silicone stretch</b><span>Biaxial stretch tests on 5 silicone materials</span><em>20 specimens</em></div></div><div class="ub-s" style="--c:#2f7d4f;--t:#e1f0e6"><svg viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2z"/><circle cx="12" cy="12" r="3"/></svg><div><b>Hex peg in socket</b><span>A real arm, 0.88 mm of clearance</span><em>58 insertions</em></div></div><div class="ub-s" style="--c:#6b6a65;--t:#ebe9e2"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M8 20 14 5"/><path d="M12.2 4.3 15.8 5.7"/></svg><div><b>Leaning bolt</b><span>No recording: the exact answer from statics</span><em>5 set-ups</em></div></div></div>
     <a class="link-btn st1 ub-link" href="https://github.com/aymeric-roucher/ultisim" target="_blank">github.com/aymeric-roucher/ultisim</a>
   </section>
 
@@ -271,8 +272,7 @@
         <div class="card"><b>The organisers gave 90 real episodes.</b> In 59 of them a hand guides the arm and hides the gripper.</div>
         <div class="card"><b>We had an expert, so demonstrations were cheap:</b> 983 recorded episodes for about one dollar, in the organisers' format.</div>
         <div class="card st1"><b>So everyone made some,</b> each with a different idea of what the data lacked: variety, real light, real pictures.</div>
-        <div class="card st1"><b>Recovery on purpose.</b> An unrecorded prefix knocks the scene off, then the expert is recorded putting it right.</div>
-        <div class="card st2 key"><b>The trap was in the format.</b> The "action" column held the next measured state: a policy trained on it never grips.</div>
+        <div class="card st2 key"><b>Recovery on purpose.</b> An unrecorded prefix knocks the scene off, then the expert is recorded putting it right.</div>
       </div>
       <div class="col">
         <div class="chart-title">Episodes each of us produced</div>
@@ -301,19 +301,7 @@
             <text x="130" y="254" font-size="16" font-weight="600">450</text>
             <text x="104" y="277" font-size="14" class="dim">the 90 real ones in 5 variants, people painted out</text>
           </g>
-          <g class="st2">
-            <line x1="0" y1="300" x2="560" y2="300" stroke="#c9c7bd" stroke-width="2"/>
-            <text x="0" y="326" font-size="15" class="dim">Gripper value, 0 closed to 1 open</text>
-            <line x1="270" y1="321" x2="470" y2="321" stroke="#6b6a65" stroke-width="2"/>
-            <text x="270" y="312" font-size="13" text-anchor="middle" class="dim">0</text>
-            <text x="470" y="312" font-size="13" text-anchor="middle" class="dim">1</text>
-            <text x="0" y="356" font-size="15">What the expert commanded</text>
-            <circle cx="270" cy="351" r="8" fill="#3a94dd"/>
-            <text x="286" y="356" font-size="14" style="fill:#3a94dd">0, a squeeze, in 64% of frames</text>
-            <text x="0" y="388" font-size="15">What "action" recorded</text>
-            <rect x="310" y="374" width="60" height="18" rx="5" fill="#cfdcf2" stroke="#1f3f8f" stroke-width="2"/>
-            <text x="380" y="388" font-size="14" style="fill:#1f3f8f">the part's width, never 0</text>
-          </g>
+          
         </svg>
       </div>
     </div>
@@ -370,7 +358,7 @@
       <div class="col">
         <div class="card"><b>Three of us trained through the night.</b> A single try took up to 3 h 48 min.</div>
         <div class="card"><b>Two traps found:</b> gripper labels that never squeeze, and models that ignore the task.</div>
-        <div class="card st2 key"><b>Best learned run: 26 points, when the script was at 85.</b> None shipped.</div>
+        <div class="card st2 key acc"><b>Best learned run: 26 points,</b> way too low compared to the script at 85. So we did not ship any VLA.</div>
       </div>
     </div>
   </section>

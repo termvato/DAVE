@@ -394,3 +394,11 @@ html { font-size: 1.111vw; }
 [data-theme="anthropic"] .card b.red, .card b.red { color: #d11f1f; }
 /* key takeaways in the peach that the accent no longer uses */
 [data-theme="anthropic"] .card.key, [data-theme="anthropic"] .card.key b, .card.key, .card.key b { color: #c9562f; } [data-theme="anthropic"] .card.key::before { background: #c9562f; }
+/* evaluation slide has four beats */
+#s-eval .st3 { opacity: 0; transition: opacity .5s; } #s-eval[data-step="3"] .st1, #s-eval[data-step="3"] .st2, #s-eval[data-step="3"] .st3 { opacity: 1; pointer-events: auto; }
+/* simulation slide: narrower chips directly under the caption, with a label on their left */
+#s-sim .ub-cap { margin: 0 0 1vh; }
+#s-sim .ub-src { position: static; display: flex; flex-wrap: nowrap; align-items: center; gap: .45rem; margin: 0 0 9.5vh; }
+#s-sim .ub-lab { font: 600 .85rem var(--head); color: var(--dim); margin-right: .5rem; white-space: nowrap; }
+#s-sim .ub-s { flex: none; padding: .25rem .6rem .25rem .45rem; }
+[data-theme="anthropic"] .card.key.acc, [data-theme="anthropic"] .card.key.acc b { color: var(--accent); } [data-theme="anthropic"] .card.key.acc::before { background: var(--accent); }
