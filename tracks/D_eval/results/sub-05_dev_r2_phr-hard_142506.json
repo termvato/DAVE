@@ -1,0 +1,102 @@
+{
+ "report": {
+  "build": "sub-05",
+  "set": "dev",
+  "reps": 2,
+  "round": null,
+  "wall_s": 905,
+  "variants": {
+   "normal": {
+    "proxy": "INVALID (2 tasks errored)",
+    "public": {
+     "bolt_to_tray": 0.0,
+     "bolt_and_nut_to_fixture": 0.0
+    },
+    "groups": {
+     "H1": null,
+     "H2": null,
+     "H3": null,
+     "H4": null
+    },
+    "tasks": {
+     "bolt_to_tray": {
+      "group": "public",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     },
+     "bolt_and_nut_to_fixture": {
+      "group": "public",
+      "n": 0,
+      "success": 0,
+      "wilson95": [
+       0.0,
+       1.0
+      ],
+      "points": 0.0,
+      "precision": null,
+      "steps_success": null,
+      "end_reasons": {},
+      "act_p50_ms": null
+     }
+    },
+    "errors": [
+     {
+      "task": "bolt_to_tray",
+      "error": {
+       "error": "startup failed: policy exit None, engine exit None, 901 s, readyz False, engine True",
+       "runner_errors": null,
+       "policy_log": ".0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n",
+       "engine_log": "[rc_engine] loaded 0 pack tasks\n[rc_engine] serving 2 tasks on 127.0.0.1:8190\n"
+      }
+     },
+     {
+      "task": "bolt_and_nut_to_fixture",
+      "error": {
+       "error": "startup failed: policy exit None, engine exit None, 901 s, readyz False, engine True",
+       "runner_errors": null,
+       "policy_log": ".0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n",
+       "engine_log": "[rc_engine] loaded 0 pack tasks\n[rc_engine] serving 2 tasks on 127.0.0.1:8192\n"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "raw": [
+  {
+   "build": "sub-05",
+   "task": "bolt_to_tray",
+   "seeds": [],
+   "eval_seeds": [
+    1476758168,
+    1016270472
+   ],
+   "safety": false,
+   "error": "startup failed: policy exit None, engine exit None, 901 s, readyz False, engine True",
+   "policy_log": ".0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n",
+   "engine_log": "[rc_engine] loaded 0 pack tasks\n[rc_engine] serving 2 tasks on 127.0.0.1:8190\n"
+  },
+  {
+   "build": "sub-05",
+   "task": "bolt_and_nut_to_fixture",
+   "seeds": [],
+   "eval_seeds": [
+    963237941,
+    1669202874
+   ],
+   "safety": false,
+   "error": "startup failed: policy exit None, engine exit None, 901 s, readyz False, engine True",
+   "policy_log": ".0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n[rc_runtime] 127.0.0.1 \"GET /readyz HTTP/1.1\" 200 -\n",
+   "engine_log": "[rc_engine] loaded 0 pack tasks\n[rc_engine] serving 2 tasks on 127.0.0.1:8192\n"
+  }
+ ]
+}
