@@ -11,7 +11,7 @@ import sys
 
 import numpy as np
 
-from expert_lib import (Ctl, EpisodeDone, ExpertFailure, axis_angle_R, rot_angle, topdown_R, wrap)
+from expert_lib import (SWEEP_BEST, Ctl, EpisodeDone, ExpertFailure, axis_angle_R, kn, rot_angle, topdown_R, wrap)
 
 TABLE_Z = 0.0
 BLOCK_TOP = 0.115
@@ -64,6 +64,12 @@ class P:
     v_contact = 0.08
 
 
+if os.environ.get("RC_SWEEP_BEST") == "1":
+    for _name, _value in SWEEP_BEST.items():
+        if _name.startswith("P."):
+            setattr(P, _name[2:], _value)
+
+
 # ----------------------------------------------------------------------------- part helpers
 
 class Scene:
@@ -114,7 +120,9 @@ def cur_yaw(ctl: Ctl) -> float:
 
 # ----------------------------------------------------------------------------- primitives
 
-def _near_fixture(sc: Scene, p0: np.ndarray, p1: np.ndarray, margin: float = 0.08) -> bool:
+def _near_fixture(sc: Scene, p0: np.ndarray, p1: np.ndarray, margin: float | None = None) -> bool:
+    if margin is None:
+        margin = kn("approach.fixture_margin", 0.08)
     fp = sc.env.fixture_pose
     return any(fp.distance(p0[:2] + t * (p1[:2] - p0[:2])) < margin for t in np.linspace(0, 1, 9))
 
@@ -125,18 +133,19 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
     p_now, _R = ctl.cmd_pose()
     z_clear = BLOCK_TOP + P.pad_clear + tip_depth(grip)
     high = p_target.copy()
+    high_h = kn("approach.high_h", 0.03)
     if _near_fixture(sc, p_now, p_target):
-        high[2] = max(p_target[2] + 0.03, z_clear)
+        high[2] = max(p_target[2] + high_h, z_clear)
     else:
-        high[2] = p_target[2] + 0.03
-    if p_now[2] < high[2] - 0.01 and _near_fixture(sc, p_now, p_now):
+        high[2] = p_target[2] + high_h
+    if p_now[2] < high[2] - kn("approach.lift_margin", 0.01) and _near_fixture(sc, p_now, p_now):
         ctl.line(np.array([p_now[0], p_now[1], high[2]]), _R, vmax=P.v_free, grip=grip)
     if not ctl.goto(high, R, grip=grip):
-        safe_retreat(ctl, max(0.30, high[2]))
+        safe_retreat(ctl, max(kn("approach.fallback_z", 0.30), high[2]))
         if not ctl.goto(high, R, grip=grip):
             ctl.line(high, R, vmax=P.v_free, grip=grip)
-    if _near_fixture(sc, high, high, 0.03):
-        ctl.settle(tol=P.corner_tol, max_n=8)  # no corner cutting down onto the block edge
+    if _near_fixture(sc, high, high, kn("approach.corner_margin", 0.03)):
+        ctl.settle(tol=P.corner_tol, max_n=kn("approach.corner_n", 8))  # no corner cutting down onto the block edge
     ctl.line(p_target, R, vmax=P.v_free, grip=grip)
 
 
@@ -160,7 +169,7 @@ def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarr
     approach_from_above(ctl, sc, p_pre, R_grasp, g_open)
     ctl.phase(f"descend {name}")
     descend_slow(ctl, p_grasp, R_grasp, g_open)
-    ctl.settle(tol=0.003, max_n=6)
+    ctl.settle(tol=kn("grasp.tol", 0.003), max_n=kn("grasp.settle_n", 6))
     ctl.phase(f"close {name}")
     ctl.hold(P.close_steps, grip=0.0)
     g_meas = ctl.env._obs().gripper if False else gripper_meas(ctl)
@@ -203,15 +212,17 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
     p, R = ctl.cmd_pose()
     if p[2] < z_travel - 1e-3:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free, grip=grip)
-        ctl.settle(tol=P.corner_tol, max_n=6)  # no corner cutting over the block edge
+        ctl.settle(tol=P.corner_tol, max_n=kn("transit.up_n", 6))  # no corner cutting over the block edge
     ctl.line(np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])]), R_goal, vmax=P.v_free, grip=grip)
     if p_goal[2] < z_travel - 1e-3:
-        ctl.settle(tol=P.corner_tol, max_n=6)
+        ctl.settle(tol=P.corner_tol, max_n=kn("transit.over_n", 6))
         descend_slow(ctl, p_goal, R_goal, grip)
 
 
-def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
+def safe_retreat(ctl: Ctl, z: float | None = None) -> None:
     """Up to a safe height; if the straight line has no IK, a joint move to a top-down pose above."""
+    if z is None:
+        z = kn("safe_retreat.z", 0.30)
     ctl.kin.held = None
     p, R = ctl.cmd_pose()
     try:
@@ -225,7 +236,9 @@ def release(ctl: Ctl, width_open: float = 0.6) -> None:
     ctl.hold(P.open_steps, grip=width_open)
 
 
-def retreat(ctl: Ctl, dz: float = 0.06) -> None:
+def retreat(ctl: Ctl, dz: float | None = None) -> None:
+    if dz is None:
+        dz = kn("retreat.dz", 0.06)
     p, R = ctl.cmd_pose()
     ctl.line(p + np.array([0, 0, dz]), R, vmax=P.v_free)
 
@@ -425,8 +438,8 @@ def expert_bolt_to_tray(ctl: Ctl) -> None:
             return
         except ExpertFailure as exc:
             ctl.phase(f"retry after: {exc}")
-            ctl.hold(2, grip=1.0)
-            retreat(ctl, 0.08)
+            ctl.hold(kn("tray.retry_open_n", 2), grip=1.0)
+            retreat(ctl, kn("tray.retry_dz", 0.08))
     raise ExpertFailure("bolt_to_tray: out of attempts")
 
 
@@ -526,7 +539,7 @@ def pick_nut(ctl: Ctl, sc: Scene, name: str) -> None:
     tip_z = top - 0.011
     p = np.array([pos[0], pos[1], tip_z + tip_depth(g)])
     grasp(ctl, sc, name, p, topdown_R(yaw), part.across_flats, pre_open=0.022)
-    lift(ctl, 0.05, v=P.v_free)
+    lift(ctl, kn("pick_nut.lift", 0.05), v=P.v_free)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped on lift")
 
@@ -547,13 +560,14 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     if i is None:
         raise ExpertFailure("no feasible nut placement")
     pg, Rg = cands[i]
-    z_travel = max(pg[2] + 0.04, BLOCK_TOP + P.clear + (pg[2] - target_z) + 0.5 * part.thickness)
+    z_travel = max(pg[2] + kn("place_nut.travel_h", 0.04),
+                   BLOCK_TOP + P.clear + (pg[2] - target_z) + 0.5 * part.thickness)
     ctl.phase(f"transit {name}")
     transit_to(ctl, pg, Rg, z_travel)
-    ctl.settle(tol=0.002, max_n=8)
+    ctl.settle(tol=kn("place_nut.tol", 0.002), max_n=kn("place_nut.settle_n", 8))
     ctl.phase(f"release {name}")
     release(ctl, 0.75)
-    retreat(ctl, 0.05)
+    retreat(ctl, kn("place_nut.retreat", 0.05))
 
 
 def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
@@ -563,7 +577,7 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
     part = sc.part(name)
     p, Rg, w = bolt_grasp_pose(ctl, sc, name, cur_yaw(ctl))
     grasp(ctl, sc, name, p, Rg, w)
-    lift(ctl, 0.03, v=P.v_near)
+    lift(ctl, kn("lay_down.lift", 0.03), v=P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped while lifting to lay it down")
     p_l, R_l = in_hand(ctl, sc, name)
@@ -611,12 +625,13 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
     head_c = np.array([head[0], head[1], r_head + 0.004])
     pg = head_c - Rg2 @ head_l
     ctl.phase(f"laydown {name}")
-    if not ctl.goto(pg + np.array([0, 0, 0.03]), Rg2, check_parts=False):
-        ctl.line(pg + np.array([0, 0, 0.03]), Rg2, vmax=P.v_near)
+    above = pg + np.array([0, 0, kn("lay_down.approach_h", 0.03)])
+    if not ctl.goto(above, Rg2, check_parts=False):
+        ctl.line(above, Rg2, vmax=P.v_near)
     ctl.line(pg, Rg2, vmax=P.v_near)
-    ctl.hold(4, grip=1.0)
-    lift(ctl, 0.05, v=P.v_free)
-    ctl.hold(6)
+    ctl.hold(kn("lay_down.open_n", 4), grip=1.0)
+    lift(ctl, kn("lay_down.retreat", 0.05), v=P.v_free)
+    ctl.hold(kn("lay_down.post_n", 6))
     _p, Rb = sc.pose(name)
     if abs(Rb[2, 0]) > 0.3:  # balanced on its head rim: push the raised end over along d
         push_over(ctl, sc, name, d)
@@ -633,13 +648,14 @@ def push_over(ctl: Ctl, sc: Scene, name: str, d: np.ndarray) -> None:
     z = max(top[2] - 0.012, 0.012) - 0.006 + tip_depth(0.0)
     start = top - d * 0.03
     ctl.phase(f"push over {name}")
-    if not ctl.goto(np.array([start[0], start[1], z + 0.05]), Rg, grip=0.0):
-        ctl.line(np.array([start[0], start[1], z + 0.05]), Rg, vmax=P.v_free, grip=0.0)
+    above = np.array([start[0], start[1], z + kn("push_over.approach_h", 0.05)])
+    if not ctl.goto(above, Rg, grip=0.0):
+        ctl.line(above, Rg, vmax=P.v_free, grip=0.0)
     ctl.line(np.array([start[0], start[1], z]), Rg, vmax=P.v_near, grip=0.0)
     end = top + d * 0.05
-    ctl.line(np.array([end[0], end[1], z]), Rg, vmax=0.2, grip=0.0)
-    lift(ctl, 0.05, v=P.v_free)
-    ctl.hold(8, grip=1.0)
+    ctl.line(np.array([end[0], end[1], z]), Rg, vmax=kn("push_over.v", 0.2), grip=0.0)
+    lift(ctl, kn("push_over.lift", 0.05), v=P.v_free)
+    ctl.hold(kn("push_over.open_n", 8), grip=1.0)
 
 
 def tilted_grasp_feasible(ctl: Ctl, part, head_xy: np.ndarray, d: np.ndarray) -> bool:
@@ -726,7 +742,7 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
     pg, Rg = cands[i]
     grasp(ctl, sc, name, pg, Rg, part.diameter, pre_open=0.02)
     p, Rn = ctl.cmd_pose()
-    ctl.line(p + np.array([0, 0, 0.05]), Rn, vmax=P.v_near)
+    ctl.line(p + np.array([0, 0, kn("tilted_pick.lift", 0.05)]), Rn, vmax=P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped on lift")
 
@@ -920,7 +936,7 @@ def expert_bolt_and_nut(ctl: Ctl) -> None:
             break
         except ExpertFailure as exc:
             ctl.phase(f"retry bolt after: {exc}")
-            ctl.hold(2, grip=1.0)
+            ctl.hold(kn("bolt_nut.retry_bolt_open_n", 2), grip=1.0)
             safe_retreat(ctl)
     if not P.nut_first:
         _nut_goal(ctl, sc, nut, goals[nut], met)
@@ -939,7 +955,7 @@ def _nut_goal(ctl: Ctl, sc: Scene, nut: str, seat_id: str, met) -> None:
             break
         except ExpertFailure as exc:
             ctl.phase(f"retry nut after: {exc}")
-            ctl.hold(2, grip=1.0)
+            ctl.hold(kn("bolt_nut.retry_nut_open_n", 2), grip=1.0)
             safe_retreat(ctl)
 
 
@@ -977,24 +993,25 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
     ctl.phase(f"transit {name}")
     p_now, R_now = ctl.cmd_pose()
     ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
-    high = pg + np.array([0, 0, 0.06])
-    if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), step=0.02):
-        top = np.array([high[0], high[1], max(0.40, high[2])])
-        if not ctl.goto(top, Rg, check_parts=False, ignore=("pad",), step=0.02):
-            ctl.line(top, Rg, vmax=P.v_free, wmax=0.6)
+    high = pg + np.array([0, 0, kn("stand.high_h", 0.06)])
+    if not ctl.goto(high, Rg, check_parts=False, ignore=("pad",), step=kn("stand.step", 0.02)):
+        top = np.array([high[0], high[1], max(kn("stand.top_z", 0.40), high[2])])
+        if not ctl.goto(top, Rg, check_parts=False, ignore=("pad",), step=kn("stand.top_step", 0.02)):
+            ctl.line(top, Rg, vmax=P.v_free, wmax=kn("stand.top_w", 0.6))
         ctl.line(high, Rg, vmax=P.v_near)
-    ctl.settle(tol=0.003, max_n=12)
+    ctl.settle(tol=kn("stand.high_tol", 0.003), max_n=kn("stand.high_n", 12))
     descend_slow(ctl, pg, Rg)
-    ctl.settle(tol=0.002, max_n=10)
+    ctl.settle(tol=kn("stand.release_tol", 0.002), max_n=kn("stand.release_n", 10))
     ctl.kin.held = None
     ctl.phase(f"release {name}")
     release(ctl, 0.6)
     p, Rr = ctl.cmd_pose()
     try:
-        ctl.line(p - Rr[:, 2] * 0.04 + np.array([0, 0, 0.02]), Rr, vmax=P.v_near)
+        ctl.line(p - Rr[:, 2] * kn("stand.exit_d", 0.04) + np.array([0, 0, kn("stand.exit_h", 0.02)]),
+                 Rr, vmax=P.v_near)
     except ExpertFailure:
         pass
-    safe_retreat(ctl, 0.25)
+    safe_retreat(ctl, kn("stand.retreat_z", 0.25))
 
 
 def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
@@ -1072,10 +1089,10 @@ def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] 
             try:
                 do_goal(ctl, sc, goal)
                 b = env.part_body[goal.part]
-                for _ in range(25):  # let it settle
-                    if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
+                for _ in range(kn("generic.part_settle_n", 25)):  # let it settle
+                    if np.linalg.norm(env.data.cvel[b][3:]) < kn("generic.part_settle_v", 0.01):
                         break
-                    ctl.hold(1)
+                    ctl.hold(kn("generic.part_hold_n", 1))
                 seat = env.seats.get(goal.seat) if goal.seat else None
                 if env._goal_ok(goal) or (seat is not None and env._occupies(goal.part, seat)):
                     break  # placed, or in its seat but imperfect: leave it (re-grasping a jammed part does harm)
@@ -1083,7 +1100,7 @@ def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] 
                 safe_retreat(ctl)
             except ExpertFailure as exc:
                 ctl.phase(f"retry {goal.part} after: {exc}")
-                ctl.hold(2, grip=1.0)
+                ctl.hold(kn("generic.retry_open_n", 2), grip=1.0)
                 safe_retreat(ctl)
     ctl.hold(10)
 

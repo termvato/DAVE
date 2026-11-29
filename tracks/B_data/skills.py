@@ -35,11 +35,11 @@ if str(BDATA) not in sys.path:
 import numpy as np  # noqa: E402
 
 import experts as X  # noqa: E402
-from expert_lib import Ctl, ExpertFailure, axis_angle_R  # noqa: E402
+from expert_lib import Ctl, ExpertFailure, axis_angle_R, kn  # noqa: E402
 
 
 def _f(name: str, default: float) -> float:
-    return float(os.environ.get(name, default))
+    return float(kn(name, os.environ.get(name, default)))
 
 
 # ----------------------------------------------------------------------------- bolt grasp point and insert depth
@@ -148,13 +148,17 @@ def hand_low_z(ctl: Ctl, q) -> float:
     return low
 
 
-def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48)):
+def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=None):
     """A transit for a held part to (p_high, Rg) whose whole sweep (part carried rigidly) is clear of the world.
     Returns a list of ("line", qs) / ("joint", q) moves or None. Tries: up + joint move; up + rotate in place
     + line across + line down."""
     p_now, R_now = ctl.cmd_pose()
     q_high, err = ctl.kin.ik(np.asarray(p_high, float), Rg, ctl.q, iters=150)
     seeds = [ctl.q, q_high] if err < 0.002 else [ctl.q]
+    if z_ups is None:
+        z_ups = (kn(key, z) for key, z in (
+            ("bolt_transit.low_z", 0.32), ("bolt_transit.mid_z", 0.40), ("bolt_transit.high_z", 0.48),
+        ))
     for z_up in z_ups:
         z = max(z_up, p_now[2])
         try:
@@ -193,7 +197,7 @@ def run_transit(ctl: Ctl, plan, rot_step: float) -> None:
     for kind, x in plan:
         if kind == "line":
             ctl.follow(x, vmax=X.P.v_free)
-            ctl.settle(tol=X.P.corner_tol, max_n=6)
+            ctl.settle(tol=X.P.corner_tol, max_n=kn("bolt_transit.corner_n", 6))
         else:
             ctl.joint_move(x, step=rot_step)
 
@@ -311,7 +315,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
         cands.append((pg, Rg))
         pres.append(pg + np.array([0, 0, X.P.bolt_pre_h]))
     heavy = sc.env.mass(name) > 0.02
-    rot_step = _f("SK_ROTSTEP", 0.049) if heavy else 0.049
+    rot_step = _f("SK_ROTSTEP", 0.049) if heavy else kn("bolt_insert.light_step", 0.049)
     # candidates by joint distance; the first whose pre pose is feasible and whose transit is clear
     scored = []
     for i, (pg, Rg) in enumerate(cands):
@@ -351,7 +355,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
     ctl.phase(f"transit {name}")
     run_transit(ctl, plan, rot_step)
     q_high = ctl.q
-    ctl.servo(q_high, tol=0.002, max_n=30)
+    ctl.servo(q_high, tol=kn("bolt_insert.high_tol", 0.002), max_n=kn("bolt_insert.high_n", 30))
     for _ in range(2):
         p_l, R_l = X.in_hand(ctl, sc, name)
         _pt, Rt = ctl.tcp()
@@ -373,14 +377,14 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
             break
         pg, pre, high, Rg = pg2, pre2, high2, Rg2
         ctl.phase(f"straighten {name}")
-        ctl.line(high, Rg, vmax=X.P.v_near, wmax=0.6)
+        ctl.line(high, Rg, vmax=X.P.v_near, wmax=kn("bolt_insert.turn_w", 0.6))
         q_high = ctl.q
-        ctl.servo(q_high, tol=0.002, max_n=30)
+        ctl.servo(q_high, tol=kn("bolt_insert.turn_tol", 0.002), max_n=kn("bolt_insert.turn_n", 30))
     off = ctl.env.target - q_high
     qs = ctl.plan_line(pre, Rg, q0=q_high)
     ctl.follow([q + off for q in qs], vmax=X.P.v_near)
     q_pre = qs[-1]
-    ctl.servo(q_pre, tol=0.001, max_n=40)
+    ctl.servo(q_pre, tol=kn("bolt_insert.pre_tol", 0.001), max_n=kn("bolt_insert.pre_n", 40))
     if not X.holding(ctl, name):
         raise ExpertFailure(f"{name} dropped in transit")
     p_l2, R_l2 = X.in_hand(ctl, sc, name)
@@ -408,13 +412,14 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
             ctl.servo(ctl.q, tol=0.0008, max_n=10)
     ctl.phase(f"release {name}")
     soft_release(ctl, 0.5)
-    ctl.hold(2)
+    ctl.hold(kn("bolt_insert.post_n", 2))
     p, R = ctl.cmd_pose()
     try:
-        ctl.line(p - R[:, 2] * 0.04 + np.array([0, 0, 0.02]), R, vmax=X.P.v_near)
+        ctl.line(p - R[:, 2] * kn("bolt_insert.exit_d", 0.04) + np.array([0, 0, kn("bolt_insert.exit_h", 0.02)]),
+                 R, vmax=X.P.v_near)
     except ExpertFailure:
         pass
-    X.safe_retreat(ctl, 0.25)
+    X.safe_retreat(ctl, kn("bolt_insert.retreat_z", 0.25))
 
 
 def bolt_axis_offset(sc, name: str, seat) -> float:
@@ -514,12 +519,12 @@ def topple_nut(ctl: Ctl, sc, name: str) -> None:
         start = pos - n * (0.5 * part.thickness + 0.012)
         gz = tip_z + X.tip_depth(0.0)
         ctl.phase(f"topple {name}")
-        X.approach_from_above(ctl, sc, np.array([start[0], start[1], gz + 0.03]), Rg, 0.0)
+        X.approach_from_above(ctl, sc, np.array([start[0], start[1], gz + kn("topple.approach_h", 0.03)]), Rg, 0.0)
         X.descend_slow(ctl, np.array([start[0], start[1], gz]), Rg, 0.0)
         end = pos + n * (0.5 * part.thickness + _f("SK_TOPD", 0.03))
         ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=_f("SK_TOPV", 0.08), grip=0.0)
-        X.lift(ctl, 0.05, v=X.P.v_free)
-        ctl.hold(6, grip=1.0)
+        X.lift(ctl, kn("topple.lift", 0.05), v=X.P.v_free)
+        ctl.hold(kn("topple.open_n", 6), grip=1.0)
 
 
 def hex_wiggle(ctl: Ctl, R: np.ndarray, lag0: np.ndarray, amp: float = 0.08, n: int = 8, grip=None) -> bool:
@@ -609,21 +614,22 @@ def place_washer(ctl: Ctl, sc, name: str, centre: np.ndarray, guide_top: float |
     Rg = Rfix @ R_now
     pg = centre - Rg @ p_l
     low = 0.5 * part.thickness
-    z_travel = max(X.BLOCK_TOP + X.P.clear + low + 0.01, (guide_top or 0) + low + 0.03) + (pg[2] - centre[2])
+    z_travel = max(X.BLOCK_TOP + X.P.clear + low + kn("washer.block_clear", 0.01),
+                   (guide_top or 0) + low + kn("washer.guide_clear", 0.03)) + (pg[2] - centre[2])
     ctl.phase(f"transit {name}")
     p, R = ctl.cmd_pose()
     if p[2] < z_travel:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=X.P.v_free)
-        ctl.settle(tol=X.P.corner_tol, max_n=6)
+        ctl.settle(tol=X.P.corner_tol, max_n=kn("washer.corner_n", 6))
     ctl.line(np.array([pg[0], pg[1], z_travel]), Rg, vmax=X.P.v_free, wmax=X.P.w_bolt)
-    ctl.settle(tol=0.002, max_n=20)
+    ctl.settle(tol=kn("washer.travel_tol", 0.002), max_n=kn("washer.travel_n", 20))
     p_l, R_l = X.in_hand(ctl, sc, name)
     pg = centre - Rg @ p_l
     ctl.phase(f"seat {name}")
     if guide_top is not None:
-        above = np.array([pg[0], pg[1], guide_top + low + 0.01 + (pg[2] - centre[2])])
+        above = np.array([pg[0], pg[1], guide_top + low + kn("washer.guide_h", 0.01) + (pg[2] - centre[2])])
         ctl.line(above, Rg, vmax=X.P.v_near)
-        ctl.settle(tol=0.001, max_n=20)
+        ctl.settle(tol=kn("washer.guide_tol", 0.001), max_n=kn("washer.guide_n", 20))
         lag0 = tool_lag(ctl)
         guarded_line(ctl, pg, Rg, X.P.v_contact, lag0)
     else:
@@ -632,13 +638,13 @@ def place_washer(ctl: Ctl, sc, name: str, centre: np.ndarray, guide_top: float |
         L = float(np.linalg.norm(d))
         if L > X.P.slow_zone:
             ctl.line(pg - d / L * X.P.slow_zone, Rg, vmax=X.P.v_near)
-        ctl.settle(tol=0.001, max_n=10)
+        ctl.settle(tol=kn("washer.pre_tol", 0.001), max_n=kn("washer.pre_n", 10))
         lag0 = tool_lag(ctl)
         guarded_line(ctl, pg, Rg, X.P.v_contact, lag0)
-    ctl.settle(tol=0.001, max_n=10)
+    ctl.settle(tol=kn("washer.release_tol", 0.001), max_n=kn("washer.release_n", 10))
     ctl.phase(f"release {name}")
     X.release(ctl, 0.75)
-    X.retreat(ctl, 0.05)
+    X.retreat(ctl, kn("washer.retreat", 0.05))
 
 
 _B_GRASP_POSE = X.bolt_grasp_pose  # B's original (wrapped below)
