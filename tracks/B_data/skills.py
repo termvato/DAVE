@@ -25,6 +25,7 @@ from __future__ import annotations
 import math
 import os
 import sys
+import time as _time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -72,9 +73,30 @@ def _part_geoms(env, name):
     return {g for g in range(env.model.ngeom) if env.model.geom_bodyid[g] == b}
 
 
+def _ps(ctl: Ctl, key: str, default):
+    ps = getattr(ctl, "_ps", None)
+    return default if ps is None else ps.get(key, default)
+
+
+def _box_violation(ctl: Ctl, q) -> bool:
+    kin = ctl.kin
+    if not hasattr(kin, "_boxb"):
+        return False
+    if not (-4.450589 <= q[0] <= -1.413467) or not (-2.740167 <= q[2] <= -0.575959):
+        return True
+    sd = kin._sd
+    sd.qpos[:6] = q
+    mujoco.mj_kinematics(kin.m, sd)
+    pts = sd.xpos[kin._boxb] - sd.xpos[kin._base]
+    return bool((pts[:, 2] < -0.185).any() or (pts[:, 1] > 0.435).any() or (pts[:, 1] < -0.585).any()
+                or (pts[:, 0] < -0.485).any() or (pts[:, 0] > 0.935).any())
+
+
 def held_hits(ctl: Ctl, name: str, local, q, tol: float = 0.0015, robot: bool = True) -> list:
     """Contacts at arm configuration q with the held part carried rigidly in the hand (in-hand pose `local`):
     held part vs world (not the robot), and (robot=True) robot vs world (not the held part)."""
+    if _ps(ctl, "box_safe", False) and _box_violation(ctl, q):
+        return [("box", "safety_box", -0.01)]
     env, kin = ctl.env, ctl.kin
     m, d = kin.m, kin.d
     kin.sync()
@@ -152,10 +174,14 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
     """A transit for a held part to (p_high, Rg) whose whole sweep (part carried rigidly) is clear of the world.
     Returns a list of ("line", qs) / ("joint", q) moves or None. Tries: up + joint move; up + rotate in place
     + line across + line down."""
+    z_ups = _ps(ctl, "z_ups", z_ups)
     p_now, R_now = ctl.cmd_pose()
     q_high, err = ctl.kin.ik(np.asarray(p_high, float), Rg, ctl.q, iters=150)
     seeds = [ctl.q, q_high] if err < 0.002 else [ctl.q]
     for z_up in z_ups:
+        dl = getattr(ctl, "_deadline", None)
+        if dl is not None and _time.perf_counter() >= dl:
+            raise X.EpisodeDone()
         z = max(z_up, p_now[2])
         try:
             up = ctl.plan_line(np.array([p_now[0], p_now[1], z]), R_now)
@@ -174,26 +200,47 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
                 return [("line", up), ("joint", qh)]
         # (b) rotate in place at the top, line across at that height, line down to the high pose
         qr, e = ctl.kin.ik(np.array([p_now[0], p_now[1], z]), Rg, q_up, iters=150)
-        if e > 0.002:
-            continue
-        qr[5] = q_up[5] + X.wrap(qr[5] - q_up[5])
-        if held_hits(ctl, name, local, qr) or not seg_clear(ctl, name, local, q_up, qr):
-            continue
-        try:
-            across = ctl.plan_line(np.array([p_high[0], p_high[1], z]), Rg, q0=qr)
-            down = ctl.plan_line(np.asarray(p_high, float), Rg, q0=across[-1])
-        except ExpertFailure:
-            continue
-        if path_clear(ctl, name, local, across, qr) and path_clear(ctl, name, local, down, across[-1]):
-            return [("line", up), ("joint", qr), ("line", across), ("line", down)]
+        if e <= 0.002:
+            qr[5] = q_up[5] + X.wrap(qr[5] - q_up[5])
+            if not held_hits(ctl, name, local, qr) and seg_clear(ctl, name, local, q_up, qr):
+                try:
+                    across = ctl.plan_line(np.array([p_high[0], p_high[1], z]), Rg, q0=qr)
+                    down = ctl.plan_line(np.asarray(p_high, float), Rg, q0=across[-1])
+                except ExpertFailure:
+                    across = down = None
+                if across and down and path_clear(ctl, name, local, across, qr) and path_clear(ctl, name, local, down, across[-1]):
+                    return [("line", up), ("joint", qr), ("line", across), ("line", down)]
+        # (c) translate across FIRST with R_now (keeps wrist inside safety box near right edge), then rotate over target
+        if _ps(ctl, "box_safe", False):
+            try:
+                across0 = ctl.plan_line(np.array([p_high[0], p_high[1], z]), R_now, q0=q_up)
+            except ExpertFailure:
+                across0 = None
+            if across0 and path_clear(ctl, name, local, across0, q_up):
+                qa = across0[-1]
+                for s in (qa, q_high):
+                    qr2, e2 = ctl.kin.ik(np.array([p_high[0], p_high[1], z]), Rg, s, iters=150)
+                    if e2 > 0.002:
+                        continue
+                    qr2[5] = qa[5] + X.wrap(qr2[5] - qa[5])
+                    if held_hits(ctl, name, local, qr2) or not seg_clear(ctl, name, local, qa, qr2):
+                        continue
+                    try:
+                        down2 = ctl.plan_line(np.asarray(p_high, float), Rg, q0=qr2)
+                    except ExpertFailure:
+                        continue
+                    if path_clear(ctl, name, local, down2, qr2):
+                        return [("line", up), ("line", across0), ("joint", qr2), ("line", down2)]
     return None
 
 
 def run_transit(ctl: Ctl, plan, rot_step: float) -> None:
+    cn = _ps(ctl, "corner_max_n", 6)
     for kind, x in plan:
         if kind == "line":
             ctl.follow(x, vmax=X.P.v_free)
-            ctl.settle(tol=X.P.corner_tol, max_n=6)
+            if cn > 0:
+                ctl.settle(tol=X.P.corner_tol, max_n=cn)
         else:
             ctl.joint_move(x, step=rot_step)
 
@@ -246,7 +293,7 @@ def guarded_seat(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, top_drop: float, f
     the part reaches the seat's top face. `final_xy()`: optional xy correction applied compliantly at the end."""
     lag0 = tool_lag(ctl)
     p0, _ = ctl.kin.fk(ctl.env.target)
-    v = _f("SK_VSEAT", X.P.v_contact)
+    v = _ps(ctl, "v_seat", _f("SK_VSEAT", X.P.v_contact))
     st, p_cmd = guarded_line(ctl, p_goal, R, v, lag0, grip=grip)
     tries = 0
     rings = [(r, k) for r in (0.002, 0.004, 0.006, 0.008, 0.010) for k in range(8 if r > 0.003 else 6)]
@@ -265,7 +312,7 @@ def guarded_seat(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, top_drop: float, f
         guarded_line(ctl, probe, R, 0.05, lag0, comply=False, z_stop=1.0, grip=grip)
         st, p_cmd = guarded_line(ctl, np.array([probe[0], probe[1], p_goal[2]]), R, v, lag0, grip=grip)
     if final_xy is not None and st == "reached":
-        for _ in range(int(_f("SK_FINAL", 2))):
+        for _ in range(int(_ps(ctl, "sk_final", _f("SK_FINAL", 2)))):
             e = final_xy()
             if np.linalg.norm(e) < 0.0003:
                 break
@@ -273,7 +320,9 @@ def guarded_seat(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, top_drop: float, f
             pc, _ = ctl.kin.fk(ctl.env.target)
             guarded_line(ctl, pc + np.array([e[0], e[1], 0.0]), R, 0.02, tool_lag(ctl), comply=False,
                          z_stop=1.0, grip=grip)
-    ctl.settle(tol=0.001, max_n=int(_f("SK_SETTLE", 10)), grip=grip)
+    sn = int(_ps(ctl, "sk_settle", _f("SK_SETTLE", 10)))
+    if sn > 0:
+        ctl.settle(tol=0.001, max_n=sn, grip=grip)
     return st
 
 
@@ -320,8 +369,10 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
             continue
         scored.append((float(np.max(np.abs(q - ctl.q))), i))
     scored.sort()
+    cand_off = int(_ps(ctl, "cand_offset", 0))
+    cand_list = scored[cand_off:] + scored[:cand_off] if cand_off and len(scored) > 1 else scored
     plan, i = None, None
-    for _c, j in scored[:int(_f("SK_NCAND", 10))]:
+    for _c, j in cand_list[:int(_f("SK_NCAND", 10))]:
         high = pres[j] + np.array([0, 0, X.P.bolt_high_h])
         plan = plan_transit(ctl, name, local, high, cands[j][1])
         if plan is not None:
@@ -338,10 +389,10 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
     if os.environ.get("SK_AUTODEPTH", "1") == "1":
         q_ins = X.feasible(ctl, pg, Rg)
         if q_ins is not None:
-            clr = _f("SK_HANDCLR", 0.004)
+            clr = _ps(ctl, "hand_clr", _f("SK_HANDCLR", 0.004))
             room = hand_low_z(ctl, q_ins) - (seat.top_z + lift_on + clr)
             d0 = X.bolt_tip_depth(part)
-            dmax = _f("SK_DMAX", 0.75) * part.length
+            dmax = _ps(ctl, "dmax", _f("SK_DMAX", 0.75)) * part.length
             depth_adj = float(np.clip(room, X.BOLT_TIP_DEPTH - d0, dmax - d0))
             pg = pg - np.array([0, 0, depth_adj])
             if X.feasible(ctl, pg, Rg, q_ins) is None:
@@ -351,8 +402,10 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
     ctl.phase(f"transit {name}")
     run_transit(ctl, plan, rot_step)
     q_high = ctl.q
-    ctl.servo(q_high, tol=0.002, max_n=30)
-    for _ in range(2):
+    sh = int(_ps(ctl, "servo_high", 30))
+    if sh > 0:
+        ctl.servo(q_high, tol=0.002, max_n=sh)
+    for _ in range(int(_ps(ctl, "str_max", 2))):
         p_l, R_l = X.in_hand(ctl, sc, name)
         _pt, Rt = ctl.tcp()
         a_w = Rt @ R_l[:, 0]
@@ -373,14 +426,17 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
             break
         pg, pre, high, Rg = pg2, pre2, high2, Rg2
         ctl.phase(f"straighten {name}")
-        ctl.line(high, Rg, vmax=X.P.v_near, wmax=0.6)
+        ctl.line(high, Rg, vmax=X.P.v_near, wmax=X.P.w_bolt)
         q_high = ctl.q
-        ctl.servo(q_high, tol=0.002, max_n=30)
+        if sh > 0:
+            ctl.servo(q_high, tol=0.002, max_n=sh)
     off = ctl.env.target - q_high
     qs = ctl.plan_line(pre, Rg, q0=q_high)
     ctl.follow([q + off for q in qs], vmax=X.P.v_near)
     q_pre = qs[-1]
-    ctl.servo(q_pre, tol=0.001, max_n=40)
+    sp = int(_ps(ctl, "servo_pre", 40))
+    if sp > 0:
+        ctl.servo(q_pre, tol=0.001, max_n=sp)
     if not X.holding(ctl, name):
         raise ExpertFailure(f"{name} dropped in transit")
     p_l2, R_l2 = X.in_hand(ctl, sc, name)
@@ -408,13 +464,15 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
             ctl.servo(ctl.q, tol=0.0008, max_n=10)
     ctl.phase(f"release {name}")
     soft_release(ctl, 0.5)
-    ctl.hold(2)
+    rh = int(_ps(ctl, "rel_hold", 2))
+    if rh > 0:
+        ctl.hold(rh)
     p, R = ctl.cmd_pose()
     try:
-        ctl.line(p - R[:, 2] * 0.04 + np.array([0, 0, 0.02]), R, vmax=X.P.v_near)
+        ctl.line(p - R[:, 2] * _ps(ctl, "back_out", 0.04) + np.array([0, 0, 0.02]), R, vmax=X.P.v_near)
     except ExpertFailure:
         pass
-    X.safe_retreat(ctl, 0.25)
+    X.safe_retreat(ctl, _ps(ctl, "retreat_z", 0.25))
 
 
 def bolt_axis_offset(sc, name: str, seat) -> float:
@@ -432,7 +490,7 @@ def recentre_bolt(ctl: Ctl, sc, name: str, seat_id: str) -> None:
     pts = env.bolt_points(name)
     if pts["tip"][2] > seat.top_z or pts["axis"][2] < math.cos(math.radians(12)):
         return  # not standing in the bore
-    if bolt_axis_offset(sc, name, seat) < _f("SK_RECTOL", 0.0008):
+    if bolt_axis_offset(sc, name, seat) < _ps(ctl, "rec_tol", _f("SK_RECTOL", 0.0008)):
         return
     head_w = part.across_flats
     g_open = min(1.0, X.g_for_gap(head_w + 0.02))
@@ -454,22 +512,23 @@ def recentre_bolt(ctl: Ctl, sc, name: str, seat_id: str) -> None:
     lift = _f("SK_RECLIFT", 0.004)
     ctl.line(pc + np.array([0, 0, lift]), Rc, vmax=0.05)
     ctl.servo(ctl.q, tol=0.001, max_n=10)
-    for _ in range(3):
+    rec_fine = _ps(ctl, "rec_fine", 0.0003)
+    for _ in range(4 if _ps(ctl, "recentre", False) else 3):
         pts = env.bolt_points(name)
         mid = 0.5 * (pts["tip"][:2] + pts["under_head"][:2])
         e = np.array(seat.xy) - mid
-        if np.linalg.norm(e) < 0.0003:
+        if np.linalg.norm(e) < rec_fine:
             break
         pc, Rc = ctl.cmd_pose()
         ctl.line(pc + np.array([e[0], e[1], 0.0]), Rc, vmax=0.03)
         ctl.servo(ctl.q, tol=0.0008, max_n=10)
     ctl.phase(f"recentre set down {name}")
     pts = env.bolt_points(name)
-    dz = float(pts["under_head"][2]) - (seat.top_z + _f("SK_RECDROP", 0.001))
+    dz = float(pts["under_head"][2]) - (seat.top_z + _ps(ctl, "rec_drop", _f("SK_RECDROP", 0.001)))
     pc, Rc = ctl.cmd_pose()
     ctl.line(pc - np.array([0, 0, max(0.0, dz)]), Rc, vmax=0.03)
     ctl.servo(ctl.q, tol=0.0008, max_n=8)
-    X.release(ctl, g_open)
+    soft_release(ctl, g_open)
     ctl.hold(2)
     pc, Rc = ctl.cmd_pose()
     ctl.line(pc + np.array([0, 0, 0.05]), Rc, vmax=X.P.v_near)
@@ -478,7 +537,7 @@ def recentre_bolt(ctl: Ctl, sc, name: str, seat_id: str) -> None:
 def insert_bolt_centred(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
     """insert_bolt, then (no washer under the head) recentre_bolt when the bolt came to rest off the axis."""
     insert_bolt(ctl, sc, name, seat_id, on)
-    if on or os.environ.get("SK_RECENTRE", "0") == "0":
+    if on or (os.environ.get("SK_RECENTRE", "0") == "0" and not _ps(ctl, "recentre", False)):
         return
     b = sc.env.part_body[name]
     for _ in range(25):
@@ -517,9 +576,9 @@ def topple_nut(ctl: Ctl, sc, name: str) -> None:
         X.approach_from_above(ctl, sc, np.array([start[0], start[1], gz + 0.03]), Rg, 0.0)
         X.descend_slow(ctl, np.array([start[0], start[1], gz]), Rg, 0.0)
         end = pos + n * (0.5 * part.thickness + _f("SK_TOPD", 0.03))
-        ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=_f("SK_TOPV", 0.08), grip=0.0)
+        ctl.line(np.array([end[0], end[1], gz]), Rg, vmax=_ps(ctl, "topple_v", _f("SK_TOPV", 0.08)), grip=0.0)
         X.lift(ctl, 0.05, v=X.P.v_free)
-        ctl.hold(6, grip=1.0)
+        ctl.hold(int(_ps(ctl, "top_hold", 6)), grip=1.0)
 
 
 def hex_wiggle(ctl: Ctl, R: np.ndarray, lag0: np.ndarray, amp: float = 0.08, n: int = 8, grip=None) -> bool:
