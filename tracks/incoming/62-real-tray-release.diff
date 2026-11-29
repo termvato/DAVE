@@ -1,0 +1,38 @@
+diff --git a/rcpolicy/agent.py b/rcpolicy/agent.py
+index 2da0240..1e4b0a3 100644
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -119,7 +119,7 @@ class Agent:
+         out, self.buf = (self.buf[:MAX_CHUNK], self.buf[MAX_CHUNK:])
+         return out
+     act_time = 0.0
+-    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3'
++    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3+RCP_TRAYDROP=0.02'
+     TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1'
+ 
+     def _apply_task_flags(self, task_id) -> None:
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index 4bac5c7..f3d0c1b 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -178,6 +178,12 @@ def safe_retreat(ctl: Ctl, z: float=0.3) -> None:
+         q, err = ctl.kin.ik(np.array([p[0], p[1], max(z, p[2])]), topdown_R(cur_yaw(ctl)), ctl.q, iters=200)
+         ctl.joint_move(q)
+ 
++def real_extra(key: str) -> float:
++    try:
++        return max(0.0, float(os.environ.get(key, '0') or 0))
++    except ValueError:
++        return 0.0
++
+ def real_hold(key: str, base: int) -> int:
+     try:
+         return max(int(base), int(os.environ.get(key, '0') or 0))
+@@ -294,6 +300,7 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
+         Rg = Rfix @ R_now
+         R_part = Rg @ R_l
+         drop = 0.008
++    drop += real_extra('RCP_TRAYDROP')
+     centre_l = p_l
+     if part.shape == 'bolt':
+         centre_l = p_l

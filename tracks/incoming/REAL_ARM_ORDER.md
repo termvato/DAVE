@@ -1,4 +1,4 @@
-# Real-arm patches: order, where each one is, and how to check the result (ione, 29 Nov 06:20)
+# Real-arm patches: order, where each one is, and how to check the result (ione, 29 Nov 06:25)
 
 All are against the readable sub-25 tree and apply in this order (checked: `git apply`-style with `patch -p1` on
 `refs/pubtags/sub-25`, each on top of the ones before). Everything is real-arm only except 55, which is on by default.
@@ -13,12 +13,13 @@ All are against the readable sub-25 tree and apply in this order (checked: `git 
 | 59 | `59-real-lag-gripper-together.diff` | `ione/eval-pin-gpu` | none (fix inside 50 + 54) |
 | 60 | `60-real-look-settle-hold.diff` | `ione/eval-pin-gpu` | `RCP_REALLOOK=3` |
 | 61 | `61-real-grasp-wait-cap.diff` | `ione/eval-pin-gpu` | none (the wait of 52 goes from 16 to 28 steps) |
+| 62 | `62-real-tray-release.diff` | `ione/eval-pin-gpu` | `RCP_TRAYDROP=0.02` (parts are released into the tray 20 mm higher) |
 
-52, 57 and 60 each edit the `REAL_FLAGS_DEFAULT` line. If that line already differs in your source (for example
+52, 57, 60 and 62 each edit the `REAL_FLAGS_DEFAULT` line. If that line already differs in your source (for example
 `+RCP_RETIME=0+RCP_TRAYFAST=0+RCP_FULLRATE=0`), that hunk fails and a dry-run skips the whole patch: apply the other
 hunks and set the line by hand. It must end up containing
 
-    RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_RETIME=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3
+    RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_RETIME=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3+RCP_TRAYDROP=0.02
 
 plus any simulator-only speed switch turned off (`+RCP_TRAYFAST=0+RCP_FULLRATE=0`).
 
@@ -28,7 +29,7 @@ plus any simulator-only speed switch turned off (`+RCP_TRAYFAST=0+RCP_FULLRATE=0
    `real arm (first joint reading ...)` and `real arm switches <the line above>`.
 3. Rehearsal: a test copy made with `tracks/D_eval/real_gripper/make_test_copy.py SRC DST modelcam`, run with
    `--cell --groups none --safety --noise '{"joint_rad": 3e-05, "real_grip": 0.1494, "real_grip_held": 0.157,
-   "real_grip_rate": 0.042, "delay": 1, "image_delay": 1}'`. Reference (candidate c38, 8 seeds): tray 8 of 8,
-   fixture 6 of 8 with placement quality 0.96.
+   "real_grip_rate": 0.042, "delay": 1, "image_delay": 1}'`. Reference (8 seeds): tray 8 of 8 with stops
+   enforced and no force above 40 N, fixture 6 of 8 with placement quality 0.96.
 
 The same content on the scrambled sub-26 names is the diff `sub-26..pkg/<current candidate>` (see issue #52).
