@@ -130,9 +130,12 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
     p_now, _R = ctl.cmd_pose()
     z_clear = BLOCK_TOP + P.pad_clear + tip_depth(grip)
     above_dz = _ps(ctl, "approach_above_dz", 0.03)
+    near_fix = _near_fixture(sc, p_now, p_target)
     high = p_target.copy()
-    if _near_fixture(sc, p_now, p_target):
+    if near_fix:
         high[2] = max(p_target[2] + above_dz, z_clear)
+    elif _ps(ctl, "p2_fast", False):
+        high[2] = p_target[2]
     else:
         high[2] = p_target[2] + above_dz
     if p_now[2] < high[2] - 0.01 and _near_fixture(sc, p_now, p_now):
@@ -141,10 +144,11 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
         safe_retreat(ctl, max(0.30, high[2]))
         if not ctl.goto(high, R, grip=grip):
             ctl.line(high, R, vmax=P.v_free, grip=grip)
-    cn = int(_ps(ctl, "corner_max_n", 8))
-    if cn > 0 and _near_fixture(sc, high, high, 0.03):
-        ctl.settle(tol=P.corner_tol, max_n=cn)  # no corner cutting down onto the block edge
-    ctl.line(p_target, R, vmax=P.v_free, grip=grip)
+    if high[2] > p_target[2] + 1e-4:
+        cn = int(_ps(ctl, "corner_max_n", 8))
+        if cn > 0 and _near_fixture(sc, high, high, 0.03):
+            ctl.settle(tol=P.corner_tol, max_n=cn)  # no corner cutting down onto the block edge
+        ctl.line(p_target, R, vmax=P.v_free, grip=grip)
 
 
 def descend_slow(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, grip: float | None = None) -> None:
@@ -213,7 +217,7 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
     cn = int(_ps(ctl, "corner_max_n", 6))
     if p[2] < z_travel - 1e-3:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free, grip=grip)
-        if os.environ.get("SK_BLEND", "0") != "1" and cn > 0:
+        if os.environ.get("SK_BLEND", "0") != "1" and not _ps(ctl, "p2_fast", False) and not _ps(ctl, "transit_blend_up", False) and cn > 0:
             ctl.settle(tol=P.corner_tol, max_n=cn)  # no corner cutting over the block edge
     ctl.line(np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])]), R_goal, vmax=P.v_free, grip=grip)
     if p_goal[2] < z_travel - 1e-3:
@@ -621,7 +625,8 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
     part = sc.part(name)
     p, Rg, w = bolt_grasp_pose(ctl, sc, name, cur_yaw(ctl))
     grasp(ctl, sc, name, p, Rg, w)
-    lift(ctl, 0.03, v=P.v_near)
+    p2f = _ps(ctl, "p2_fast", False)
+    lift(ctl, 0.03, v=P.v_free if (p2f and part.diameter < 0.024) else P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped while lifting to lay it down")
     p_l, R_l = in_hand(ctl, sc, name)
@@ -672,9 +677,15 @@ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
     if not ctl.goto(pg + np.array([0, 0, 0.03]), Rg2, check_parts=False):
         ctl.line(pg + np.array([0, 0, 0.03]), Rg2, vmax=P.v_near)
     ctl.line(pg, Rg2, vmax=P.v_near)
-    ctl.hold(4, grip=1.0)
-    lift(ctl, 0.05, v=P.v_free)
-    ctl.hold(6)
+    ctl.hold(2 if p2f else 4, grip=1.0)
+    lift(ctl, 0.04 if p2f else 0.05, v=P.v_free)
+    if p2f:
+        for _ in range(6):
+            if abs(sc.pose(name)[1][2, 0]) <= 0.3:
+                break
+            ctl.hold(1)
+    else:
+        ctl.hold(6)
     _p, Rb = sc.pose(name)
     if abs(Rb[2, 0]) > 0.3:  # balanced on its head rim: push the raised end over along d
         push_over(ctl, sc, name, d)
@@ -691,13 +702,23 @@ def push_over(ctl: Ctl, sc: Scene, name: str, d: np.ndarray) -> None:
     z = max(top[2] - 0.012, 0.012) - 0.006 + tip_depth(0.0)
     start = top - d * 0.03
     ctl.phase(f"push over {name}")
-    if not ctl.goto(np.array([start[0], start[1], z + 0.05]), Rg, grip=0.0):
-        ctl.line(np.array([start[0], start[1], z + 0.05]), Rg, vmax=P.v_free, grip=0.0)
+    p2f = _ps(ctl, "p2_fast", False)
+    light = part.diameter < 0.024
+    zh = z + (0.03 if p2f else 0.05)
+    if not ctl.goto(np.array([start[0], start[1], zh]), Rg, grip=0.0):
+        ctl.line(np.array([start[0], start[1], zh]), Rg, vmax=P.v_free, grip=0.0)
     ctl.line(np.array([start[0], start[1], z]), Rg, vmax=P.v_near, grip=0.0)
     end = top + d * 0.05
-    ctl.line(np.array([end[0], end[1], z]), Rg, vmax=0.2, grip=0.0)
-    lift(ctl, 0.05, v=P.v_free)
-    ctl.hold(8, grip=1.0)
+    ctl.line(np.array([end[0], end[1], z]), Rg, vmax=0.35 if (p2f and light) else 0.2, grip=0.0)
+    lift(ctl, 0.03 if p2f else 0.05, v=P.v_free)
+    if p2f:
+        b = sc.env.part_body[name]
+        for _ in range(8):
+            ctl.hold(1, grip=1.0)
+            if abs(sc.pose(name)[1][2, 0]) <= 0.3 and np.linalg.norm(sc.env.data.cvel[b][3:]) < 0.02:
+                break
+    else:
+        ctl.hold(8, grip=1.0)
 
 
 def tilted_grasp_feasible(ctl: Ctl, part, head_xy: np.ndarray, d: np.ndarray) -> bool:
@@ -784,7 +805,8 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
     pg, Rg = cands[i]
     grasp(ctl, sc, name, pg, Rg, part.diameter, pre_open=0.02)
     p, Rn = ctl.cmd_pose()
-    ctl.line(p + np.array([0, 0, _ps(ctl, "lift_bolt", 0.05)]), Rn, vmax=P.v_near)
+    ctl.line(p + np.array([0, 0, _ps(ctl, "lift_bolt", 0.05)]), Rn,
+             vmax=P.v_free if (_ps(ctl, "p2_fast", False) and part.diameter < 0.024) else P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped on lift")
 
@@ -953,13 +975,135 @@ def insert_bolt(ctl: Ctl, sc: Scene, name: str, seat_id: str, on: str = "") -> N
             safe_retreat(ctl, 0.25)
 
 
+_P2_FAST_P = dict(
+    v_near=0.35,
+    v_contact=0.05,
+    w_bolt=1.8,
+    approach_h=0.035,
+    slow_zone=0.012,
+    close_steps=8,
+    open_steps=5,
+    clear=0.025,
+    pad_clear=0.020,
+    corner_tol=0.015,
+)
+_P2_FAST_PS = dict(
+    p2_fast=True,
+    box_safe=True,
+    direct_transit=True,
+    transit_blend=True,
+    rot_step=0.095,
+    rot_step_heavy=0.049,
+    str_tol_light=0.8,
+    v_seat_light=0.09,
+    bolt_pre_h_light=0.018,
+    bolt_high_h_light=0.030,
+    approach_above_dz=0.015,
+    corner_max_n=3,
+    grasp_settle=3,
+    lift_bolt=0.04,
+    lift_nut=0.035,
+    z_ups=(0.26, 0.32, 0.40, 0.48),
+    servo_high=30,
+    servo_high_tol=0.002,
+    servo_high_light=8,
+    servo_high_tol_light=0.003,
+    servo_pre=40,
+    servo_pre_tol=0.001,
+    servo_pre_light=10,
+    servo_pre_tol_light=0.0015,
+    sk_settle=10,
+    sk_settle_light=6,
+    rel_hold=2,
+    rel_hold_light=1,
+    back_out=0.04,
+    back_out_light=0.028,
+    retreat_z=0.25,
+    retreat_z_light=0.18,
+    nut_z_pad=0.028,
+    nut_settle=8,
+    retreat_dz=0.03,
+    topple_v=0.20,
+    top_hold=6,
+)
+
+
+_P2_FAST_P_HEAVY = {}
+_P2_FAST_PS_HEAVY = dict(
+    box_safe=True,
+    transit_blend_up=True,
+    lift_nut=0.035,
+    nut_z_pad=0.025,
+    nut_settle=6,
+    retreat_dz=0.03,
+    top_hold=4,
+)
+
+
+def _p2_fast_task(env) -> bool:
+    if os.environ.get("RC_P2_FAST", "0") != "1":
+        return False
+    goals = env.task.goals
+    if len(goals) != 2:
+        return False
+    shapes_seats = set()
+    for g in goals:
+        if g.pose or g.on or not g.seat:
+            return False
+        part = env._parts[g.part].part
+        seat = env.seats.get(g.seat)
+        if seat is None:
+            return False
+        shapes_seats.add((part.shape, seat.kind))
+    return shapes_seats == {("bolt", "hole_vertical"), ("nut", "hex_pocket")}
+
+
+def _p2_fast_enter(ctl: Ctl):
+    if not _p2_fast_task(ctl.env):
+        return None
+    light_bolt = all(
+        ctl.env._parts[g.part].part.diameter < 0.024
+        for g in ctl.env.task.goals
+        if ctl.env._parts[g.part].part.shape == "bolt"
+    )
+    p_ov = _P2_FAST_P if light_bolt else _P2_FAST_P_HEAVY
+    ps_ov = _P2_FAST_PS if light_bolt else _P2_FAST_PS_HEAVY
+    saved_p = {k: getattr(P, k) for k in p_ov}
+    saved_ps = getattr(ctl, "_ps", None)
+    for k, v in p_ov.items():
+        setattr(P, k, v)
+    merged = dict(ps_ov)
+    if saved_ps:
+        merged.update(saved_ps)
+    ctl._ps = merged
+    return saved_p, saved_ps
+
+
+def _p2_fast_exit(ctl: Ctl, token) -> None:
+    if token is None:
+        return
+    saved_p, saved_ps = token
+    for k, v in saved_p.items():
+        setattr(P, k, v)
+    ctl._ps = saved_ps
+
+
 def expert_bolt_and_nut(ctl: Ctl) -> None:
+    tok = _p2_fast_enter(ctl)
+    try:
+        _expert_bolt_and_nut_body(ctl)
+    finally:
+        _p2_fast_exit(ctl, tok)
+
+
+def _expert_bolt_and_nut_body(ctl: Ctl) -> None:
     env = ctl.env
     sc = Scene(env)
     goals = {g.part: g.seat for g in env.task.goals}
     bolt = next(n for n in goals if sc.part(n).shape == "bolt")
     nut = next(n for n in goals if sc.part(n).shape == "nut")
     goal_of = {g.part: g for g in env.task.goals}
+    p2f = _ps(ctl, "p2_fast", False)
 
     def met(n):
         return env._goal_ok(goal_of[n])
@@ -1088,7 +1232,10 @@ def pick_standing_side(ctl, sc, name):
     _, pg, rg = min(candidates, key=lambda c: c[0])
     ctl.phase(f"side shank {name}")
     grasp(ctl, sc, name, pg, rg, part.diameter, pre_open=0.02)
-    lift(ctl, 0.07, v=P.v_near)
+    if _ps(ctl, "p2_fast", False):
+        lift(ctl, 0.04, v=P.v_free)
+    else:
+        lift(ctl, 0.07, v=P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f"side grip lost {name}")
     return True
@@ -1975,6 +2122,14 @@ def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] 
     if _phase_search_enabled() and not getattr(ctl, "_in_search", False) and _ps_task_ok(ctl):
         _expert_phase_search(ctl, ordered=ordered, goal_order=goal_order)
         return
+    tok = _p2_fast_enter(ctl)
+    try:
+        _expert_generic_body(ctl, ordered=ordered, goal_order=goal_order)
+    finally:
+        _p2_fast_exit(ctl, tok)
+
+
+def _expert_generic_body(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] | None = None) -> None:
     env = ctl.env
     sc = Scene(env)
     goals = list(env.task.goals)
