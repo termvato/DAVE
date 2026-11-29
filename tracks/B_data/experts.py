@@ -1289,15 +1289,22 @@ def _eval_remaining(ctl: Ctl, sim, mode: str, cur_goal, rest_goals: list, params
         return dict(ok=False, steps=max_steps, quality=0.0, peak_force=999.0, peak_flange=9.9, timed_out=True)
     _copy_state_to_sim(ctl.env, sim, perturb_rng=perturb_rng, held_part=held_part)
     orig_step = sim.step
+    orig_speed = sim._box.speed
     peak_v = [0.0]
     timed_out = [False]
+
+    def _tracked_speed(data):
+        v = orig_speed(data)
+        if v > peak_v[0]:
+            peak_v[0] = v
+        return v
 
     def _step(action):
         if deadline is not None and _t.perf_counter() >= deadline:
             timed_out[0] = True
             raise EpisodeDone()
         res = orig_step(action)
-        v = sim._box.speed(sim.data)
+        v = orig_speed(sim.data)
         if v > peak_v[0]:
             peak_v[0] = v
         if (not res.done and (sim.step_count >= max_steps or peak_v[0] >= 0.52
@@ -1305,6 +1312,7 @@ def _eval_remaining(ctl: Ctl, sim, mode: str, cur_goal, rest_goals: list, params
             raise EpisodeDone()
         return res
 
+    sim._box.speed = _tracked_speed
     sim.step = _step
     sim_ctl = Ctl(sim, max_steps=max_steps)
     sim_ctl.grip = ctl.grip
@@ -1319,6 +1327,7 @@ def _eval_remaining(ctl: Ctl, sim, mode: str, cur_goal, rest_goals: list, params
         pass
     finally:
         sim.__dict__.pop("step", None)
+        sim._box.__dict__.pop("speed", None)
     res = sim_ctl.last
     stop = (getattr(res, "limits", None) or {}).get("protective_stop") if res is not None else None
     ok = bool(not timed_out[0] and res is not None and res.success and stop is None)
