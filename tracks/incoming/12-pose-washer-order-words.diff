@@ -1,0 +1,97 @@
+diff --git a/rcpolicy/task_parse.py b/rcpolicy/task_parse.py
+--- a/rcpolicy/task_parse.py
++++ b/rcpolicy/task_parse.py
+@@ -89,6 +89,15 @@
+     out = _parse(text)
+     if not out:
+         out = _parse_generic(text)  # no part word at all: "the object" / "the part"
++    if os.environ.get("RCP_STANDWORDS", "0") == "1" and _STAND_RE.search(text):
++        # final-pose wordings beyond stand / standing / upright: "head-down", "on its head", "so that it stands ..."
++        for m in out:
++            if m.get("dest") == "tray" and m.get("kind") in ("bolt", "any"):
++                m["standing"] = True
++    if os.environ.get("RCP_WASHERON", "0") == "1":
++        out = _washer_on_fallback(text, out)
++    if os.environ.get("RCP_ORDERWORDS", "0") == "1" and len(out) >= 2:
++        out = _order_words(text, out)
+     if excl:
+         out = [m for m in out if not any(m["kind"] == k and (mod is None or m.get("mod") == mod) and m["kind"] != "any"
+                                          and (mod is not None or m.get("mod") is None) for k, mod in excl)]
+@@ -107,6 +116,77 @@
+     return out
+ 
+ 
++# A bolt meant to end up standing on its head in the tray, said without the words stand / standing / upright
++# (parse_kw only knows those three). Phrase list, searched in the whole instruction; only tray goals of bolts use it.
++_STAND_RE = re.compile(
++    r"\b(?:stands?|stood|standing|upright|vertical(?:ly)?|upside[\s-]?down|invert(?:ed)?|head[\s-]?(?:down|first)|"
++    r"on\s+(?:its|the|his)\s+(?:head|end)|on\s+end|head\s+(?:at|on|to)\s+the\s+bottom|"
++    r"(?:shank|shaft|thread|threads|tip)\s+(?:pointing\s+|facing\s+)?up(?:ward|wards)?)\b", re.I)
++_WASHER_RE = re.compile(r"\b(?:washers?|rings?)\b", re.I)
++_BOLT_RE = re.compile(r"\b(?:bolts?|screws?)\b", re.I)
++
++
++# Order cues the two parsers do not know (they know then / first / after / before / finally / next / afterwards /
++# followed / second / last, and "once"). Any of these marks the task ordered, so the expert keeps the text's order
++# instead of sorting holes > pockets > tray > stacks (an ordered task counts nothing that is placed out of turn).
++_ORDER_RE = re.compile(
++    r"\b(?:afterward|lastly|subsequently|later|thereafter|in\s+(?:that|this)\s+order|in\s+the\s+order\s+(?:given|listed|stated|named)|"
++    r"start(?:ing)?\s+with|begin(?:ning)?\s+with|finish(?:ing)?\s+with|end(?:ing)?\s+with|as\s+soon\s+as|only\s+(?:when|after|once)|"
++    r"not\s+until|until|already)\b", re.I)
++# "do B <cue> A is done": the goal named second comes first
++_SECOND_FIRST_RE = re.compile(r"\b(?:as\s+soon\s+as|only\s+(?:when|after|once)|not\s+until|until)\b", re.I)
++_KIND_RE = {"bolt": re.compile(r"\b(?:bolts?|screws?)\b", re.I), "nut": re.compile(r"\bnuts?\b", re.I),
++            "washer": re.compile(r"\b(?:washers?|rings?)\b", re.I)}
++
++
++def _order_words(text: str, out: list[dict]) -> list[dict]:
++    """Mark the goals ordered on a cue from _ORDER_RE. With exactly two goals of different kinds, put the goal the
++    text wants first in front: a second-first cue between the two part words ("the bolt ... as soon as the nut
++    ..."), or the part named just before "already" ("with the nut already seated, insert the bolt")."""
++    if not _ORDER_RE.search(text):
++        return out
++    out = [dict(m, ordered=True) for m in out]
++    if len(out) != 2 or out[0].get("kind") == out[1].get("kind"):
++        return out
++    pos = {}
++    for m in out:
++        r = _KIND_RE.get(m.get("kind"))
++        hit = r.search(text) if r else None
++        if hit is None:
++            return out
++        pos[m["kind"]] = hit.start()
++    named = sorted(pos, key=pos.get)  # kinds in the order the text names them
++    first = None
++    c = _SECOND_FIRST_RE.search(text)
++    if c is not None and pos[named[0]] < c.start() < pos[named[1]]:
++        first = named[1]
++    a = re.search(r"\balready\b", text, flags=re.I)
++    if first is None and a is not None:
++        before = [k for k in named if pos[k] < a.start()]
++        if before:
++            first = before[-1]
++    if first is not None and out[0].get("kind") != first:
++        out = [out[1], out[0]]
++    return out
++
++
++def _washer_on_fallback(text: str, out: list[dict]) -> list[dict]:
++    """An instruction that names only a washer and a bolt and no hole, pocket or tray can only mean the washer
++    round the standing bolt's shank. Used when the parsers give no goal ("Ring the bolt with the washer.") or only
++    a bolt-through goal with no hole to go through ("Pass the bolt's shank through the washer.")."""
++    toks = re.findall(r"[a-z0-9]+", text.lower())
++    if not (_WASHER_RE.search(text) and _BOLT_RE.search(text)):
++        return out
++    if any(w in TRAY_WORDS or w in HOLE_WORDS or w in POCKET_WORDS for w in toks) or "nut" in toks or "nuts" in toks:
++        return out
++    if any(w in KEEP_VERBS for w in toks):
++        return out
++    only_through = bool(out) and all(m.get("dest") == "through" for m in out)
++    if out and not only_through:
++        return out
++    return [dict(kind="washer", mod=None, idx=0, count=1, dest="on", on_kind="bolt", standing=False, ordered=False)]
++
++
+ def _parse_generic(text: str) -> list[dict]:
+     """Fallback for an instruction with no part word: a singular generic noun is ONE any-kind mention.
+     Tray, hole and pocket destinations only; for a hole or pocket the seat is the chosen part's own (resolve)."""
