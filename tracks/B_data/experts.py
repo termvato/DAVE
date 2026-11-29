@@ -1318,6 +1318,9 @@ def _eval_remaining(ctl: Ctl, sim, mode: str, cur_goal, rest_goals: list, params
     sim_ctl.grip = ctl.grip
     sim_ctl._in_search = True
     sim_ctl._deadline = deadline
+    had_cp = "_c_checkpoints" in globals()
+    saved_cp = globals().get("_c_checkpoints", True)
+    globals()["_c_checkpoints"] = False
     try:
         with _UseParams(sim_ctl, params):
             _run_remaining_in_ctl(sim_ctl, Scene(sim), mode, cur_goal, rest_goals)
@@ -1326,6 +1329,10 @@ def _eval_remaining(ctl: Ctl, sim, mode: str, cur_goal, rest_goals: list, params
     except Exception:
         pass
     finally:
+        if had_cp:
+            globals()["_c_checkpoints"] = saved_cp
+        else:
+            globals().pop("_c_checkpoints", None)
         sim.__dict__.pop("step", None)
         sim._box.__dict__.pop("speed", None)
     res = sim_ctl.last
