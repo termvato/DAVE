@@ -32,6 +32,12 @@ FRAMES = tuple((np.array(pos), _rot(quat)) for pos, quat in CHAIN)
 PLANES = ((2, -0.20, 1), (1, 0.45, -1), (1, -0.60, 1), (0, -0.50, 1), (0, 0.95, -1))
 
 
+# The box also limits two joints (arm_limits.JOINT_RANGES): joint 1 within a quarter turn of its home angle,
+# joint 3 between -160 and -30 degrees. index -> (low, high) in radians.
+JOINT_RANGES = {0: (-2.932028 - np.radians(90.0), -2.932028 + np.radians(90.0)),
+                2: (float(np.radians(-160.0)), float(np.radians(-30.0)))}
+
+
 def origins(q: np.ndarray) -> np.ndarray:
     """The six joint origins in the arm's base frame, metres (rows); the last one is also the flange."""
     p, r, out = np.zeros(3), np.diag([-1.0, -1.0, 1.0]), []  # base_link_inertia: half a turn about the vertical

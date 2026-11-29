@@ -424,7 +424,11 @@ def test_policy_flange_kinematics_match_the_engine(seed: int) -> None:
     ours = [ur_fk.flange(q) for q in qs]
     for i in range(1, len(qs)):
         assert abs(np.linalg.norm(ours[i] - ours[0]) - np.linalg.norm(theirs[i] - theirs[0])) < 1e-6
-    from rc_engine.arm_limits import SafetyBox, box_margin
+    from rc_engine.arm_limits import JOINT_RANGES, SafetyBox, box_margin
+    from rc_engine.arm_limits import SAFETY_PLANES as PLANES_CHECK
+
+    assert {i: tuple(r) for i, r in JOINT_RANGES.values()} == ur_fk.JOINT_RANGES  # J1 and J3 limits of the box
+    assert sorted(PLANES_CHECK.values()) == sorted(ur_fk.PLANES)
 
     box = SafetyBox(m)
     for q in qs:  # the safety box margin of the wrapper equals the engine's

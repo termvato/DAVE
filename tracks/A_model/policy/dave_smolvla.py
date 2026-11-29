@@ -23,7 +23,7 @@ import numpy as np
 
 from rc_sdk.policy import Policy
 
-from .ur_fk import box_margin, flange
+from .ur_fk import JOINT_RANGES, box_margin, flange
 
 HOME_Q = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307], dtype=np.float64)
 MAX_D = 0.05
@@ -55,6 +55,7 @@ FLANGE_VMAX = float(os.environ.get("DAVE_FLANGE_VMAX", "0.40"))  # m/s
 FLANGE_LEAD = float(os.environ.get("DAVE_FLANGE_LEAD", "0.04"))  # m
 SERVO_GAIN = 0.4
 BOX_CLEAR = 0.02  # m: a step that would bring a joint origin closer than this to the safety box is not taken
+JOINT_CLEAR = float(np.radians(2.0))  # joints 1 and 3 stay this far inside the box's joint limits
 REL_MANUAL = False  # model predicts joints relative to the observed joints (ACT/SmolVLA trained with relative="manual")
 # Training-set phrasings (organisers' dataset task strings). Public tasks are mapped onto them; hidden tasks get the
 # instruction they come with.
@@ -251,6 +252,8 @@ class DaveSmolVLA(Policy):
         for i in range(n):
             d = np.clip(a[i, :6] - tgt, -MAX_D, MAX_D)
             d = np.clip(tgt + d, -LIMITS, LIMITS) - tgt
+            for j, (lo, hi) in JOINT_RANGES.items():  # the box's own joint limits (a step outside is a stop)
+                d[j] = float(np.clip(tgt[j] + d[j], min(lo + JOINT_CLEAR, tgt[j]), max(hi - JOINT_CLEAR, tgt[j]))) - tgt[j]
             here = flange(tgt)
             dist = float(np.linalg.norm(flange(tgt + d) - here))
             if dist > FLANGE_VMAX * DT:
