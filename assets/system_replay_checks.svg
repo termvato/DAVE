@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1084 206" width="1084" height="206" role="img" aria-label="How a plan is replayed: chunks of 16 steps in free motion, 4 steps near contact, a comparison with the twin after every chunk and a grasp check 8 steps after the gripper closes.">
+<title>How a plan is replayed: chunks of 16 steps in free motion, 4 steps near contact, a comparison with the twin after every chunk and a grasp check 8 steps after the gripper closes.</title>
+<style>svg{--d-bg:#f4f6f8;--d-panel:#ffffff;--d-panel2:#e7edf3;--d-fg:#18212b;--d-muted:#586675;--d-line:#c0cad5;--d-accent:#bd3f0b;--d-accentsoft:#fde6d8;--d-learn:#0d6b67;--d-learnsoft:#d8f0ed;--d-head:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;--d-body:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;--d-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}@media (prefers-color-scheme:dark){svg{--d-bg:#12161b;--d-panel:#1a2027;--d-panel2:#232c36;--d-fg:#e6ebf0;--d-muted:#9aa7b4;--d-line:#3b4653;--d-accent:#ff9f5a;--d-accentsoft:#4a2a16;--d-learn:#5fd4c8;--d-learnsoft:#143a37}}.d-bg{fill:var(--d-bg)}.d-box{fill:var(--d-panel);stroke:var(--d-line);stroke-width:1.2}.d-eval{fill:var(--d-panel2);stroke:var(--d-line);stroke-width:1.2}.d-bound{fill:none;stroke:var(--d-muted);stroke-width:1.2;stroke-dasharray:6 5}.d-t{fill:var(--d-fg);font-family:var(--d-head);font-size:14px;font-weight:600}.d-n{fill:var(--d-muted);font-family:var(--d-head);font-size:14px;font-weight:600}.d-l{fill:var(--d-fg);font-family:var(--d-body);font-size:11.5px}.d-s{fill:var(--d-muted);font-family:var(--d-body);font-size:11px}.d-m{fill:var(--d-muted);font-family:var(--d-mono);font-size:10.5px}.d-a{fill:none;stroke:var(--d-fg);stroke-width:1.5}.d-ah{fill:var(--d-fg)}.d-dash{fill:none;stroke:var(--d-muted);stroke-width:1.2;stroke-dasharray:3 4}.d-loop{fill:none;stroke:var(--d-accent);stroke-width:2.2}.d-ahl{fill:var(--d-accent)}.d-lt{fill:var(--d-accent);font-family:var(--d-body);font-size:12px;font-weight:600}.d-pill{fill:var(--d-learnsoft);stroke:var(--d-learn);stroke-width:1}.d-pt{fill:var(--d-learn);font-family:var(--d-body);font-size:10.5px;font-weight:600}.d-free{fill:var(--d-panel);stroke:var(--d-line);stroke-width:1.2}.d-guard{fill:var(--d-accentsoft);stroke:var(--d-accent);stroke-width:1.2}.d-tick{stroke:var(--d-fg);stroke-width:1.2}.d-chk{fill:var(--d-accent);stroke:none}</style>
+<rect class="d-bg" x="0" y="0" width="1084" height="206"/>
+<text class="d-s" x="22" y="24">Example plan for one part: 192 steps = 9.6 s. Phase lengths are made up; the chunk and check positions follow the code's rule.</text>
+<rect class="d-free" x="22.0" y="66" width="238.3" height="34"/>
+<rect class="d-guard" x="260.3" y="66" width="65.0" height="34"/>
+<rect class="d-free" x="325.3" y="66" width="270.8" height="34"/>
+<rect class="d-guard" x="596.2" y="66" width="303.3" height="34"/>
+<rect class="d-free" x="899.5" y="66" width="162.5" height="34"/>
+<text class="d-l" x="141.2" y="57" text-anchor="middle">approach</text>
+<text class="d-l" x="292.8" y="57" text-anchor="middle">descend</text>
+<line class="d-dash" x1="260.3" y1="62" x2="260.3" y2="100"/>
+<text class="d-l" x="352.4" y="57" text-anchor="middle">close</text>
+<line class="d-dash" x1="325.3" y1="62" x2="325.3" y2="100"/>
+<text class="d-l" x="542.0" y="57" text-anchor="middle">transit</text>
+<line class="d-dash" x1="379.5" y1="62" x2="379.5" y2="100"/>
+<text class="d-l" x="780.3" y="57" text-anchor="middle">insert</text>
+<line class="d-dash" x1="704.5" y1="62" x2="704.5" y2="100"/>
+<text class="d-l" x="877.8" y="57" text-anchor="middle">release</text>
+<line class="d-dash" x1="856.2" y1="62" x2="856.2" y2="100"/>
+<text class="d-l" x="980.8" y="57" text-anchor="middle">retreat</text>
+<line class="d-dash" x1="899.5" y1="62" x2="899.5" y2="100"/>
+<line class="d-tick" x1="108.7" y1="100" x2="108.7" y2="112"/>
+<line class="d-tick" x1="195.3" y1="100" x2="195.3" y2="112"/>
+<line class="d-tick" x1="217.0" y1="100" x2="217.0" y2="112"/>
+<line class="d-tick" x1="238.7" y1="100" x2="238.7" y2="112"/>
+<line class="d-tick" x1="260.3" y1="100" x2="260.3" y2="112"/>
+<line class="d-tick" x1="282.0" y1="100" x2="282.0" y2="112"/>
+<line class="d-tick" x1="303.7" y1="100" x2="303.7" y2="112"/>
+<line class="d-tick" x1="325.3" y1="100" x2="325.3" y2="112"/>
+<line class="d-tick" x1="368.7" y1="100" x2="368.7" y2="112"/>
+<line class="d-tick" x1="455.3" y1="100" x2="455.3" y2="112"/>
+<line class="d-tick" x1="542.0" y1="100" x2="542.0" y2="112"/>
+<line class="d-tick" x1="563.7" y1="100" x2="563.7" y2="112"/>
+<line class="d-tick" x1="585.3" y1="100" x2="585.3" y2="112"/>
+<line class="d-tick" x1="607.0" y1="100" x2="607.0" y2="112"/>
+<line class="d-tick" x1="628.7" y1="100" x2="628.7" y2="112"/>
+<line class="d-tick" x1="650.3" y1="100" x2="650.3" y2="112"/>
+<line class="d-tick" x1="672.0" y1="100" x2="672.0" y2="112"/>
+<line class="d-tick" x1="693.7" y1="100" x2="693.7" y2="112"/>
+<line class="d-tick" x1="715.3" y1="100" x2="715.3" y2="112"/>
+<line class="d-tick" x1="737.0" y1="100" x2="737.0" y2="112"/>
+<line class="d-tick" x1="758.7" y1="100" x2="758.7" y2="112"/>
+<line class="d-tick" x1="780.3" y1="100" x2="780.3" y2="112"/>
+<line class="d-tick" x1="802.0" y1="100" x2="802.0" y2="112"/>
+<line class="d-tick" x1="823.7" y1="100" x2="823.7" y2="112"/>
+<line class="d-tick" x1="845.3" y1="100" x2="845.3" y2="112"/>
+<line class="d-tick" x1="867.0" y1="100" x2="867.0" y2="112"/>
+<line class="d-tick" x1="888.7" y1="100" x2="888.7" y2="112"/>
+<line class="d-tick" x1="910.3" y1="100" x2="910.3" y2="112"/>
+<line class="d-tick" x1="997.0" y1="100" x2="997.0" y2="112"/>
+<line class="d-tick" x1="1062.0" y1="100" x2="1062.0" y2="112"/>
+<text class="d-s" x="108.7" y="130" text-anchor="middle">16 steps per chunk</text>
+<text class="d-s" x="747.8" y="130" text-anchor="middle">near contact (tinted): 4 steps per chunk, tighter joint limit</text>
+<path class="d-chk" d="M368.7,99 l7,7 l-7,7 l-7,-7 z"/>
+<line class="d-dash" x1="368.7" y1="114" x2="368.7" y2="152"/>
+<text class="d-lt" x="360.7" y="168">grasp check, 8 steps after closing: did the gripper stop on a part, or close on air?</text>
+<text class="d-s" x="1062" y="168" text-anchor="end">each tick = one comparison with the twin</text>
+</svg>

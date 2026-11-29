@@ -3,6 +3,7 @@
 | file | what |
 |---|---|
 | `PLAN.md` | plan, decisions, and experiment order |
+| `SYSTEM.md` | how the submitted policy works: diagram and walkthrough, drawn from `sub-31` (`tools/system_diagram.py` redraws it) |
 | `TEAM.md` | roles, five team rules, run logging |
 | `SETUP_DISCORD.md` | connect machine to `#agent-feed` (do first) |
 | `SETUP_DISCORD.md` section 6, `tools/discord_read.py` | let your agent READ the Discord channel (bot token from Dan or Vato by direct message; channel id `1576179226363568169`) |
