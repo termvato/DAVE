@@ -1583,9 +1583,9 @@ def _expert_phase_search(ctl: Ctl, ordered: bool | None = None, goal_order: list
                     needs_place = _pick_goal(ctl, sc, goal)
                 if needs_place:
                     # After-grasp phase boundary
-                    _, place_params = _search_boundary(
+                    _, cur_params = _search_boundary(
                         ctl, sc, "place", goal, rem, ordered, cur_params, max(1, 2 * len(rem) + 1))
-                    with _UseParams(ctl, place_params):
+                    with _UseParams(ctl, cur_params):
                         _place_goal(ctl, sc, goal)
                         gs_max = int(_ps(ctl, "goal_settle", 25))
                         b = env.part_body[goal.part]
