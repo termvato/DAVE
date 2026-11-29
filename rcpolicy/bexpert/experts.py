@@ -129,7 +129,7 @@ def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarr
     descend_slow(ctl, p_grasp, R_grasp, _6)
     ctl.settle(tol=0.003, max_n=6)
     ctl.phase(f'close {name}')
-    ctl.hold(P.close_steps, grip=0.0)
+    ctl.hold(_rh('RCP_REALCLOSE', P.close_steps), grip=0.0)
     _5 = ctl.env._obs().gripper if False else gripper_meas(ctl)
     if _5 < 0.08:
         raise ExpertFailure(f'empty grasp on {name} (gripper {_5:.3f})')
@@ -178,8 +178,14 @@ def safe_retreat(ctl: Ctl, z: float=0.3) -> None:
         q, err = ctl.kin.ik(np.array([p[0], p[1], max(z, p[2])]), topdown_R(cur_yaw(ctl)), ctl.q, iters=200)
         ctl.joint_move(q)
 
+def _rh(key: str, base: int) -> int:
+    try:
+        return max(int(base), int(os.environ.get(key, '0') or 0))
+    except ValueError:
+        return int(base)
+
 def release(ctl: Ctl, width_open: float=0.6) -> None:
-    ctl.hold(P.open_steps, grip=width_open)
+    ctl.hold(_rh('RCP_REALOPEN', P.open_steps), grip=width_open)
 
 def retreat(ctl: Ctl, dz: float=0.06) -> None:
     p, _ib = ctl.cmd_pose()
