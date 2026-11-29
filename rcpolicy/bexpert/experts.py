@@ -852,9 +852,10 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
     p_now, R_now = ctl.cmd_pose()
     ctl.line(np.array([p_now[0], p_now[1], max(p_now[2], P.z_safe)]), R_now, vmax=P.v_free)
     high = pg + np.array([0, 0, 0.06])
-    if not ctl.goto(high, Rg, check_parts=False, ignore=('pad',), step=0.02):
+    stand_step = float(os.environ.get('SK_STANDSTEP', '0.02'))
+    if not ctl.goto(high, Rg, check_parts=False, ignore=('pad',), step=stand_step):
         top = np.array([high[0], high[1], max(0.4, high[2])])
-        if not ctl.goto(top, Rg, check_parts=False, ignore=('pad',), step=0.02):
+        if not ctl.goto(top, Rg, check_parts=False, ignore=('pad',), step=stand_step):
             ctl.line(top, Rg, vmax=P.v_free, wmax=0.6)
         ctl.line(high, Rg, vmax=P.v_near)
     ctl.settle(tol=0.003, max_n=12)

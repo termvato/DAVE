@@ -1,4 +1,5 @@
 from __future__ import annotations
+import os
 import math
 import mujoco
 import numpy as np
@@ -74,6 +75,8 @@ class Robot:
 
     def set_real_camera(self, on: bool) -> None:
         self.real_cam = bool(on)
+        if self.real_cam:
+            os.environ['SK_STANDSTEP'] = '0.02'
         self.K_wrist = (self._K_real if self.real_cam else self._K_model).copy()
 
     def fk(self, q) -> None:

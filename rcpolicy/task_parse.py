@@ -61,6 +61,10 @@ def parse(instruction: str) -> list[dict]:
         out = _washer_on_fallback(text, out)
     if os.environ.get('RCP_WORDFIX', '0') == '1' and len(out) >= 2:
         out = _order_words(text, out)
+    if os.environ.get('RCP_WORDFIX', '0') == '1':
+        for m in out:
+            if m.get('dest') == 'on' and m.get('on_mod') is None:
+                m['on_mod'] = _on_bolt_words(text)
     if excl:
         out = [m for m in out if not any((m['kind'] == k and (mod is None or m.get('mod') == mod) and (m['kind'] != 'any') and (mod is not None or m.get('mod') is None) for k, mod in excl))]
         for m in out:
@@ -107,6 +111,57 @@ def _order_words(text: str, out: list[dict]) -> list[dict]:
     if first is not None and out[0].get('kind') != first:
         out = [out[1], out[0]]
     return out
+_ON_BOLT_RE = re.compile('\\b(?:on\\s+top\\s+of|onto|on|over|around|atop|down)\\s+(?:the\\s+|that\\s+|a\\s+)?((?:[a-z0-9]+[\\s-]+){0,3}?)(?:bolts?|screws?)\\b([^.;]{0,60})', re.I)
+
+def _on_bolt_words(text: str):
+    t = re.sub('\\bm(\\d+)\\s*x\\s*\\d+', 'm\\1', text.lower())
+    hit = _ON_BOLT_RE.search(t)
+    if hit is None:
+        return None
+    pre = re.findall('[a-z0-9]+', hit.group(1))
+    post = hit.group(2)
+    ptoks = re.findall('[a-z0-9]+', post)
+    if ptoks[:2] == ['of', 'the'] or ptoks[:1] == ['of']:
+        pass
+    for w in pre:
+        if w in SMALL:
+            return 'small'
+        if w in LARGE:
+            return 'large'
+        if w in MID:
+            return 'mid'
+        if w in SIZE_WORDS and SIZE_WORDS[w] in (16, 24, 30):
+            return SIZE_WORDS[w]
+    if any((w in ('standing', 'upright', 'vertical') for w in pre)) or re.search('\\b(?:that|which)\\s+(?:is\\s+)?(?:standing|upright|stands)\\b', post):
+        return 'standing'
+    m = re.search('\\b(nearer|nearest|closer|closest|next|farther|farthest|further|furthest)\\s+(?:to\\s+|from\\s+)?(?:the\\s+)?(tray|robot|arm|fixture|block)\\b', post)
+    if m:
+        ref = {'arm': 'robot', 'block': 'fixture'}.get(m.group(2), m.group(2))
+        return ('far_' if m.group(1).startswith(('far', 'fur')) else 'near_') + ref
+    return None
+
+def on_base(mention: dict, parts: dict, fixture=None):
+    bolts = [n for n, p in parts.items() if p.part_id in G.KIT and G.KIT[p.part_id]['shape'] == 'bolt']
+    om = mention.get('on_mod')
+    if not bolts or om is None:
+        return None
+    if om == 'standing':
+        st = [n for n in bolts if parts[n].extra.get('pose') == 'standing']
+        return st[0] if len(st) == 1 else None
+    if om in ('small', 'large', 'mid'):
+        srt = sorted(bolts, key=lambda n: _size(parts[n].part_id))
+        sizes = [_size(parts[n].part_id) for n in srt]
+        if len(srt) > 1 and len(set(sizes)) == 1:
+            return None
+        return srt[0] if om == 'small' else srt[-1] if om == 'large' else srt[len(srt) // 2]
+    if isinstance(om, int):
+        return min(bolts, key=lambda n: abs(int(re.findall('m(\\d+)', parts[n].part_id)[0]) - om))
+    if isinstance(om, str) and om.split('_')[0] in ('near', 'far') and (fixture is not None):
+        ref = om.split('_', 1)[1]
+        t = G.seats(fixture)['tray'].xy if ref == 'tray' else np.zeros(2) if ref == 'robot' else np.array(fixture[:2])
+        srt = sorted(bolts, key=lambda n: float(np.linalg.norm(np.asarray(parts[n].pos[:2]) - np.asarray(t))))
+        return srt[0] if om.startswith('near') else srt[-1]
+    return None
 
 def scene_fallback(parts: dict) -> list[tuple[str, str]]:
     shape = {n: G.KIT[p.part_id]['shape'] for n, p in parts.items() if p.part_id in G.TARGET_PARTS}
