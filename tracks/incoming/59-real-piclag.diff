@@ -1,0 +1,36 @@
+--- a/rcpolicy/perception.py
++++ b/rcpolicy/perception.py
+@@ -449,6 +449,13 @@
+             out.add(_rd + ':washer')
+     return (out, fx)
+ 
++def pic_q(obs: dict) -> np.ndarray:
++    q = np.array(obs['proprio']['joint_pos'], float)
++    n = float(os.environ.get('RCP_PICLAG', '0') or 0)
++    if n > 0:
++        q = q - n * 0.05 * np.array(obs['proprio'].get('joint_vel') or [0.0] * 6, float)
++    return q
++
+ def get_image(obs: dict, cam: str, goal: bool=False) -> np.ndarray:
+     _ud = 'goal_np' if goal else 'images_np'
+     if _ud in obs and cam in obs[_ud]:
+@@ -549,7 +556,7 @@
+             return (fixture, None)
+ 
+     def look(self, obs):
+-        q = np.array(obs['proprio']['joint_pos'])
++        q = pic_q(obs)
+         img = get_image(obs, 'wrist')
+         _yd = self.seg(img)
+         _xd, _wd = self.robot.wrist_cam(q)
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -119,7 +119,7 @@
+         out, self.buf = (self.buf[:_a], self.buf[_a:])
+         return out
+     act_time = 0.0
+-    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_RETIME=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8'
++    REAL_FLAGS_DEFAULT = 'RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_RETIME=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_PICLAG=1'
+     TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1;bolt_to_tray:RCP_RETIME=1;2:RCP_RETIME=1'
+ 
+     def _apply_task_flags(self, task_id) -> None:
