@@ -231,7 +231,7 @@ function drawEval(k, showF) {  // k from 0 (plain mean) to 1 (calibrated), in th
   formula(pa * (1 - pc), 0, [['x', 1], [' = '], ['\u03bc', 1], [' \u2212 '], ['\u03c3', 1]]);
   formula(pc, 0, [['x', 1], [' = \u2212 8.67 + 1.179 \u00d7 ('], ['\u03bc', 1], [' \u2212 '], ['\u03c3', 1], [')']]);
   /* the forecast shows only once the calibration animation has finished, so its label never overlaps the step labels */
-  if (showF && k >= 1) { const F = DATA.forecast; svg('circle', { cx: X(F.pred), cy: Y(F.judged), r: 9, fill: '#d11f1f', stroke: INK, 'stroke-width': 1.3 }, c); svg('text', { x: X(F.pred) - 14, y: Y(F.judged) + 4, 'font-size': 11, 'text-anchor': 'end', style: 'fill:#d11f1f' }, c).textContent = `${F.build}: forecast ${F.pred}, judged ${F.judged}, error 0.00`; }
+  if (showF && k >= 1) { const F = DATA.forecast; svg('circle', { cx: X(F.pred), cy: Y(F.judged), r: 9, fill: '#c9562f', stroke: INK, 'stroke-width': 1.3 }, c); svg('text', { x: X(F.pred) - 14, y: Y(F.judged) + 4, 'font-size': 11, 'text-anchor': 'end', style: 'fill:#c9562f' }, c).textContent = `${F.build}: forecast ${F.pred}, judged ${F.judged}, error 0.00`; }
 }
 hooks['s-eval'] = {
   enter() { this.k = 0; drawEval(0, false); },
