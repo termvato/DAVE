@@ -531,7 +531,8 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
             ctl.servo(q_high, tol=sh_tol, max_n=sh)
     off = ctl.env.target - q_high
     qs = ctl.plan_line(pre, Rg, q0=q_high)
-    ctl.follow([q + off for q in qs], vmax=X.P.v_near if light else min(X.P.v_near, 0.25))
+    ctl.follow([q + off for q in qs],
+               vmax=min(X.P.v_near, 0.25) if (not light and _ps(ctl, "p2_fast", False)) else X.P.v_near)
     q_pre = qs[-1]
     if b30_fix:
         ctl.servo(q_pre, tol=0.0025, max_n=8)

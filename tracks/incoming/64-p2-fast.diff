@@ -273,7 +273,7 @@ index 2e50046..e75a613 100644
      sc = Scene(env)
      goals = list(env.task.goals)
 diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
-index 83c72ed..7094ef4 100644
+index 83c72ed..547a3e5 100644
 --- a/rcpolicy/bexpert/skills.py
 +++ b/rcpolicy/bexpert/skills.py
 @@ -78,6 +78,15 @@ def _ps(ctl: Ctl, key: str, default):
@@ -499,7 +499,7 @@ index 83c72ed..7094ef4 100644
          high2 = pre2 + np.array([0, 0, high_h])
          if X.feasible(ctl, high2, Rg2, q_high) is None or X.feasible(ctl, pre2, Rg2, q_high) is None:
              break
-@@ -451,17 +528,18 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+@@ -451,17 +528,19 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
          ctl.line(high, Rg, vmax=X.P.v_near, wmax=X.P.w_bolt)
          q_high = ctl.q
          if sh > 0:
@@ -508,7 +508,8 @@ index 83c72ed..7094ef4 100644
      off = ctl.env.target - q_high
      qs = ctl.plan_line(pre, Rg, q0=q_high)
 -    ctl.follow([q + off for q in qs], vmax=X.P.v_near)
-+    ctl.follow([q + off for q in qs], vmax=X.P.v_near if light else min(X.P.v_near, 0.25))
++    ctl.follow([q + off for q in qs],
++               vmax=min(X.P.v_near, 0.25) if (not light and _ps(ctl, "p2_fast", False)) else X.P.v_near)
      q_pre = qs[-1]
      if b30_fix:
          ctl.servo(q_pre, tol=0.0025, max_n=8)
@@ -522,7 +523,7 @@ index 83c72ed..7094ef4 100644
      if not X.holding(ctl, name):
          raise ExpertFailure(f"{name} dropped in transit")
      p_l2, R_l2 = X.in_hand(ctl, sc, name)
-@@ -471,10 +549,21 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+@@ -471,10 +550,21 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
          err *= 0.012 / np.linalg.norm(err)
      ctl.phase(f"insert {name}")
      if os.environ.get("SK_GUARD", "1") == "1":
@@ -548,7 +549,7 @@ index 83c72ed..7094ef4 100644
      else:
          qs = ctl.plan_line(pg + err, Rg, q0=q_pre)
          off = ctl.env.target - q_pre
-@@ -490,15 +579,16 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+@@ -490,15 +580,16 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
              ctl.servo(ctl.q, tol=0.0008, max_n=10)
      ctl.phase(f"release {name}")
      soft_release(ctl, 0.5)
@@ -568,7 +569,7 @@ index 83c72ed..7094ef4 100644
  
  
  def bolt_axis_offset(sc, name: str, seat) -> float:
-@@ -602,12 +692,23 @@ def topple_nut(ctl: Ctl, sc, name: str) -> None:
+@@ -602,12 +693,23 @@ def topple_nut(ctl: Ctl, sc, name: str) -> None:
          start = pos - n * (0.5 * part.thickness + 0.012)
          gz = tip_z + X.tip_depth(0.0)
          ctl.phase(f"topple {name}")
