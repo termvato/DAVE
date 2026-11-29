@@ -358,3 +358,7 @@ html { font-size: 1.111vw; }
 #tree .node.wide .n-i { width: 2.4vw; height: 2.4vw; } #tree .node.wide { padding: 0 1.1vw; gap: .8vw; }
 #tree .node .n-t b { color: #1f1e1d; }
 #s-comms .ag, [data-theme="anthropic"] #s-comms .card b .ag { color: var(--accent2); font-weight: 650; }
+/* body text is sans; the serif is kept only for the subtitle under the very large titles */
+:root, [data-theme="anthropic"] { --serif: "Tiempos Text", "Source Serif 4", Georgia, serif; --body: "Styrene A", "Styrene B", "Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+[data-theme="anthropic"] .sub, .sub { font-family: var(--serif); font-style: italic; }
+[data-theme="anthropic"] .card { font-weight: 400; line-height: 1.42; } [data-theme="anthropic"] .card b { font-weight: 700; }
