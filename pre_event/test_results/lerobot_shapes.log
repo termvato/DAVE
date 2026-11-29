@@ -1,12 +1,0 @@
-/home/termvato/VatoLabs/reality-check-hack/.venv/lib/python3.12/site-packages/peft/import_utils.py:52: FutureWarning: Support for Transformers < 5.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have Transformers 5.5.4. Please upgrade to Transformers >= 5.6.
-  warnings.warn(
-`torch_dtype` is deprecated! Use `dtype` instead!
-Loading  HuggingFaceTB/SmolVLM2-500M-Video-Instruct weights ...
-Loading weights:   0%|          | 0/489 [00:00<?, ?it/s]Loading weights: 100%|██████████| 489/489 [00:00<00:00, 5179.49it/s]
-Reducing the number of VLM layers to 16 ...
-loaded lerobot/smolvla_base in 6.0 s; image keys ['observation.images.camera1', 'observation.images.camera2', 'observation.images.camera3'], state dim 6, horizon 50
-chunk targets (50, 6) float64, gripper (50,) (NaN = no gripper output: True), finite True, CPU latency [7.08, 7.19, 7.29] s
-first target row: [-2.409, -0.853, -1.612, -0.497, 1.341, -1.275]
-step 0: reply 1 action(s), delta [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-step 1: reply 1 action(s), delta [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-step 2: reply 1 action(s), delta [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]

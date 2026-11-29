@@ -1,6 +1,0 @@
-== P1_nut_peg: --kind nut --scenarios nut_flat --task place --fixture peg --num_envs 32 --num_batches 2
-   62 / 64 first-try 62 fails {'not_seated': 2} median t 8.45 by_scen {'nut_flat': '62/64'} by_size {'M16': '23/24', 'M20': '23/24', 'M24': '16/16'} xy 1.42 eps/h 7958.9
-== P2_nut_hex: --kind nut --scenarios nut_flat --task place --fixture hex --num_envs 32 --num_batches 2
-   64 / 64 first-try 64 fails {} median t 7.8 by_scen {'nut_flat': '64/64'} by_size {'M16': '24/24', 'M20': '24/24', 'M24': '16/16'} xy 1.36 eps/h 11559.2
-== P3_washer_peg: --kind washer --sizes M16,M20,M24 --scenarios washer_flat --task place --fixture peg --num_envs 32 --num_batches 2
-   15 / 64 first-try 11 fails {'fail_after_retries': 49} median t 8.1 by_scen {'washer_flat': '15/64'} by_size {'M16': '15/24', 'M20': '0/24', 'M24': '0/16'} xy 1.46 eps/h 9402.3
