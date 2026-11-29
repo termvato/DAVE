@@ -198,17 +198,19 @@ def main():
     for task in args.tasks:
         path = next((p / f"{task}.json" for p in [*PACKS, *extra] if (p / f"{task}.json").is_file()), None)
         if path is None and task not in {"bolt_to_tray", "bolt_and_nut_to_fixture"}:
-            parser.error(f"task {task} not found; set RC_EXTRA_PACKS to its pack directory")
+            print(f"warning: skipping task {task}; set RC_EXTRA_PACKS to its pack directory", file=sys.stderr)
+            continue
         paths.append(path or Path(task))
     batches = [(path, range(start, min(start + 4, args.seeds)))
                for start in range(0, args.seeds, 4) for path in paths]
     rows = []
-    with multiprocessing.get_context("spawn").Pool(args.workers, initializer=init_worker) as pool:
-        for group in pool.imap_unordered(run_batch, batches):
-            rows.extend(group)
+    if batches:
+        with multiprocessing.get_context("spawn").Pool(args.workers, initializer=init_worker) as pool:
+            for group in pool.imap_unordered(run_batch, batches):
+                rows.extend(group)
     rows.sort(key=lambda r: (args.tasks.index(r["task"]), r["seed"]))
     args.out.write_text(json.dumps(rows, indent=2) + "\n")
-    summarize(args.tasks, rows)
+    summarize([path.stem for path in paths], rows)
 
 
 if __name__ == "__main__":
