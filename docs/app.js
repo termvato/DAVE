@@ -215,8 +215,9 @@ function drawEval(k, showF) {  // k = 0 plain averages, 1 after subtracting sigm
   const scatter = Math.sqrt(xs.reduce((p, x, i) => p + (ys[i] - ic - sl * x) ** 2, 0) / xs.length);
   { const y0 = Math.max(lo, 82.5), y1 = Math.min(hi, 97.5); svg('line', { x1: X((y0 - ic) / sl), y1: Y(y0), x2: X((y1 - ic) / sl), y2: Y(y1), stroke: scatter < 0.2 ? 'var(--accent)' : '#6B6A66', 'stroke-width': 2.2, 'stroke-opacity': 0.9 }, c); }
   // sigma: a whisker grows to the left of each marker, then the marker slides to its end
-  if (pa > 0 && pc < 1) for (const [, v] of E) { const y = Y(v[3]), xe = X(v[0] + (v[1] - v[0]) * pa), op = 1 - pc; svg('line', { x1: X(v[0]), x2: xe, y1: y, y2: y, stroke: RED, 'stroke-width': 1.6, 'stroke-opacity': op }, c); svg('line', { x1: xe, x2: xe, y1: y - 5, y2: y + 5, stroke: RED, 'stroke-width': 1.6, 'stroke-opacity': op }, c); }
-  if (pa > 0.5 && pc < 1) for (const g of groups) { const v = g.v[g.v.length - 1]; svg('text', { x: X((v[0] + v[1]) / 2), y: Y(v[3]) - 9, 'font-size': 17, 'font-style': 'italic', 'text-anchor': 'middle', style: `fill:${RED};font-family:${MATH}`, 'fill-opacity': (1 - pc) * cl((pa - 0.5) * 2) }, c).textContent = '\u03c3'; }
+  const sig = pa > 0 && k <= 1;  // whiskers and sigma labels vanish the instant the affine map starts
+  if (sig) for (const [, v] of E) { const y = Y(v[3]), xe = X(v[0] + (v[1] - v[0]) * pa), op = 1; svg('line', { x1: X(v[0]), x2: xe, y1: y, y2: y, stroke: RED, 'stroke-width': 1.6, 'stroke-opacity': op }, c); svg('line', { x1: xe, x2: xe, y1: y - 5, y2: y + 5, stroke: RED, 'stroke-width': 1.6, 'stroke-opacity': op }, c); }
+  if (pa > 0.5 && sig) for (const g of groups) { const v = g.v[g.v.length - 1]; svg('text', { x: X((v[0] + v[1]) / 2), y: Y(v[3]) - 9, 'font-size': 17, 'font-style': 'italic', 'text-anchor': 'middle', style: `fill:${RED};font-family:${MATH}`, 'fill-opacity': (1 - pc) * cl((pa - 0.5) * 2) }, c).textContent = '\u03c3'; }
   for (const [, v] of E) svg('circle', { cx: X(pos(v)), cy: Y(v[3]), r: 7, fill: 'var(--accent)', stroke: INK, 'stroke-width': 1.3 }, c);
   for (const g of groups) { const x = Math.max(...g.v.map(pos)), y = g.v.reduce((p, q) => p + q[3], 0) / g.v.length; svg('text', { x: X(x) + 12, y: Y(y) + 16, 'font-size': 11 }, c).textContent = 'sub-' + g.n.join(', '); }
   const stage = k < 0.02 ? 0 : k <= 1.02 ? 1 : 2;
