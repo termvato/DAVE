@@ -1,0 +1,121 @@
+"""Track F: FLUX 3 Action (DROID checkpoint, LoRA) on our demos, on the `aymeric-roucher` Modal workspace.
+
+Built from the public documentation only: LeRobot 0.7.0 `docs/source/flux3.mdx` (install lines, the LoRA recipe
+`examples/flux3/lora.json`, single and multi-GPU launch) and Black Forest Labs' model card. LeRobot marks the DROID
+LoRA path experimental and says a new robot properly needs a full fine-tune from the base model; this is the LoRA
+route on the DROID checkpoint, with our 7 channels shown as DROID's 8 (flux_train.py).
+
+Needs: gated access of the HF token to black-forest-labs/flux-3-action-droid AND -base (video VAE, text encoder).
+
+  set -a; . .env; set +a
+  modal run tracks/F_train/modal_flux.py::train --run flux_smoke --steps 20                      # 1 H100, timing
+  modal run --detach tracks/F_train/modal_flux.py::train --run flux_cyan_v1 --gpus 4 --steps 14000 --batch 8
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import modal
+
+HERE = Path(__file__).parent
+VOL = modal.Volume.from_name("rc-aym-runs", create_if_missing=True)
+HF = modal.Secret.from_local_environ(["HF_TOKEN"])
+DROID = "black-forest-labs/flux-3-action-droid"
+# our keys -> the DROID checkpoint's; the expert's intended target becomes the action label
+RENAME = {"observation.images.wrist": "observation.images.wrist_image_left",
+          "observation.images.left": "observation.images.exterior_image_1_left",
+          "observation.images.right": "observation.images.exterior_image_2_left",
+          "action.clean": "action", "action": "action.measured", "action.clean_is_pad": "action_is_pad"}
+UNUSED = ("observation.images.goal_wrist", "observation.images.goal_left", "observation.images.goal_right",
+          "action.target", "action.delta", "observation.task_id", "observation.velocity")
+
+image = (  # the install lines of LeRobot's flux3 doc (torch 2.13 + CUDA 13.0, compiled NATTEN wheel)
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("git", "ffmpeg")
+    .run_commands(
+        "pip install --index-url https://download.pytorch.org/whl/cu130 "
+        "'torch==2.13.0+cu130' 'torchvision==0.28.0+cu130' 'numpy>=2.0,<2.3'",
+        "pip install --index-url https://download.pytorch.org/whl/cpu 'torchcodec==0.13.0+cpu'",
+        "git clone --depth 1 --branch v0.7.0 https://github.com/huggingface/lerobot /lerobot",
+        "cd /lerobot && pip install -e '.[training,flux3,peft,diffusion]' "
+        "'torch==2.13.0+cu130' 'torchvision==0.28.0+cu130' 'torchcodec==0.13.0+cpu' "
+        "--extra-index-url https://download.pytorch.org/whl/cu130 --extra-index-url https://download.pytorch.org/whl/cpu",
+        "pip install 'natten==0.21.7+torch2130cu130' --find-links https://whl.natten.org",
+    )
+    .env({"HF_HOME": "/vol/hf", "TOKENIZERS_PARALLELISM": "false"})
+    .add_local_file(HERE / "flux_train.py", "/f/flux_train.py", copy=True)
+)
+app = modal.App("rc-aym-flux", image=image)
+
+
+def _train(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, gpus: int, extra: str) -> dict:
+    t0 = time.time()
+    root = Path("/tmp/data")
+    shutil.copytree(f"/vol/data/{data}", root, dirs_exist_ok=True)
+    info = json.loads((root / "meta" / "info.json").read_text())
+    for key in UNUSED:  # not decoded, not offered to the policy
+        info["features"].pop(key, None)
+    (root / "meta" / "info.json").write_text(json.dumps(info, indent=1))
+    picked = []
+    if episodes:
+        chosen = json.loads((root / "meta" / episodes).read_text())
+        picked = [f"--dataset.episodes={json.dumps(chosen).replace(' ', '')}"]
+    out = f"/vol/runs/{run}"
+    head = [sys.executable] if gpus == 1 else ["accelerate", "launch", f"--num_processes={gpus}", "--multi_gpu"]
+    cmd = [*head, "/f/flux_train.py", "--config_path=/lerobot/examples/flux3/lora.json", f"--policy.path={DROID}",
+           "--policy.device=cuda", f"--dataset.repo_id=local/{data}", f"--dataset.root={root}", *picked,
+           f"--rename_map={json.dumps(RENAME)}", f"--output_dir={out}", f"--job_name={run}", f"--steps={steps}",
+           f"--batch_size={batch}", f"--num_workers={workers}", "--log_freq=20", *extra.split()]
+    print("::", " ".join(cmd), flush=True)
+    t1 = time.time()
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    lines = []
+    for ln in p.stdout:
+        lines.append(ln.rstrip())
+        if any(k in ln for k in ("step:", "Error", "Traceback", "loss", "OutOfMemory", "natten", "NATTEN")):
+            print(ln, end="", flush=True)
+    p.wait()
+    summ = {"run": run, "out": out, "rc": p.returncode, "data": data, "episodes": episodes, "steps": steps,
+            "batch": batch, "gpus": gpus, "prep_s": round(t1 - t0, 1), "train_wall_s": round(time.time() - t1, 1)}
+    if p.returncode != 0:
+        summ["tail"] = lines[-40:]
+    Path(out).mkdir(parents=True, exist_ok=True)
+    Path(f"{out}/train.log").write_text("\n".join(lines))
+    Path(f"{out}/summary.json").write_text(json.dumps(summ, indent=1))
+    VOL.commit()
+    print(json.dumps(summ, indent=1))
+    return summ
+
+
+@app.function(volumes={"/vol": VOL}, gpu="H100", cpu=12, memory=65536, secrets=[HF],
+              timeout=12 * 3600, ephemeral_disk=600 * 1024)
+def flux_x1(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, extra: str) -> dict:
+    return _train(run, data, episodes, steps, batch, workers, 1, extra)
+
+
+@app.function(volumes={"/vol": VOL}, gpu="H100:4", cpu=48, memory=262144, secrets=[HF],
+              timeout=12 * 3600, ephemeral_disk=600 * 1024)
+def flux_x4(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, extra: str) -> dict:
+    return _train(run, data, episodes, steps, batch, workers, 4, extra)
+
+
+@app.function(volumes={"/vol": VOL}, gpu="H100:8", cpu=64, memory=262144, secrets=[HF],
+              timeout=12 * 3600, ephemeral_disk=600 * 1024)
+def flux_x8(run: str, data: str, episodes: str, steps: int, batch: int, workers: int, extra: str) -> dict:
+    return _train(run, data, episodes, steps, batch, workers, 8, extra)
+
+
+TRAIN = {1: flux_x1, 4: flux_x4, 8: flux_x8}
+
+
+@app.local_entrypoint()
+def train(run: str, data: str = "eren_t1k", episodes: str = "cyan_episodes.json", steps: int = 10000, batch: int = 2,
+          workers: int = 8, gpus: int = 1, extra: str = ""):
+    """The documented budgets: 1 GPU = batch 2, 10,000 steps; 4 GPUs = batch 8, 14,000 steps (the recipe's own
+    accumulation of 4 comes from lora.json)."""
+    print(TRAIN[gpus].remote(run, data, episodes, steps, batch, workers, extra))

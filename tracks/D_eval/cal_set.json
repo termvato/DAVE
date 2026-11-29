@@ -1,0 +1,51 @@
+{
+ "note": "Hidden-like groups of the default set 'cal', chosen so the proxy agrees with the judged totals of sub-10 to sub-22 (mean gap -0.2, root mean square 1.8, largest 3.1; tmp analysis of 29 Nov 00:40). Judging has one fast single-placement task and three slower ones; the old dev set had two fast groups, which read 5.6 points high. Left out: three-placement tasks (the rules say 1 or 2) and the two hard-set tasks every build solves at 97+ whose goals the rules do not list (bolt standing in the tray, washer over a hole).",
+ "groups": {
+  "H1": {
+   "set": "dev",
+   "tasks": [
+    "g_b16_hole_d24",
+    "g_b24_hole",
+    "g_b30_hole_d16",
+    "syn_two_bolts"
+   ]
+  },
+  "H2": {
+   "set": "dev",
+   "tasks": [
+    "g_b16n24",
+    "g_b24n36_bf",
+    "g_b30n30_nf",
+    "syn_bolt_nut_big"
+   ]
+  },
+  "H3": {
+   "set": "hard",
+   "tasks": [
+    "hd_bolt_var",
+    "hd_b30_stand_d24",
+    "hd_two_bolts",
+    "hd_b30_thru_w33",
+    "hd_nut_var",
+    "hd_two_nuts",
+    "hd_n24_edge_2dec",
+    "hd_nut_and_tray"
+   ]
+  },
+  "H4": {
+   "set": "hard",
+   "tasks": [
+    "hd_w33_on_b30",
+    "hd_b30n36_nf",
+    "hd_bn_dec",
+    "hd_bn_var"
+   ]
+  }
+ },
+ "left_out": [
+  "hd_tray_three",
+  "hd_wbn_three",
+  "hd_bolt_stand_tray",
+  "hd_w33_hole_dec"
+ ]
+}

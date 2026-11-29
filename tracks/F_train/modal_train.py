@@ -162,17 +162,31 @@ def train07_h100(data: str, run: str, policy: str = "smolvla", steps: int = 200,
                          1, episodes, no_goal)
 
 
-def _multi(n: int):
-    @app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu=f"H100:{n}", cpu=min(64, 12 * n),
-                  memory=65536 * n, secrets=[HF], timeout=12 * 3600, name=f"train07_x{n}", serialized=True)
-    def run_(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
-             p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
-        return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key,
-                             relative, n, episodes, no_goal)
-    return run_
+@app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu="H100:2", cpu=24,
+              memory=131072, secrets=[HF], timeout=12 * 3600)
+def train07_x2(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
+               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
+    return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
+                         2, episodes, no_goal)
 
 
-MULTI = {n: _multi(n) for n in (2, 8)}  # H100s in one container (Modal's limit per container is 8)
+@app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu="H100:4", cpu=48,
+              memory=262144, secrets=[HF], timeout=12 * 3600)
+def train07_x4(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
+               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
+    return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
+                         4, episodes, no_goal)
+
+
+@app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu="H100:8", cpu=64,
+              memory=262144, secrets=[HF], timeout=12 * 3600)
+def train07_x8(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
+               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
+    return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
+                         8, episodes, no_goal)
+
+
+MULTI = {2: train07_x2, 4: train07_x4, 8: train07_x8}  # H100s in one container (Modal allows at most 8)
 
 
 @app.local_entrypoint()
