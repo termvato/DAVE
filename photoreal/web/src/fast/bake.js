@@ -172,6 +172,7 @@ export class FastBake {
       const ps = enc.beginComputePass();
       ps.setPipeline(pipe); ps.setBindGroup(0, bind0); ps.setBindGroup(1, bind1); ps.dispatchWorkgroups(...workgroups); ps.end();
       d.queue.submit([enc.finish()]);
+      this.stage = `${entry} ${done}/${samples}`;  // shown by the viewer while it waits
       await d.queue.onSubmittedWorkDone();  // one dispatch at a time: long queues trip the browser's GPU watchdog
     }
     const rb = d.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
@@ -187,7 +188,9 @@ export class FastBake {
   // Irradiance of the probes of a grid: Float32Array(6 * 3 * n) (direction, probe, rgb), invalid probes filled.
   async volume(v, samples, direct = true) {
     const n = v.dims[0] * v.dims[1] * v.dims[2];
-    const raw = await this.run('grid', v, 7, n, samples, 64, direct, [Math.ceil(n / 64), 1, 1]);
+    // Paths per dispatch: about 4 million (64 per probe for the room grid, thousands for a single probe).
+    const per = Math.min(samples, Math.max(64, 2 ** Math.floor(Math.log2(4e6 / n))));
+    const raw = await this.run('grid', v, 7, n, samples, Math.min(per, 4096), direct, [Math.ceil(n / 64), 1, 1]);
     const E = new Float32Array(18 * n), valid = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       const cnt = raw[4 * (7 * i + 6) + 1];
@@ -239,10 +242,11 @@ export class FastBake {
     const volumes = [];
     for (const v of VOLUMES) volumes.push({ ...v, ...(await this.volume(v, p.fastSamples)) });
     const t2 = performance.now();
-    // Table centre, 10 mm above the top: all light and bounced light only, for the dynamic shadow.
-    const one = { origin: [0.6, 0.01, 0.0], step: [1, 1, 1], dims: [1, 1, 1] };
-    const all = (await this.volume(one, 16384, true)).E, bounced = (await this.volume(one, 16384, false)).E;
-    const lum = (E, k) => 0.2126 * E[3 * k] + 0.7152 * E[3 * k + 1] + 0.0722 * E[3 * k + 2];
+    // Middle of the table (a 0.35 m patch of 8 x 8 probes, 10 mm above the top): all light, and bounced light
+    // only, for the dynamic shadow.
+    const patch = { origin: [0.425, 0.01, -0.175], step: [0.05, 1, 0.05], dims: [8, 1, 8] };
+    const all = (await this.volume(patch, 512, true)).E, bounced = (await this.volume(patch, 512, false)).E;
+    const lum = (E, k) => { let s = 0; for (let i = 0; i < 64; i++) s += 0.2126 * E[3 * (64 * k + i)] + 0.7152 * E[3 * (64 * k + i) + 1] + 0.0722 * E[3 * (64 * k + i) + 2]; return s / 64; };
     const up = 2;  // +y: the table top's normal
     const dir = new THREE.Vector3(...[0, 2, 4].map((k) => (lum(all, k) - lum(bounced, k)) - (lum(all, k + 1) - lum(bounced, k + 1))));
     const shadow = { strength: lum(all, up) > 0 ? 1 - lum(bounced, up) / lum(all, up) : 0,

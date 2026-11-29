@@ -6,20 +6,19 @@
 //    occluder; it removes the share of the irradiance that comes straight from the lights (measured by the bake);
 //  - glossy reflections from the baked environment map (pre-filtered by roughness), with the reflected ray
 //    intersected with the room's box so that ceiling lights land where they should on the table.
-// The real lights are not evaluated at all. Approximations are listed in the report of the fast mode
-// (tmp/fast/REPORT in the session's final message): static objects cast no sharp shadows (only what the probes
-// resolve, 12 cm in the cell), moving objects are not seen in reflections, one shadow direction.
+// The real lights are not evaluated at all. What this approximates: static objects cast only the shadows the probes
+// resolve (12 cm in the cell), moving objects are not seen in reflections, the dynamic shadow has one direction.
 import * as THREE from 'three/webgpu';
 import {
   Fn, vec2, vec3, vec4, float, uniform, texture, texture3D, positionWorld, normalWorld, normalView, clearcoatNormalView,
-  positionViewDirection, cameraWorldMatrix, roughness, clearcoatRoughness, pmremTexture, screenCoordinate, smoothstep, min, max, step, mix, renderGroup,
+  positionViewDirection, positionView, cameraWorldMatrix, roughness, clearcoatRoughness, pmremTexture, screenCoordinate, smoothstep, min, max, step, mix, renderGroup,
 } from 'three/tsl';
 import { VOLUMES, ENV } from './bake.js';
 import { DYNAMIC } from './merge.js';
 
 // Shadow map: square of SHADOW_SIZE metres centred on the cell (MuJoCo (0.55, -0.15, 0): table x 0.07 .. 1.07,
 // y -1.61 .. 1.29, robot reach about 1.3 m from (0, 0)); 2048 px = 1.7 mm per texel.
-const SHADOW_SIZE = 3.4, SHADOW_PX = 2048, SHADOW_DIST = 3, SHADOW_FAR = 6;
+const SHADOW_SIZE = 3.4, SHADOW_PX = 2048, SHADOW_DIST = 3, SHADOW_NEAR = 0.1, SHADOW_FAR = 6;
 const SHADOW_CENTRE = new THREE.Vector3(0.55, 0, 0.15);  // three.js frame
 // Room box for the reflections (three.js frame): floor, the LED battens' plane (MuJoCo z 1.94, venue/ceiling.js),
 // the shell's walls (venue/shell.js extents).
@@ -74,15 +73,16 @@ export class FastLighting {
     };
     this.pmremGenerator = new THREE.PMREMGenerator(sim.renderer);
     this.pmrem = this.pmremGenerator.fromEquirectangular(this.env);  // pre-filtered environment, redone in place per bake
-    this.shadowRT = new THREE.RenderTarget(SHADOW_PX, SHADOW_PX, { depthBuffer: true });
-    this.shadowRT.depthTexture = new THREE.DepthTexture(SHADOW_PX, SHADOW_PX);
-    this.shadowRT.depthTexture.minFilter = this.shadowRT.depthTexture.magFilter = THREE.NearestFilter;
+    // The map stores the occluders' distance along the light, 0 (near plane) .. 1 (far plane), as colour.
+    this.shadowRT = new THREE.RenderTarget(SHADOW_PX, SHADOW_PX, { type: THREE.HalfFloatType, depthBuffer: true,
+      minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     const h = SHADOW_SIZE / 2;
-    this.shadowCam = new THREE.OrthographicCamera(-h, h, h, -h, 0.1, SHADOW_FAR);
+    this.shadowCam = new THREE.OrthographicCamera(-h, h, h, -h, SHADOW_NEAR, SHADOW_FAR);
     this.shadowCam.layers.set(DYNAMIC);
     this.shadowCam.coordinateSystem = THREE.WebGPUCoordinateSystem;
     this.shadowCam.updateProjectionMatrix();
-    this.depthMaterial = new THREE.MeshBasicNodeMaterial({ colorWrite: false, side: THREE.DoubleSide });
+    this.depthMaterial = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+    this.depthMaterial.colorNode = vec4(vec3(positionView.z.negate().sub(SHADOW_NEAR).div(SHADOW_FAR - SHADOW_NEAR)), 1);
     this.light = new BakedLight(this);
     this.light.name = 'bakedLight';
     sim.scene.add(this.light);
@@ -98,8 +98,9 @@ export class FastLighting {
     cam.up.set(0, 0, -1);
     cam.lookAt(SHADOW_CENTRE);
     cam.updateMatrixWorld(true);
-    // World -> (u, v, depth): NDC x, y in -1 .. 1 to texture coordinates (v down), depth 0 .. 1 as stored.
-    const toUV = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, -0.5, 0, 0.5, 0, 0, 1, 0, 0, 0, 0, 1);
+    // World -> (u, v, depth): NDC x, y in -1 .. 1 to texture coordinates (v up: three.js flips v itself when it
+    // samples a render target), depth 0 .. 1 as stored.
+    const toUV = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 1, 0, 0, 0, 0, 1);
     this.u.shadowMatrix.value.copy(toUV).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
   }
 
@@ -145,13 +146,13 @@ export class FastLighting {
       const a = screenCoordinate.x.mul(0.06711056).add(screenCoordinate.y.mul(0.00583715)).fract().mul(52.9829189).fract().mul(2 * Math.PI).toVar();
       const ca = a.cos().toVar(), sa = a.sin().toVar();
       const rot = (t) => vec2(ca.mul(t[0]).sub(sa.mul(t[1])), sa.mul(t[0]).add(ca.mul(t[1])));
-      const depth = (uv) => texture(this.shadowRT.depthTexture, uv).r;
+      const depth = (uv) => texture(this.shadowRT.texture, uv).r;
       // A surface tilted from the light changes depth across the filter: its own slope is allowed for, per tap.
       const cosL = normalWorld.dot(u.shadowDir).toVar();
-      const slope = cosL.mul(cosL).oneMinus().max(0).sqrt().div(cosL.max(0.2)).mul(SHADOW_SIZE / (SHADOW_FAR - 0.1)).toVar();  // depth per uv
+      const slope = cosL.mul(cosL).oneMinus().max(0).sqrt().div(cosL.max(0.2)).mul(SHADOW_SIZE / (SHADOW_FAR - SHADOW_NEAR)).toVar();  // depth per uv
       const zr = sp.z.sub(u.shadowBias).toVar();
       // Mean depth of the occluders within the widest penumbra.
-      const metres = SHADOW_FAR - 0.1;  // depth 0 .. 1 covers near .. far
+      const metres = SHADOW_FAR - SHADOW_NEAR;  // depth 0 .. 1 covers near .. far
       const searchR = u.shadowSoft.mul(0.4 / SHADOW_SIZE);  // penumbra radius of an occluder 0.4 m above the receiver, in uv
       let sum = float(0), cnt = float(0);
       for (const t of SEARCH) {
@@ -167,7 +168,7 @@ export class FastLighting {
       vis = vis.div(FILTER.length);
       const inside = step(0, sp.x).mul(step(sp.x, 1)).mul(step(0, sp.y)).mul(step(sp.y, 1)).mul(step(sp.z, 1));
       // Faces turned away from the light get none of it directly (their probes already say so): no shadow there.
-      return mix(float(1), vis, inside.mul(step(0.5, cnt)).mul(smoothstep(0, 0.3, cosL)));
+      return mix(float(1), vis, inside.mul(step(0.5, cnt)).mul(smoothstep(0.3, 0.7, cosL)));
     })());
   }
 
@@ -184,7 +185,7 @@ export class FastLighting {
       const w = smoothstep(0, 0.25, min(e.x, min(e.y, e.z)));
       const E = mix(Er, Ec, w);
       const lit = E.mul(float(1).sub(this.u.shadowStrength.mul(float(1).sub(this.shadow()))));
-      return mix(lit, vec3(this.shadow().mul(2)), this.u.debug);  // debug 1: the shadow term alone
+      return mix(lit, vec3(this.shadow().mul(2)), this.u.debug);  // debug 1: the shadow term alone, on every surface
     })());
   }
 
@@ -203,12 +204,14 @@ export class FastLighting {
   // Draw the moving objects into the shadow map. The caller has updated the world matrices.
   renderShadow() {
     const R = this.sim.renderer, scene = this.sim.scene;
-    const bg = scene.background, target = R.getRenderTarget();
+    const bg = scene.background, target = R.getRenderTarget(), clear = R.getClearColor(new THREE.Color()), alpha = R.getClearAlpha();
     scene.background = null;
+    R.setClearColor(0xffffff, 1);  // nothing: the far plane
     scene.overrideMaterial = this.depthMaterial;
     R.setRenderTarget(this.shadowRT);
     R.render(scene, this.shadowCam);
     R.setRenderTarget(target);
+    R.setClearColor(clear, alpha);
     scene.overrideMaterial = null;
     scene.background = bg;
   }
