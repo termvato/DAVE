@@ -29,6 +29,17 @@ def fetch() -> str:
     return str(sum(len(f) for _, _, f in os.walk(root)))
 
 
+@app.function(image=dl_image, timeout=3000, volumes={"/vol": vol})
+def fetch_w(rev: str) -> str:
+    import os
+    from huggingface_hub import snapshot_download
+    root = f"/vol/builds/rr-w-{rev}/weights"
+    if not os.path.isdir(root):
+        snapshot_download("termvato/DAVE-policy", revision=rev, local_dir=root)
+        vol.commit()
+    return root + " " + str(sorted(f for f in os.listdir(root) if f.endswith(".safetensors")))
+
+
 @app.function(image=image, gpu=["A10G", "L4"], cpu=4, memory=32768, timeout=3000, volumes={"/vol": vol, "/data": data})
 def replay(eps: list, weights: str, calls: int, frame_at: int) -> list:
     import io, os, sys, time
@@ -75,12 +86,16 @@ def replay(eps: list, weights: str, calls: int, frame_at: int) -> list:
 
 
 @app.local_entrypoint()
-def main(build_weights: str = "aym-c27base", calls: int = 10, frame_at: int = 0, only: str = "", tag: str = "f0"):
+def main(build_weights: str = "aym-c27base", calls: int = 10, frame_at: int = 0, only: str = "", tag: str = "f0", all_eps: bool = False):
     eps = json.loads((ROOT / "tmp" / "rr" / "eps.json").read_text())
+    if all_eps:
+        eps = list(range(90))
     if only:
         eps = [int(x) for x in only.split(",")]
     print('files', fetch.remote())
-    chunks = [eps[i::4] for i in range(4) if eps[i::4]]
+    if build_weights.startswith('rr-w-'):
+        print(fetch_w.remote(build_weights[5:]))
+    chunks = [eps[i::3] for i in range(3) if eps[i::3]]
     res = []
     for rows in replay.starmap([(c, build_weights, calls, frame_at) for c in chunks]):
         res += rows
