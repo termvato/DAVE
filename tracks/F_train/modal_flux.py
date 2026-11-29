@@ -51,6 +51,12 @@ image = (  # the install lines of LeRobot's flux3 doc (torch 2.13 + CUDA 13.0, c
     .env({"HF_HOME": "/vol/hf", "TOKENIZERS_PARALLELISM": "false"})
     .add_local_file(HERE / "flux_train.py", "/f/flux_train.py", copy=True)
 )
+# the contest wrapper on top, for checks of a package in THIS image: the judged image's NATTEN has no compiled
+# library (HAS_LIBNATTEN False, no wheel for its torch 2.14.1), so FLUX's video encoder cannot run there as shipped.
+STARTER = HERE.parent.parent / "reality-check-contestant-pack" / "reality-check-practice" / "starter"
+check_image = (image.add_local_dir(STARTER / "rc_sdk", "/repo/rc_sdk", copy=True)
+               .add_local_dir(HERE.parent / "A_model" / "policy", "/repo/policy", copy=True, ignore=["**/__pycache__"])
+               .add_local_file(HERE / "openloop.py", "/f/openloop.py", copy=True))
 app = modal.App("rc-aym-flux", image=image)
 
 
@@ -164,3 +170,23 @@ def train(run: str, data: str = "eren_t1k", episodes: str = "cyan_episodes_ok.js
     """The documented budgets: 1 GPU = batch 2, 10,000 steps; 4 GPUs = batch 8, 14,000 steps (the recipe's own
     accumulation of 4 comes from lora.json)."""
     print(TRAIN[gpus].remote(run, data, episodes, steps, batch, workers, extra))
+
+
+@app.function(image=check_image, volumes={"/vol": VOL}, gpu=["A100-80GB", "H100", "L40S"], cpu=8, memory=65536,
+              timeout=1800)
+def openloop_flux(package: str, data: str = "eren_t1k", episode: int = 0, frames: str = "0,40,100") -> dict:
+    """openloop.py on a FLUX package, in the training image (compiled NATTEN)."""
+    import os
+
+    VOL.reload()
+    os.symlink(f"/vol/package/{package}", "/weights")
+    env = {**os.environ, "RC_WEIGHTS_DIR": "/weights", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
+           "HF_HOME": "/tmp/hf_empty"}
+    r = subprocess.run([sys.executable, "/f/openloop.py", f"/vol/data/{data}", str(episode), frames], cwd="/tmp",
+                       env=env, capture_output=True, text=True)
+    lines = (r.stdout + r.stderr).splitlines()
+    got = [ln for ln in lines if ln.startswith("RESULT ")]
+    res = {"rc": r.returncode, "frames": json.loads(got[-1][7:]) if got else None,
+           "dave_log": [ln for ln in lines if ln.startswith("[dave]")][:6], "tail": [] if got else lines[-25:]}
+    print(json.dumps(res, indent=1))
+    return res

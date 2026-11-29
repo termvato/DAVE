@@ -52,6 +52,7 @@ judged = (
     .add_local_dir(STARTER / "rc_sdk", "/repo/rc_sdk", copy=True)
     .add_local_file(A / "manifest.json", "/repo/manifest.json", copy=True)
     .add_local_dir(A / "policy", "/repo/policy", copy=True, ignore=["**/__pycache__"])
+    .add_local_file(HERE / "openloop.py", "/f/openloop.py", copy=True)
 )
 SIMVOL = modal.Volume.from_name("rc-aym-data", create_if_missing=True)  # modal_gen.py datasets
 judged_train = (
@@ -478,38 +479,6 @@ def openloop(package: str, data: str = "eren_t1k", episode: int = 0, frames: str
     import os
     import sys
 
-    code = f"""
-import base64, io, json, sys
-import numpy as np
-sys.path.append('/repo')
-from PIL import Image
-from lerobot.datasets.lerobot_dataset import LeRobotDataset
-from policy.dave_smolvla import DaveSmolVLA
-ds = LeRobotDataset('local/{data}', root='/vol/data/{data}', episodes=[{episode}])
-p = DaveSmolVLA(); p.load()
-rows = ds.hf_dataset
-act = np.asarray(rows['action.clean'], dtype=np.float64)
-def jpg(x):
-    buf = io.BytesIO(); Image.fromarray((x.permute(1, 2, 0).numpy() * 255).astype(np.uint8)).save(buf, 'JPEG', quality=95)
-    return base64.b64encode(buf.getvalue()).decode()
-out = []
-for t in [int(x) for x in '{frames}'.split(',')]:
-    if t >= len(ds): continue
-    it = ds[t]
-    st = it['observation.state'].numpy().astype(np.float64)
-    obs = {{'proprio': {{'joint_pos': st[:6].tolist(), 'joint_vel': [0.0] * 6, 'gripper': float(st[6])}},
-           'instruction': it['task'], 'images': {{k: jpg(it['observation.images.' + k]) for k in ('wrist', 'left', 'right')}}}}
-    a = p._infer(obs, it['task'])
-    r = {{'t': t, 'task': it['task'], 'state': np.round(st, 3).tolist()}}
-    for k in (0, 15):
-        if t + k < len(act):
-            r[f'pred_{{k}}'] = np.round(a[k], 3).tolist(); r[f'true_{{k}}'] = np.round(act[t + k], 3).tolist()
-    n = min(16, len(act) - t)
-    r['mean_abs_joint_err_16'] = round(float(np.abs(a[:n, :6] - act[t:t + n, :6]).mean()), 4)
-    r['mean_abs_move_true_16'] = round(float(np.abs(act[t:t + n, :6] - st[:6]).mean()), 4)
-    out.append(r)
-print('RESULT', json.dumps(out))
-"""
     if os.path.islink("/weights"):
         os.remove("/weights")
     elif os.path.isdir("/weights"):
@@ -517,7 +486,8 @@ print('RESULT', json.dumps(out))
     os.symlink(f"/vol/package/{package}", "/weights")  # FLUX packages name their parts by /weights paths
     env = {**os.environ, "RC_WEIGHTS_DIR": "/weights", "HF_HUB_OFFLINE": "1",
            "TRANSFORMERS_OFFLINE": "1", "PYTHONPATH": ""}
-    r = subprocess.run([sys.executable, "-c", code], cwd="/tmp", env=env, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "/f/openloop.py", f"/vol/data/{data}", str(episode), frames], cwd="/tmp",
+                       env=env, capture_output=True, text=True)
     lines = (r.stdout + r.stderr).splitlines()
     got = [ln for ln in lines if ln.startswith("RESULT ")]
     res = {"rc": r.returncode, "frames": json.loads(got[-1][7:]) if got else None,
