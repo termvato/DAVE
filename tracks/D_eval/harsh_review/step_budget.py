@@ -10,7 +10,7 @@ A, B, C = {}, {}, {}
 for f in sys.argv[1:]:
     d = json.load(open(f))
     for job in d["raw"]:
-        if job.get("safety"): continue
+        if not isinstance(job, dict) or job.get("safety") or not job.get("episodes"): continue
         for e in job["episodes"]:
             if not e["success"]: continue
             log = e["log"]
