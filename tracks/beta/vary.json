@@ -58,13 +58,32 @@
    "label": "Reading delay (steps of 50 ms)",
    "basis": "estimate: camera capture plus transport takes 30 to 80 ms on a real cell; not in the realistic preset for now (the judged simulator has none)"
   },
-  "gripper_scale": {
-    "sd": 0.8,
-    "max": 1.0,
-    "where": "wire",
-    "scaled": false,
-    "label": "Gripper reading scale (the real gripper reads 0.80 fully open)",
-    "basis": "organisers: hand-guiding opens the real gripper to 0.8; the policy takes a first reading between 0.5 and 0.9 as the real arm. For forced-real checks only, never in a preset"
+  "real_grip": {
+   "sd": 0.1494,
+   "max": 0.1494,
+   "where": "wire",
+   "scaled": false,
+   "draws": false,
+   "label": "Real gripper reading while a part is held (m of pad gap per unit)",
+   "basis": "measured: in the organisers' 90 real episodes the gripper reading while a part is held is the pad gap / 149.4 mm (M30 bolt shank 30 mm reads 0.203, M30 nut across flats 46 mm reads 0.308); the policy's free-finger table (rcpolicy/gripper.py) gives 0.321 and 0.424 for those gaps (issue #50). Without real_grip_held the width is taken from that table, which is about 10 mm short for a held part of 30 mm or more, so the reading comes out about 0.07 too low: set real_grip_held with it. Free fingers read the command in both. Not in any preset: the judged simulator reports its own scale"
+  },
+  "real_grip_rate": {
+   "sd": 0.042,
+   "max": 0.042,
+   "where": "wire",
+   "scaled": false,
+   "draws": false,
+   "label": "Real gripper closing speed (reading units per step, after 2 steps of dead time)",
+   "basis": "measured: in the real episodes the gripper reading moves 0.040 to 0.044 per step and starts 2 to 3 steps after the command; the simulator's fingers close on a part in 2 to 3 steps (issue #50). Only the reported reading is slowed, the simulated fingers are not. Needs real_grip"
+  },
+  "real_grip_held": {
+   "sd": 0.157,
+   "max": 0.157,
+   "where": "wire",
+   "scaled": false,
+   "draws": false,
+   "label": "Simulator's own reading of a held part (m of part width per unit, above 0.064)",
+   "basis": "measured in closed loop (29 Nov, sub-25, results mrg-rg-on-a4): the simulator's gripper holding a part reads 0.064 + width / 157 mm (M30 shank 30 mm 0.255, M30 nut 46 mm 0.357, washer 60 mm 0.445, shut 0.073), not the free-finger table's value for that gap (0.321, 0.424). With this axis the real reading of a held part is its true width / real_grip (0.201, 0.308); without it real_grip takes the width from the free-finger table and reads about 0.07 too low on parts of 30 mm and more. Needs real_grip"
   },
   "spawn_m": {
    "sd": 0.06,

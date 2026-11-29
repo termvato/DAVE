@@ -7,7 +7,8 @@ track beta's training mix) and the wider engine profile (lighting, tints, camera
 
 Where an axis acts:
   wire    on what crosses the policy API (class Wire, used by the evaluator's pass-through): commanded target
-          jitter, joint / gripper reading noise, pixel noise, brightness, JPEG quality, reading delay
+          jitter, joint / gripper reading noise, pixel noise, brightness, JPEG quality, reading delay, the real
+          gripper's reading of a held part
   engine  inside the organisers' engine (configure(), then any TabletopEnv, or this file as a drop-in for
           `python -m rc_engine`): arm start offset, part mass and friction, pad friction, wrist camera pose, wider
           part start positions, clustered / heavy / piled clutter, fixture colour, mishap starts
@@ -50,6 +51,16 @@ PADS = ("gripper/left_pad1", "gripper/right_pad1")
 FIELDS = ("body_mass", "body_inertia", "body_subtreemass", "body_invweight0", "dof_invweight0", "dof_M0",
           "actuator_acc0", "geom_friction")
 KIT_CLUTTER = ("nut_m12", "nut_m16", "nut_m20", "washer_m12", "washer_m16", "washer_m20")
+# The simulator's gripper: reading (0..1) -> gap between the pads (m). Copied from the policy's own table,
+# rcpolicy/gripper.py (_O, _GAP, gap_for_opening) of the public build sub-25. Used by the real_grip wire axis.
+GRIP_O = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0)
+GRIP_GAP = (-0.0003, -0.0001, 0.0109, 0.0267, 0.0423, 0.0576, 0.0727, 0.1014, 0.1274)
+GRIP_HELD, GRIP_STILL = 0.03, 0.005  # real_grip: fingers this far short of the command, and this still, hold a part
+GRIP_DEAD = 2  # real_grip_rate: steps from a closing command to the first movement of the real fingers
+GRIP_SHUT = 0.064  # real_grip_held: the simulator's held reading is GRIP_SHUT + width / real_grip_held
+# Axes that draw random numbers, in the order that gives each its own stream. An axis marked "draws": false in
+# vary.json is left out, so adding one never moves the streams of the others.
+DRAWING = sorted(k for k, v in AXES.items() if v.get("draws", True))
 
 CFG: dict[str, float] = {}   # the engine axes in force (configure)
 DRAWN: dict[str, Any] = {}   # what the last reset drew
@@ -59,7 +70,12 @@ _home: tuple[float, ...] | None = None  # the shifted home of the reset in progr
 
 
 def _rng(seed: int, key: str) -> np.random.Generator:
-    return np.random.default_rng([int(seed), SALT, sorted(AXES).index(key)])
+    return np.random.default_rng([int(seed), SALT, DRAWING.index(key)])
+
+
+def gap_for_opening(o: float) -> float:
+    """Pad gap (m) of the simulator's gripper at reading `o` (rcpolicy/gripper.py)."""
+    return float(np.interp(o, GRIP_O, GRIP_GAP))
 
 
 # ------------------------------------------------------------------------------------------------- wire
@@ -69,6 +85,8 @@ class Wire:
     def __init__(self, cfg: dict[str, float], seed: int) -> None:
         if set(cfg) - WIRE:
             raise ValueError(f"not wire axes: {sorted(set(cfg) - WIRE)}")
+        if (cfg.get("real_grip_rate") or cfg.get("real_grip_held")) and not cfg.get("real_grip"):
+            raise ValueError("real_grip_rate and real_grip_held need real_grip")
         self.cfg = cfg
         self.rng = np.random.default_rng([seed, 0xDA7E])
         self.reset()
@@ -78,9 +96,23 @@ class Wire:
         self.prev = np.zeros(6)
         self.gains = {c: 1.0 + self.cfg.get("gain", 0.0) * self.rng.standard_normal() for c in CAMS}
         self.line: list[tuple[dict, dict]] = []
+        self.grip_cmd: float | None = None   # real_grip: the last commanded gripper value
+        self.grip_seen: float | None = None  # real_grip: the engine's reading in the previous observation
+        self.grip_cmds: list[float] = []     # real_grip_rate: the gripper command of every step of the last chunk
+        self.grip_rep: float | None = None   # real_grip_rate: the reading reported last
+        self.grip_last: float | None = None  # real_grip_rate: the previous step's command
+        self.grip_age = GRIP_DEAD            # real_grip_rate: steps since the command last went down
 
     def action(self, action: dict) -> None:
-        """Jitter n_k on the commanded target: sent as delta + n_k - n_(k-1), so it does not accumulate."""
+        """Jitter n_k on the commanded target: sent as delta + n_k - n_(k-1), so it does not accumulate.
+        real_grip: remember the last commanded gripper value (of a chunk: its last action)."""
+        if self.cfg.get("real_grip"):
+            try:
+                acts = action["actions"] if action["type"] == "action_chunk" else [action]
+                self.grip_cmds = [min(1.0, max(0.0, float(a["gripper"]))) for a in acts]  # clamped as the engine does
+                self.grip_cmd = self.grip_cmds[-1]
+            except (KeyError, IndexError, TypeError, ValueError):
+                pass  # a malformed action is the engine's to refuse: the last command stands
         if "track_rad" not in self.cfg:
             return
         for a in (action["actions"] if action["type"] == "action_chunk" else [action]):
@@ -97,8 +129,49 @@ class Wire:
         Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(buf, "JPEG", quality=int(self.cfg.get("jpeg", 90)))
         return base64.b64encode(buf.getvalue()).decode()
 
+    def _real_grip(self, obs: dict) -> None:
+        """The real gripper's number for a held part (issue #50). The simulator's fingers stopped by a part read
+        opening_for_gap(width) (0.321 on a 30 mm shank); the real sensor reads width / 149.4 mm (0.203). Fingers
+        are taken as stopped by a part when the reading is more than GRIP_HELD above the last command and moved by
+        less than GRIP_STILL since the previous observation (one observation per /step, so per chunk: the first
+        reading after the fingers stop is still the simulator's). Free fingers read the same in both. No random
+        draw; the reading is replaced before the delay line and the additive gripper noise.
+        real_grip_rate: the REPORTED reading also closes as slowly as the real gripper: toward the real number
+        (here for any fingers short of the command, still or not) by at most the rate per step, from GRIP_DEAD
+        steps after the command went down. A rising reading passes at once (the real gripper opens faster than
+        the simulator's). The simulated fingers themselves are not slowed.
+        real_grip_held: the width of the held part is taken from the simulator's reading under load (measured:
+        0.064 + width / 157 mm) instead of the free-finger table, which is about 10 mm short on parts of 30 mm and
+        more."""
+        rate = self.cfg.get("real_grip_rate")
+        pr = obs["proprio"] = dict(obs["proprio"])
+        g = float(pr["gripper"])
+        short = self.grip_cmd is not None and g - self.grip_cmd > GRIP_HELD
+        still = self.grip_seen is not None and abs(g - self.grip_seen) < GRIP_STILL
+        self.grip_seen = g
+        # the width between the stopped fingers: from the free-finger table, or (real_grip_held) from the reading the
+        # simulator's gripper gives under load, GRIP_SHUT + width / real_grip_held
+        held = self.cfg.get("real_grip_held")
+        width = (g - GRIP_SHUT) * held if held else gap_for_opening(g)
+        real = float(np.clip(width / self.cfg["real_grip"], 0.0, 1.0)) if short and (still or rate) else g
+        if rate:
+            moving = 0
+            for c in self.grip_cmds:  # one per step played since the previous observation
+                self.grip_age = 0 if self.grip_last is not None and c < self.grip_last - 1e-9 else self.grip_age + 1
+                self.grip_last = c
+                moving += self.grip_age >= GRIP_DEAD
+            self.grip_cmds = []
+            if self.grip_rep is None or real >= self.grip_rep:
+                self.grip_rep = real
+            else:
+                self.grip_rep = max(real, self.grip_rep - rate * moving)
+            real = self.grip_rep
+        pr["gripper"] = real
+
     def observation(self, obs: dict) -> None:
         cfg = self.cfg
+        if cfg.get("real_grip"):
+            self._real_grip(obs)
         if cfg.get("delay"):  # the policy reads the cameras and joints of `delay` steps ago
             self.line = (self.line + [(obs["images"], obs["proprio"])])[-(int(cfg["delay"]) + 1):]
             obs["images"], obs["proprio"] = dict(self.line[0][0]), dict(self.line[0][1])
@@ -109,8 +182,6 @@ class Wire:
             pr["joint_pos"] = (np.asarray(pr["joint_pos"]) + cfg["joint_rad"] * self.rng.standard_normal(6)).tolist()
         if "gripper" in cfg:
             pr["gripper"] = float(np.clip(pr["gripper"] + cfg["gripper"] * self.rng.standard_normal(), 0.0, 1.0))
-        if cfg.get("gripper_scale"):  # forced-real checks: the real gripper reads 0.80 when fully open
-            pr["gripper"] = float(pr["gripper"]) * float(cfg["gripper_scale"])
 
 
 # ------------------------------------------------------------------------------------------------- engine
