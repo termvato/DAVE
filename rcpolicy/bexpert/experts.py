@@ -137,7 +137,7 @@ def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarr
     if gs > 0:
         ctl.settle(tol=0.003, max_n=gs)
     ctl.phase(f'close {name}')
-    ctl.hold(P.close_steps, grip=0.0)
+    ctl.hold(_real_hold('RCP_REALCLOSE', P.close_steps), grip=0.0)
     _2b = ctl.env._obs().gripper if False else gripper_meas(ctl)
     if _2b < 0.08:
         raise ExpertFailure(f'empty grasp on {name} (gripper {_2b:.3f})')
@@ -187,8 +187,20 @@ def safe_retreat(ctl: Ctl, z: float=0.3) -> None:
         q, err = ctl.kin.ik(np.array([p[0], p[1], max(z, p[2])]), topdown_R(cur_yaw(ctl)), ctl.q, iters=200)
         ctl.joint_move(q)
 
+def _real_extra(key: str) -> float:
+    try:
+        return max(0.0, float(os.environ.get(key, '0') or 0))
+    except ValueError:
+        return 0.0
+
+def _real_hold(key: str, base: int) -> int:
+    try:
+        return max(int(base), int(os.environ.get(key, '0') or 0))
+    except ValueError:
+        return int(base)
+
 def release(ctl: Ctl, width_open: float=0.6) -> None:
-    ctl.hold(P.open_steps, grip=width_open)
+    ctl.hold(_real_hold('RCP_REALOPEN', P.open_steps), grip=width_open)
 
 def retreat(ctl: Ctl, dz: float=0.06) -> None:
     p, _gc = ctl.cmd_pose()
@@ -298,6 +310,7 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
         _4c = _3c @ _1c
         _2c = _4c @ _0c
         drop = 0.008
+    drop += _real_extra('RCP_TRAYDROP')
     _ad = _ed
     if part.shape == 'bolt':
         _ad = _ed

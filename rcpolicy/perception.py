@@ -129,6 +129,12 @@ def _eb(inst: dict, hsv_img: np.ndarray, K, cam_pos, pos) -> bool:
     sat, _zb = (float(hsv_img[..., 1][m].mean()), float(hsv_img[..., 2][m].mean()))
     if sat >= _h or not _j[0] < _zb < _j[1]:
         return False
+    _ct = float(os.environ.get('RCP_REALCONTRAST', '0') or 0)
+    if _ct > 0:
+        _rg = cv2.dilate(m.astype(np.uint8), np.ones((11, 11), np.uint8)).astype(bool) & ~m
+        _vv = hsv_img[..., 2].astype(float)
+        if _rg.any() and _zb - float(_vv[_rg].mean()) < _ct and float(_vv[m].std()) < 45.0:
+            return False
     rng = float(np.linalg.norm(np.asarray(cam_pos) - np.asarray(pos)))
     return inst['px'] * (rng / K[0, 0]) ** 2 >= _g
 
@@ -413,6 +419,10 @@ def _gb(insts: list, K, cp, cR) -> list:
         else:
             _ld, _md = _c.get(_k[0], _c['plain'])
             inst['cls'] = 'nut_m24' if lo < _ld else 'nut_m30' if lo < _md else 'nut_m36'
+    if os.environ.get('RCP_REALNUT30', '0') == '1':
+        for inst in insts:
+            if inst['cls'] in ('nut_m24', 'nut_m36'):
+                inst['cls'] = 'nut_m30'
     return insts
 _b = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307])
 _q = np.array([-0.5729, -1.8367, 1.9775, -1.935, -1.1251, 1.8863 - 7 * math.pi / 8])
@@ -1325,7 +1335,7 @@ class Perceiver:
                 _3g = min(errs, key=lambda c_: abs(errs[c_]))
                 cur = errs.get(part.part_id, 99.0)
                 self.log(f'[perc] refine nut size errors { {k_: round(v, 1) for k_, v in errs.items()}}')
-                if _3g != part.part_id and abs(errs[_3g]) < 2.5 and (abs(cur) > 4.0):
+                if _3g != part.part_id and abs(errs[_3g]) < 2.5 and (abs(cur) > 4.0) and (os.environ.get('RCP_REALNUT30', '0') != '1'):
                     new_id = _3g
         if G.KIT.get(part.part_id, {}).get('shape') == 'bolt':
             pts = mask_points(best['mask'], K, _5g, _1g, TABLE_Z + 0.02)
