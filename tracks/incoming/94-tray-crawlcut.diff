@@ -1,0 +1,212 @@
+diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
+index 5d4c8d6..1c05914 100644
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -667,11 +667,206 @@ def bolt_grasp_pose(ctl: Ctl, sc, name: str, yaw_ref: float):
+     return p, R, w
+ 
+ 
+-SWAPS = {"place_washer": place_washer, "bolt_grasp_pose": bolt_grasp_pose, "bolt_corner": bolt_corner, "bolt_tip_depth": bolt_tip_depth, "insert_bolt": insert_bolt_centred, "topple_nut": topple_nut}
++_B_TRAY_PLACE = X.tray_place  # B's original (wrapped below)
++
++
++def _crawlcut_on() -> bool:
++    return os.environ.get("RC_TRAY_CRAWLCUT", "0") not in ("", "0", "false", "False")
++
++
++def _tray_release_clear(ctl: Ctl, name: str, local, pg: np.ndarray, Rg: np.ndarray) -> bool:
++    for dz in (0.0, 0.03):
++        q, err = ctl.kin.ik(pg + np.array([0.0, 0.0, dz]), Rg, ctl.q, iters=120)
++        if err >= 0.005 or held_hits(ctl, name, local, q):
++            return False
++    return True
++
++
++def tray_place(ctl: Ctl, sc, name: str) -> None:
++    """B's tray_place with RC_TRAY_CRAWLCUT: cut the slow crawl once the part is low enough to land in pose and
++    counts as placed, with a held-part clearance check when parts are already in the tray."""
++    if not _crawlcut_on():
++        return _B_TRAY_PLACE(ctl, sc, name)
++    tray = sc.seat("tray")
++    part = sc.part(name)
++    local = X.in_hand(ctl, sc, name)
++    p_l, R_l = local
++    fy = tray.yaw + math.pi / 2
++    long_dir = np.array([math.cos(fy), math.sin(fy), 0.0])
++    short_dir = np.array([math.cos(tray.yaw), math.sin(tray.yaw), 0.0])
++    _p, R_now = ctl.cmd_pose()
++    yaw_now = X.cur_yaw(ctl)
++    if part.shape == "bolt":
++        a_l = R_l[:, 0]
++        a_vert = abs(a_l[2]) > 0.7
++    else:
++        a_vert = True
++    best = None
++    for k in range(8):
++        yaw = yaw_now + k * math.pi / 4 - math.pi
++        Rg = X.topdown_R(yaw)
++        R_part = Rg @ R_l
++        cost = abs(X.wrap(yaw - yaw_now))
++        if part.shape == "bolt" and not a_vert:
++            cost += 3.0 - 3.0 * abs(float(R_part[:, 0] @ long_dir))
++        if best is None or cost < best[0]:
++            best = (cost, yaw, Rg, R_part)
++    _c, yaw, Rg, R_part = best
++    need_stand = any(g.part == name and g.pose == "standing" for g in sc.env.task.goals)
++    drop = 0.025 if part.shape == "washer" else 0.022
++    if part.shape == "bolt" and a_vert:
++        a_w = R_now @ R_l[:, 0]
++        target = np.array([0.0, 0.0, -1.0]) if a_w[2] < 0 else np.array([0.0, 0.0, 1.0])
++        axis = np.cross(a_w, target)
++        s = np.linalg.norm(axis)
++        Rfix = np.eye(3) if s < 1e-6 else axis_angle_R(axis / s, math.atan2(s, float(a_w @ target)))
++        Rg = Rfix @ R_now
++        R_part = Rg @ R_l
++        drop = 0.008 if need_stand else 0.016
++
++    centre_l = p_l
++    pts = X.part_extreme_points(part, R_part)
++    low = min(float(q[2]) for q in pts) + float((Rg @ centre_l)[2])
++    rc_xy = np.array([float((Rg @ centre_l)[0]), float((Rg @ centre_l)[1])])
++
++    def _pose_for(u_off: float, v_off: float, drop_h: float):
++        tx = tray.xy[0] + short_dir[0] * u_off + long_dir[0] * v_off
++        ty = tray.xy[1] + short_dir[1] * u_off + long_dir[1] * v_off
++        return np.array([tx - rc_xy[0], ty - rc_xy[1], tray.floor_z + drop_h - low])
++
++    def _xy_fits(u_off: float, v_off: float) -> bool:
++        tx = tray.xy[0] + short_dir[0] * u_off + long_dir[0] * v_off
++        ty = tray.xy[1] + short_dir[1] * u_off + long_dir[1] * v_off
++        return all(tray.in_tray((tx + float(q[0]), ty + float(q[1])), margin=0.004) for q in pts)
++
++    tray_busy = any(
++        other != name and tray.in_tray(sc.pose(other)[0], margin=-0.015) and sc.env._low_in_tray(other, tray)
++        for other in sc.env._parts
++    )
++    pg = _pose_for(0.0, 0.0, drop)
++    clear_ok = True
++    if not need_stand:
++        clear_ok = False
++        v_offs = (0.0, 0.04, -0.04, 0.07, -0.07) if tray_busy else (0.0,)
++        u_offs = (0.0, -0.012, 0.012)
++        for v_off in v_offs:
++            for u_off in u_offs:
++                if (u_off != 0.0 or v_off != 0.0) and not _xy_fits(u_off, v_off):
++                    continue
++                cand = _pose_for(u_off, v_off, drop)
++                if _tray_release_clear(ctl, name, local, cand, Rg):
++                    pg = cand
++                    clear_ok = True
++                    break
++            if clear_ok:
++                break
++        if not clear_ok:
++            max_drop = (tray.top_z - tray.floor_z) + 0.020
++            for d_try in np.arange(drop + 0.004, max_drop + 1e-6, 0.004):
++                cand = _pose_for(0.0, 0.0, float(d_try))
++                if _tray_release_clear(ctl, name, local, cand, Rg):
++                    pg = cand
++                    drop = float(d_try)
++                    clear_ok = True
++                    break
++
++    z_travel = max(X.BLOCK_TOP + X.P.clear - low, pg[2] + 0.02)
++    ctl.phase(f"transit {name}")
++    p, R = ctl.cmd_pose()
++    if p[2] < z_travel - 1e-3:
++        ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=X.P.v_free)
++        ctl.settle(tol=X.P.corner_tol, max_n=6)
++    ctl.line(np.array([pg[0], pg[1], max(z_travel, pg[2])]), Rg, vmax=X.P.v_free)
++    if pg[2] < z_travel - 1e-3:
++        ctl.settle(tol=X.P.corner_tol, max_n=4 if clear_ok else 6)
++        if need_stand:
++            p_now, _ = ctl.cmd_pose()
++            slow_h = 0.015
++            if p_now[2] - pg[2] > slow_h:
++                ctl.line(np.array([pg[0], pg[1], pg[2] + slow_h]), Rg, vmax=X.P.v_near)
++            guarded_line(ctl, pg, Rg, X.P.v_contact, tool_lag(ctl), comply=False)
++        else:
++            p_cmd, _ = ctl.kin.fk(ctl.env.target)
++            lag0 = tool_lag(ctl)
++            release_low_z = tray.floor_z + max(drop + 0.004, 0.026)
++            v_fast = 0.35 if clear_ok else X.P.v_near
++            v_end = 0.16 if clear_ok else X.P.v_contact
++            slow_h = 0.016 if clear_ok else 0.025
++            for _ in range(200):
++                dl = tool_lag(ctl) - lag0
++                if dl[2] > _f("SK_ZSTOP", 0.0025):
++                    break
++                if clear_ok and sc.env._seat_ok(name, tray) and sc.lowest_z(name) <= release_low_z:
++                    break
++                d = pg - p_cmd
++                L = float(np.linalg.norm(d))
++                if L < 1e-4:
++                    break
++                v = v_fast if L > slow_h else v_end
++                p_cmd = p_cmd + d * min(1.0, v * 0.05 / L)
++                q, err = ctl.kin.ik(p_cmd, Rg, ctl.env.target)
++                if err > 0.005:
++                    break
++                ctl.step_to(q)
++    ctl.phase(f"release {name}")
++    X.release(ctl)
++
++
++def _install_crawlcut() -> None:
++    """Fix the 0.075-then-idle stepping pattern in Ctl._follow and Ctl.line when RC_TRAY_CRAWLCUT is enabled."""
++    if getattr(Ctl, "_sk_crawlcut", False):
++        return
++    from expert_lib import DT  # noqa: PLC0415
++
++    orig_line = Ctl.line
++    orig_follow = Ctl._follow
++
++    def line(self, p1, R1, vmax=0.5, grip=None, wmax=3.0) -> None:
++        if not _crawlcut_on():
++            return orig_line(self, p1, R1, vmax=vmax, grip=grip, wmax=wmax)
++        res_lin = min(0.004, max(0.001, vmax * DT * 0.99))
++        res_ang = min(0.03, max(0.005, wmax * DT * 0.99))
++        qs = self.plan_line(np.asarray(p1, float), R1, res_lin=res_lin, res_ang=res_ang)
++        self.follow(qs, vmax, grip, wmax=wmax)
++
++    def _follow(self, qs, vmax, grip, final_tol, wmax) -> None:
++        if not _crawlcut_on():
++            return orig_follow(self, qs, vmax, grip, final_tol, wmax)
++        i, n = -1, len(qs)
++        p_prev, R_prev = self.kin.fk(self.env.target)
++        for _guard in range(4 * n + 200):
++            cur = self.env.target
++            j = i
++            while j + 1 < n:
++                cand = qs[j + 1]
++                if np.max(np.abs(cand - cur)) > STEP_SAFE:
++                    break
++                pc, Rc = self.kin.fk(cand)
++                if np.linalg.norm(pc - p_prev) > vmax * DT or rot_angle(Rc, R_prev) > wmax * DT:
++                    break
++                j += 1
++            nxt = min(j + 1, n - 1)
++            tgt = qs[nxt] if j == i else qs[j]
++            self.step_to(tgt, grip)
++            p_prev, R_prev = self.kin.fk(self.env.target)
++            if j == i and np.max(np.abs(tgt - self.env.target)) <= final_tol:
++                i = nxt
++            else:
++                i = j
++            if i >= n - 1 and np.max(np.abs(qs[-1] - self.env.target)) <= final_tol:
++                return
++
++    Ctl.line = line
++    Ctl._follow = _follow
++    Ctl._sk_crawlcut = True
++
++
++SWAPS = {"place_washer": place_washer, "bolt_grasp_pose": bolt_grasp_pose, "bolt_corner": bolt_corner, "bolt_tip_depth": bolt_tip_depth, "insert_bolt": insert_bolt_centred, "topple_nut": topple_nut, "tray_place": tray_place}
+ OPTIONAL = {"place_nut": place_nut}  # guarded nut seat: no gain over B in sim (see README numbers)
+ 
+ 
+ def install(names=None) -> None:
++    _install_crawlcut()
+     sel = os.environ.get("SK_SWAPS")
+     names = names or (sel.split(",") if sel else list(SWAPS))
+     for n in names:
