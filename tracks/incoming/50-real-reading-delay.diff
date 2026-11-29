@@ -5,20 +5,32 @@
              self._real_off = {kv.partition('=')[0] for kv in os.environ.get('RCP_REALFLAGS', self.REAL_FLAGS_DEFAULT).split('+') if kv}
              self.log(f'[agent] real arm switches {os.environ.get('RCP_REALFLAGS', self.REAL_FLAGS_DEFAULT)}')
 +        lag_setting = os.environ.get('RCP_LAGTOL', '0') if real else '0'
-+        self.reading_lag = {'1': 1, '2': 2}.get(lag_setting, 0)
++        self._configured_reading_lag = {'1': 1, '2': 2}.get(lag_setting, 0)
          from . import memory as _mem
          if self.memory is None and _mem.enabled():
              self.memory = _mem.TaskMemory(log=self.log)
-@@ -769,7 +771,7 @@
-         env, _ = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, obs.get('step', 0), ordered=ordered)
-         if env is None:
-             return None
--        run = LiveRun(self.twin, env, generic_expert(self.twin.ex, self.twin.el, ordered=ordered))
-+        run = LiveRun(self.twin, env, generic_expert(self.twin.ex, self.twin.el, ordered=ordered), reading_lag=self.reading_lag)
-         buf, n_live = ([], 0)
+@@ -179,6 +181,10 @@
+         self.buf, self.waiting, self.finished = ([], False, False)
+         self.gen = self._safe_script(obs)
+         self._primed = False
++
++    @property
++    def reading_lag(self) -> int:
++        return self._configured_reading_lag if self.robot.real_cam else 0
+
+     def _advance(self, value) -> None:
          try:
-             while True:
-@@ -1353,7 +1355,12 @@
+@@ -1276,7 +1282,8 @@
+                 world = (yield from self._init_world((yield OBS)))
+                 self.world = world
+                 continue
+-            if os.environ.get('RCP_LIVE', '0') == '1' and plan.get('goals') is not None:
++            # The live synchronizer writes observed joints into its current state and needs a fresh pose.
++            if not self.reading_lag and os.environ.get('RCP_LIVE', '0') == '1' and plan.get('goals') is not None:
+                 res = (yield from self._run_live(world, plan['goals'], obs))
+                 if res is None or res.get('diverged') or (not res.get('success')):
+                     for _n, sg in plan['goals'][:1]:
+@@ -1353,7 +1360,12 @@
                  qp, gp, _t = pred[i - 1]
                  tol_g = 0.06 if i in checks else 0.1
                  tol_q = 0.025 if guard[i - 1] else 0.08
@@ -32,53 +44,6 @@
                      self.log(f'[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}')
                      diverged = True
                      if fx is not None:
---- a/rcpolicy/twin.py
-+++ b/rcpolicy/twin.py
-@@ -401,7 +401,8 @@
- class LiveRun:
-     LIVE_PHASES = ('insert', 'seat')
-
--    def __init__(self, twin: 'Twin', env, expert_fn):
-+    def __init__(self, twin: 'Twin', env, expert_fn, reading_lag=0):
-+        from collections import deque
-         import queue
-         import threading
-         self.twin, self.env = (twin, env)
-@@ -413,11 +414,14 @@
-         el = twin.el
-         orig_step = env.step
-         run = self
-+        history = deque(maxlen=reading_lag + 1)
-
-         def step(action):
-             run.out.put(('act', (list(action.values), float(action.gripper))))
-             res = orig_step(action)
-             run.steps += 1
-+            if reading_lag:
-+                history.append((np.asarray(res.obs.joint_pos).copy(), float(res.obs.gripper), None))
-             if run.live or run.steps % 16 == 0:
-                 run.out.put(('sync',))
-                 obs = run.inp.get()
-@@ -426,10 +430,17 @@
-                 g_real = float(obs['proprio']['gripper'])
-                 g_twin = float(res.obs.gripper)
-                 q = np.asarray(obs['proprio']['joint_pos'], float)
--                if abs(g_real - g_twin) > 0.1 or (not run.live and np.max(np.abs(q - res.obs.joint_pos)) > 0.08):
-+                mismatch = abs(g_real - g_twin) > 0.1 or (not run.live and np.max(np.abs(q - res.obs.joint_pos)) > 0.08)
-+                age = None
-+                if mismatch and reading_lag:
-+                    from .lag_reading import matching_age
-+                    age = matching_age(list(history)[:-1], q, g_real, 0.08, 0.1)
-+                    mismatch = age is None
-+                if mismatch:
-                     run.diverged = f'grip {g_real:.2f} vs twin {g_twin:.2f}, dq {np.max(np.abs(q - res.obs.joint_pos)):.3f}'
-                     raise el.EpisodeDone()
--                if run.live:
-+                # A tolerated earlier sample describes the old pose, so keep the current twin state.
-+                if run.live and age is None:
-                     env.data.qpos[:6] = q
-                     env.data.qvel[:6] = np.asarray(obs['proprio']['joint_vel'], float)
-                     mujoco.mj_forward(env.model, env.data)
 --- /dev/null
 +++ b/rcpolicy/lag_reading.py
 @@ -0,0 +1,10 @@
