@@ -1,0 +1,50 @@
+--- a/rcpolicy/perception.py	2026-11-29 09:33:54.000000000 +0000
++++ b/rcpolicy/perception.py	2026-11-29 10:13:52.161852102 +0000
+@@ -625,6 +625,23 @@
+             except Exception as exc:
+                 self.log(f'[perc] home view check failed: {exc!r}'[:160])
+                 _af = False
++        if self.robot.real_cam and os.environ.get('RCP_REALFIX', '0') == '1' and (obs.get('step', 0) == 0):
++            _rfx = (G.NOMINAL[0] - 0.021, G.NOMINAL[1] - 0.002, G.NOMINAL[2])
++            self._real_fix = (obs.get('episode_id'), _rfx)
++            try:
++                from .robot import HOME_Q as _rfh
++                if float(np.max(np.abs(np.array(obs['proprio']['joint_pos'], float) - _rfh))) < 0.01:
++                    self.colour_gate(obs)
++                    self._gate_ep = None
++                    _rfi, _rfl, _rfp, _rfr = self.look(obs)
++                    _rff, _rfu = _8(_rfi, _rfl, self.robot.K_wrist, _rfp, _rfr)
++                    if _rff is not None and math.hypot(_rff[0] - G.NOMINAL[0], _rff[1] - G.NOMINAL[1]) < math.hypot(_rff[0] - _rfx[0], _rff[1] - _rfx[1]):
++                        self._real_fix = (obs.get('episode_id'), G.NOMINAL)
++                    self.log(f"[perc] real arm: home fit {(np.round(_rff, 4) if _rff else None)} iou {_rfu:.3f}: fixture taken at the {('nominal' if self._real_fix[1] is G.NOMINAL else 'recorded')} pose")
++                else:
++                    self.log('[perc] real arm: not at home at step 0: fixture taken at the recorded pose')
++            except Exception as exc:
++                self.log(f'[perc] real arm: home fit failed ({exc!r}): fixture taken at the recorded pose'[:160])
+         if not _af:
+             yield agent.motion.joint_move(views.survey_q(self.robot), grip=1.0)
+             obs = (yield from agent.wait_obs())
+@@ -639,8 +656,10 @@
+             K = self.robot.K_wrist
+             fixture, iou = _8(img, _re, K, _ge, _be)
+         if self.robot.real_cam:
+-            self.log(f'[perc] real arm: fixture fit {(np.round(fixture, 4) if fixture else None)} iou {iou:.3f}; using the nominal pose')
+-            fixture = G.NOMINAL
++            _rfs = getattr(self, '_real_fix', None)
++            _rfs = _rfs[1] if _rfs is not None and _rfs[0] == obs.get('episode_id') and (os.environ.get('RCP_REALFIX', '0') == '1') else G.NOMINAL
++            self.log(f"[perc] real arm: fixture fit {(np.round(fixture, 4) if fixture else None)} iou {iou:.3f}; using the {('nominal' if _rfs is G.NOMINAL else 'recorded')} pose")
++            fixture = _rfs
+         _te = None
+         if fixture is not None and self._lc_on('FIX'):
+             fixture, _te = self._lc_fixture(img, K, _ge, _be, fixture, far=True)
+--- a/rcpolicy/agent.py	2026-11-29 09:33:54.000000000 +0000
++++ b/rcpolicy/agent.py	2026-11-29 10:13:52.162958407 +0000
+@@ -119,7 +119,7 @@
+         out, self.buf = (self.buf[:_a], self.buf[_a:])
+         return out
+     act_time = 0.0
+-    REAL_FLAGS_DEFAULT = 'RC_THREADGRASP=0+RCP_RETIME=0+RC_PHASE_SEARCH=0+RC_B1_FAST=0+RC_B30_AFTER_TOPPLE=0+RCP_TRAYFAST=0+RCP_FULLRATE=0+RCP_LOOKYAW=0+RCP_FLIP0=0+RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3+RCP_TRAYDROP=0.02+RCP_REALNUT30=1+RCP_REALCONTRAST=15'
++    REAL_FLAGS_DEFAULT = 'RC_THREADGRASP=0+RCP_RETIME=0+RC_PHASE_SEARCH=0+RC_B1_FAST=0+RC_B30_AFTER_TOPPLE=0+RCP_TRAYFAST=0+RCP_FULLRATE=0+RCP_LOOKYAW=0+RCP_FLIP0=0+RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3+RCP_TRAYDROP=0.02+RCP_REALNUT30=1+RCP_REALCONTRAST=15+RCP_REALFIX=1'
+     TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1+RCP_FULLRATE=1;1:RCP_TRAYFAST=0+RC_B30_AFTER_TOPPLE=0+RCP_LOOKYAW=0+RC_B1_FAST=0+RC_PHASE_SEARCH=0;4:RCP_FULLRATE=1'
+ 
+     def _apply_task_flags(self, task_id) -> None:
