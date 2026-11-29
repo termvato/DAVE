@@ -384,3 +384,10 @@ html { font-size: 1.111vw; }
 .credits-cap { font: italic 1.3rem var(--serif); color: var(--accent); margin-top: .8vh; }
 #s-thanks .thanks { font-size: 3.2vw; } #s-thanks .thanks2 { font-size: 1.9vw; margin-top: 1.5vh; }
 #s-thanks .credits-wrap { margin-top: 2.5vh; } #s-thanks .sub { margin-top: 1.5vh; }
+/* simulation slide: compact source chips on the bottom line, right of the navigation buttons, so the chart keeps its height */
+#s-sim .ub-cap { font-size: .9rem; margin: 0 0 8.5vh; }
+#s-sim .ub-src { position: absolute; left: 25vw; right: 5vw; bottom: 3vh; margin: 0; gap: .45rem; }
+#s-sim .ub-s { padding: .3rem .45rem; gap: .4rem; align-items: center; border-width: 1.5px; } #s-sim .ub-s svg { width: 1.25rem; height: 1.25rem; }
+#s-sim .ub-s span { display: none; } #s-sim .ub-s b { font-size: .78rem; white-space: nowrap; } #s-sim .ub-s em { font-size: .7rem; white-space: nowrap; display: block; }
+#s-sim .ub-link { position: absolute; right: 5vw; top: 6.5vh; bottom: auto; font-size: .85rem; padding: .35em .9em; }
+#s-sim .ub-src { left: 29vw; } #s-sim .ub-cap { margin-bottom: 7vh; } #s-sim .ub-link { top: 11vh; }
