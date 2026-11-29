@@ -357,3 +357,4 @@ html { font-size: 1.111vw; }
 #tree .node .n-t { display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0; }
 #tree .node.wide .n-i { width: 2.4vw; height: 2.4vw; } #tree .node.wide { padding: 0 1.1vw; gap: .8vw; }
 #tree .node .n-t b { color: #1f1e1d; }
+#s-comms .ag, [data-theme="anthropic"] #s-comms .card b .ag { color: var(--accent2); font-weight: 650; }
