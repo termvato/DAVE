@@ -24,7 +24,7 @@ DAVE_PHOTOREAL (JSON), all optional:
                    cameras stay the real ones either way (the room model has tripods standing at the real poses,
                    40 and 61 mm from the engine's), so turn the policy's side-camera features off for such a run.
                    Default: "real" with real_like, otherwise "engine_wrist"
-  lag              steps the pictures are late (default 1 with real_like, otherwise 0)
+  lag              steps the pictures are late, 0 to 4 (default 1 with real_like, otherwise 0)
   place            {"part id": [x, y]}: start that part there instead of where the seed puts it (scenario runs)
   goal             the three goal pictures: "photoreal" (default: the engine's finished state drawn by the viewer),
                    "engine" (MuJoCo's, as in the simulator) or "blank" (black pictures: goal withheld)
@@ -137,7 +137,7 @@ def install() -> None:
     page = Page()
     atexit.register(lambda: (print(f"[photoreal] {json.dumps(TIMES)}", flush=True), page.proc.terminate(),
                              shutil.rmtree(page.scene, ignore_errors=True)))
-    live: dict = {"env": None, "seed": None, "goal": None, "before": None}
+    live: dict = {"env": None, "seed": None, "goal": None, "before": []}
     reset, step, draw_episode, goal_jpeg, proprio, grab = (
         TabletopEnv.reset, TabletopEnv.step, TabletopEnv._draw_episode, schema.GoalSet.jpeg, schema.encode_proprio,
         TabletopEnv._grab)
@@ -151,7 +151,7 @@ def install() -> None:
 
     def new_reset(self, seed, options=None):
         raw = reset(self, seed, options)
-        live.update(env=self, seed=seed, goal=None, before=None)
+        live.update(env=self, seed=seed, goal=None, before=[])
         if CFG["real_like"] and CFG["gripper"] != "scale":  # close the fingers to 0.80 before the first reading
             self.data.ctrl[self.grip_act] = self.grip_closed_ctrl + REAL_OPEN * (self.grip_open_ctrl - self.grip_closed_ctrl)
             self._settle(400)
@@ -163,7 +163,7 @@ def install() -> None:
         return raw
 
     def new_step(self, action):
-        live["before"] = poses(self, self.data)  # the state one step before the reading: what a real picture shows
+        live["before"] = [*live["before"][-3:], poses(self, self.data)]  # states before the reading: what a late picture shows
         if CFG["real_like"] and CFG["gripper"] == "cap":
             action = type(action)(action.values, min(action.gripper, REAL_OPEN))
         return step(self, action)
@@ -179,7 +179,7 @@ def install() -> None:
 
     def images(frames, quality):
         env = live["env"]
-        state = live["before"] if CFG["lag"] and live["before"] else poses(env, env.data)
+        state = live["before"][-CFG["lag"]:][0] if CFG["lag"] and live["before"] else poses(env, env.data)
         out, strip = page.jpegs(state, env.step_count)
         if out_dir():
             Image.fromarray(strip).save(out_dir() / f"s{env.step_count:04d}.jpg", quality=92)
