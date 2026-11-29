@@ -424,3 +424,10 @@ def test_policy_flange_kinematics_match_the_engine(seed: int) -> None:
     ours = [ur_fk.flange(q) for q in qs]
     for i in range(1, len(qs)):
         assert abs(np.linalg.norm(ours[i] - ours[0]) - np.linalg.norm(theirs[i] - theirs[0])) < 1e-6
+    from rc_engine.arm_limits import SafetyBox, box_margin
+
+    box = SafetyBox(m)
+    for q in qs:  # the safety box margin of the wrapper equals the engine's
+        d.qpos[qadr] = q
+        mujoco.mj_kinematics(m, d)
+        assert abs(ur_fk.box_margin(q) - box_margin(box.points(d))) < 1e-6

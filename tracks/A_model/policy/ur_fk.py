@@ -27,11 +27,28 @@ def _rot(quat: tuple[float, float, float, float]) -> np.ndarray:
 FRAMES = tuple((np.array(pos), _rot(quat)) for pos, quat in CHAIN)
 
 
-def flange(q: np.ndarray) -> np.ndarray:
-    """Flange (tool0) position in the arm's base frame, metres."""
-    p, r = np.zeros(3), np.eye(3)
+# The engine's safety box (rc_engine/arm_limits.py SAFETY_PLANES): base-frame axis, bound in metres, +1 for a lower
+# bound / -1 for an upper bound. A joint origin outside it ends the episode as a protective stop.
+PLANES = ((2, -0.20, 1), (1, 0.45, -1), (1, -0.60, 1), (0, -0.50, 1), (0, 0.95, -1))
+
+
+def origins(q: np.ndarray) -> np.ndarray:
+    """The six joint origins in the arm's base frame, metres (rows); the last one is also the flange."""
+    p, r, out = np.zeros(3), np.diag([-1.0, -1.0, 1.0]), []  # base_link_inertia: half a turn about the vertical
     for (pos, frame), angle in zip(FRAMES, q, strict=False):
         p = p + r @ pos
+        out.append(p)
         c, s = np.cos(angle), np.sin(angle)
         r = r @ frame @ np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
-    return p
+    return np.array(out)
+
+
+def flange(q: np.ndarray) -> np.ndarray:
+    """Flange (tool0) position in the arm's base frame, metres."""
+    return origins(q)[-1]
+
+
+def box_margin(q: np.ndarray) -> float:
+    """Smallest distance (m) of the joint origins inside the safety box; negative when one is outside."""
+    pts = origins(q)
+    return min(float((sign * (pts[:, axis] - bound)).min()) for axis, bound, sign in PLANES)

@@ -23,7 +23,7 @@ import numpy as np
 
 from rc_sdk.policy import Policy
 
-from .ur_fk import flange
+from .ur_fk import box_margin, flange
 
 HOME_Q = np.array([-2.932028, -1.278959, -2.076159, -1.365526, 1.570474, 0.615173307], dtype=np.float64)
 MAX_D = 0.05
@@ -54,6 +54,7 @@ DT = 0.05
 FLANGE_VMAX = float(os.environ.get("DAVE_FLANGE_VMAX", "0.40"))  # m/s
 FLANGE_LEAD = float(os.environ.get("DAVE_FLANGE_LEAD", "0.04"))  # m
 SERVO_GAIN = 0.4
+BOX_CLEAR = 0.02  # m: a step that would bring a joint origin closer than this to the safety box is not taken
 REL_MANUAL = False  # model predicts joints relative to the observed joints (ACT/SmolVLA trained with relative="manual")
 # Training-set phrasings (organisers' dataset task strings). Public tasks are mapped onto them; hidden tasks get the
 # instruction they come with.
@@ -258,6 +259,8 @@ class DaveSmolVLA(Policy):
             lead = float(np.linalg.norm(flange(tgt + d) - arm))
             if lead > FLANGE_LEAD:
                 d = d * (0.0 if lead0 >= FLANGE_LEAD else float(np.clip((FLANGE_LEAD - lead0) / max(lead - lead0, 1e-9), 0.0, 1.0)))
+            if box_margin(tgt + d) < min(BOX_CLEAR, box_margin(tgt)):  # towards the box wall: hold instead
+                d = d * 0.0
             tgt = tgt + d
             arm = arm + SERVO_GAIN * (flange(tgt) - arm)
             g = float(np.clip(a[i, 6], 0.0, 1.0)) if a.shape[1] > 6 else 1.0
