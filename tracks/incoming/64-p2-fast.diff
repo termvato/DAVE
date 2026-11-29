@@ -273,7 +273,7 @@ index 2e50046..e75a613 100644
      sc = Scene(env)
      goals = list(env.task.goals)
 diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
-index 83c72ed..6f5e42a 100644
+index 83c72ed..cf0d556 100644
 --- a/rcpolicy/bexpert/skills.py
 +++ b/rcpolicy/bexpert/skills.py
 @@ -170,7 +170,7 @@ def hand_low_z(ctl: Ctl, q) -> float:
@@ -474,6 +474,15 @@ index 83c72ed..6f5e42a 100644
              break
          axis = np.cross(a_w, np.array([0, 0, 1.0]))
          ctl.joint_move(q_high)
+@@ -442,7 +510,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+         tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - depth - depth_adj])
+         p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
+         pg2 = p_part - Rg2 @ p_l
+-        pre2 = pg2 + np.array([0, 0, X.P.bolt_pre_h + depth_adj])
++        pre2 = pg2 + np.array([0, 0, pre_h + depth_adj])
+         high2 = pre2 + np.array([0, 0, high_h])
+         if X.feasible(ctl, high2, Rg2, q_high) is None or X.feasible(ctl, pre2, Rg2, q_high) is None:
+             break
 @@ -451,17 +519,18 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
          ctl.line(high, Rg, vmax=X.P.v_near, wmax=X.P.w_bolt)
          q_high = ctl.q

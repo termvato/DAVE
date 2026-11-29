@@ -510,7 +510,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
         tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - depth - depth_adj])
         p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
         pg2 = p_part - Rg2 @ p_l
-        pre2 = pg2 + np.array([0, 0, X.P.bolt_pre_h + depth_adj])
+        pre2 = pg2 + np.array([0, 0, pre_h + depth_adj])
         high2 = pre2 + np.array([0, 0, high_h])
         if X.feasible(ctl, high2, Rg2, q_high) is None or X.feasible(ctl, pre2, Rg2, q_high) is None:
             break
