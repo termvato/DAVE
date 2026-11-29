@@ -8,19 +8,29 @@ MuJoCo's exact contact behaviour? Two checks:
 Issue threads: #50 (results), #92 (high-fidelity sim), #52 (the `RCP_DIVPLACED` request to ione).
 
 ## Result in one paragraph
-The tray task is robust to every contact change tried. The fixture task depends on how firmly the pads hold the
-bolt. With pad friction at 0.70 (the engine's value) it finishes 30 of 32. At 0.56 it finishes 26, at 0.49 10 and at
-0.42 none. The M16 bolt slides in the fingers during the carry while the finger width still matches the twin's, so
-nothing notices. Isaac shows the same weakness independently: the standing M16 bolt turns about 40° in the pinch at
-the lift. The real cell's pad-on-part friction is unknown (asked on #92). Two real-arm-only fixes were tested; neither
-recovers the lost bolt (below).
+**Counts are distinct starts out of 16**: normal and enforced were identical in all 576 episode pairs (no stop fired),
+so every cell is 16 starts run twice. (Earlier posts on #50 said "x of 32"; halve them.)
+On the bolt starts of the tray task nothing failed in any arm (144 of 144). The tray's washer starts lose one start
+under single changes and 6 of 8 when the mild changes are combined (dropped mid-carry). The fixture task depends on
+the pads' sliding friction: 15 of 16 at the engine's 0.70, 13 at 0.56, **5 at 0.49**, 0 at 0.42 with part friction
+x0.7. The M16 bolt slides in the fingers during the carry while the finger width still matches the twin's, so nothing
+notices (8 of the 11 failed starts at 0.49 log no divergence). Rows at 13 to 15 of 16 cannot be told apart from
+nominal: one start (seed ending 7941) fails in all 18 arms through a perception misread (`bolt_m24x70 -> bore_m16`),
+and one (ending 1688) fails in 9 arms. The real cell's pad-on-part friction is unknown (#92). Two real-arm-only fixes
+were tested; neither recovers the lost bolt (below).
+
+**tao's Isaac run is a second, different symptom, not a confirmation** (left-field and research-grounded, #50 11:48).
+The bridge exports each geom's friction but not MuJoCo's contact priority, and the PhysX materials combine by `max`
+(`isaac_server.py`, `CreateFrictionCombineModeAttr("max")`), so the pad-bolt pair runs at 1.20 in Isaac against 0.70
+in MuJoCo. The standing M16 bolt still turned about 40° in the pinch at the lift there, at higher friction, so its
+cause is different (pad shape, twisting resistance).
 
 ## Setup [measured]
 - Tree: public sub-28 (951425f) + `tools/port_realarm_all.py` (no options) = sub-29. Real-arm mode forced, the
   simulator's wrist camera pose kept (`patches/force_real_testcopy.diff`). Weights: HF revision sub-27 (d4930d3).
 - Evaluator: ione's `tracks/D_eval/dave_eval.py` from branch `ione/eval-pin-gpu`, with `--cell` (fixture at its
-  nominal pose, venue room) and `RC_EVAL_GPU=A10G`. Both public tasks, 16 seeds, normal + enforced = 32 episodes per
-  cell.
+  nominal pose, venue room) and `RC_EVAL_GPU=A10G`. Both public tasks, 16 seeds, normal + enforced (identical
+  in every pair, so 16 distinct starts per cell).
 - Contact changes: new fixed (not drawn per seed) engine axes `p2_cone`, `p2_solref`, `p2_grip`, `p2_padf` and
   `p2_partf`, added to a copy of ione's `tracks/beta/vary.py` (`patches/vary_contact_axes.diff`). `p2_cone=1` means a
   pyramidal cone with impratio 1 (the engine uses elliptic, 10). The others multiply the contact solref time
@@ -29,22 +39,24 @@ recovers the lost bolt (below).
 - The 2F-140 pads carry `priority="1"`, so pad friction (0.7) governs every pad contact. Part friction (1.2) acts only
   on the table and the fixture.
 
-## Table [measured, `python p2sum.py`]
-| arm | change | `bolt_to_tray` | `bolt_and_nut_to_fixture` |
+## Table [measured, `python p2sum.py`; distinct starts of 16]
+| arm | change | `bolt_to_tray` (8 bolt + 8 washer starts) | `bolt_and_nut_to_fixture` |
 |---|---|---|---|
-| p2nom | none | 32/32, 100.9 | 30/32, 78.1, Q 0.98 |
-| p2cone | pyramidal cone, impratio 1 | 32/32 | 30/32, Q 0.70 |
-| p2soft | solref ×2.5 | 32/32 | 28/32, Q 0.48 |
-| p2grip | finger force ×0.6 | 32/32 | 28/32 |
-| p2f90 / f80 / f75 | part friction ×0.9 / 0.8 / 0.75 | 30/32 | 26 / 28 / 28 of 32 |
-| p2pad90 | pad 0.63 | 30/32 | 28/32 |
-| p2pad80 | pad 0.56 | 32/32 | 26/32 |
-| p2pad70 | pad 0.49 | 30/32 | **10/32** |
-| p2fric | pad 0.42 + part ×0.7 | 32/32 | **0/32** |
-| p2all | cone, solref 1.5, force 0.8, pad 0.8, part 0.8 | **20/32** (washer dropped mid-carry) | 30/32 |
-| h_* | + `RCP_HELDCHECK` (nominal / pad 0.56 / pad 0.49) | 32 / 32 / 30 | 28 / 24 / 8 |
-| d_* | + `RCP_DIVPLACED=0` (nominal / pad 0.56 / pad 0.49) | 32 / 30 / 30 | 30 / 26 / 10 |
-No protective stops in any arm.
+| p2nom | none | 16/16, 100.9 | 15/16, 78.1, Q 0.98 |
+| p2cone | pyramidal cone, impratio 1 | 16/16 | 15/16, Q 0.70 |
+| p2soft | solref ×2.5 | 16/16 | 14/16, Q 0.48 |
+| p2grip | finger force ×0.6 | 16/16 | 14/16 |
+| p2f90 / f80 / f75 | part friction ×0.9 / 0.8 / 0.75 | 15/16 | 13 / 14 / 14 of 16 |
+| p2pad90 | pad 0.63 | 15/16 | 14/16 |
+| p2pad80 | pad 0.56 | 16/16 | 13/16 |
+| p2pad70 | pad 0.49 | 15/16 | **5/16** |
+| p2fric | pad 0.42 + part ×0.7 | 16/16 | **0/16** |
+| p2all | cone, solref 1.5, force 0.8, pad 0.8, part 0.8 | **10/16** (washer dropped in 8 of 8, 2 recover) | 15/16 |
+| h_* | + `RCP_HELDCHECK` (nominal / pad 0.56 / pad 0.49) | 16 / 16 / 15 | 14 / 12 / 4 |
+| d_* | + `RCP_DIVPLACED=0` (nominal / pad 0.56 / pad 0.49) | 16 / 15 / 15 | 15 / 13 / 5 |
+Every tray loss is a washer start; bolt tray starts are 8 of 8 in every arm. No protective stops in any arm.
+`p2_padf` scales the whole pad friction row (sliding, torsional, rolling); Caliper's runs on #92 isolate sliding as
+the cause.
 
 ## The two real-arm-only fixes
 - **`RCP_HELDCHECK`** (`port_heldcheck.py`): reuses the existing in-hand look (`_inhand_offset`) at the start of each
