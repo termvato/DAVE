@@ -1,0 +1,19 @@
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -182,4 +182,6 @@
+     def _start(self, obs: dict) -> None:
+         self._apply_task_flags(obs.get('task_id', ''))
++        self._paint_home = obs if os.environ.get('RCP_PAINT_SUPPORT', '0') == '1' and obs.get('step', 0) == 0 else None
++        self._paint_pixels = None
+         self.episode = obs.get('episode_id')
+         self.act_time = 0.0
+@@ -270,4 +272,9 @@
+             if pick in bolts:
+                 return (pick, f'word {om!r}', True)
++        if os.environ.get('RCP_PAINT_SUPPORT', '0') == '1':
++            from .paint_binding import bind
++            picked = bind(self, world, bolts)
++            if picked is not None:
++                return (picked, 'painted support', True)
+         side = lambda n: parts[n].extra.get('side_pose')
+         for why, group in (('stands in the side views', [n for n in bolts if side(n) == 'standing']), ('stands in the side or wrist view', [n for n in bolts if side(n) != 'lying' and (side(n) == 'standing' or parts[n].extra.get('pose') == 'standing')]), ('the only bolt not lying in the side views', [n for n in bolts if side(n) != 'lying'])):

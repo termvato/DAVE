@@ -1,0 +1,3090 @@
+[
+ {
+  "task": "p_nn24_36_a",
+  "seed": 22810,
+  "prompt": "Seat the smaller nut in the hex pocket that matches its size.",
+  "scene": "98ebdfefdc1d01",
+  "move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8449,
+   "score": 1.38,
+   "pixels": 651
+  },
+  "dest": {
+   "pred": "large",
+   "ok": false,
+   "cam": "right",
+   "iou": 0.0,
+   "score": 0.49,
+   "pixels": 64
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "small",
+   "small"
+  ],
+  "residual_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.5821,
+   "score": 43.138,
+   "pixels": 397
+  },
+  "residual_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.3821,
+   "score": 13.205,
+   "pixels": 94
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.5601,
+   "score": 40.689,
+   "pixels": 382
+  },
+  "noisy_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.3821,
+   "score": 13.205,
+   "pixels": 94
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_a",
+  "seed": 22811,
+  "prompt": "Seat the smaller nut in the hex pocket that matches its size.",
+  "scene": "f18202479d6181",
+  "move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7719,
+   "score": 1.353,
+   "pixels": 407
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.467,
+   "pixels": 27
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "small",
+   "small"
+  ],
+  "residual_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8771,
+   "score": 35.739,
+   "pixels": 363
+  },
+  "residual_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7921,
+   "score": 29.275,
+   "pixels": 221
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8526,
+   "score": 32.191,
+   "pixels": 353
+  },
+  "noisy_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7921,
+   "score": 29.275,
+   "pixels": 221
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_a",
+  "seed": 22812,
+  "prompt": "Seat the smaller nut in the hex pocket that matches its size.",
+  "scene": "5c88d54ba7d5e4",
+  "move": {
+   "pred": "small",
+   "ok": false,
+   "cam": "right",
+   "iou": 0.0646,
+   "score": 1.415,
+   "pixels": 66
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "right",
+   "iou": 0.0,
+   "score": 0.49,
+   "pixels": 64
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "small",
+   "small"
+  ],
+  "residual_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.791,
+   "score": 45.835,
+   "pixels": 406
+  },
+  "residual_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.686,
+   "score": 22.568,
+   "pixels": 202
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.748,
+   "score": 39.52,
+   "pixels": 384
+  },
+  "noisy_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.686,
+   "score": 22.568,
+   "pixels": 202
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": true
+ },
+ {
+  "task": "p_nn24_36_a",
+  "seed": 22813,
+  "prompt": "Seat the smaller nut in the hex pocket that matches its size.",
+  "scene": "be57743d2ebda6",
+  "move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8706,
+   "score": 0.902,
+   "pixels": 454
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.476,
+   "pixels": 41
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "small",
+   "small"
+  ],
+  "residual_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.4185,
+   "score": 25.947,
+   "pixels": 167
+  },
+  "residual_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.786,
+   "score": 27.99,
+   "pixels": 202
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.4236,
+   "score": 25.64,
+   "pixels": 169
+  },
+  "noisy_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.786,
+   "score": 27.99,
+   "pixels": 202
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_a",
+  "seed": 43520,
+  "prompt": "Seat the smaller nut in the hex pocket that matches its size.",
+  "scene": "8b422a51e61df6",
+  "move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8122,
+   "score": 1.309,
+   "pixels": 655
+  },
+  "dest": {
+   "pred": "large",
+   "ok": false,
+   "cam": "right",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 417
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "small",
+   "small"
+  ],
+  "residual_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7753,
+   "score": 45.499,
+   "pixels": 416
+  },
+  "residual_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7368,
+   "score": 24.197,
+   "pixels": 196
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7865,
+   "score": 44.285,
+   "pixels": 422
+  },
+  "noisy_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7368,
+   "score": 24.197,
+   "pixels": 196
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_a",
+  "seed": 43521,
+  "prompt": "Seat the smaller nut in the hex pocket that matches its size.",
+  "scene": "41ad78d7b1f7a8",
+  "move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7152,
+   "score": 1.382,
+   "pixels": 374
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 126
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "small",
+   "small"
+  ],
+  "residual_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7575,
+   "score": 32.664,
+   "pixels": 334
+  },
+  "residual_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6517,
+   "score": 21.653,
+   "pixels": 174
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.806,
+   "score": 28.589,
+   "pixels": 355
+  },
+  "noisy_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6517,
+   "score": 21.653,
+   "pixels": 174
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_a",
+  "seed": 43522,
+  "prompt": "Seat the smaller nut in the hex pocket that matches its size.",
+  "scene": "0238be5e13c2d8",
+  "move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.3778,
+   "score": 1.343,
+   "pixels": 223
+  },
+  "dest": {
+   "pred": "clutter0",
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 92
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "small",
+   "small"
+  ],
+  "residual_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.4728,
+   "score": 32.016,
+   "pixels": 217
+  },
+  "residual_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6976,
+   "score": 16.447,
+   "pixels": 173
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7996,
+   "score": 32.945,
+   "pixels": 367
+  },
+  "noisy_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6976,
+   "score": 16.447,
+   "pixels": 173
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_a",
+  "seed": 43523,
+  "prompt": "Seat the smaller nut in the hex pocket that matches its size.",
+  "scene": "f95034e506a99e",
+  "move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6674,
+   "score": 1.349,
+   "pixels": 324
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.477,
+   "pixels": 43
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "small",
+   "small"
+  ],
+  "residual_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7216,
+   "score": 36.023,
+   "pixels": 280
+  },
+  "residual_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7416,
+   "score": 26.093,
+   "pixels": 198
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7345,
+   "score": 34.955,
+   "pixels": 285
+  },
+  "noisy_dest": {
+   "pred": "small",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7416,
+   "score": 26.093,
+   "pixels": 198
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_b",
+  "seed": 22810,
+  "prompt": "Seat the larger nut in the hex pocket that matches its size.",
+  "scene": "98ebdfefdc1d01",
+  "move": {
+   "pred": "large",
+   "ok": false,
+   "cam": "right",
+   "iou": 0.015,
+   "score": 1.459,
+   "pixels": 14
+  },
+  "dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.21,
+   "score": 1.5,
+   "pixels": 130
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "large",
+   "large"
+  ],
+  "residual_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6733,
+   "score": 46.916,
+   "pixels": 654
+  },
+  "residual_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6252,
+   "score": 28.19,
+   "pixels": 387
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8114,
+   "score": 44.519,
+   "pixels": 785
+  },
+  "noisy_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6252,
+   "score": 28.19,
+   "pixels": 387
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_b",
+  "seed": 22811,
+  "prompt": "Seat the larger nut in the hex pocket that matches its size.",
+  "scene": "f18202479d6181",
+  "move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.1965,
+   "score": 1.464,
+   "pixels": 334
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.465,
+   "pixels": 24
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "large",
+   "large"
+  ],
+  "residual_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9515,
+   "score": 92.457,
+   "pixels": 1140
+  },
+  "residual_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8569,
+   "score": 52.395,
+   "pixels": 593
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9398,
+   "score": 86.192,
+   "pixels": 1126
+  },
+  "noisy_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8569,
+   "score": 52.395,
+   "pixels": 593
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_b",
+  "seed": 22812,
+  "prompt": "Seat the larger nut in the hex pocket that matches its size.",
+  "scene": "5c88d54ba7d5e4",
+  "move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6499,
+   "score": 1.319,
+   "pixels": 700
+  },
+  "dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.4954,
+   "score": 1.5,
+   "pixels": 387
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "large",
+   "large"
+  ],
+  "residual_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6437,
+   "score": 50.677,
+   "pixels": 579
+  },
+  "residual_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7064,
+   "score": 42.349,
+   "pixels": 539
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.628,
+   "score": 43.176,
+   "pixels": 565
+  },
+  "noisy_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7064,
+   "score": 42.349,
+   "pixels": 539
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": true
+ },
+ {
+  "task": "p_nn24_36_b",
+  "seed": 22813,
+  "prompt": "Seat the larger nut in the hex pocket that matches its size.",
+  "scene": "be57743d2ebda6",
+  "move": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 101
+  },
+  "dest": {
+   "pred": "large",
+   "ok": false,
+   "cam": "right",
+   "iou": 0.0277,
+   "score": 1.461,
+   "pixels": 18
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "large",
+   "large"
+  ],
+  "residual_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8464,
+   "score": 75.59,
+   "pixels": 937
+  },
+  "residual_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8629,
+   "score": 49.878,
+   "pixels": 560
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8412,
+   "score": 69.963,
+   "pixels": 933
+  },
+  "noisy_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8629,
+   "score": 49.878,
+   "pixels": 560
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_b",
+  "seed": 43520,
+  "prompt": "Seat the larger nut in the hex pocket that matches its size.",
+  "scene": "8b422a51e61df6",
+  "move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.3629,
+   "score": 1.354,
+   "pixels": 411
+  },
+  "dest": {
+   "pred": "large",
+   "ok": false,
+   "cam": "right",
+   "iou": 0.0707,
+   "score": 1.481,
+   "pixels": 50
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "large",
+   "large"
+  ],
+  "residual_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7439,
+   "score": 59.112,
+   "pixels": 752
+  },
+  "residual_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7624,
+   "score": 44.443,
+   "pixels": 539
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7652,
+   "score": 57.506,
+   "pixels": 773
+  },
+  "noisy_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7624,
+   "score": 44.443,
+   "pixels": 539
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_b",
+  "seed": 43521,
+  "prompt": "Seat the larger nut in the hex pocket that matches its size.",
+  "scene": "41ad78d7b1f7a8",
+  "move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8646,
+   "score": 1.368,
+   "pixels": 1355
+  },
+  "dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.1026,
+   "score": 1.494,
+   "pixels": 70
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "large",
+   "large"
+  ],
+  "residual_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8916,
+   "score": 69.831,
+   "pixels": 1055
+  },
+  "residual_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6965,
+   "score": 38.345,
+   "pixels": 475
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9238,
+   "score": 64.802,
+   "pixels": 1093
+  },
+  "noisy_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6965,
+   "score": 38.345,
+   "pixels": 475
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_b",
+  "seed": 43522,
+  "prompt": "Seat the larger nut in the hex pocket that matches its size.",
+  "scene": "0238be5e13c2d8",
+  "move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.761,
+   "score": 1.429,
+   "pixels": 790
+  },
+  "dest": {
+   "pred": "large",
+   "ok": false,
+   "cam": "right",
+   "iou": 0.0383,
+   "score": 1.466,
+   "pixels": 25
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "large",
+   "large"
+  ],
+  "residual_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.3619,
+   "score": 44.035,
+   "pixels": 338
+  },
+  "residual_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6549,
+   "score": 30.383,
+   "pixels": 427
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.3769,
+   "score": 43.32,
+   "pixels": 352
+  },
+  "noisy_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6549,
+   "score": 30.383,
+   "pixels": 427
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_nn24_36_b",
+  "seed": 43523,
+  "prompt": "Seat the larger nut in the hex pocket that matches its size.",
+  "scene": "f95034e506a99e",
+  "move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6394,
+   "score": 1.454,
+   "pixels": 1013
+  },
+  "dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.1012,
+   "score": 1.493,
+   "pixels": 69
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "large",
+   "large"
+  ],
+  "residual_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8321,
+   "score": 77.704,
+   "pixels": 867
+  },
+  "residual_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7918,
+   "score": 51.553,
+   "pixels": 540
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8311,
+   "score": 77.187,
+   "pixels": 866
+  },
+  "noisy_dest": {
+   "pred": "large",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7918,
+   "score": 51.553,
+   "pixels": 540
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_a",
+  "seed": 22810,
+  "prompt": "Put the bolt in the tray.",
+  "scene": "ebbcf206fd0666",
+  "move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6977,
+   "score": 0.841,
+   "pixels": 311
+  },
+  "dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.9527,
+   "score": 1.05,
+   "pixels": 390
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "bolt",
+   "bolt"
+  ],
+  "residual_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7834,
+   "score": 16.516,
+   "pixels": 170
+  },
+  "residual_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.8127,
+   "score": 38.294,
+   "pixels": 321
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7788,
+   "score": 16.613,
+   "pixels": 169
+  },
+  "noisy_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.8127,
+   "score": 38.294,
+   "pixels": 321
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_a",
+  "seed": 22811,
+  "prompt": "Put the bolt in the tray.",
+  "scene": "e64c94daa22930",
+  "move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.8156,
+   "score": 0.915,
+   "pixels": 770
+  },
+  "dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.9188,
+   "score": 1.05,
+   "pixels": 340
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "bolt",
+   "bolt"
+  ],
+  "residual_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6757,
+   "score": 44.994,
+   "pixels": 426
+  },
+  "residual_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7768,
+   "score": 34.436,
+   "pixels": 268
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6709,
+   "score": 44.935,
+   "pixels": 423
+  },
+  "noisy_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7768,
+   "score": 34.436,
+   "pixels": 268
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_a",
+  "seed": 22812,
+  "prompt": "Put the bolt in the tray.",
+  "scene": "771acb693b3804",
+  "move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6339,
+   "score": 0.724,
+   "pixels": 365
+  },
+  "dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9107,
+   "score": 1.05,
+   "pixels": 222
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "bolt",
+   "bolt"
+  ],
+  "residual_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7854,
+   "score": 25.161,
+   "pixels": 183
+  },
+  "residual_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6476,
+   "score": 43.027,
+   "pixels": 351
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7768,
+   "score": 24.935,
+   "pixels": 181
+  },
+  "noisy_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6476,
+   "score": 43.027,
+   "pixels": 351
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": true
+ },
+ {
+  "task": "p_tray_b16n36_a",
+  "seed": 22813,
+  "prompt": "Put the bolt in the tray.",
+  "scene": "c0a41b0b463516",
+  "move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7362,
+   "score": 0.816,
+   "pixels": 470
+  },
+  "dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.8726,
+   "score": 1.042,
+   "pixels": 386
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "bolt",
+   "bolt"
+  ],
+  "residual_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8477,
+   "score": 35.017,
+   "pixels": 297
+  },
+  "residual_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7824,
+   "score": 39.774,
+   "pixels": 321
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8851,
+   "score": 34.367,
+   "pixels": 310
+  },
+  "noisy_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7824,
+   "score": 39.774,
+   "pixels": 321
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_a",
+  "seed": 43520,
+  "prompt": "Put the bolt in the tray.",
+  "scene": "bc0d60af9dde1b",
+  "move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7995,
+   "score": 0.876,
+   "pixels": 379
+  },
+  "dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.9201,
+   "score": 1.05,
+   "pixels": 561
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "bolt",
+   "bolt"
+  ],
+  "residual_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8783,
+   "score": 28.585,
+   "pixels": 268
+  },
+  "residual_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6869,
+   "score": 43.957,
+   "pixels": 409
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8046,
+   "score": 25.985,
+   "pixels": 251
+  },
+  "noisy_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6869,
+   "score": 43.957,
+   "pixels": 409
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_a",
+  "seed": 43521,
+  "prompt": "Put the bolt in the tray.",
+  "scene": "e6b5f6139c1108",
+  "move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.8212,
+   "score": 0.93,
+   "pixels": 811
+  },
+  "dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.9184,
+   "score": 1.05,
+   "pixels": 365
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "bolt",
+   "bolt"
+  ],
+  "residual_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.925,
+   "score": 47.688,
+   "pixels": 407
+  },
+  "residual_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7907,
+   "score": 38.425,
+   "pixels": 306
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9227,
+   "score": 44.668,
+   "pixels": 406
+  },
+  "noisy_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7907,
+   "score": 38.425,
+   "pixels": 306
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_a",
+  "seed": 43522,
+  "prompt": "Put the bolt in the tray.",
+  "scene": "06ab55ccf8394a",
+  "move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7969,
+   "score": 0.784,
+   "pixels": 301
+  },
+  "dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7847,
+   "score": 1.05,
+   "pixels": 455
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "bolt",
+   "bolt"
+  ],
+  "residual_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7724,
+   "score": 17.308,
+   "pixels": 208
+  },
+  "residual_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6562,
+   "score": 45.752,
+   "pixels": 376
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8456,
+   "score": 17.684,
+   "pixels": 235
+  },
+  "noisy_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6562,
+   "score": 45.752,
+   "pixels": 376
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_a",
+  "seed": 43523,
+  "prompt": "Put the bolt in the tray.",
+  "scene": "5cd5de2739a474",
+  "move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7632,
+   "score": 0.877,
+   "pixels": 532
+  },
+  "dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8607,
+   "score": 1.05,
+   "pixels": 185
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "bolt",
+   "bolt"
+  ],
+  "residual_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8621,
+   "score": 31.909,
+   "pixels": 350
+  },
+  "residual_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6661,
+   "score": 46.544,
+   "pixels": 417
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8867,
+   "score": 31.929,
+   "pixels": 360
+  },
+  "noisy_dest": {
+   "pred": "bolt",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6661,
+   "score": 46.544,
+   "pixels": 417
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_b",
+  "seed": 22810,
+  "prompt": "Put the nut in the tray.",
+  "scene": "ebbcf206fd0666",
+  "move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8914,
+   "score": 0.946,
+   "pixels": 1274
+  },
+  "dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.1762,
+   "score": 1.05,
+   "pixels": 240
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "nut",
+   "nut"
+  ],
+  "residual_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7341,
+   "score": 67.888,
+   "pixels": 842
+  },
+  "residual_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.646,
+   "score": 66.213,
+   "pixels": 854
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8492,
+   "score": 65.82,
+   "pixels": 974
+  },
+  "noisy_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.646,
+   "score": 66.213,
+   "pixels": 854
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_b",
+  "seed": 22811,
+  "prompt": "Put the nut in the tray.",
+  "scene": "e64c94daa22930",
+  "move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8193,
+   "score": 0.941,
+   "pixels": 994
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.016,
+   "pixels": 25
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "nut",
+   "nut"
+  ],
+  "residual_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8909,
+   "score": 71.712,
+   "pixels": 903
+  },
+  "residual_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.8228,
+   "score": 77.65,
+   "pixels": 947
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8808,
+   "score": 63.873,
+   "pixels": 893
+  },
+  "noisy_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.8228,
+   "score": 77.65,
+   "pixels": 947
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_b",
+  "seed": 22812,
+  "prompt": "Put the nut in the tray.",
+  "scene": "771acb693b3804",
+  "move": {
+   "pred": "nut",
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0665,
+   "score": 1.05,
+   "pixels": 105
+  },
+  "dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.4841,
+   "score": 1.05,
+   "pixels": 660
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "nut",
+   "nut"
+  ],
+  "residual_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7776,
+   "score": 69.917,
+   "pixels": 846
+  },
+  "residual_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7245,
+   "score": 41.95,
+   "pixels": 455
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7518,
+   "score": 61.488,
+   "pixels": 818
+  },
+  "noisy_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7245,
+   "score": 41.95,
+   "pixels": 455
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": true
+ },
+ {
+  "task": "p_tray_b16n36_b",
+  "seed": 22813,
+  "prompt": "Put the nut in the tray.",
+  "scene": "c0a41b0b463516",
+  "move": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.05,
+   "pixels": 167
+  },
+  "dest": {
+   "pred": "nut",
+   "ok": false,
+   "cam": "left",
+   "iou": 0.027,
+   "score": 1.022,
+   "pixels": 36
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "nut",
+   "nut"
+  ],
+  "residual_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7642,
+   "score": 59.555,
+   "pixels": 671
+  },
+  "residual_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7639,
+   "score": 80.226,
+   "pixels": 1019
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7688,
+   "score": 55.749,
+   "pixels": 675
+  },
+  "noisy_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7639,
+   "score": 80.226,
+   "pixels": 1019
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_b",
+  "seed": 43520,
+  "prompt": "Put the nut in the tray.",
+  "scene": "bc0d60af9dde1b",
+  "move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6284,
+   "score": 1.017,
+   "pixels": 1015
+  },
+  "dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.1646,
+   "score": 1.05,
+   "pixels": 237
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "nut",
+   "nut"
+  ],
+  "residual_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8321,
+   "score": 82.151,
+   "pixels": 1009
+  },
+  "residual_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6965,
+   "score": 71.422,
+   "pixels": 1003
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8428,
+   "score": 80.966,
+   "pixels": 1022
+  },
+  "noisy_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6965,
+   "score": 71.422,
+   "pixels": 1003
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_b",
+  "seed": 43521,
+  "prompt": "Put the nut in the tray.",
+  "scene": "e6b5f6139c1108",
+  "move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.755,
+   "score": 0.916,
+   "pixels": 881
+  },
+  "dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.2442,
+   "score": 1.05,
+   "pixels": 294
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "nut",
+   "nut"
+  ],
+  "residual_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8069,
+   "score": 50.634,
+   "pixels": 785
+  },
+  "residual_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6935,
+   "score": 63.216,
+   "pixels": 835
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7954,
+   "score": 47.944,
+   "pixels": 774
+  },
+  "noisy_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6935,
+   "score": 63.216,
+   "pixels": 835
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_b",
+  "seed": 43522,
+  "prompt": "Put the nut in the tray.",
+  "scene": "06ab55ccf8394a",
+  "move": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.05,
+   "pixels": 946
+  },
+  "dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.533,
+   "score": 1.05,
+   "pixels": 882
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "nut",
+   "nut"
+  ],
+  "residual_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.4847,
+   "score": 60.604,
+   "pixels": 555
+  },
+  "residual_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6126,
+   "score": 61.514,
+   "pixels": 982
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.5083,
+   "score": 60.047,
+   "pixels": 582
+  },
+  "noisy_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.6126,
+   "score": 61.514,
+   "pixels": 982
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_tray_b16n36_b",
+  "seed": 43523,
+  "prompt": "Put the nut in the tray.",
+  "scene": "5cd5de2739a474",
+  "move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8188,
+   "score": 0.969,
+   "pixels": 813
+  },
+  "dest": {
+   "pred": "nut",
+   "ok": false,
+   "cam": "left",
+   "iou": 0.011,
+   "score": 1.012,
+   "pixels": 19
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "nut",
+   "nut"
+  ],
+  "residual_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7448,
+   "score": 60.073,
+   "pixels": 651
+  },
+  "residual_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7207,
+   "score": 92.306,
+   "pixels": 1244
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7448,
+   "score": 59.91,
+   "pixels": 651
+  },
+  "noisy_dest": {
+   "pred": "nut",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.7207,
+   "score": 92.306,
+   "pixels": 1244
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false
+ },
+ {
+  "task": "p_w_on_b24_stand30",
+  "seed": 22810,
+  "prompt": "Put the washer on the smaller bolt.",
+  "scene": "1ada9ef2dbe2d5",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8643,
+   "score": 0.992,
+   "pixels": 778
+  },
+  "dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8852,
+   "score": 0.5,
+   "pixels": 1069
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "base"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9277,
+   "score": 70.743,
+   "pixels": 731
+  },
+  "residual_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7405,
+   "score": 368.105,
+   "pixels": 707
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9353,
+   "score": 70.006,
+   "pixels": 737
+  },
+  "noisy_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7668,
+   "score": 359.956,
+   "pixels": 732
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 10211
+  }
+ },
+ {
+  "task": "p_w_on_b24_stand30",
+  "seed": 22811,
+  "prompt": "Put the washer on the smaller bolt.",
+  "scene": "7bce43679d0ef1",
+  "move": {
+   "pred": null,
+   "ok": false
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 252
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "base"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9545,
+   "score": 65.314,
+   "pixels": 630
+  },
+  "residual_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8919,
+   "score": 210.057,
+   "pixels": 522
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9455,
+   "score": 64.557,
+   "pixels": 624
+  },
+  "noisy_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8782,
+   "score": 219.095,
+   "pixels": 514
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 10816
+  }
+ },
+ {
+  "task": "p_w_on_b24_stand30",
+  "seed": 22812,
+  "prompt": "Put the washer on the smaller bolt.",
+  "scene": "d1120656d14030",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6623,
+   "score": 0.918,
+   "pixels": 570
+  },
+  "dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8316,
+   "score": 0.5,
+   "pixels": 1142
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "base"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9212,
+   "score": 64.525,
+   "pixels": 631
+  },
+  "residual_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.548,
+   "score": 286.027,
+   "pixels": 526
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8905,
+   "score": 64.111,
+   "pixels": 610
+  },
+  "noisy_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.5313,
+   "score": 299.912,
+   "pixels": 510
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 5875
+  }
+ },
+ {
+  "task": "p_w_on_b24_stand30",
+  "seed": 22813,
+  "prompt": "Put the washer on the smaller bolt.",
+  "scene": "ba0698a1ebe476",
+  "move": {
+   "pred": null,
+   "ok": false
+  },
+  "dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8118,
+   "score": 0.5,
+   "pixels": 688
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "base"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.952,
+   "score": 65.932,
+   "pixels": 634
+  },
+  "residual_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8261,
+   "score": 195.662,
+   "pixels": 477
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9535,
+   "score": 65.656,
+   "pixels": 635
+  },
+  "noisy_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8278,
+   "score": 196.653,
+   "pixels": 478
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 16389
+  }
+ },
+ {
+  "task": "p_w_on_b24_stand30",
+  "seed": 43520,
+  "prompt": "Put the washer on the smaller bolt.",
+  "scene": "be4c0f75b4ce01",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7629,
+   "score": 0.935,
+   "pixels": 833
+  },
+  "dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8035,
+   "score": 0.5,
+   "pixels": 1155
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "base"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9391,
+   "score": 75.606,
+   "pixels": 809
+  },
+  "residual_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6452,
+   "score": 278.874,
+   "pixels": 602
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9355,
+   "score": 74.976,
+   "pixels": 804
+  },
+  "noisy_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6419,
+   "score": 283.706,
+   "pixels": 599
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 1532
+  }
+ },
+ {
+  "task": "p_w_on_b24_stand30",
+  "seed": 43521,
+  "prompt": "Put the washer on the smaller bolt.",
+  "scene": "af036538faf83e",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.3553,
+   "score": 1.032,
+   "pixels": 277
+  },
+  "dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7913,
+   "score": 0.5,
+   "pixels": 758
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "base"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9378,
+   "score": 70.446,
+   "pixels": 724
+  },
+  "residual_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.799,
+   "score": 253.822,
+   "pixels": 494
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9326,
+   "score": 69.206,
+   "pixels": 720
+  },
+  "noisy_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8736,
+   "score": 246.3,
+   "pixels": 534
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.374,
+   "score": 0.5,
+   "pixels": 2357
+  }
+ },
+ {
+  "task": "p_w_on_b24_stand30",
+  "seed": 43522,
+  "prompt": "Put the washer on the smaller bolt.",
+  "scene": "6a8c86245b1461",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8705,
+   "score": 0.926,
+   "pixels": 880
+  },
+  "dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.804,
+   "score": 0.5,
+   "pixels": 950
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "base"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9164,
+   "score": 69.984,
+   "pixels": 702
+  },
+  "residual_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6818,
+   "score": 261.448,
+   "pixels": 529
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9387,
+   "score": 70.249,
+   "pixels": 721
+  },
+  "noisy_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7177,
+   "score": 253.1,
+   "pixels": 598
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": true,
+  "text_flip_fixed_goal": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.4176,
+   "score": 0.5,
+   "pixels": 1736
+  }
+ },
+ {
+  "task": "p_w_on_b24_stand30",
+  "seed": 43523,
+  "prompt": "Put the washer on the smaller bolt.",
+  "scene": "64d1f09c39b264",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.3631,
+   "score": 1.017,
+   "pixels": 275
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 85
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "base"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9401,
+   "score": 68.659,
+   "pixels": 677
+  },
+  "residual_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8336,
+   "score": 181.5,
+   "pixels": 476
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9304,
+   "score": 68.023,
+   "pixels": 670
+  },
+  "noisy_dest": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8459,
+   "score": 187.406,
+   "pixels": 483
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.2979,
+   "score": 0.5,
+   "pixels": 2945
+  }
+ },
+ {
+  "task": "p_w_on_large_comparison",
+  "seed": 22810,
+  "prompt": "Put the washer on the larger bolt.",
+  "scene": "1ada9ef2dbe2d5",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8643,
+   "score": 0.992,
+   "pixels": 778
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 10211
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "extra"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9277,
+   "score": 70.743,
+   "pixels": 731
+  },
+  "residual_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7707,
+   "score": 142.171,
+   "pixels": 866
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9353,
+   "score": 70.006,
+   "pixels": 737
+  },
+  "noisy_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8378,
+   "score": 145.362,
+   "pixels": 938
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8852,
+   "score": 0.5,
+   "pixels": 1069
+  }
+ },
+ {
+  "task": "p_w_on_large_comparison",
+  "seed": 22811,
+  "prompt": "Put the washer on the larger bolt.",
+  "scene": "7bce43679d0ef1",
+  "move": {
+   "pred": null,
+   "ok": false
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 10816
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "extra"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9545,
+   "score": 65.314,
+   "pixels": 630
+  },
+  "residual_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8432,
+   "score": 161.181,
+   "pixels": 1378
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9455,
+   "score": 64.557,
+   "pixels": 624
+  },
+  "noisy_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8322,
+   "score": 185.25,
+   "pixels": 1360
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 252
+  }
+ },
+ {
+  "task": "p_w_on_large_comparison",
+  "seed": 22812,
+  "prompt": "Put the washer on the larger bolt.",
+  "scene": "d1120656d14030",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6623,
+   "score": 0.918,
+   "pixels": 570
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 5875
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "extra"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9212,
+   "score": 64.525,
+   "pixels": 631
+  },
+  "residual_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.612,
+   "score": 110.385,
+   "pixels": 624
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8905,
+   "score": 64.111,
+   "pixels": 610
+  },
+  "noisy_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6012,
+   "score": 126.33,
+   "pixels": 613
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8316,
+   "score": 0.5,
+   "pixels": 1142
+  }
+ },
+ {
+  "task": "p_w_on_large_comparison",
+  "seed": 22813,
+  "prompt": "Put the washer on the larger bolt.",
+  "scene": "ba0698a1ebe476",
+  "move": {
+   "pred": null,
+   "ok": false
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 16389
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "extra"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.952,
+   "score": 65.932,
+   "pixels": 634
+  },
+  "residual_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.6953,
+   "score": 144.103,
+   "pixels": 1170
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9535,
+   "score": 65.656,
+   "pixels": 635
+  },
+  "noisy_dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 168.0,
+   "pixels": 4138
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8118,
+   "score": 0.5,
+   "pixels": 688
+  }
+ },
+ {
+  "task": "p_w_on_large_comparison",
+  "seed": 43520,
+  "prompt": "Put the washer on the larger bolt.",
+  "scene": "be4c0f75b4ce01",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7629,
+   "score": 0.935,
+   "pixels": 833
+  },
+  "dest": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 1532
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "extra"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9391,
+   "score": 75.606,
+   "pixels": 809
+  },
+  "residual_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8089,
+   "score": 112.759,
+   "pixels": 859
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9355,
+   "score": 74.976,
+   "pixels": 804
+  },
+  "noisy_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8032,
+   "score": 120.947,
+   "pixels": 853
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8035,
+   "score": 0.5,
+   "pixels": 1155
+  }
+ },
+ {
+  "task": "p_w_on_large_comparison",
+  "seed": 43521,
+  "prompt": "Put the washer on the larger bolt.",
+  "scene": "af036538faf83e",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.3553,
+   "score": 1.032,
+   "pixels": 277
+  },
+  "dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.374,
+   "score": 0.5,
+   "pixels": 2357
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "extra"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9378,
+   "score": 70.446,
+   "pixels": 724
+  },
+  "residual_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8023,
+   "score": 189.089,
+   "pixels": 1299
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9326,
+   "score": 69.206,
+   "pixels": 720
+  },
+  "noisy_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8264,
+   "score": 196.643,
+   "pixels": 1338
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7913,
+   "score": 0.5,
+   "pixels": 758
+  }
+ },
+ {
+  "task": "p_w_on_large_comparison",
+  "seed": 43522,
+  "prompt": "Put the washer on the larger bolt.",
+  "scene": "6a8c86245b1461",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.8705,
+   "score": 0.926,
+   "pixels": 880
+  },
+  "dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.4176,
+   "score": 0.5,
+   "pixels": 1736
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "extra"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9164,
+   "score": 69.984,
+   "pixels": 702
+  },
+  "residual_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7918,
+   "score": 118.249,
+   "pixels": 792
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9387,
+   "score": 70.249,
+   "pixels": 721
+  },
+  "noisy_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.819,
+   "score": 117.954,
+   "pixels": 821
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": true,
+  "text_flip_fixed_goal": {
+   "pred": "base",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.804,
+   "score": 0.5,
+   "pixels": 950
+  }
+ },
+ {
+  "task": "p_w_on_large_comparison",
+  "seed": 43523,
+  "prompt": "Put the washer on the larger bolt.",
+  "scene": "64d1f09c39b264",
+  "move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.3631,
+   "score": 1.017,
+   "pixels": 275
+  },
+  "dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "left",
+   "iou": 0.2979,
+   "score": 0.5,
+   "pixels": 2945
+  },
+  "weight": "segnet.safetensors",
+  "truth": [
+   "washer",
+   "extra"
+  ],
+  "residual_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9401,
+   "score": 68.659,
+   "pixels": 677
+  },
+  "residual_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7233,
+   "score": 137.16,
+   "pixels": 1133
+  },
+  "blank_null": true,
+  "noisy_move": {
+   "pred": "washer",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.9304,
+   "score": 68.023,
+   "pixels": 670
+  },
+  "noisy_dest": {
+   "pred": "extra",
+   "ok": true,
+   "cam": "right",
+   "iou": 0.7144,
+   "score": 142.198,
+   "pixels": 1119
+  },
+  "noisy_null_source": true,
+  "noisy_null_dest": false,
+  "text_flip_fixed_goal": {
+   "pred": null,
+   "ok": false,
+   "cam": "left",
+   "iou": 0.0,
+   "score": 0.5,
+   "pixels": 85
+  }
+ }
+]
