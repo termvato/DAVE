@@ -1,12 +1,13 @@
 diff --git a/rcpolicy/bexpert/expert_lib.py b/rcpolicy/bexpert/expert_lib.py
 --- a/rcpolicy/bexpert/expert_lib.py
 +++ b/rcpolicy/bexpert/expert_lib.py
-@@ -188,6 +188,17 @@
+@@ -188,6 +188,18 @@
 
  class Ctl:
 
 +    def b1_preview(self, on_step):
 +        env = copy.copy(self.env)
++        env.__dict__.pop('step', None)
 +        env.data = copy.copy(env.data)
 +        env._first_met = env._first_met.copy()
 +        env.safety_peaks = env.safety_peaks.copy()
