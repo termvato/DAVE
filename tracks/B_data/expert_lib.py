@@ -425,10 +425,37 @@ class Ctl:
         """Straight line in joint space at `step` rad per control step on the fastest joint."""
         q0 = self.env.target.copy()
         d = q1 - q0
+        if (getattr(self, "_h4_fast", False) and self.log.phases
+                and self.log.phases[-1][1].startswith("approach ") and np.max(np.abs(d)) >= 1e-6):
+            self._h4_approach(q0, d, grip, min(step, STEP_SAFE))
+            return
         n = max(1, int(math.ceil(np.max(np.abs(d)) / min(step, STEP_SAFE))))
         self.noise_active = True
         try:
             for k in range(1, n + 1):
                 self.step_to(q0 + d * k / n, grip)
+        finally:
+            self.noise_active = False
+
+    def _h4_approach(self, q0, delta, grip, joint_cap) -> None:
+        """Retime the same checked approach under the twin's flange step cap."""
+        kin = self.kin
+        interval = joint_cap / float(np.max(np.abs(delta)))
+        t = 0.0
+        self.noise_active = True
+        try:
+            while t < 1.0:
+                dt = min(interval, 1.0 - t)
+                for _ in range(5):
+                    kin._sd.qpos[:6] = q0 + delta * (t + dt)
+                    mujoco.mj_kinematics(kin.m, kin._sd)
+                    mujoco.mj_comPos(kin.m, kin._sd)
+                    mujoco.mj_jacBody(kin.m, kin._sd, kin._jf, None, kin._flange)
+                    speed = float(np.linalg.norm(kin._jf[:, kin._dofs] @ (delta * dt))) / DT
+                    if speed <= 0.515:
+                        break
+                    dt *= 0.515 / speed
+                t = min(t + dt, 1.0)
+                self.step_to(q0 + delta * t, grip)
         finally:
             self.noise_active = False
