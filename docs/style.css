@@ -362,3 +362,6 @@ html { font-size: 1.111vw; }
 :root, [data-theme="anthropic"] { --serif: "Tiempos Text", "Source Serif 4", Georgia, serif; --body: "Styrene A", "Styrene B", "Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif; }
 [data-theme="anthropic"] .sub, .sub { font-family: var(--serif); font-style: italic; }
 [data-theme="anthropic"] .card { font-weight: 400; line-height: 1.42; } [data-theme="anthropic"] .card b { font-weight: 700; }
+/* VLA chart: the scripted line draws itself left to right when it appears */
+#s-bets .sline { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.6s linear; }
+#s-bets:not([data-step="0"]) .sline { stroke-dashoffset: 0; }
