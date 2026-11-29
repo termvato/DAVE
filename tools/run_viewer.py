@@ -8,8 +8,9 @@ The runner talks to the engine through a small pass-through on :8091 that keeps 
 for the page; nothing in the traffic is changed. A run is usually much faster than real time, so the page plays the
 stored frames back at a chosen speed, with pause and a slider. It shows smaller JPEGs than the policy gets.
 
-Tasks: the two public ones, plus Track D's dev packs (tracks/D_eval/packs_dev), sent hidden with wire ids "1".."4"
-as in judging.
+Tasks include the two public ones, Track D's dev packs and the two-nut practice scene.
+Enable "record decisions and actions" to download timestamped JSONL after a run.
+Frame 0 is the reset. Each later frame shows the result of the preceding control step.
 """
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import threading
 import time
 import urllib.request
@@ -77,6 +79,10 @@ class State:
         self.goal: dict = {}
         self.instruction = ""
         self.result: dict | None = None
+        self.trace = b""
+        self.frame_events: dict[int, dict] = {}
+        self.decisions: dict[int, dict] = {}
+        self.engine_episode = ""
         self.log: list[str] = []
         self.policy: subprocess.Popen | None = None
         self.policy_tag = ""
@@ -101,10 +107,10 @@ class State:
         with self.lock:
             if path == "/reset":
                 # not shown yet: the runner also resets once for its warmup calls (another scene, never stepped)
-                self._pending = (obs, row)
+                self._pending = (obs, row, reply["episode_id"])
                 return
             if self._pending is not None:
-                first, first_row = self._pending
+                first, first_row, self.engine_episode = self._pending
                 self._pending = None
                 self.episode = int(time.time() * 1000)  # unique across restarts, so a browser never reuses old pictures
                 self.frames, self.steps, self._small = [first["images"]], [first_row], {}
@@ -117,7 +123,19 @@ class State:
         with self.lock:
             return {"busy": self.busy, "status": self.status, "episode": self.episode, "frames": len(self.frames),
                     "instruction": self.instruction, "last": self.steps[-1] if self.steps else None,
-                    "result": self.result, "log": self.log[-12:]}
+                    "result": self.result, "log": self.log[-12:], "has_trace": bool(self.trace)}
+
+    def load_trace(self, path: Path) -> None:
+        with path.open() as stream:
+            rows = [json.loads(line) for line in stream if line.endswith("\n")]
+        with self.lock:
+            rows = [r for r in rows if r["episode_id"] == self.engine_episode]
+            for r in rows:
+                if r["event"] == "reset":
+                    r["build"] = self.policy_tag
+            self.trace = "".join(json.dumps(r) + "\n" for r in rows).encode()
+            self.frame_events = {r["frame"]: r for r in rows if r["event"] == "frame"}
+            self.decisions = {r["step"]: r for r in rows if r["event"] == "decision"}
 
     def picture(self, episode: int, index: int, cam: str) -> bytes | None:
         """One stored picture as a small JPEG; index -1 is the goal view."""
@@ -139,7 +157,16 @@ class State:
 
     def step_info(self, episode: int, index: int) -> dict:
         with self.lock:
-            return self.steps[index] if episode == self.episode and 0 <= index < len(self.steps) else {}
+            if episode != self.episode or not 0 <= index < len(self.steps):
+                return {}
+            row = self.steps[index]
+            step = row.get("step")
+            outgoing = self.decisions.get(step)
+            frame = self.frame_events.get(step)
+            if frame is None:
+                return {**row, "next_decision": outgoing} if outgoing else row
+            return {**row, "command": frame["engine_command"], "measured": frame["measured"],
+                    "decision": self.decisions.get(frame["decision_step"]), "next_decision": outgoing}
 
     def tags(self) -> list[str]:
         if time.time() - self._tags[0] > 120:
@@ -222,7 +249,7 @@ def start_policy(tag: str, fresh: bool) -> None:
     shutil.copytree(build / "weights", weights)
     subprocess.run(["chmod", "-R", "a-w", str(weights)])
     os.makedirs("/scratch/tmp", exist_ok=True)
-    env = {**base_env(), "RC_WEIGHTS_DIR": "/weights", "TMPDIR": "/scratch/tmp"}
+    env = {**base_env(), "RC_WEIGHTS_DIR": "/weights", "TMPDIR": "/scratch/tmp", "PYTHONUNBUFFERED": "1"}
     S.policy = subprocess.Popen([sys.executable, "-m", "rc_runtime", "--submission", str(sub), "--port", str(POLICY_PORT),
                                  "--host", "127.0.0.1"], cwd=str(sub), env=env, stdout=open("/tmp/policy.log", "w"),
                                 stderr=subprocess.STDOUT)
@@ -241,8 +268,10 @@ def start_engine(task: str, safety: bool) -> None:
     shutil.rmtree(packs, ignore_errors=True)
     packs.mkdir(parents=True)
     if task not in PUBLIC:
-        spec = json.loads((PK / "packs_dev" / f"{task}.json").read_text())
-        (packs / f"{task}.json").write_text(json.dumps({**spec, "visibility": "hidden", "wire_id": str(GROUP_OF[task])}))
+        group = 2 if task == "hd_two_nuts" else GROUP_OF[task]
+        source = PK / ("packs_hard" if task == "hd_two_nuts" else "packs_dev") / f"{task}.json"
+        spec = json.loads(source.read_text())
+        (packs / f"{task}.json").write_text(json.dumps({**spec, "visibility": "hidden", "wire_id": str(group)}))
     env = {**base_env(), "MUJOCO_GL": "egl", "PYTHONPATH": str(PK / "engine")}
     if safety:
         env["RC_SAFETY_STOP"] = "enforce"
@@ -262,15 +291,23 @@ def run(body: dict) -> None:
         start_policy(tag, bool(body.get("fresh")))
         S.say(f"starting the engine for {task}")
         start_engine(task, bool(body.get("safety")))
-        cmd = [sys.executable, "-m", "rc_runner.practice", "--engine", f"http://127.0.0.1:{TAP_PORT}",
-               "--policy", f"http://127.0.0.1:{POLICY_PORT}", "--tasks", task, "--seeds", str(seed), "--judged"]
+        args = ["--engine", f"http://127.0.0.1:{TAP_PORT}", "--policy", f"http://127.0.0.1:{POLICY_PORT}",
+                "--tasks", task, "--seeds", str(seed), "--judged"]
         if body.get("room"):
-            cmd += ["--room", str(body["room"])]
+            args += ["--room", str(body["room"])]
         env = {**base_env(), "PYTHONPATH": f"{PK / 'runner'}:{PK / 'checks'}"}
         S.say(f"running {tag} on {task}, seed {seed}")
         t0 = time.time()
-        S.runner = subprocess.Popen(cmd, cwd=str(PK / "runner"), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        out, err = S.runner.communicate()
+        with tempfile.TemporaryDirectory() as work:
+            trace_path = Path(work) / "trace.jsonl"
+            runner = ["-m", "rc_runner.practice"]
+            if body.get("trace"):
+                runner = [str(Path(__file__).with_name("trace_practice.py")), str(trace_path), "/tmp/policy.log"]
+            cmd = [sys.executable, *runner, *args]
+            S.runner = subprocess.Popen(cmd, cwd=str(PK / "runner"), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            out, err = S.runner.communicate()
+            if trace_path.exists():
+                S.load_trace(trace_path)
         rows = [ln for ln in out.splitlines() if ln.startswith("{")]
         eps = json.loads(rows[-1]).get("episodes", []) if rows else []
         if S.stop:
@@ -307,16 +344,16 @@ class Tap(BaseHTTPRequestHandler):
         r = c.getresponse()
         data = r.read()
         c.close()
-        self.send_response(r.status)
-        self.send_header("Content-Type", r.getheader("Content-Type") or "application/json")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
         if r.status == 200 and self.path in ("/reset", "/step"):
             try:
                 S.seen(self.path, json.loads(data))
             except Exception:  # noqa: BLE001
                 pass
+        self.send_response(r.status)
+        self.send_header("Content-Type", r.getheader("Content-Type") or "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     do_GET = do_POST = _pass
 
@@ -343,6 +380,7 @@ class Page(BaseHTTPRequestHandler):
         if path == "/api/meta":
             tasks = [{"id": t, "label": t} for t in PUBLIC] + [{"id": t, "label": f"hidden-like {g}: {t}"}
                                                               for g, ts in DEV.items() for t in ts]
+            tasks.append({"id": "hd_two_nuts", "label": "two-nut practice (hd_two_nuts)"})
             return self._send(json.dumps({"tasks": tasks, "rooms": ROOMS, "tags": S.tags(),
                                           "repos": [SUBMIT_REPO, WEIGHTS_REPO]}).encode())
         if path == "/api/state":
@@ -350,6 +388,10 @@ class Page(BaseHTTPRequestHandler):
             if "i" in q:
                 v["shown"] = S.step_info(int(q.get("ep", 0)), int(q["i"]))
             return self._send(json.dumps(v).encode())
+        if path == "/api/trace":
+            with S.lock:
+                data = S.trace if q.get("ep") == str(S.episode) else b""
+            return self._send(data, "application/x-ndjson", 200 if data else 404)
         if path == "/api/img":
             data = S.picture(int(q.get("ep", 0)), int(q.get("i", 0)), q.get("cam", "left"))
             if data is None:
@@ -364,6 +406,7 @@ class Page(BaseHTTPRequestHandler):
                 if S.busy:
                     return self._send(json.dumps({"error": "a run is already going"}).encode())
                 S.busy, S.stop, S.result = True, False, None
+                S.trace, S.frame_events, S.decisions = b"", {}, {}
             threading.Thread(target=run, args=(body,), daemon=True).start()
             return self._send(b'{"ok": true}')
         if self.path == "/api/stop":
@@ -388,13 +431,16 @@ input[type=number]{width:70px}#tag{width:110px}label{color:#9aa}
  room <select id=room></select>
  <label><input type=checkbox id=safety> safety stop enforced</label>
  <label><input type=checkbox id=fresh> restart the policy first</label>
+ <label><input type=checkbox id=trace> record decisions and actions</label>
  <button id=run>Run</button> <button id=stop>Stop</button>
 </div>
 <div class=row><span id=status>loading</span></div>
 <div class=row>
  <button id=play>Pause</button>
+ <button id=previous aria-label="Previous frame">−1 frame</button><button id=next aria-label="Next frame">+1 frame</button>
  speed <select id=speed><option value=0.25>0.25x</option><option value=0.5>0.5x</option><option value=1 selected>1x</option><option value=2>2x</option><option value=4>4x</option></select>
  <input id=pos type=range min=0 max=0 value=0 style="width:520px"> <span id=where></span>
+ <a id=download hidden download="episode-trace.jsonl">Download trace</a>
 </div>
 <div class=row><b id=instr></b></div>
 <div class=row id=live></div><div class=row id=goal></div>
@@ -420,7 +466,7 @@ function draw(){
     for(const c of cams)$("live_"+c).src=`/api/img?ep=${ep}&i=${i}&cam=${c}`;
     $("pos").value=i;
   }
-  $("where").textContent=n?`frame ${shown+1} of ${n}`:"";
+  $("where").textContent=n?`frame ${Math.max(0,shown)} / ${n-1}`:"";
   requestAnimationFrame(draw);
 }
 function show(v){
@@ -435,18 +481,26 @@ function show(v){
   $("status").className=r?(r.success?"ok":"bad"):(v.status.startsWith("failed")?"bad":"");
   $("instr").textContent=v.instruction||"";
   $("run").disabled=v.busy;
+  $("download").hidden=!v.has_trace;
+  $("download").href=`/api/trace?ep=${v.episode}`;
   let t=s.step!=null?`shown: step ${s.step}/1200 (${(s.step/20).toFixed(1)} s of simulated time)`+(s.done?(s.success?"  SUCCESS":"  ended"):""):"";
+  if(s.command)t+=`\nCommand into step ${s.step}: ${JSON.stringify(s.command)}\nMeasured gripper: ${s.measured?.gripper??"?"}`;
+  if(s.decision)t+=`\nCommand came from decision at step ${s.decision.step}`;
+  if(s.next_decision)t+=`\nDecision using this image (${s.next_decision.response_ms?.toFixed(1)??"?"} ms)\n`+s.next_decision.policy_log.join("\n");
   if(r)t+=`\nresult: ${r.success?"SUCCESS":"not finished"}  points ${r.score!=null?r.score.toFixed(2):"-"}  precision ${r.quality??"-"}  steps ${r.steps}`+
     `  end ${r.end_reason??"-"}  run took ${r.wall_s} s  act ${JSON.stringify(r.act??{})}`;
   $("info").textContent=t;
   $("log").textContent=(v.log||[]).join("\n");
 }
 $("run").onclick=async()=>{const r=await api("/api/run",{tag:$("tag").value||$("tag").placeholder,task:$("task").value,
-  seed:+$("seed").value,room:$("room").value,safety:$("safety").checked,fresh:$("fresh").checked});
+  seed:+$("seed").value,room:$("room").value,safety:$("safety").checked,fresh:$("fresh").checked,trace:$("trace").checked});
   if(r.error)alert(r.error)};
 $("stop").onclick=()=>api("/api/stop",{});
 $("play").onclick=()=>{playing=!playing;if(playing&&pos>=n-1)pos=0;$("play").textContent=playing?"Pause":"Play"};
 $("pos").oninput=()=>{pos=+$("pos").value;playing=false;$("play").textContent="Play"};
+for(const [button,delta] of [["previous",-1],["next",1]])$(button).onclick=()=>{
+  $("pos").value=Math.min(n-1,Math.max(0,Math.floor(pos)+delta));$("pos").oninput();
+};
 async function poll(){
   try{show(await api(`/api/state?ep=${ep}&i=${Math.max(0,shown)}`))}catch(e){$("status").textContent="no answer from the server"}
   setTimeout(poll,300);
