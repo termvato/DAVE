@@ -79,6 +79,11 @@ class DaveDatasetMixin:
     def __getitem__(self, idx):  # noqa: D105
         return apply(super().__getitem__(idx), self._dave_cfg)
 
+    def __getitems__(self, indices):  # noqa: D105
+        # The DataLoader fetches whole batches through this method in LeRobot 0.7.0, never through __getitem__:
+        # without it, none of the changes above reached training (found 29 Nov 02:35, runs before that had none).
+        return [apply(item, self._dave_cfg) for item in super().__getitems__(indices)]
+
 
 from lerobot.datasets.lerobot_dataset import LeRobotDataset  # noqa: E402
 

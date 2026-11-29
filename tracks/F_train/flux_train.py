@@ -20,12 +20,18 @@ def to_droid(x: torch.Tensor) -> torch.Tensor:
     return torch.cat([x[..., :6], torch.zeros_like(x[..., :1]), 1.0 - x[..., 6:7]], dim=-1)
 
 
+def view(item: dict) -> dict:
+    for key in ("observation.state", "action.clean"):
+        item[key] = to_droid(item[key])
+    return item
+
+
 class DroidView(LeRobotDataset):
-    def __getitem__(self, idx):  # noqa: D105
-        item = super().__getitem__(idx)
-        for key in ("observation.state", "action.clean"):
-            item[key] = to_droid(item[key])
-        return item
+    def __getitem__(self, idx: int) -> dict:  # noqa: D105
+        return view(super().__getitem__(idx))
+
+    def __getitems__(self, indices: list[int]) -> list[dict]:  # noqa: D105 - the path the DataLoader takes
+        return [view(item) for item in super().__getitems__(indices)]
 
 
 DROPPED = ("action", "action.target", "action.delta", "observation.task_id", "observation.velocity")

@@ -115,6 +115,8 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
     # `batch` is per GPU, so a step sees batch x gpus samples
     head = [sys.executable] if gpus == 1 else ["torchrun", f"--nproc-per-node={gpus}"]
     picked = [f"--dataset.episodes={json.dumps(json.loads(Path(episodes).read_text())).replace(' ', '')}"] if episodes else []
+    if no_goal:  # without goal pictures the instruction is the only task signal: never blank it
+        p_goal = p_text = 0.0
     cmd = [*head, "/a/train07/train07.py", f"--dave.p_goal={p_goal}", f"--dave.p_text={p_text}",
            f"--dave.aug={str(aug).lower()}", f"--dave.drop_features={','.join(drop) or 'none'}", *rename,
            f"--dave.relative={relative}",
