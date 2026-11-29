@@ -1,0 +1,81 @@
+diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
+index 5d4c8d6..dc1ac1f 100644
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -239,14 +239,15 @@ def guarded_line(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, v: float, lag0: np
+     return "reached", p_cmd
+ 
+ 
+-def guarded_seat(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, top_drop: float, final_xy=None, grip=None) -> str:
++def guarded_seat(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, top_drop: float, final_xy=None, grip=None,
++                 v_seat: float | None = None, settle_final: bool = False) -> str:
+     """Descend from the current (pre) pose to p_goal with lateral compliance; on a vertical stop above the
+     seat's mouth (the part sits on the face, the estimate is off by more than the chamfer catches), back off
+     2 mm and probe a spiral of offsets (2-10 mm). `top_drop`: commanded descent from the start pose at which
+     the part reaches the seat's top face. `final_xy()`: optional xy correction applied compliantly at the end."""
+     lag0 = tool_lag(ctl)
+     p0, _ = ctl.kin.fk(ctl.env.target)
+-    v = _f("SK_VSEAT", X.P.v_contact)
++    v = _f("SK_VSEAT", X.P.v_contact) if v_seat is None else v_seat
+     st, p_cmd = guarded_line(ctl, p_goal, R, v, lag0, grip=grip)
+     tries = 0
+     rings = [(r, k) for r in (0.002, 0.004, 0.006, 0.008, 0.010) for k in range(8 if r > 0.003 else 6)]
+@@ -264,6 +265,19 @@ def guarded_seat(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, top_drop: float, f
+         probe = np.array([p_goal[0] + r * math.cos(ang), p_goal[1] + r * math.sin(ang), up[2]])
+         guarded_line(ctl, probe, R, 0.05, lag0, comply=False, z_stop=1.0, grip=grip)
+         st, p_cmd = guarded_line(ctl, np.array([probe[0], probe[1], p_goal[2]]), R, v, lag0, grip=grip)
++    if settle_final:
++        ctl.settle(tol=0.001, max_n=6, grip=grip)
++        if final_xy is not None and st == "reached":
++            for _ in range(int(_f("SK_FINAL", 3))):
++                e = final_xy()
++                if np.linalg.norm(e) < 0.00025:
++                    break
++                e = e * min(1.0, 0.003 / max(1e-9, float(np.linalg.norm(e))))
++                pc, _ = ctl.kin.fk(ctl.env.target)
++                guarded_line(ctl, pc + np.array([e[0], e[1], 0.0]), R, 0.04, tool_lag(ctl), comply=False,
++                             z_stop=1.0, grip=grip)
++                ctl.settle(tol=0.0008, max_n=4, grip=grip)
++        return st
+     if final_xy is not None and st == "reached":
+         for _ in range(int(_f("SK_FINAL", 2))):
+             e = final_xy()
+@@ -334,6 +348,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+     pg, Rg = cands[i]
+     pre = pres[i]
+     high = pre + np.array([0, 0, X.P.bolt_high_h])
++    b30_fix = os.environ.get("RC_B30_AFTER_TOPPLE", "0") == "1" and part.diameter >= 0.029
+     depth_adj = 0.0
+     if os.environ.get("SK_AUTODEPTH", "1") == "1":
+         q_ins = X.feasible(ctl, pg, Rg)
+@@ -341,7 +356,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+             clr = _f("SK_HANDCLR", 0.004)
+             room = hand_low_z(ctl, q_ins) - (seat.top_z + lift_on + clr)
+             d0 = X.bolt_tip_depth(part)
+-            dmax = _f("SK_DMAX", 0.75) * part.length
++            dmax = _f("SK_DMAX", 0.95 if b30_fix else 0.75) * part.length
+             depth_adj = float(np.clip(room, X.BOLT_TIP_DEPTH - d0, dmax - d0))
+             pg = pg - np.array([0, 0, depth_adj])
+             if X.feasible(ctl, pg, Rg, q_ins) is None:
+@@ -380,7 +395,10 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+     qs = ctl.plan_line(pre, Rg, q0=q_high)
+     ctl.follow([q + off for q in qs], vmax=X.P.v_near)
+     q_pre = qs[-1]
+-    ctl.servo(q_pre, tol=0.001, max_n=40)
++    if b30_fix:
++        ctl.servo(q_pre, tol=0.0025, max_n=8)
++    else:
++        ctl.servo(q_pre, tol=0.001, max_n=40)
+     if not X.holding(ctl, name):
+         raise ExpertFailure(f"{name} dropped in transit")
+     p_l2, R_l2 = X.in_hand(ctl, sc, name)
+@@ -392,7 +410,8 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+     if os.environ.get("SK_GUARD", "1") == "1":
+         guarded_seat(ctl, pg + err, Rg, top_drop=X.P.bolt_pre_h + depth_adj,
+                      final_xy=lambda: np.array(seat.xy) - 0.5 * (sc.env.bolt_points(name)["tip"][:2]
+-                                                                + sc.env.bolt_points(name)["under_head"][:2]))
++                                                                + sc.env.bolt_points(name)["under_head"][:2]),
++                     v_seat=0.12 if b30_fix else None, settle_final=b30_fix)
+     else:
+         qs = ctl.plan_line(pg + err, Rg, q0=q_pre)
+         off = ctl.env.target - q_pre
