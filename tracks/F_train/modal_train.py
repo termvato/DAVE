@@ -372,7 +372,7 @@ def merge07(srcs: str, out: str):
     return res
 
 
-@app.function(image=judged_train, volumes={"/vol": VOL}, cpu=4, timeout=1800)
+@app.function(image=judged_train, volumes={"/vol": VOL}, cpu=4, timeout=1800, secrets=[HF])
 def package07(run: str, out: str, step: str = "last", task_text: str = "instruction", n_exec: int = 16,
               grip_in_scale: float = 1.0, grip_thresh: float = 0.5, relative_manual: bool = False):
     """Checkpoint -> /vol/package/<out>, laid out as the public HF repo: model at the root, backbone config/tokenizer
@@ -394,7 +394,8 @@ def package07(run: str, out: str, step: str = "last", task_text: str = "instruct
                           allow_patterns=["*.json", "*.txt", "*.jinja"], ignore_patterns=["onnx/*"])
         cfg["vlm_model_name"], cfg["load_vlm_weights"] = "/weights/smolvlm2", False
     if cfg["type"] == "pi05":
-        shutil.copytree("/paligemma_tok", dst / "paligemma_tok")
+        snapshot_download("google/paligemma-3b-pt-224", local_dir=str(dst / "paligemma_tok"),
+                          allow_patterns=["tokenizer*", "special_tokens_map.json", "added_tokens.json"])
         cfg["text_tokenizer_name"] = "/weights/paligemma_tok"
     cfg["compile_model"] = False
     (dst / "config.json").write_text(json.dumps(cfg, indent=4))
