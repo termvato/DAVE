@@ -19,11 +19,14 @@ nominal: one start (seed ending 7941) fails in all 18 arms through a perception 
 and one (ending 1688) fails in 9 arms. The real cell's pad-on-part friction is unknown (#92). Two real-arm-only fixes
 were tested; neither recovers the lost bolt (below).
 
-**tao's Isaac run is a second, different symptom, not a confirmation** (left-field and research-grounded, #50 11:48).
-The bridge exports each geom's friction but not MuJoCo's contact priority, and the PhysX materials combine by `max`
-(`isaac_server.py`, `CreateFrictionCombineModeAttr("max")`), so the pad-bolt pair runs at 1.20 in Isaac against 0.70
-in MuJoCo. The standing M16 bolt still turned about 40° in the pinch at the lift there, at higher friction, so its
-cause is different (pad shape, twisting resistance).
+**tao's Isaac run, after the friction fix: the M16 bolt holds; the M30 nut does not** (tao, #50 issuecomment-7255512326).
+The first bridge exported each geom's friction but not MuJoCo's contact priority, and the PhysX materials combined
+by `max`, so the pad-bolt pair ran at 1.20 there against 0.70 in MuJoCo (found by left-field and research-grounded,
+#50 11:48). The 40° turn of the M16 bolt in that run was this bug. With every material on `min` (pad-part 0.70, as in
+MuJoCo), the M16 bolt tracks MuJoCo within about 7 mm and seats. On the same seed the M30 nut now falls out of the
+fingers in the fast carry (steps 440 to 450) and lands upside down. Every relocate plan in the twin then fails
+(`nut_m30 dropped on lift`) and the episode stalls (8.2 against 88.6 in MuJoCo). One seed, one engine; the cost of
+`min` is that part-table and part-fixture contacts also take the lower value, where MuJoCo takes the higher.
 
 ## Setup [measured]
 - Tree: public sub-28 (951425f) + `tools/port_realarm_all.py` (no options) = sub-29. Real-arm mode forced, the
