@@ -1,0 +1,72 @@
+diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
+index 5d4c8d6..a09d57d 100644
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -239,7 +239,8 @@ def guarded_line(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, v: float, lag0: np
+     return "reached", p_cmd
+ 
+ 
+-def guarded_seat(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, top_drop: float, final_xy=None, grip=None) -> str:
++def guarded_seat(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, top_drop: float, final_xy=None, grip=None,
++                 settle_n: int | None = None) -> str:
+     """Descend from the current (pre) pose to p_goal with lateral compliance; on a vertical stop above the
+     seat's mouth (the part sits on the face, the estimate is off by more than the chamfer catches), back off
+     2 mm and probe a spiral of offsets (2-10 mm). `top_drop`: commanded descent from the start pose at which
+@@ -273,7 +274,7 @@ def guarded_seat(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, top_drop: float, f
+             pc, _ = ctl.kin.fk(ctl.env.target)
+             guarded_line(ctl, pc + np.array([e[0], e[1], 0.0]), R, 0.02, tool_lag(ctl), comply=False,
+                          z_stop=1.0, grip=grip)
+-    ctl.settle(tol=0.001, max_n=int(_f("SK_SETTLE", 10)), grip=grip)
++    ctl.settle(tol=0.001, max_n=int(_f("SK_SETTLE", 10)) if settle_n is None else settle_n, grip=grip)
+     return st
+ 
+ 
+@@ -291,6 +292,30 @@ def soft_release(ctl: Ctl, g_final: float = 0.5) -> None:
+     ctl.hold(X.P.open_steps, grip=g_final)
+ 
+ 
++def chamfer_release(ctl: Ctl, sc, name: str, seat, p_seat: np.ndarray, R: np.ndarray, top_drop: float,
++                    centre_xy) -> bool | None:
++    """RC_CHAMFER_DROP: descend only until the bolt tip is RC_CHAMFER_TIP below the hole's top face (inside the
++    45 deg mouth chamfer), centre it, and report True when tip and axis are within tolerance there, so the caller
++    releases and the bolt slides to depth. False: the caller seats it as before, from where it now is; None: nothing
++    done (the release depth is already within the chamfer, or the bolt is wider than RC_CHAMFER_DMAX: M24 and M30
++    lost seat precision when dropped)."""
++    part = sc.part(name)
++    raise_by = X.bolt_tip_depth(part) + ctl.depth_adj - _f("RC_CHAMFER_TIP", 0.007)
++    if raise_by <= 0.001 or part.diameter > _f("RC_CHAMFER_DMAX", 0.017):
++        return None
++    p_now, _ = ctl.kin.fk(ctl.env.target)  # a long bolt's pre pose can already have its tip in the mouth
++    goal = p_seat + np.array([0, 0, min(raise_by, max(0.0, p_now[2] - p_seat[2]))])
++    st = guarded_seat(ctl, goal, R, top_drop=top_drop, final_xy=centre_xy,
++                      settle_n=int(_f("RC_CHAMFER_SETTLE", 3)))
++    pts = sc.env.bolt_points(name)
++    off = float(np.linalg.norm(pts["tip"][:2] - np.array(seat.xy)))
++    tilt = math.degrees(math.acos(min(1.0, float(pts["axis"][2]))))
++    ok = (st == "reached" and pts["tip"][2] < seat.top_z - 0.001 and off < _f("RC_CHAMFER_XY", 0.001)
++          and tilt < _f("RC_CHAMFER_TILT", 1.5))
++    ctl.phase(f"chamfer {'drop' if ok else 'seat'} {name} off={off * 1000:.1f}mm tilt={tilt:.1f}")
++    return ok
++
++
+ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+     """B's insert_bolt with a transit whose sweep is checked with the bolt carried in the hand (B's joint move
+     checks the arm only, so the long M30 bolt was knocked against the block and turned in the grip)."""
+@@ -390,9 +415,14 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+         err *= 0.012 / np.linalg.norm(err)
+     ctl.phase(f"insert {name}")
+     if os.environ.get("SK_GUARD", "1") == "1":
+-        guarded_seat(ctl, pg + err, Rg, top_drop=X.P.bolt_pre_h + depth_adj,
+-                     final_xy=lambda: np.array(seat.xy) - 0.5 * (sc.env.bolt_points(name)["tip"][:2]
+-                                                                + sc.env.bolt_points(name)["under_head"][:2]))
++        centre_xy = lambda: np.array(seat.xy) - 0.5 * (sc.env.bolt_points(name)["tip"][:2]  # noqa: E731
++                                                     + sc.env.bolt_points(name)["under_head"][:2])
++        top_drop = X.P.bolt_pre_h + depth_adj
++        drop = None
++        if os.environ.get("RC_CHAMFER_DROP", "0") == "1" and not on:
++            drop = chamfer_release(ctl, sc, name, seat, pg + err, Rg, top_drop, centre_xy)
++        if not drop:  # after a chamfer attempt the tip is already in the mouth: a stop is a jam, no spiral
++            guarded_seat(ctl, pg + err, Rg, top_drop=top_drop if drop is None else -1.0, final_xy=centre_xy)
+     else:
+         qs = ctl.plan_line(pg + err, Rg, q0=q_pre)
+         off = ctl.env.target - q_pre
