@@ -1,0 +1,84 @@
+{
+ "task_id": "p_w_on_b30_lying24",
+ "kind": "tabletop",
+ "visibility": "public",
+ "instructions": [
+  "Put the washer on the standing bolt.",
+  "Put the washer on the larger bolt."
+ ],
+ "clutter": [
+  {
+   "part": "nut_m12"
+  },
+  {
+   "part": "nut_m16"
+  },
+  {
+   "part": "nut_m20"
+  }
+ ],
+ "parts": [
+  {
+   "id": "base",
+   "part": "bolt_m30x100",
+   "spawn": {
+    "xy": [
+     0.7,
+     -0.3
+    ],
+    "jitter": [
+     0.03,
+     0.02
+    ],
+    "yaw_deg": 0,
+    "yaw_jitter_deg": 30,
+    "pose": {
+     "standing": 1
+    }
+   }
+  },
+  {
+   "id": "extra",
+   "part": "bolt_m24x70",
+   "spawn": {
+    "xy": [
+     0.66,
+     -0.1
+    ],
+    "jitter": [
+     0.03,
+     0.02
+    ],
+    "yaw_deg": 0,
+    "yaw_jitter_deg": 30,
+    "pose": {
+     "lying": 1
+    }
+   }
+  },
+  {
+   "id": "washer",
+   "part": "washer_m33",
+   "spawn": {
+    "xy": [
+     0.86,
+     -0.1
+    ],
+    "jitter": [
+     0.03,
+     0.02
+    ],
+    "yaw_deg": 0,
+    "yaw_jitter_deg": 30
+   }
+  }
+ ],
+ "goals": [
+  {
+   "part": "washer",
+   "on": "base"
+  }
+ ],
+ "ordered": false,
+ "description": "second-bolt probe p_w_on_b30_lying24: control: washer goes on the standing M30; an M24 bolt lies on the table (no goal)"
+}

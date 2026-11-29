@@ -24,7 +24,13 @@
   "s_stand_tray_m30",
   "s_n36_tray",
   "s_w33_on_m24",
-  "s_all_tray4"
+  "s_all_tray4",
+  "p_w_on_b24_lying30",
+  "p_w_on_b30_lying24",
+  "p_w_on_b30_lying16",
+  "p_w_on_b24_stand30",
+  "p_w_on_b30_stand24",
+  "p_w_on_b24_only"
  ],
  "H4": [
   "s_m24_thru_w33",
