@@ -171,7 +171,8 @@ function drawUB(k) {  // k = 0: MuJoCo and Isaac Sim on their own axes; k = 1: a
   svg('text', { x: 1060, y: 44, 'font-size': 14, 'text-anchor': 'end' }, c).textContent = 'Accuracy vs compute time';
   for (let v = 0; v <= 100; v += 20) if (v >= ylo && v <= yhi) { svg('line', { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: INK, 'stroke-opacity': 0.08 }, c); svg('text', { x: L - 12, y: Y(v) + 5, 'font-size': 15, 'text-anchor': 'end', style: `fill:${INK}` }, c).textContent = v; }
   for (const v of [0.1, 1, 10]) if (Math.log10(v) >= x0) { svg('line', { x1: X(v), x2: X(v), y1: B, y2: B + 7, stroke: INK }, c); svg('text', { x: X(v), y: B + 26, 'font-size': 15, 'text-anchor': 'middle', style: `fill:${INK}` }, c).textContent = v; }
-  svg('path', { d: `M${L},${T - 10} V${B} H${R}`, fill: 'none', stroke: INK, 'stroke-width': 1.3 }, c);
+  svg('path', { d: `M${L},${T - 10} V${B} H${R + 8}`, fill: 'none', stroke: INK, 'stroke-width': 1.3 }, c);
+  svg('polygon', { points: `${L},${T - 22} ${L - 5},${T - 9} ${L + 5},${T - 9}`, fill: INK }, c); svg('polygon', { points: `${R + 20},${B} ${R + 7},${B - 5} ${R + 7},${B + 5}`, fill: INK }, c);
   svg('text', { x: (L + R) / 2, y: 572, 'font-size': 15, 'text-anchor': 'middle' }, c).textContent = 'Time per simulation step (ms, log scale)';
   svg('text', { x: 30, y: (T + B) / 2, 'font-size': 15, 'text-anchor': 'middle', transform: `rotate(-90 30 ${(T + B) / 2})` }, c).textContent = 'Accuracy against real recordings (%)';
   const show = k > 0.6 ? (k - 0.6) / 0.4 : 0;  // ultisim is drawn left to right once the axes have moved
@@ -189,31 +190,43 @@ function drawUB(k) {  // k = 0: MuJoCo and Isaac Sim on their own axes; k = 1: a
 }
 hooks['s-sim'] = { enter() { this.k = 0; drawUB(0); }, step(i) { const from = this.k; tween('ub', 1800, (e) => drawUB(this.k = from + (i - from) * e)); } };
 
-// ---------- eval
+// ---------- eval: each build is [plain mean, mean minus one standard deviation, calibrated, judged]
+const MATH = '"Latin Modern Math", "STIX Two Math", "Cambria Math", "Times New Roman", serif';
+function drawEval(k, showF) {  // k from 0 (plain mean) to 1 (calibrated), in three moves: measure sigma, subtract it, apply the line
+  const c = $('#eval-chart'); c.innerHTML = '';
+  const cl = (v) => Math.max(0, Math.min(1, v)), pa = cl(k / 0.28), pb = cl((k - 0.36) / 0.28), pc = cl((k - 0.72) / 0.28);
+  const lo = 78, hi = 99, X = (v) => 45 + (v - lo) / (hi - lo) * 360, Y = (v) => 345 - (v - lo) / (hi - lo) * 330;
+  for (let v = 78; v <= 98; v += 2) { svg('line', { x1: X(v), x2: X(v), y1: Y(lo), y2: Y(hi), stroke: INK, 'stroke-opacity': 0.07 }, c); svg('line', { x1: X(lo), x2: X(hi), y1: Y(v), y2: Y(v), stroke: INK, 'stroke-opacity': 0.07 }, c); if (v % 4 === 0) { svg('text', { x: X(v), y: 360, 'font-size': 10, 'text-anchor': 'middle' }, c).textContent = v; svg('text', { x: 38, y: Y(v) + 3, 'font-size': 10, 'text-anchor': 'end' }, c).textContent = v; } }
+  svg('line', { x1: X(lo), y1: Y(lo), x2: X(hi), y2: Y(hi), class: 'diag' }, c);
+  svg('text', { x: X(88.5), y: 376, 'font-size': 11, 'text-anchor': 'middle' }, c).textContent = 'Our internal number (points)';
+  svg('text', { x: 12, y: Y(88.5), 'font-size': 11, 'text-anchor': 'middle', transform: `rotate(-90 12 ${Y(88.5)})` }, c).textContent = 'Judged total (points)';
+  // axes with an arrow at the growing end
+  svg('path', { d: `M45,${Y(hi) - 6} V345 H${X(hi) + 6}`, fill: 'none', stroke: INK, 'stroke-width': 1.2 }, c);
+  svg('polygon', { points: `45,${Y(hi) - 14} 41,${Y(hi) - 5} 49,${Y(hi) - 5}`, fill: INK }, c); svg('polygon', { points: `${X(hi) + 14},345 ${X(hi) + 5},341 ${X(hi) + 5},349`, fill: INK }, c);
+  const E = Object.entries(DATA.eval).sort((p, q) => p[1][3] - q[1][3]), groups = [];
+  for (const [b, v] of E) { const g = groups[groups.length - 1]; if (g && v[3] - g.v[g.v.length - 1][3] < 0.4) { g.n.push(b.slice(4)); g.v.push(v); } else groups.push({ n: [b.slice(4)], v: [v] }); }
+  const pos = ([m, ms, f]) => { const x = m + (ms - m) * pb; return x + (f - x) * pc; };
+  // the measure: one bar per build from its mean down to mean minus sigma, drawn before the points move
+  if (pa > 0 && pc < 1) for (const [, v] of E) {
+    const y = Y(v[3]), x1 = X(v[0]), x0 = X(v[0] + (v[1] - v[0]) * pa), op = 1 - pc;
+    svg('line', { x1: x0, x2: x1, y1: y, y2: y, stroke: '#d11f1f', 'stroke-width': 1.6, 'stroke-opacity': op }, c);
+    for (const x of [x0, x1]) svg('line', { x1: x, x2: x, y1: y - 5, y2: y + 5, stroke: '#d11f1f', 'stroke-width': 1.6, 'stroke-opacity': op }, c);
+  }
+  if (pa > 0.5 && pc < 1) for (const g of groups) { const v = g.v[g.v.length - 1]; svg('text', { x: X((v[0] + v[1]) / 2), y: Y(v[3]) - 9, 'font-size': 17, 'font-style': 'italic', 'text-anchor': 'middle', style: `fill:#d11f1f;font-family:${MATH}`, 'fill-opacity': (1 - pc) * cl((pa - 0.5) * 2) }, c).textContent = '\u03c3'; }
+  for (const [, v] of E) svg('circle', { cx: X(pos(v)), cy: Y(v[3]), r: 7, fill: pc >= 1 ? 'var(--accent2)' : 'var(--accent)', stroke: '#FAF9F5', 'stroke-width': 1.5 }, c);
+  for (const g of groups) { const x = Math.max(...g.v.map(pos)), y = g.v.reduce((p, q) => p + q[3], 0) / g.v.length; svg('text', { x: X(x) + 12, y: Y(y) + 16, 'font-size': 11 }, c).textContent = 'sub-' + g.n.join(', '); }
+  // the formula, written as it is applied
+  const f = svg('text', { x: X(hi) - 4, y: Y(lo) - 14, 'text-anchor': 'end', 'font-size': 17, style: `fill:${INK};font-family:${MATH}` }, c);
+  const part = (t, o, it) => { const s = svg('tspan', { 'fill-opacity': o, ...(it ? { 'font-style': 'italic' } : {}) }, f); s.textContent = t; };
+  part('x', 1, 1); part(' = ', 1); part('\u2212 8.67 + 1.179 \u00d7 (', pc); part('\u03bc', 1, 1); part(' \u2212 ', pa); part('\u03c3', pa, 1); part(')', pc);
+  if (showF) { const F = DATA.forecast; svg('circle', { cx: X(F.pred), cy: Y(F.judged), r: 9, fill: '#d11f1f' }, c); svg('text', { x: X(F.pred) - 14, y: Y(F.judged) + 4, 'font-size': 11, 'text-anchor': 'end', style: 'fill:#d11f1f' }, c).textContent = `${F.build}: forecast ${F.pred}, judged ${F.judged}, error 0.00`; }
+}
 hooks['s-eval'] = {
-  enter() {
-    const c = $('#eval-chart'); c.innerHTML = '';
-    const lo = 80, hi = 99, X = (v) => 45 + (v - lo) / (hi - lo) * 360, Y = (v) => 345 - (v - lo) / (hi - lo) * 330;
-    for (let v = 80; v <= 96; v += 2) { svg('line', { x1: X(v), x2: X(v), y1: Y(lo), y2: Y(hi), stroke: 'currentColor', 'stroke-opacity': 0.08 }, c); svg('line', { x1: X(lo), x2: X(hi), y1: Y(v), y2: Y(v), stroke: 'currentColor', 'stroke-opacity': 0.08 }, c); svg('text', { x: X(v), y: 360, 'font-size': 10, 'text-anchor': 'middle' }, c).textContent = v; svg('text', { x: 38, y: Y(v) + 3, 'font-size': 10, 'text-anchor': 'end' }, c).textContent = v; }
-    svg('line', { x1: X(lo), y1: Y(lo), x2: X(hi), y2: Y(hi), class: 'diag' }, c);
-    svg('text', { x: X(90), y: 376, 'font-size': 11, 'text-anchor': 'middle' }, c).textContent = 'our internal number';
-    svg('text', { x: 12, y: Y(90), 'font-size': 11, 'text-anchor': 'middle', transform: `rotate(-90 12 ${Y(90)})` }, c).textContent = 'judged total';
-    const F = DATA.forecast, fg = svg('g', { id: 'eval-forecast', style: 'opacity:0;transition:opacity .6s' }, c);
-    svg('circle', { cx: X(F.pred), cy: Y(F.judged), r: 9, fill: '#d11f1f', style: 'transition:none' }, fg);
-    svg('text', { x: X(F.pred) - 14, y: Y(F.judged) + 4, 'font-size': 11, 'text-anchor': 'end', style: 'fill:#d11f1f' }, fg).textContent = `${F.build}: forecast ${F.pred}, judged ${F.judged}, error 0.00`;
-    // one label per cluster of builds whose judged totals are within 0.4 points
-    const groups = []; Object.entries(DATA.eval).sort((p, q) => p[1][2] - q[1][2]).forEach(([b, v]) => { const g = groups[groups.length - 1]; if (g && v[2] - g.j[g.j.length - 1] < 0.4) { g.n.push(b.slice(4)); g.j.push(v[2]); } else groups.push({ n: [b.slice(4)], j: [v[2]] }); });
-    for (const g of groups) { const m = g.j.reduce((p, q) => p + q, 0) / g.j.length; svg('text', { x: X(m) + 14, y: Y(m) + 16, 'font-size': 11 }, c).textContent = 'sub-' + g.n.join(', '); }
-    Object.entries(DATA.eval).forEach(([b, [before, after, judged, fit]], i) => {
-      const p = svg('circle', { cx: X(before), cy: Y(judged), r: 7, fill: 'var(--accent)', stroke: 'var(--bg)', 'stroke-width': 1.5 }, c);
-      p.dataset.dx = X(after) - X(before); p.dataset.fit = fit;
-    });
-  },
+  enter() { this.k = 0; drawEval(0, false); },
   step(i) {
-    $('#eval-forecast').style.opacity = i === 2 ? 1 : 0;
-    $$('#eval-chart > circle').forEach((p, k) => { p.style.transitionDelay = `${k * 0.08}s`; p.style.transform = i ? `translateX(${p.dataset.dx}px)` : 'none'; p.style.fill = i ? (p.dataset.fit === 'true' ? 'var(--accent2)' : 'var(--gold)') : 'var(--accent)'; });
-    const v = Object.values(DATA.eval), gap = (k) => (v.reduce((a, e) => a + Math.abs(e[k] - e[2]), 0) / v.length).toFixed(2);
-    $('#eval-gap').textContent = i ? `calibrated: mean gap ${gap(1)} points` : `plain mean over 32 seeds: mean gap ${gap(0)} points`;
+    const from = this.k, to = i ? 1 : 0, v = Object.values(DATA.eval), gap = (q) => (v.reduce((p, e) => p + Math.abs(e[q] - e[3]), 0) / v.length).toFixed(2);
+    tween('eval', Math.abs(to - from) * 5200 + 1, (e) => drawEval(this.k = from + (to - from) * e, i === 2));
+    $('#eval-gap').textContent = i ? `calibrated: mean gap ${gap(2)} points` : `plain mean over 32 seeds: mean gap ${gap(0)} points`;
   },
 };
 
