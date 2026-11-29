@@ -119,8 +119,8 @@ class Agent:
         out, self.buf = (self.buf[:_a], self.buf[_a:])
         return out
     act_time = 0.0
-    REAL_FLAGS_DEFAULT = 'RC_THREADGRASP=0+RCP_RETIME=0+RC_PHASE_SEARCH=0+RC_B1_FAST=0+RC_B30_AFTER_TOPPLE=0+RCP_TRAYFAST=0+RCP_FULLRATE=0+RCP_LOOKYAW=0+RCP_FLIP0=0+RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_NUTSIZE_RELAX=0+RCP_NUTTRAY_TOL=0+RCP_TRAYSPREAD_NUT=0+RCP_PRESS_FAST=0+RCP_NO_PUSHOVER=0+RCP_VIEW_MOD=0+RCP_LC_SKIPBOLT=0+RCP_CARRY_BLEND=0+RCP_ZCAP=0+RCP_REALFIX=1+RCP_PICK_BLEND=0+RCP_PICK_CLOSE=0+RCP_PICK_SETTLE=0+RCP_PICK_PRECLOSE=0+RCP_NUT_SKEW=0+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3+RCP_TRAYDROP=0.02+RCP_REALNUT30=1+RCP_REALCONTRAST=15'
-    TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1+RCP_FULLRATE=1;1:RCP_TRAYFAST=0+RC_B30_AFTER_TOPPLE=0+RCP_LOOKYAW=0+RC_B1_FAST=0+RC_PHASE_SEARCH=0;4:RCP_FULLRATE=1;2:RCP_FULLRATE=1+RCP_CARRY_BLEND=1+RCP_CARRY_BLEND_HEAVY=1;bolt_and_nut_to_fixture:RCP_VIEW_MOD=1+RCP_LC_SKIPBOLT=1+RCP_CARRY_BLEND=1+RCP_NUT_SKEW=1+RCP_PICK_BLEND=1+RCP_PICK_CLOSE=1+RCP_PICK_VTOUCH=0.15'
+    REAL_FLAGS_DEFAULT = 'RC_THREADGRASP=0+RCP_RETIME=0+RC_PHASE_SEARCH=0+RC_B1_FAST=0+RC_B30_AFTER_TOPPLE=0+RCP_TRAYFAST=0+RCP_FULLRATE=0+RCP_LOOKYAW=0+RCP_FLIP0=0+RCP_SIDECAM=0+RCP_MV2=0+RCP_GOALSIDE=0+RCP_R2C=0+RCP_RETARGET=0+RCP_NUTSIZE_RELAX=0+RCP_NUTTRAY_TOL=0+RCP_TRAYSPREAD_NUT=0+RCP_PRESS_FAST=0+RCP_NO_PUSHOVER=0+RCP_VIEW_MOD=0+RCP_LC_SKIPBOLT=0+RCP_CARRY_BLEND=0+RCP_ZCAP=0+RCP_REALFIX=1+RCP_LAGTOL=2+RCP_REALGRIP=1+RCP_REALCLOSE=12+RCP_REALOPEN=8+RCP_REALLOOK=3+RCP_TRAYDROP=0.02+RCP_REALNUT30=1+RCP_REALCONTRAST=15'
+    TASK_FLAGS_DEFAULT = '3:RCP_MEMORY=1+RCP_FIXER_PRE=1+RCP_CARRY_BLEND=0+RC_THREADGRASP=0;1:RCP_TRAYFAST=0+RC_B30_AFTER_TOPPLE=0+RCP_LOOKYAW=0+RC_B1_FAST=0+RC_PHASE_SEARCH=0+RCP_RETIME=0+RCP_CARRY_BLEND=0+RC_THREADGRASP=0;4:RCP_FULLRATE=1+RCP_CARRY_BLEND=0+RC_THREADGRASP=0;2:RCP_CARRY_BLEND=0+RC_THREADGRASP=0;bolt_and_nut_to_fixture:RCP_VIEW_MOD=1+RCP_LC_SKIPBOLT=1;bolt_to_tray:RCP_CARRY_BLEND=0+RC_THREADGRASP=0'
 
     def _apply_task_flags(self, task_id) -> None:
         for k, v in getattr(self, '_flag_undo', {}).items():
@@ -454,10 +454,10 @@ class Agent:
             uv0 = project(K, _0b, _yb, np.asarray(c['pos'], float)[None])[0]
 
             def blob(lb):
-                _qh = [b for b in part_instances(lb) if b['px'] >= 40]
-                if not _qh:
+                _uh = [b for b in part_instances(lb) if b['px'] >= 40]
+                if not _uh:
                     return None
-                b = min(_qh, key=lambda b_: np.linalg.norm(b_['centroid'] - uv0))
+                b = min(_uh, key=lambda b_: np.linalg.norm(b_['centroid'] - uv0))
                 return b if np.linalg.norm(b['centroid'] - uv0) < 60 else None
             _wb, _vb = (blob(_3b), blob(_2b))
             if _wb is None or _vb is None or (not 0.6 < _vb['px'] / max(1, _wb['px']) < 1.6):
@@ -490,47 +490,47 @@ class Agent:
 
     def _shift_rest(self, acts, pred, i, d_tool, phases, step0, part):
         end = len(acts)
-        ph = list(phases or [])
-        _gc = False
-        for ps, name in ph:
+        _dc = list(phases or [])
+        _hc = False
+        for ps, name in _dc:
             k = ps - int(step0)
             if k <= i:
                 continue
             if name.startswith('release') and name.endswith(part):
-                _gc = True
+                _hc = True
                 continue
-            if _gc:
+            if _hc:
                 end = k
                 break
-        _hc = [np.asarray(pred[j][2], float) for j in range(len(pred))]
-        _dc = _hc[i - 1].copy()
+        _ic = [np.asarray(pred[j][2], float) for j in range(len(pred))]
+        _ec = _ic[i - 1].copy()
         _ac = []
-        _fc = _dc.copy()
+        _gc = _ec.copy()
         for j in range(i, end):
-            p, _8b = self.robot.tcp(_hc[j])
-            _ec, ok = self.robot.ik(p - _8b @ d_tool, _8b, _fc, iters=60)
+            p, _8b = self.robot.tcp(_ic[j])
+            _fc, ok = self.robot.ik(p - _8b @ d_tool, _8b, _gc, iters=60)
             if not ok:
                 self.log('[agent] in-hand shift: IK failed, plan kept')
                 return (acts, pred)
-            _ac.append(_ec)
-            _fc = _ec
+            _ac.append(_fc)
+            _gc = _fc
         _bc, _cc = (list(acts), list(pred))
-        last = _dc
+        last = _ec
         for _9b, j in enumerate(range(i, end)):
-            _ec = _ac[_9b]
-            _bc[j] = (list(_ec - last), acts[j][1])
-            dq = _ec - _hc[j]
-            _cc[j] = (np.asarray(pred[j][0], float) + dq, pred[j][1], _ec)
-            last = _ec
+            _fc = _ac[_9b]
+            _bc[j] = (list(_fc - last), acts[j][1])
+            dq = _fc - _ic[j]
+            _cc[j] = (np.asarray(pred[j][0], float) + dq, pred[j][1], _fc)
+            last = _fc
         for _9b, j in enumerate(range(end, min(len(acts), end + 10))):
             w = 1.0 - (_9b + 1) / 10.0
-            _ec = _hc[j] + w * (_ac[-1] - _hc[end - 1]) if _ac else _hc[j]
-            _bc[j] = (list(_ec - last), acts[j][1])
-            _cc[j] = (np.asarray(pred[j][0], float) + (_ec - _hc[j]), pred[j][1], _ec)
-            last = _ec
+            _fc = _ic[j] + w * (_ac[-1] - _ic[end - 1]) if _ac else _ic[j]
+            _bc[j] = (list(_fc - last), acts[j][1])
+            _cc[j] = (np.asarray(pred[j][0], float) + (_fc - _ic[j]), pred[j][1], _fc)
+            last = _fc
         if end + 10 < len(acts):
             j = end + 10
-            _bc[j] = (list(_hc[j] - last), acts[j][1])
+            _bc[j] = (list(_ic[j] - last), acts[j][1])
         self.log(f'[agent] in-hand shift applied to plan steps {i}-{end}')
         return (_bc, _cc)
 
@@ -540,123 +540,123 @@ class Agent:
         if env is None:
             return (None, False)
         ok = replay(env, actions)
-        _ic = {}
-        for _kc, seat in world.goals:
-            _lc = seat.split('+')[0]
-            _mc = names.get(_kc)
-            if _mc is None or _lc not in env.seats or env.seats[_lc].kind == 'tray':
+        _jc = {}
+        for _lc, seat in world.goals:
+            _mc = seat.split('+')[0]
+            _nc = names.get(_lc)
+            if _nc is None or _mc not in env.seats or env.seats[_mc].kind == 'tray':
                 continue
-            _jc = env.part_pose(_mc)[0][:2]
-            _ic[_mc] = np.asarray(_jc, float) - np.asarray(env.seats[_lc].xy, float)
-            _nc = getattr(self, '_truth_env', None)
-            if os.environ.get('RCP_RETARGET_ORACLE') == '1' and _nc is not None and (_lc in _nc.seats):
-                _ic[_mc] = _ic[_mc] + np.asarray(env.seats[_lc].xy, float) - np.asarray(_nc.seats[_lc].xy, float)
-        return (_ic, ok)
+            _kc = env.part_pose(_nc)[0][:2]
+            _jc[_nc] = np.asarray(_kc, float) - np.asarray(env.seats[_mc].xy, float)
+            _oc = getattr(self, '_truth_env', None)
+            if os.environ.get('RCP_RETARGET_ORACLE') == '1' and _oc is not None and (_mc in _oc.seats):
+                _jc[_nc] = _jc[_nc] + np.asarray(env.seats[_mc].xy, float) - np.asarray(_oc.seats[_mc].xy, float)
+        return (_jc, ok)
 
     def _shift_base(self, acts, pred, a, end, d):
-        _vc = [np.asarray(pred[j][2], float) for j in range(len(pred))]
-        _rc, _sc = (list(acts), list(pred))
-        last = _vc[a - 1].copy() if a > 0 else _vc[0] - np.asarray(acts[0][0], float)
-        _uc = last.copy()
-        _qc = []
+        _wc = [np.asarray(pred[j][2], float) for j in range(len(pred))]
+        _sc, _tc = (list(acts), list(pred))
+        last = _wc[a - 1].copy() if a > 0 else _wc[0] - np.asarray(acts[0][0], float)
+        _vc = last.copy()
+        _rc = []
         for j in range(a, end):
             w = min(1.0, (j - a + 1) / 10.0)
-            p, _oc = self.robot.tcp(_vc[j])
-            _tc, ok = self.robot.ik(p - w * np.array([d[0], d[1], 0.0]), _oc, _uc, iters=60)
+            p, _pc = self.robot.tcp(_wc[j])
+            _uc, ok = self.robot.ik(p - w * np.array([d[0], d[1], 0.0]), _pc, _vc, iters=60)
             if not ok:
                 return None
-            _qc.append(_tc)
-            _uc = _tc
-        for _pc, j in enumerate(range(a, end)):
-            _tc = _qc[_pc]
-            _rc[j] = (list(_tc - last), acts[j][1])
-            _sc[j] = (np.asarray(pred[j][0], float) + (_tc - _vc[j]), pred[j][1], _tc)
-            last = _tc
-        for _pc, j in enumerate(range(end, min(len(acts), end + 10))):
-            w = 1.0 - (_pc + 1) / 10.0
-            _tc = _vc[j] + w * (_qc[-1] - _vc[end - 1])
-            _rc[j] = (list(_tc - last), acts[j][1])
-            _sc[j] = (np.asarray(pred[j][0], float) + (_tc - _vc[j]), pred[j][1], _tc)
-            last = _tc
+            _rc.append(_uc)
+            _vc = _uc
+        for _qc, j in enumerate(range(a, end)):
+            _uc = _rc[_qc]
+            _sc[j] = (list(_uc - last), acts[j][1])
+            _tc[j] = (np.asarray(pred[j][0], float) + (_uc - _wc[j]), pred[j][1], _uc)
+            last = _uc
+        for _qc, j in enumerate(range(end, min(len(acts), end + 10))):
+            w = 1.0 - (_qc + 1) / 10.0
+            _uc = _wc[j] + w * (_rc[-1] - _wc[end - 1])
+            _sc[j] = (list(_uc - last), acts[j][1])
+            _tc[j] = (np.asarray(pred[j][0], float) + (_uc - _wc[j]), pred[j][1], _uc)
+            last = _uc
         if end + 10 < len(acts):
             j = end + 10
-            _rc[j] = (list(_vc[j] - last), acts[j][1])
-        return (_rc, _sc)
+            _sc[j] = (list(_wc[j] - last), acts[j][1])
+        return (_sc, _tc)
 
     def _retarget(self, plan, world, pr, step0):
-        _wc = float(os.environ.get('RCP_RETARGET_MIN', '0.0003'))
+        _xc = float(os.environ.get('RCP_RETARGET_MIN', '0.0003'))
         "RCP_RETARGET: the twin's own placement residual (where the replayed plan leaves each seated part vs its\n        seat) is removed by shifting that part's transit + release by minus the residual. Kept only when a\n        re-replay of the shifted plan succeeds and shrinks the largest residual (a bad shift never runs)."
         import time as _t
         if not plan.get('success') or plan.get('checkpoint') or self.budget_left() < 15.0:
             return plan
-        _5c = _t.time()
+        _7c = _t.time()
         ordered = bool(getattr(self.perceiver, 'ordered', False))
         acts, pred = (list(plan['actions']), list(plan['pred']))
         errs, ok = self._twin_place_errs(world, pr, step0, acts, ordered)
         if not errs or not ok:
             return plan
-        ph = list(plan.get('phases') or [])
-        _3c = int(step0)
-        _0c, _1c, shifted = (acts, pred, [])
-        for _4c, e in errs.items():
+        _4c = list(plan.get('phases') or [])
+        _5c = int(step0)
+        _1c, _2c, shifted = (acts, pred, [])
+        for _6c, e in errs.items():
             n = float(np.linalg.norm(e))
-            if not _wc < n < 0.003:
+            if not _xc < n < 0.003:
                 continue
             a = end = None
-            for _xc, (ps, name) in enumerate(ph):
-                if name == f'transit {_4c}':
-                    a = ps - _3c
-                if name == f'release {_4c}' and a is not None:
-                    end = ph[_xc + 1][0] - _3c if _xc + 1 < len(ph) else len(acts)
+            for _yc, (ps, name) in enumerate(_4c):
+                if name == f'transit {_6c}':
+                    a = ps - _5c
+                if name == f'release {_6c}' and a is not None:
+                    end = _4c[_yc + 1][0] - _5c if _yc + 1 < len(_4c) else len(acts)
             if a is None or end is None or (not 0 < a < end <= len(acts)):
                 continue
-            r = self._shift_base(_0c, _1c, a, end, e)
+            r = self._shift_base(_1c, _2c, a, end, e)
             if r is None:
                 continue
-            _0c, _1c = r
-            shifted.append((_4c, np.round(e * 1000, 2).tolist()))
+            _1c, _2c = r
+            shifted.append((_6c, np.round(e * 1000, 2).tolist()))
         if not shifted:
             return plan
-        errs2, _2c = self._twin_place_errs(world, pr, step0, _0c, ordered)
-        _yc = max((float(np.linalg.norm(e)) for e in errs.values()))
-        _zc = max((float(np.linalg.norm(e)) for e in (errs2 or {}).values()), default=9.9)
-        keep = bool(_2c and errs2 and (_zc < 0.8 * _yc))
-        self.log(f'[agent] retarget {shifted}: twin residual max {_yc * 1000:.2f} -> {_zc * 1000:.2f} mm, {('kept' if keep else 'dropped')} ({_t.time() - _5c:.1f}s)')
+        errs2, _3c = self._twin_place_errs(world, pr, step0, _1c, ordered)
+        _zc = max((float(np.linalg.norm(e)) for e in errs.values()))
+        _0c = max((float(np.linalg.norm(e)) for e in (errs2 or {}).values()), default=9.9)
+        keep = bool(_3c and errs2 and (_0c < 0.8 * _zc))
+        self.log(f'[agent] retarget {shifted}: twin residual max {_zc * 1000:.2f} -> {_0c * 1000:.2f} mm, {('kept' if keep else 'dropped')} ({_t.time() - _7c:.1f}s)')
         if not keep:
             return plan
         out = dict(plan)
-        out['actions'], out['pred'] = (_0c, _1c)
+        out['actions'], out['pred'] = (_1c, _2c)
         return out
 
     def seatdbg(self, te):
         from .twin import safe_name
         if not getattr(self, '_last_plan', None):
             return
-        plan, _9c = self._last_plan
+        plan, _bd = self._last_plan
         if not plan.get('final'):
             return
-        for _8c, _cd in plan.get('goals') or []:
-            _dd = _cd.split('+')[0]
-            if _dd not in te.seats or _dd == 'tray':
+        for _ad, _ed in plan.get('goals') or []:
+            _fd = _ed.split('+')[0]
+            if _fd not in te.seats or _fd == 'tray':
                 continue
-            _ed = safe_name(_8c)
-            pid = _9c.get(_8c)
-            if _ed not in plan['final'] or pid is None:
+            _gd = safe_name(_ad)
+            pid = _bd.get(_ad)
+            if _gd not in plan['final'] or pid is None:
                 continue
-            _ad = [te.part_pose(n)[0] - np.array([0, 0, 0.187]) for n in te.part_body if te._parts[n].part.part_id == pid]
-            if not _ad:
+            _cd = [te.part_pose(n)[0] - np.array([0, 0, 0.187]) for n in te.part_body if te._parts[n].part.part_id == pid]
+            if not _cd:
                 continue
-            tf = plan['final'][_ed]
-            _bd = min(_ad, key=lambda v: np.linalg.norm(v[:2] - tf[:2]))
+            tf = plan['final'][_gd]
+            _dd = min(_cd, key=lambda v: np.linalg.norm(v[:2] - tf[:2]))
             if pid.startswith('bolt'):
-                _6c = min((n for n in te.part_body if te._parts[n].part.part_id == pid), key=lambda n: np.linalg.norm(te.part_pose(n)[0][:2] - np.array([0, 0, 0.187])[:2] - tf[:2]))
-                pts = te.bolt_points(_6c)
-                _7c = np.array(te.seats[_dd].xy, float)
-                tilt = math.degrees(te._tilt(_6c))
-                print(f'BOLTDBG {pid} {_dd}: tilt {tilt:.2f} deg, tip off {np.linalg.norm(pts['tip'][:2] - _7c) * 1000:.2f} mm, head off {np.linalg.norm(pts['under_head'][:2] - _7c) * 1000:.2f} mm, under_head z {(pts['under_head'][2] - te.seats[_dd].top_z) * 1000:.2f} mm above top', flush=True)
-            ps = plan['final']['_seats'][_dd]
-            _fd = np.array(te.seats[_dd].xy, float)
-            print(f'SEATDBG {pid} {_dd}: seat_err {np.round((ps - _fd) * 1000, 1).tolist()} twin_place {np.round((tf[:2] - ps) * 1000, 1).tolist()} real_vs_twin {np.round((_bd[:2] - tf[:2]) * 1000, 1).tolist()} total {np.round((_bd[:2] - _fd) * 1000, 1).tolist()} mm', flush=True)
+                _8c = min((n for n in te.part_body if te._parts[n].part.part_id == pid), key=lambda n: np.linalg.norm(te.part_pose(n)[0][:2] - np.array([0, 0, 0.187])[:2] - tf[:2]))
+                pts = te.bolt_points(_8c)
+                _9c = np.array(te.seats[_fd].xy, float)
+                tilt = math.degrees(te._tilt(_8c))
+                print(f'BOLTDBG {pid} {_fd}: tilt {tilt:.2f} deg, tip off {np.linalg.norm(pts['tip'][:2] - _9c) * 1000:.2f} mm, head off {np.linalg.norm(pts['under_head'][:2] - _9c) * 1000:.2f} mm, under_head z {(pts['under_head'][2] - te.seats[_fd].top_z) * 1000:.2f} mm above top', flush=True)
+            ps = plan['final']['_seats'][_fd]
+            _hd = np.array(te.seats[_fd].xy, float)
+            print(f'SEATDBG {pid} {_fd}: seat_err {np.round((ps - _hd) * 1000, 1).tolist()} twin_place {np.round((tf[:2] - ps) * 1000, 1).tolist()} real_vs_twin {np.round((_dd[:2] - tf[:2]) * 1000, 1).tolist()} total {np.round((_dd[:2] - _hd) * 1000, 1).tolist()} mm', flush=True)
     FORCE_SOFT = 135.0
 
     def _twin_plan(self, world, pr, step, tried):
@@ -669,21 +669,21 @@ class Agent:
         import copy
         import dataclasses
         from .twin import generic_expert, safe_name
-        _jd = plan.get('final') or {}
-        seats = _jd.get('_seats') or {}
+        _ld = plan.get('final') or {}
+        seats = _ld.get('_seats') or {}
         offs = {}
-        for _kd, _ld in plan.get('goals') or []:
-            _md = _ld.split('+')[0]
-            _nd = safe_name(_kd)
-            if _md in seats and _md != 'tray' and (_nd in _jd):
-                offs[_md] = (_nd, np.asarray(_jd[_nd][:2], float) - seats[_md])
+        for _md, _nd in plan.get('goals') or []:
+            _od = _nd.split('+')[0]
+            _pd = safe_name(_md)
+            if _od in seats and _od != 'tray' and (_pd in _ld):
+                offs[_od] = (_pd, np.asarray(_ld[_pd][:2], float) - seats[_od])
         bad = {k: v for k, v in offs.items() if 0.0005 < np.linalg.norm(v[1]) < 0.006}
         if not bad or self.budget_left() < 15.0:
             return plan
         ordered = bool(getattr(self.perceiver, 'ordered', False))
         w = copy.copy(world)
         w.goals = plan['goals']
-        env, _gd = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
+        env, _id = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
         if env is None:
             return plan
         true_xy = {k: np.array(env.seats[k].xy, float) for k in bad}
@@ -693,18 +693,18 @@ class Agent:
         self.twin.ex._c_checkpoints = True
         if not (alt['success'] or alt.get('checkpoint')) or alt['err']:
             pass
-        _id = alt.get('final') or {}
+        _kd = alt.get('final') or {}
         before = sum((np.linalg.norm(o) for _tn, o in bad.values()))
         after = 0.0
-        for k, (_nd, _hd) in bad.items():
-            if _nd not in _id:
+        for k, (_pd, _jd) in bad.items():
+            if _pd not in _kd:
                 return plan
-            after += float(np.linalg.norm(np.asarray(_id[_nd][:2], float) - true_xy[k]))
+            after += float(np.linalg.norm(np.asarray(_kd[_pd][:2], float) - true_xy[k]))
         self.log(f'[agent] place fix: seat offsets {before * 1000:.1f} -> {after * 1000:.1f} mm (sum), alt success {alt['success']}, err {alt['err']}')
         if alt['err'] or not alt['actions'] or after >= 0.7 * before or (not alt['success'] and (not alt.get('checkpoint'))):
             return plan
         alt['goals'] = plan['goals']
-        alt['final'] = dict(_id, _seats=dict(_id.get('_seats', {}), **true_xy))
+        alt['final'] = dict(_kd, _seats=dict(_kd.get('_seats', {}), **true_xy))
         return alt
 
     def _twin_plan_g(self, world, pr, step, tried):
@@ -716,15 +716,15 @@ class Agent:
         ordered = bool(getattr(self.perceiver, 'ordered', False))
         w = copy.copy(world)
         w.goals = plan['goals']
-        env, _od = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
+        env, _qd = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
         if env is None:
             return plan
         with gentle(self.twin.ex):
             alt = self.twin.plan(env, generic_expert(self.twin.ex, self.twin.el, ordered=ordered))
         self.twin.ex._c_checkpoints = True
         self.log(f'[agent] twin force {plan['force']:.0f} N: gentle plan force {alt.get('force', 0):.0f} N, success {alt['success']}, checkpoint {alt.get('checkpoint')}')
-        _pd = alt['success'] and (plan['success'] or plan.get('checkpoint')) or (alt.get('checkpoint') and plan.get('checkpoint'))
-        if _pd and alt.get('force', 1000000000.0) < plan['force'] and (not alt['err']):
+        _rd = alt['success'] and (plan['success'] or plan.get('checkpoint')) or (alt.get('checkpoint') and plan.get('checkpoint'))
+        if _rd and alt.get('force', 1000000000.0) < plan['force'] and (not alt['err']):
             alt['goals'] = plan['goals']
             return alt
         return plan
@@ -767,7 +767,6 @@ class Agent:
         ordered = bool(getattr(self.perceiver, 'ordered', False))
         expert = generic_expert(self.twin.ex, self.twin.el, ordered=ordered)
         self.twin.ex._c_nut_nock = os.environ.get('RCP_NUT_NOCK', '0') == '1' and (not self.robot.real_cam)
-        self.twin.ex._c_nut_skew = os.environ.get('RCP_NUT_SKEW', '0') == '1' and (not self.robot.real_cam)
         self.twin.ex._c_bolt_nock = os.environ.get('RCP_BOLT_NOCK', '0') == '1' and (not self.robot.real_cam)
         goals_all = list(world.goals)
         if ordered:
@@ -777,22 +776,22 @@ class Agent:
         else:
             options = [goals_all] + ([[g] for g in goals_all] if len(goals_all) > 1 else [])
         fallback, best = (None, None)
-        _vd = _t.time()
+        _xd = _t.time()
         cap = max(2.0, min(12.0, self.budget_left() - 10.0))
         for goals in options:
-            if _t.time() - _vd > cap:
+            if _t.time() - _xd > cap:
                 self.log('[agent] planning time guard hit')
                 break
             w = copy.copy(world)
             w.goals = goals
-            env, _rd = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
+            env, _td = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
             if env is None:
                 continue
-            _wd = _t.time()
+            _yd = _t.time()
             plan = self.twin.plan(env, expert)
             plan['goals'] = goals
             plan['ctx'] = (w, dict(joint_pos=list(pr['joint_pos']), gripper=float(pr['gripper'])), self.motion.target.copy(), int(step), ordered)
-            self.log(f'[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, err {plan['err']}, {_t.time() - _wd:.1f}s, force {plan.get('force', 0):.0f} N')
+            self.log(f'[agent] twin plan {goals}: {len(plan['actions'])} steps, success {plan['success']}, err {plan['err']}, {_t.time() - _yd:.1f}s, force {plan.get('force', 0):.0f} N')
             if not plan['success'] and (not plan.get('checkpoint')) or os.environ.get('RCP_FORCEDBG') == '1':
                 self.log(f'[agent] twin phases {str(plan.get('phases'))[-300:]}')
             if os.environ.get('RCP_PHASEDBG') == '1':
@@ -806,9 +805,9 @@ class Agent:
                     rb = self._robust(plan, w, pr, step, ordered, expert)
                     if getattr(self.twin.ex, '_c_nut_nock', False) and os.environ.get('RCP_NUT_NOCK_RB', '0') == '1' and (self._robust_base is not None) and (self._robust_base[0] < self._robust_base[1]) and any((str(ph).startswith('topple') for _s, ph in plan.get('phases') or [])):
                         self.twin.ex._c_nut_nock = False
-                        _sd, _qd = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
-                        if _sd is not None:
-                            p2 = self.twin.plan(_sd, expert)
+                        _ud, _sd = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
+                        if _ud is not None:
+                            p2 = self.twin.plan(_ud, expert)
                             p2['goals'] = goals
                             p2['ctx'] = plan['ctx']
                             if p2.get('checkpoint'):
@@ -822,10 +821,10 @@ class Agent:
                     best = plan
             elif tuple(goals) not in tried and fallback is None and plan['actions']:
                 fallback = (tuple(goals), plan)
-        if best is None and _t.time() - _vd < cap and (os.environ.get('RCP_HOMEFIRST', '1') == '1'):
+        if best is None and _t.time() - _xd < cap and (os.environ.get('RCP_HOMEFIRST', '1') == '1'):
             w = copy.copy(world)
             w.goals = options[0]
-            env, _rd = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
+            env, _td = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
             if env is not None:
                 el = self.twin.el
 
@@ -840,18 +839,18 @@ class Agent:
                     return plan
         if best is not None:
             if best.get('goals') and best['goals'][0] != goals_all[0] and (os.environ.get('RCP_RELOC', '1') == '1') and (self._reloc_count(goals_all[0][1]) < 2):
-                _ud = self._relocate_plan(world, pr, step)
-                if _ud is not None:
-                    return _ud
+                _wd = self._relocate_plan(world, pr, step)
+                if _wd is not None:
+                    return _wd
             return best
         from .twin import perturb_world, replay
         rng = np.random.default_rng(int(step) + 11)
         for _ in range(4):
-            if _t.time() - _vd > cap + 3.0 or self.budget_left() < 15.0:
+            if _t.time() - _xd > cap + 3.0 or self.budget_left() < 15.0:
                 break
-            _xd = perturb_world(world, rng)
-            _xd.goals = options[0]
-            env, _ = self.twin.build(_xd, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
+            _zd = perturb_world(world, rng)
+            _zd.goals = options[0]
+            env, _ = self.twin.build(_zd, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
             if env is None:
                 continue
             alt = self.twin.plan(env, expert)
@@ -859,8 +858,8 @@ class Agent:
                 continue
             w = copy.copy(world)
             w.goals = options[0]
-            _td, _ = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
-            if _td is not None and replay(_td, alt['actions']):
+            _vd, _ = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
+            if _vd is not None and replay(_vd, alt['actions']):
                 alt['goals'] = options[0]
                 self.log('[agent] plan from a perturbed twin also holds in the nominal twin')
                 return alt
@@ -873,12 +872,12 @@ class Agent:
         ordered = bool(getattr(self.perceiver, 'ordered', False))
         w = copy.copy(world)
         w.goals = goals
-        _0d = obs['proprio']
-        env, _ = self.twin.build(w, _0d['joint_pos'], _0d['gripper'], self.motion.target, obs.get('step', 0), ordered=ordered)
+        _2d = obs['proprio']
+        env, _ = self.twin.build(w, _2d['joint_pos'], _2d['gripper'], self.motion.target, obs.get('step', 0), ordered=ordered)
         if env is None:
             return None
         run = LiveRun(self.twin, env, generic_expert(self.twin.ex, self.twin.el, ordered=ordered))
-        _yd, _zd = ([], 0)
+        _0d, _1d = ([], 0)
         try:
             while True:
                 kind, *rest = run.next_item()
@@ -886,25 +885,25 @@ class Agent:
                     d, g = rest[0]
                     self.motion.target = self.motion.target + np.clip(np.asarray(d, float), -0.05, 0.05)
                     self.motion.grip = float(g)
-                    _yd.append((d, g))
-                    if len(_yd) >= 16:
-                        yield _yd
-                        _yd = []
+                    _0d.append((d, g))
+                    if len(_0d) >= 16:
+                        yield _0d
+                        _0d = []
                 elif kind == 'sync':
-                    _zd += 1
-                    if _yd:
-                        yield _yd
-                        _yd = []
+                    _1d += 1
+                    if _0d:
+                        yield _0d
+                        _0d = []
                     obs = (yield _b)
                     run.give_obs(obs)
                 else:
-                    _1d = rest[0]
-                    if _yd:
-                        yield _yd
-                    self.log(f'[agent] live run done: twin success {_1d['success']} checkpoint {_1d['checkpoint']} err {_1d['err']} diverged {_1d.get('diverged')} (syncs {_zd})')
-                    if _1d.get('checkpoint'):
-                        _1d['success'] = True
-                    return _1d
+                    _3d = rest[0]
+                    if _0d:
+                        yield _0d
+                    self.log(f'[agent] live run done: twin success {_3d['success']} checkpoint {_3d['checkpoint']} err {_3d['err']} diverged {_3d.get('diverged')} (syncs {_1d})')
+                    if _3d.get('checkpoint'):
+                        _3d['success'] = True
+                    return _3d
         finally:
             run.stop()
 
@@ -913,7 +912,7 @@ class Agent:
         from .twin import perturb_world, replay
         if self.budget_left() < 25.0:
             return None if verify_bolt is not None else plan
-        _5d = _t.time()
+        _7d = _t.time()
         rng = np.random.default_rng(int(step) + 7)
         worlds = [perturb_world(world, rng) for _ in range(k)]
         if verify_bolt is not None:
@@ -922,8 +921,8 @@ class Agent:
             for degrees in (-3.0, 3.0):
                 w = copy.deepcopy(world)
                 part = w.parts[verify_bolt]
-                _2d = math.atan2(part.rot[1, 0], part.rot[0, 0])
-                part.rot = rot_z(_2d) @ rot_y(math.radians(degrees)) @ rot_z(-_2d) @ part.rot
+                _4d = math.atan2(part.rot[1, 0], part.rot[0, 0])
+                part.rot = rot_z(_4d) @ rot_y(math.radians(degrees)) @ rot_z(-_4d) @ part.rot
                 worlds.append(w)
             for i, w in enumerate(worlds):
                 if self.budget_left() < 25.0:
@@ -943,10 +942,10 @@ class Agent:
             return n
         base = score(plan)
         self._robust_base = (base, k)
-        best, _3d = (plan, base)
+        best, _5d = (plan, base)
         if base < k:
             for w in worlds:
-                if _t.time() - _5d > 8.0:
+                if _t.time() - _7d > 8.0:
                     break
                 env, _ = self.twin.build(w, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
                 if env is None:
@@ -955,13 +954,13 @@ class Agent:
                 if not alt['success'] or alt.get('checkpoint'):
                     continue
                 n = score(alt)
-                _4d, _ = self.twin.build(world, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
-                if _4d is not None and replay(_4d, alt['actions']) and (n > _3d):
-                    best, _3d = (alt, n)
-        self.log(f'[agent] robustness: plan holds in {base}/{k} perturbed twins; chosen {_3d}/{k} ({_t.time() - _5d:.1f}s)')
-        if os.environ.get('RCP_SPEEDSEARCH', '1') == '1' and _3d == k and best.get('success') and (not best.get('checkpoint')) and (self.budget_left() > 25.0):
+                _6d, _ = self.twin.build(world, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
+                if _6d is not None and replay(_6d, alt['actions']) and (n > _5d):
+                    best, _5d = (alt, n)
+        self.log(f'[agent] robustness: plan holds in {base}/{k} perturbed twins; chosen {_5d}/{k} ({_t.time() - _7d:.1f}s)')
+        if os.environ.get('RCP_SPEEDSEARCH', '1') == '1' and _5d == k and best.get('success') and (not best.get('checkpoint')) and (self.budget_left() > 25.0):
             best = self._speed_search(best, world, pr, step, ordered, expert, score, k)
-        if os.environ.get('RCP_RETIME', '0') == '1' and _3d == k and best.get('success') and (not best.get('checkpoint')) and (self.budget_left() > 20.0):
+        if os.environ.get('RCP_RETIME', '0') == '1' and _5d == k and best.get('success') and (not best.get('checkpoint')) and (self.budget_left() > 20.0):
             try:
                 best = self._retime(best, world, pr, step, ordered, score, k)
             except Exception as exc:
@@ -980,26 +979,26 @@ class Agent:
         T = start + np.cumsum(A, axis=0)
         cls = np.full(N, 2)
         ph = list(plan.get('phases') or [])
-        for _7d, (ps, name) in enumerate(ph):
+        for _9d, (ps, name) in enumerate(ph):
             a_ = max(0, ps - int(step0))
-            _6d = max(0, ph[_7d + 1][0] - int(step0) if _7d + 1 < len(ph) else N)
+            _8d = max(0, ph[_9d + 1][0] - int(step0) if _9d + 1 < len(ph) else N)
             if str(name).startswith(self.RETIME_EMPTY):
-                cls[a_:_6d] = 0
+                cls[a_:_8d] = 0
             elif str(name).startswith(self.RETIME_CARRY):
-                cls[a_:_6d] = 1
+                cls[a_:_8d] = 1
         par = [level['empty'], level['carry'], level['contact']]
         m = np.array([par[c][0] for c in cls])
         keep = np.array([par[c][1] for c in cls])
         H = level['H']
         dq = np.abs(A).max(axis=1)
         v = np.array([self.robot.flange_speed(T[i], A[i]) for i in range(N)])
-        _9d = np.maximum(dq / 0.047, v / 0.5)
+        _be = np.maximum(dq / 0.047, v / 0.5)
         moving = dq > 1e-05
-        _8d = np.zeros(N, bool)
+        _ae = np.zeros(N, bool)
         for i in np.nonzero(np.abs(np.diff(G, prepend=G[0])) > 0.001)[0]:
-            _8d[max(0, i - 1):i + H] = True
-        d = np.where(moving, np.minimum(1.0, np.maximum(_9d, 1.0 / m)), keep)
-        d[_8d] = 1.0
+            _ae[max(0, i - 1):i + H] = True
+        d = np.where(moving, np.minimum(1.0, np.maximum(_be, 1.0 / m)), keep)
+        d[_ae] = 1.0
         tau = np.concatenate([[0.0], np.cumsum(d)])
         total = float(tau[-1])
         n = max(1, int(math.ceil(total - 1e-09)))
@@ -1009,22 +1008,22 @@ class Agent:
         idx = np.clip(np.searchsorted(tau, ticks - 1e-09, side='left') - 1, 0, N - 1)
         newA = np.diff(np.vstack([start, newT]), axis=0)
         out = [([float(x) for x in newA[i]], float(G[idx[i]])) for i in range(n)]
-        _ae = max((self.robot.flange_speed(newT[i], newA[i]) for i in range(n)))
+        _ce = max((self.robot.flange_speed(newT[i], newA[i]) for i in range(n)))
         remap = lambda i: int(step0) + int(min(n, math.floor(tau[min(max(i, 0), N)] / max(total, 1e-09) * n)))
         phases = [(remap(ps - int(step0)), name) for ps, name in ph]
-        return (out, phases, float(_ae), float(np.abs(newA).max()))
+        return (out, phases, float(_ce), float(np.abs(newA).max()))
 
     def _retime(self, plan, world, pr, step, ordered, score, k):
         import time as _t
         from .twin import replay_rec
-        _ie = _t.time()
-        _he = len(plan['actions'])
+        _ke = _t.time()
+        _je = len(plan['actions'])
         tol = float(os.environ.get('RCP_RETIME_TOL', '0.0008'))
-        for _ge, level in enumerate(self.RETIME_LEVELS):
-            if _t.time() - _ie > 12.0 or self.budget_left() < 20.0:
+        for _ie, level in enumerate(self.RETIME_LEVELS):
+            if _t.time() - _ke > 12.0 or self.budget_left() < 20.0:
                 break
-            acts, phases, _je, _fe = self._retime_actions(plan, step, level)
-            if len(acts) > _he - max(4, int(0.04 * _he)) or _je >= 0.53 or _fe > 0.0491:
+            acts, phases, _le, _he = self._retime_actions(plan, step, level)
+            if len(acts) > _je - max(4, int(0.04 * _je)) or _le >= 0.53 or _he > 0.0491:
                 continue
             env, _ = self.twin.build(world, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
             if env is None:
@@ -1033,25 +1032,25 @@ class Agent:
             if not r['success'] or r['force'] > max(plan.get('force', 0), 135.0):
                 continue
             f0, f1 = (plan.get('final') or {}, r['final'])
-            _ce = max([float(np.linalg.norm(np.asarray(f1[n_]) - np.asarray(f0[n_]))) for n_, _s in plan.get('goals') or [] if n_ in f0 and n_ in f1] or [0.0])
-            if _ce > tol and (not all((sg in ('tray', 'tray:standing') for _n, sg in plan.get('goals') or []))):
+            _ee = max([float(np.linalg.norm(np.asarray(f1[n_]) - np.asarray(f0[n_]))) for n_, _s in plan.get('goals') or [] if n_ in f0 and n_ in f1] or [0.0])
+            if _ee > tol and (not all((sg in ('tray', 'tray:standing') for _n, sg in plan.get('goals') or []))):
                 continue
             alt = dict(plan)
-            alt.update(actions=r['actions'], pred=r['pred'], phases=phases, final=dict(r['final'], _seats=f0.get('_seats', {})), force=r['force'], inhand=[], fcap=min(0.55, max(plan.get('fcap', type(self).FLANGE_CAP), _je + 0.02)))
+            alt.update(actions=r['actions'], pred=r['pred'], phases=phases, final=dict(r['final'], _seats=f0.get('_seats', {})), force=r['force'], inhand=[], fcap=min(0.55, max(plan.get('fcap', type(self).FLANGE_CAP), _le + 0.02)))
             if score(alt) < k:
                 continue
             from .twin import perturb_world
-            _ke = perturb_world(world, np.random.default_rng(int(step) + 11))
+            _me = perturb_world(world, np.random.default_rng(int(step) + 11))
             fin = []
-            for _be in (plan['actions'], alt['actions']):
-                _ee, _ = self.twin.build(_ke, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
-                fin.append(replay_rec(_ee, _be)['final'] if _ee is not None else {})
-            _de = max([float(np.linalg.norm(np.asarray(fin[1][n_]) - np.asarray(fin[0][n_]))) for n_, _s in plan.get('goals') or [] if n_ in fin[0] and n_ in fin[1]] or [0.0])
-            if _de > tol and (not all((sg in ('tray', 'tray:standing') for _n, sg in plan.get('goals') or []))):
+            for _de in (plan['actions'], alt['actions']):
+                _ge, _ = self.twin.build(_me, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
+                fin.append(replay_rec(_ge, _de)['final'] if _ge is not None else {})
+            _fe = max([float(np.linalg.norm(np.asarray(fin[1][n_]) - np.asarray(fin[0][n_]))) for n_, _s in plan.get('goals') or [] if n_ in fin[0] and n_ in fin[1]] or [0.0])
+            if _fe > tol and (not all((sg in ('tray', 'tray:standing') for _n, sg in plan.get('goals') or []))):
                 continue
-            self.log(f'[agent] retime level {_ge}: {_he} -> {len(alt['actions'])} steps (peak flange {_je:.2f} m/s, final shift {1000 * _ce:.2f} mm, force {r['force']:.0f} N, holds {k}/{k}, {_t.time() - _ie:.1f}s)')
+            self.log(f'[agent] retime level {_ie}: {_je} -> {len(alt['actions'])} steps (peak flange {_le:.2f} m/s, final shift {1000 * _ee:.2f} mm, force {r['force']:.0f} N, holds {k}/{k}, {_t.time() - _ke:.1f}s)')
             return alt
-        self.log(f'[agent] retime: no faster plan held ({_t.time() - _ie:.1f}s)')
+        self.log(f'[agent] retime: no faster plan held ({_t.time() - _ke:.1f}s)')
         return plan
     SPEED_PROFILES = [(0.55, dict(corner_tol=0.06, servo_max_high=6, v_near=0.32, approach_h=0.045, lift_h=0.06)), (0.55, dict(corner_tol=0.05, servo_max_high=8)), (0.52, dict())]
     IDLE_PROFILES = [(0.52, dict(close_steps=5, open_steps=3, servo_max_high=6, servo_max_pre=20, servo_max_ins=15, corner_tol=0.05)), (0.52, dict(close_steps=6, open_steps=3, servo_max_high=8, servo_max_pre=30, servo_max_ins=20))]
@@ -1059,47 +1058,47 @@ class Agent:
     def _speed_search(self, plan, world, pr, step, ordered, expert, score, k):
         import time as _t
         from . import twin as T
-        _pe = _t.time()
+        _re = _t.time()
         P = self.twin.ex.P
-        _ne = T.FLANGE_CAP
+        _pe = T.FLANGE_CAP
         profiles = list(self.SPEED_PROFILES)
         if os.environ.get('RCP_IDLETRIM', '0') == '1':
             profiles = self.IDLE_PROFILES + profiles
         if os.environ.get('RCP_FLIP0', '0') == '1' and plan.get('stand_tilt') and (not self.robot.real_cam) and hasattr(P, 'stand_flip'):
             profiles = [(c_, dict(kn_, stand_flip=0)) for c_, kn_ in profiles] + profiles
         for cap, knobs in profiles:
-            if _t.time() - _pe > 8.0 or self.budget_left() < 25.0:
+            if _t.time() - _re > 8.0 or self.budget_left() < 25.0:
                 break
             old = {k_: getattr(P, k_) for k_ in knobs}
             try:
                 T.FLANGE_CAP = cap
-                for k_, _re in knobs.items():
-                    setattr(P, k_, type(old[k_])(_re))
+                for k_, _te in knobs.items():
+                    setattr(P, k_, type(old[k_])(_te))
                 env, _ = self.twin.build(world, pr['joint_pos'], pr['gripper'], self.motion.target, step, ordered=ordered)
                 if env is None:
                     continue
                 alt = self.twin.plan(env, expert)
             finally:
-                T.FLANGE_CAP = _ne
-                for k_, _re in old.items():
-                    setattr(P, k_, _re)
+                T.FLANGE_CAP = _pe
+                for k_, _te in old.items():
+                    setattr(P, k_, _te)
             if not alt['success'] or alt.get('checkpoint') or len(alt['actions']) >= len(plan['actions']) - 3:
                 continue
             if alt.get('force', 0) > max(plan.get('force', 0), 135.0):
                 continue
-            _oe = np.asarray(self.motion.target, float)
-            _se = 0.0
-            for _me, _le, _qe in alt['pred']:
-                _se = max(_se, self.robot.flange_speed(_qe, np.asarray(_qe) - _oe))
-                _oe = np.asarray(_qe, float)
-            if _se >= 0.53:
+            _qe = np.asarray(self.motion.target, float)
+            _ue = 0.0
+            for _oe, _ne, _se in alt['pred']:
+                _ue = max(_ue, self.robot.flange_speed(_se, np.asarray(_se) - _qe))
+                _qe = np.asarray(_se, float)
+            if _ue >= 0.53:
                 continue
             n = score(alt)
             if n < k:
                 continue
-            alt['fcap'] = min(0.55, max(cap, _se + 0.02))
+            alt['fcap'] = min(0.55, max(cap, _ue + 0.02))
             alt['goals'] = plan.get('goals')
-            self.log(f'[agent] speed search{(' flip0' if knobs.get('stand_flip') == 0 else '')}: {len(plan['actions'])} -> {len(alt['actions'])} steps (cap {cap}, peak flange {_se:.2f} m/s, holds {n}/{k}, {_t.time() - _pe:.1f}s)')
+            self.log(f'[agent] speed search{(' flip0' if knobs.get('stand_flip') == 0 else '')}: {len(plan['actions'])} -> {len(alt['actions'])} steps (cap {cap}, peak flange {_ue:.2f} m/s, holds {n}/{k}, {_t.time() - _re:.1f}s)')
             return alt
         return plan
 
@@ -1111,18 +1110,18 @@ class Agent:
         close = [nm[len('close '):] for ps, nm in ph if nm.startswith('close ') and ps - s0 < i]
         if not close:
             return
-        _ue = [n for n in w0.parts if safe_name(n) == close[-1]]
-        if not _ue or w0.parts[_ue[0]].part_id not in ('nut_m24', 'nut_m30', 'nut_m36'):
+        _we = [n for n in w0.parts if safe_name(n) == close[-1]]
+        if not _we or w0.parts[_we[0]].part_id not in ('nut_m24', 'nut_m30', 'nut_m36'):
             return
-        name = _ue[0]
-        _we = ['nut_m24', 'nut_m30', 'nut_m36']
+        name = _we[0]
+        _ye = ['nut_m24', 'nut_m30', 'nut_m36']
         cur = w0.parts[name].part_id
-        k = _we.index(cur)
-        _te = plan['pred'][i - 1][1]
-        if g > _te:
-            best = 'nut_m36' if g >= 0.47 else _we[min(2, k + 1)]
+        k = _ye.index(cur)
+        _ve = plan['pred'][i - 1][1]
+        if g > _ve:
+            best = 'nut_m36' if g >= 0.47 else _ye[min(2, k + 1)]
         else:
-            best = _we[max(0, k - 1)]
+            best = _ye[max(0, k - 1)]
         if best == cur:
             return
         pos = w0.parts[name].pos
@@ -1135,19 +1134,19 @@ class Agent:
         spec = getattr(perc, 'goal_spec', None)
         seat = next((sg for n_, sg in plan.get('goals') or [] if n_ == name), None)
         if spec and (not others):
-            for _ve, (_xe, pid) in enumerate(spec):
-                if pid == cur and (seat is None or _xe == seat):
-                    spec[_ve] = (G.PART_SEAT[best] if _xe in G.SEAT_PART else _xe, best)
+            for _xe, (_ze, pid) in enumerate(spec):
+                if pid == cur and (seat is None or _ze == seat):
+                    spec[_xe] = (G.PART_SEAT[best] if _ze in G.SEAT_PART else _ze, best)
                     break
-        self.log(f'[agent] {name} is {best}, not {cur} (grip {g:.2f} vs {_te:.2f}): retyped' + ('' if others else ', its goal follows'))
+        self.log(f'[agent] {name} is {best}, not {cur} (grip {g:.2f} vs {_ve:.2f}): retyped' + ('' if others else ', its goal follows'))
 
     def press_seats(self, world):
         spec = getattr(self.perceiver, 'goal_spec', None) or []
         seats = G.seats(world.fixture)
-        for _1e, pid in spec:
-            if _1e not in seats or _1e == 'tray':
+        for _3e, pid in spec:
+            if _3e not in seats or _3e == 'tray':
                 continue
-            st = seats[_1e]
+            st = seats[_3e]
             k = G.KIT[pid]
             if k['shape'] == 'bolt':
                 top = st.top_z - G.head_sink(pid, st) + k['hh']
@@ -1156,15 +1155,15 @@ class Agent:
             else:
                 top = st.top_z + k['th']
             reach = GR.depth_for_gap(0.0) + GR.PAD_HALF
-            _0e, _ye = self.motion.pose()
-            yaw = math.atan2(_ye[1, 1], _ye[0, 1])
-            _ze = topdown_R(yaw)
+            _2e, _0e = self.motion.pose()
+            yaw = math.atan2(_0e[1, 1], _0e[0, 1])
+            _1e = topdown_R(yaw)
             try:
-                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach + 0.05]), _ze, vmax=0.8, grip=0.0)
-                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach + 0.004]), _ze, vmax=0.1, grip=0.0)
-                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach - 0.001]), _ze, vmax=0.02, grip=0.0)
+                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach + 0.05]), _1e, vmax=0.8, grip=0.0)
+                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach + 0.004]), _1e, vmax=0.1, grip=0.0)
+                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach - 0.001]), _1e, vmax=0.02, grip=0.0)
                 yield self.motion.hold(4, grip=0.0)
-                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach + 0.06]), _ze, vmax=0.4, grip=0.0)
+                yield self.motion.line(np.array([st.xy[0], st.xy[1], top + reach + 0.06]), _1e, vmax=0.4, grip=0.0)
             except IKError:
                 continue
         yield self.motion.hold(2, grip=1.0)
@@ -1182,43 +1181,43 @@ class Agent:
             return False
         tray = G.seats(world.fixture)['tray']
         c = np.asarray(tray.xy, float)[:2]
-        _df = np.array([math.cos(tray.yaw), math.sin(tray.yaw)])
-        _af = np.array([-_df[1], _df[0]])
+        _ff = np.array([math.cos(tray.yaw), math.sin(tray.yaw)])
+        _cf = np.array([-_ff[1], _ff[0]])
         h0, h1 = (float(tray.half[0]), float(tray.half[1]))
-        _8e = []
+        _af = []
         for r in getattr(self.perceiver, 'goalres', None) or []:
             if r.get('kind') != 'extra':
                 continue
             d = np.asarray(r['xy'], float)[:2] - c
-            u, v = (float(d @ _df), float(d @ _af))
+            u, v = (float(d @ _ff), float(d @ _cf))
             if -h0 - 0.04 < u < h0 and abs(v) < h1 + 0.04 and (not any((np.hypot(u - u2, v - v2) < 0.03 for u2, v2 in done))):
-                _8e.append((int(r.get('px', 0)), u, v))
-        if not _8e:
+                _af.append((int(r.get('px', 0)), u, v))
+        if not _af:
             self.log('[trayfix] tray goals look done, episode runs on, side views show nothing to push')
             return False
-        _5e, u, v = max(_8e)
-        _4e, _2e = self.motion.pose()
-        _9e = math.atan2(_af[1], _af[0])
-        yaw = _9e + round((math.atan2(_2e[1, 1], _2e[0, 1]) - _9e) / math.pi) * math.pi
-        _3e = topdown_R(yaw)
+        _7e, u, v = max(_af)
+        _6e, _4e = self.motion.pose()
+        _bf = math.atan2(_cf[1], _cf[0])
+        yaw = _bf + round((math.atan2(_4e[1, 1], _4e[0, 1]) - _bf) / math.pi) * math.pi
+        _5e = topdown_R(yaw)
         z = tray.top_z + 0.014 + GR.depth_for_gap(0.0) + GR.PAD_HALF
         if u + h0 <= h1 - abs(v):
-            _gf = float(np.clip(v, -h1 + 0.02, h1 - 0.02))
-            _6e, _7e = ((-h0 - 0.05, _gf), (-h0 + 0.045, _gf))
+            _if = float(np.clip(v, -h1 + 0.02, h1 - 0.02))
+            _8e, _9e = ((-h0 - 0.05, _if), (-h0 + 0.045, _if))
         else:
-            _ef = 1.0 if v > 0 else -1.0
-            _ff = float(np.clip(u, -h0 + 0.02, h0 - 0.04))
-            _6e, _7e = ((_ff, _ef * (h1 + 0.05)), (_ff, _ef * (h1 - 0.05)))
-        _bf = c + _df * _6e[0] + _af * _6e[1]
-        _cf = c + _df * _7e[0] + _af * _7e[1]
-        self.log(f'[trayfix] push at tray (u {u * 1000:.0f}, v {v * 1000:.0f}) mm: {np.round(_bf, 3).tolist()} -> {np.round(_cf, 3).tolist()}')
+            _gf = 1.0 if v > 0 else -1.0
+            _hf = float(np.clip(u, -h0 + 0.02, h0 - 0.04))
+            _8e, _9e = ((_hf, _gf * (h1 + 0.05)), (_hf, _gf * (h1 - 0.05)))
+        _df = c + _ff * _8e[0] + _cf * _8e[1]
+        _ef = c + _ff * _9e[0] + _cf * _9e[1]
+        self.log(f'[trayfix] push at tray (u {u * 1000:.0f}, v {v * 1000:.0f}) mm: {np.round(_df, 3).tolist()} -> {np.round(_ef, 3).tolist()}')
         done.append((u, v))
         try:
-            yield self.motion.line(np.array([_bf[0], _bf[1], z + 0.09]), _3e, vmax=0.5, grip=0.0)
-            yield self.motion.line(np.array([_bf[0], _bf[1], z]), _3e, vmax=0.2, grip=0.0)
-            yield self.motion.line(np.array([_cf[0], _cf[1], z]), _3e, vmax=0.08, grip=0.0)
+            yield self.motion.line(np.array([_df[0], _df[1], z + 0.09]), _5e, vmax=0.5, grip=0.0)
+            yield self.motion.line(np.array([_df[0], _df[1], z]), _5e, vmax=0.2, grip=0.0)
+            yield self.motion.line(np.array([_ef[0], _ef[1], z]), _5e, vmax=0.08, grip=0.0)
             yield self.motion.hold(3, grip=0.0)
-            yield self.motion.line(np.array([_cf[0], _cf[1], z + 0.1]), _3e, vmax=0.4, grip=0.0)
+            yield self.motion.line(np.array([_ef[0], _ef[1], z + 0.1]), _5e, vmax=0.4, grip=0.0)
         except IKError:
             self.log('[trayfix] push not reachable')
         yield self.motion.hold(2, grip=1.0)
@@ -1226,10 +1225,10 @@ class Agent:
 
     def _grasp_miss(self, plan, s0: int, i: int, world) -> None:
         from .twin import safe_name
-        ph = [(ps, nm) for ps, nm in plan.get('phases') or [] if ps - s0 <= i and nm.startswith('close ')]
-        if not ph:
+        _jf = [(ps, nm) for ps, nm in plan.get('phases') or [] if ps - s0 <= i and nm.startswith('close ')]
+        if not _jf:
             return
-        sn = ph[-1][1][len('close '):]
+        sn = _jf[-1][1][len('close '):]
         name = next((n_ for n_ in world.parts if safe_name(n_) == sn), None)
         if name is None:
             return
@@ -1250,67 +1249,67 @@ class Agent:
         import time as _t
         from .twin import generic_expert, safe_name
         obs = self.obs or {}
-        _kf = obs.get('proprio')
-        if self.twin is None or self.robot.real_cam or _kf is None or (self.budget_left() < 30.0):
+        _nf = obs.get('proprio')
+        if self.twin is None or self.robot.real_cam or _nf is None or (self.budget_left() < 30.0):
             return None
-        _mf = _t.time()
+        _pf = _t.time()
         step = int(obs.get('step', 0))
         ordered = bool(getattr(self.perceiver, 'ordered', False))
-        _if = self.twin.ex
-        expert = generic_expert(_if, self.twin.el, ordered=ordered)
-        _if._c_nut_nock = os.environ.get('RCP_NUT_NOCK', '0') == '1'
-        _if._c_bolt_nock = os.environ.get('RCP_BOLT_NOCK', '0') == '1'
-        _hf = _if.P
-        flips = [None] + ([0] if os.environ.get('RCP_FLIP0', '0') == '1' and hasattr(_hf, 'stand_flip') else [])
+        _lf = self.twin.ex
+        expert = generic_expert(_lf, self.twin.el, ordered=ordered)
+        _lf._c_nut_nock = os.environ.get('RCP_NUT_NOCK', '0') == '1'
+        _lf._c_bolt_nock = os.environ.get('RCP_BOLT_NOCK', '0') == '1'
+        _kf = _lf.P
+        flips = [None] + ([0] if os.environ.get('RCP_FLIP0', '0') == '1' and hasattr(_kf, 'stand_flip') else [])
         best = None
-        for _jf in flips:
-            old = getattr(_hf, 'stand_flip', None)
+        for _mf in flips:
+            old = getattr(_kf, 'stand_flip', None)
             try:
-                if _jf is not None:
-                    _hf.stand_flip = _jf
-                env, names = self.twin.build(copy.copy(world), _kf['joint_pos'], _kf['gripper'], self.motion.target, step, ordered=ordered)
+                if _mf is not None:
+                    _kf.stand_flip = _mf
+                env, names = self.twin.build(copy.copy(world), _nf['joint_pos'], _nf['gripper'], self.motion.target, step, ordered=ordered)
                 if env is None:
                     continue
                 pl = self.twin.plan(env, expert)
             finally:
-                if _jf is not None:
-                    _hf.stand_flip = old
-            self.log(f'[agent] lookyaw plan flip {_jf}: {len(pl['actions'])} steps, success {pl['success']}, checkpoint {pl.get('checkpoint')}, err {str(pl.get('err'))[:80]}, stand {pl.get('stand_tilt')}')
+                if _mf is not None:
+                    _kf.stand_flip = old
+            self.log(f'[agent] lookyaw plan flip {_mf}: {len(pl['actions'])} steps, success {pl['success']}, checkpoint {pl.get('checkpoint')}, err {str(pl.get('err'))[:80]}, stand {pl.get('stand_tilt')}')
             if os.environ.get('RCP_DBGFLIP') == '1' and getattr(env, 'last_eval', None) is not None:
-                self.log(f'[lookyaw] flip {_jf} eval ' + str([(g.goal.part, g.pose_ok, g.released, g.at_rest, g.quality_limit if hasattr(g, 'quality_limit') else None) for g in env.last_eval.goals]) + f' final {[(k, np.round(v, 3).tolist()) for k, v in (pl.get('final') or {}).items() if k != '_seats']}' + f' phases {[nm for _s, nm in pl.get('phases') or []]}')
-            if _jf is not None and (not pl.get('stand_tilt')):
+                self.log(f'[lookyaw] flip {_mf} eval ' + str([(g.goal.part, g.pose_ok, g.released, g.at_rest, g.quality_limit if hasattr(g, 'quality_limit') else None) for g in env.last_eval.goals]) + f' final {[(k, np.round(v, 3).tolist()) for k, v in (pl.get('final') or {}).items() if k != '_seats']}' + f' phases {[nm for _s, nm in pl.get('phases') or []]}')
+            if _mf is not None and (not pl.get('stand_tilt')):
                 break
             if not (pl['success'] or pl.get('checkpoint')) or pl.get('err'):
                 continue
             if best is None or len(pl['actions']) < len(best['actions']) - 3:
                 best = pl
-        _lf = None
+        _of = None
         if best is not None:
-            _nf = safe_name(pname)
+            _qf = safe_name(pname)
             for ps, nm in best.get('phases') or []:
                 if str(nm).startswith('close '):
                     i = int(ps) - step
-                    if nm == f'close {_nf}' and 0 < i <= len(best['pred']):
-                        _lf = float(best['pred'][i - 1][2][5])
+                    if nm == f'close {_qf}' and 0 < i <= len(best['pred']):
+                        _of = float(best['pred'][i - 1][2][5])
                     break
-        self.log(f'[agent] lookyaw {pname}: grasp wrist-3 {(None if _lf is None else round(_lf, 2))} (now {float(self.motion.target[5]):.2f}, {_t.time() - _mf:.1f}s)')
-        return _lf
+        self.log(f'[agent] lookyaw {pname}: grasp wrist-3 {(None if _of is None else round(_of, 2))} (now {float(self.motion.target[5]):.2f}, {_t.time() - _pf:.1f}s)')
+        return _of
 
     def twin_script(self, obs):
         world = (yield from self._init_world(obs))
         self.world = world
-        _wg = set()
-        _kg = False
+        _0g = set()
+        _og = False
         fails: dict = {}
-        _zf = self.fixer
-        for _sf in range(14 if _zf is None or _zf.dry else 40):
+        _2f = self.fixer
+        for _vf in range(14 if _2f is None or _2f.dry else 40):
             if self.budget_left() < 5.0:
                 self.log(f'[agent] /act compute budget used ({self.act_time:.0f} s): holding')
                 return
-            if _zf is not None and _sf > 0 and _zf.check(int((self.obs or {}).get('step', 0))) and (not _zf.dry):
+            if _2f is not None and _vf > 0 and _2f.check(int((self.obs or {}).get('step', 0))) and (not _2f.dry):
                 fails.clear()
-                _wg.clear()
-                _kg = False
+                _0g.clear()
+                _og = False
                 for k_ in [k_ for k_ in self.__dict__.get('_divsig', {}) if k_[0] == getattr(self, '_placed_ep', None)]:
                     del self._divsig[k_]
                 world = (yield from self._init_world((yield _b)))
@@ -1324,106 +1323,106 @@ class Agent:
             if getattr(self, '_placed_ep', None) != ep:
                 self._placed_ep, self._placed = (ep, set())
             if os.environ.get('RCP_F1', '1') == '1':
-                _wf = [g for g in world.goals if g[0].endswith('@last') and g[1] != 'on' and ((g[1], _d(g[0])) in self._placed)]
+                _zf = [g for g in world.goals if g[0].endswith('@last') and g[1] != 'on' and ((g[1], _d(g[0])) in self._placed)]
             else:
-                _wf = [g for g in world.goals if g[0].endswith('@last') and g[1] in self._placed and (g[1] != 'on')]
-            for n_, _pg in _wf:
-                world.goals.remove((n_, _pg))
+                _zf = [g for g in world.goals if g[0].endswith('@last') and g[1] in self._placed and (g[1] != 'on')]
+            for n_, _ug in _zf:
+                world.goals.remove((n_, _ug))
                 world.parts.pop(n_, None)
-                self.log(f'[agent] {n_} unseen but {_pg} was filled by a completed plan: goal done')
-            if self._trayfix_on() and (not world.goals or getattr(self, '_trayfix_cov', None) == self._placed_ep) and (_sf > 0):
+                self.log(f'[agent] {n_} unseen but {_ug} was filled by a completed plan: goal done')
+            if self._trayfix_on() and (not world.goals or getattr(self, '_trayfix_cov', None) == self._placed_ep) and (_vf > 0):
                 self._trayfix_cov = None
                 if (yield from self._trayfix_sweep(world)):
                     world = (yield from self._init_world((yield _b)))
                     self.world = world
                     continue
             if not world.goals:
-                if _zf is not None:
-                    _zf.idle()
-                if _kg:
+                if _2f is not None:
+                    _2f.idle()
+                if _og:
                     self.log('[agent] no goals left: re-check after a pause')
                     for k_ in list(fails):
                         fails[k_] = max(0, fails[k_] - 1)
-                    yield self.motion.hold(16 * (10 if _zf is None or _zf.dry else 2), grip=1.0)
+                    yield self.motion.hold(16 * (10 if _2f is None or _2f.dry else 2), grip=1.0)
                     world = (yield from self._init_world((yield _b)))
                     self.world = world
                     continue
                 self.log('[agent] seats look full but the episode runs on: look again')
-                _kg = True
+                _og = True
                 world = (yield from self._init_world((yield _b)))
                 self.world = world
                 continue
-            _eg = []
-            _yg = os.environ.get('RCP_WASHFIX', '0') == '1' and bool(world.goals) and all((seat == 'on' for _n, seat in world.goals)) and (not self.robot.real_cam) and hasattr(self.perceiver, '_refine')
-            if _yg:
-                yield from self._wash_looks(world, _eg)
-            for _3f, (_jg, seat) in enumerate([] if _yg else list(world.goals)):
-                if _jg in world.parts and hasattr(self.perceiver, 'refine'):
-                    _bg = getattr(self, '_lay_div', {}).get((getattr(self, '_placed_ep', None), seat), 0)
-                    _9f = {'height': float(os.environ['RCP_REFINE_H'])} if os.environ.get('RCP_REFINE_H') else {}
-                    _dg = os.environ.get('RCP_LEANFIT', '1') == '1' and _bg >= 1 and (world.parts[_jg].extra.get('pose') == 'leaning')
-                    _yf = 'lean_fit' if _dg else 'lying' if _bg >= 2 else None
-                    _zg = world.parts[_jg]
-                    if _yf is None and os.environ.get('RCP_MV2', '0') == '1' and (_zg.extra.get('side_pose') == 'lying') and (_zg.extra.get('pose') == 'standing') and (not getattr(self, '_posealt', {}).get((getattr(self, '_placed_ep', None), seat))):
-                        _yf = 'lying'
-                        self.log(f'[mv2] {_jg}: side views say lying, wrist said standing: close look as lying')
-                    if _yf is None and _zg.extra.get('lc_ok') and (os.environ.get('RCP_LEARNCORR', '0') == '1') and (os.environ.get('RCP_LC_SKIP', '1') == '1') and (not self.robot.real_cam) and (not getattr(self, '_posealt', {}).get((getattr(self, '_placed_ep', None), seat))) and (_bg == 0) and (fails.get(seat, 0) == 0) and (not _zg.part_id.startswith('bolt') or seat == 'tray' or os.environ.get('RCP_LC_SKIPBOLT', '0') == '1'):
-                        self.log(f'[lc] {_jg}: confident from the survey view, no close look')
+            _hg = []
+            _2g = os.environ.get('RCP_WASHFIX', '0') == '1' and bool(world.goals) and all((seat == 'on' for _n, seat in world.goals)) and (not self.robot.real_cam) and hasattr(self.perceiver, '_refine')
+            if _2g:
+                yield from self._wash_looks(world, _hg)
+            for _6f, (_ng, seat) in enumerate([] if _2g else list(world.goals)):
+                if _ng in world.parts and hasattr(self.perceiver, 'refine'):
+                    _eg = getattr(self, '_lay_div', {}).get((getattr(self, '_placed_ep', None), seat), 0)
+                    _cg = {'height': float(os.environ['RCP_REFINE_H'])} if os.environ.get('RCP_REFINE_H') else {}
+                    _gg = os.environ.get('RCP_LEANFIT', '1') == '1' and _eg >= 1 and (world.parts[_ng].extra.get('pose') == 'leaning')
+                    _1f = 'lean_fit' if _gg else 'lying' if _eg >= 2 else None
+                    _3g = world.parts[_ng]
+                    if _1f is None and os.environ.get('RCP_MV2', '0') == '1' and (_3g.extra.get('side_pose') == 'lying') and (_3g.extra.get('pose') == 'standing') and (not getattr(self, '_posealt', {}).get((getattr(self, '_placed_ep', None), seat))):
+                        _1f = 'lying'
+                        self.log(f'[mv2] {_ng}: side views say lying, wrist said standing: close look as lying')
+                    if _1f is None and _3g.extra.get('lc_ok') and (os.environ.get('RCP_LEARNCORR', '0') == '1') and (os.environ.get('RCP_LC_SKIP', '1') == '1') and (not self.robot.real_cam) and (not getattr(self, '_posealt', {}).get((getattr(self, '_placed_ep', None), seat))) and (_eg == 0) and (fails.get(seat, 0) == 0) and (not _3g.part_id.startswith('bolt') or seat == 'tray' or os.environ.get('RCP_LC_SKIPBOLT', '0') == '1'):
+                        self.log(f'[lc] {_ng}: confident from the survey view, no close look')
                         continue
-                    if os.environ.get('RCP_LOOKYAW', '0') == '1' and _3f == 0 and (not self.robot.real_cam) and hasattr(self.perceiver, '_refine') and (str(seat).startswith('tray') or os.environ.get('RCP_LOOKYAW_ALL', '0') == '1'):
-                        _lg = self._lookyaw(world, _jg)
-                        if _lg is not None:
-                            _9f = dict(_9f, q5=_lg)
-                    st = (yield from self.perceiver.refine(self, _zg, force=_yf, **_9f))
+                    if os.environ.get('RCP_LOOKYAW', '0') == '1' and _6f == 0 and (not self.robot.real_cam) and hasattr(self.perceiver, '_refine') and (str(seat).startswith('tray') or os.environ.get('RCP_LOOKYAW_ALL', '0') == '1'):
+                        _pg = self._lookyaw(world, _ng)
+                        if _pg is not None:
+                            _cg = dict(_cg, q5=_pg)
+                    st = (yield from self.perceiver.refine(self, _3g, force=_1f, **_cg))
                     nb = os.environ.get('RCP_NUTBIAS', '')
                     if nb and st.part_id.startswith('nut') and (not st.extra.get('on_edge')):
-                        _uf, by = (float(v) for v in nb.split(':'))
-                        st.pos = np.asarray(st.pos, float) - np.array([_uf, by, 0.0]) * 0.001
+                        _xf, by = (float(v) for v in nb.split(':'))
+                        st.pos = np.asarray(st.pos, float) - np.array([_xf, by, 0.0]) * 0.001
                     if getattr(self, '_posealt', {}).get((getattr(self, '_placed_ep', None), seat)) and st.part_id.startswith('bolt'):
                         alt = 'lying' if st.extra.get('pose') == 'standing' else 'standing'
                         if os.environ.get('RCP_LEANFIT', '1') == '1' and st.extra.get('pose') == 'leaning':
                             alt = 'lean_fit'
                         st = (yield from self.perceiver.refine(self, st, force=alt))
-                        self.log(f'[agent] {_jg} re-measured as {alt}')
-                    world.parts[_jg] = st
+                        self.log(f'[agent] {_ng} re-measured as {alt}')
+                    world.parts[_ng] = st
                     if st.extra.get('lost') and os.environ.get('RCP_F2', '1') == '1':
-                        _eg.append((_jg, seat))
-                    _5f = getattr(self.perceiver, 'goal_view_filled', set())
-                    if _zf is not None and st.extra.get('retyped_from') and (seat in G.SEAT_PART) and (seat in _5f) and (G.PART_SEAT.get(st.part_id) not in _5f):
-                        if _zf.has('gvtrust'):
+                        _hg.append((_ng, seat))
+                    _8f = getattr(self.perceiver, 'goal_view_filled', set())
+                    if _2f is not None and st.extra.get('retyped_from') and (seat in G.SEAT_PART) and (seat in _8f) and (G.PART_SEAT.get(st.part_id) not in _8f):
+                        if _2f.has('gvtrust'):
                             st.part_id = G.SEAT_PART[seat]
                             st.extra.pop('retyped_from', None)
-                            self.log(f'[fix] {_jg}: goal view seat {seat} kept over the re-measured size')
+                            self.log(f'[fix] {_ng}: goal view seat {seat} kept over the re-measured size')
                         else:
-                            _zf.gv_conflict()
+                            _2f.gv_conflict()
                     if st.extra.get('retyped_from') and seat in G.SEAT_PART:
-                        world.goals[_3f] = (_jg, G.PART_SEAT[st.part_id])
-                        self.log(f'[agent] goal re-targeted: {_jg} is {st.part_id} -> {G.PART_SEAT[st.part_id]}')
-            for g_ in _eg:
-                _ag = self.__dict__.setdefault('_lost_n', {})
-                _7f = (self._placed_ep, g_)
-                if g_ in world.goals and (len(world.goals) > 1 or _ag.get(_7f, 0) < 2):
+                        world.goals[_6f] = (_ng, G.PART_SEAT[st.part_id])
+                        self.log(f'[agent] goal re-targeted: {_ng} is {st.part_id} -> {G.PART_SEAT[st.part_id]}')
+            for g_ in _hg:
+                _dg = self.__dict__.setdefault('_lost_n', {})
+                _ag = (self._placed_ep, g_)
+                if g_ in world.goals and (len(world.goals) > 1 or _dg.get(_ag, 0) < 2):
                     if len(world.goals) == 1:
-                        _ag[_7f] = _ag.get(_7f, 0) + 1
+                        _dg[_ag] = _dg.get(_ag, 0) + 1
                     world.goals.remove(g_)
                     self.log(f'[agent] {g_[0]} not found near its last place: goal set aside this round')
-            if _eg and (not world.goals):
-                if _zf is not None:
-                    _zf.idle()
+            if _hg and (not world.goals):
+                if _2f is not None:
+                    _2f.idle()
                 yield self.motion.hold(16 * 4, grip=1.0)
                 world = (yield from self._init_world((yield _b)))
                 self.world = world
                 continue
-            if not _yg and any((seat == 'on' for _n, seat in world.goals)):
+            if not _2g and any((seat == 'on' for _n, seat in world.goals)):
                 bolts = [n for n, p in world.parts.items() if p.part_id.startswith('bolt') and (not p.extra.get('on_fixture'))]
                 if bolts:
                     b = max(bolts, key=lambda n: G.KIT[world.parts[n].part_id]['L'])
                     st = (yield from self.perceiver.refine(self, world.parts[b], force='standing'))
                     st = (yield from self.perceiver.refine(self, st, force='standing'))
                     k = G.KIT[st.part_id]
-                    _vg = k['L'] + k['hh']
+                    _zg = k['L'] + k['hh']
                     st.rot = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])
-                    st.pos = np.array([st.pos[0], st.pos[1], TABLE_Z + 0.5 * _vg])
+                    st.pos = np.array([st.pos[0], st.pos[1], TABLE_Z + 0.5 * _zg])
                     st.extra['pose'] = 'standing'
                     world.parts[b] = st
             if os.environ.get('RCP_ORACLE') and getattr(self, '_truth_env', None) is not None:
@@ -1434,28 +1433,28 @@ class Agent:
                 self.log('[agent] yaws ' + str([(n_, np.round(p_.pos[:2], 4).tolist(), round(math.degrees(math.atan2(p_.rot[1][0], p_.rot[0][0])), 1)) for n_, p_ in world.parts.items()]))
             from . import c2plan
             c2plan.OBSTACLES = [np.asarray(p_.pos[:2], float) for n_, p_ in world.parts.items() if p_.part_id not in G.TARGET_PARTS]
-            plan = self._twin_plan(world, obs['proprio'], step0, _wg)
+            plan = self._twin_plan(world, obs['proprio'], step0, _0g)
             if plan is None and os.environ.get('RCP_RELOC', '1') == '1':
                 plan = self._relocate_plan(world, obs['proprio'], obs.get('step', 0))
             if plan is None:
-                if _zf is not None:
-                    _zf.plan_fail()
+                if _2f is not None:
+                    _2f.plan_fail()
                 self.log('[agent] no twin plan succeeds: escalate (skip that goal for now) and look again')
                 for _n, sg in world.goals[:1]:
                     fails[sg] = fails.get(sg, 0) + 3
-                _wg.clear()
+                _0g.clear()
                 world = (yield from self._init_world((yield _b)))
                 self.world = world
                 continue
             if not self.reading_lag and os.environ.get('RCP_LIVE', '0') == '1' and plan.get('goals') is not None:
-                _ng = (yield from self._run_live(world, plan['goals'], obs))
-                if _ng is None or _ng.get('diverged') or (not _ng.get('success')):
+                _rg = (yield from self._run_live(world, plan['goals'], obs))
+                if _rg is None or _rg.get('diverged') or (not _rg.get('success')):
                     for _n, sg in plan['goals'][:1]:
                         fails[sg] = fails.get(sg, 0) + 1
-                p, _of = self.motion.pose()
+                p, _rf = self.motion.pose()
                 yield self.motion.hold(4, grip=1.0)
                 try:
-                    yield self.motion.line(p + np.array([0, 0, 0.1]), _of, vmax=0.6, grip=1.0)
+                    yield self.motion.line(p + np.array([0, 0, 0.1]), _rf, vmax=0.6, grip=1.0)
                 except IKError:
                     pass
                 world = (yield from self._init_world((yield _b)))
@@ -1471,15 +1470,15 @@ class Agent:
             self._last_plan = (plan, {n_: p_.part_id for n_, p_ in world.parts.items()})
             guard = np.zeros(len(acts), bool)
             if os.environ.get('RCP_GUARD', '1') == '1':
-                ph = list(plan.get('phases') or [])
-                _og = int(step0)
-                for k_, (ps, name) in enumerate(ph):
-                    _ig = ph[k_ + 1][0] if k_ + 1 < len(ph) else _og + len(acts)
-                    _rf, _tf = (ps - _og, _ig - _og)
+                _mg = list(plan.get('phases') or [])
+                _tg = int(step0)
+                for k_, (ps, name) in enumerate(_mg):
+                    _lg = _mg[k_ + 1][0] if k_ + 1 < len(_mg) else _tg + len(acts)
+                    _uf, _wf = (ps - _tg, _lg - _tg)
                     if name.startswith(('descend', 'seat', 'release', 'insert', 'place', 'laydown', 'topple')):
-                        guard[max(0, _rf):max(0, _tf)] = True
+                        guard[max(0, _uf):max(0, _wf)] = True
                     elif name.startswith('transit'):
-                        guard[max(0, _tf - 20):max(0, _tf)] = True
+                        guard[max(0, _wf - 20):max(0, _wf)] = True
             checks = set()
             for k in range(1, len(acts)):
                 if acts[k][1] < 0.05 and acts[k - 1][1] >= 0.05:
@@ -1489,30 +1488,30 @@ class Agent:
                 acts, pred = (list(acts), list(pred))
             i = 0
             diverged = False
-            _qg = False
+            _vg = False
             while i < len(acts):
                 if i in ih:
-                    _vf = ih.pop(i)
+                    _yf = ih.pop(i)
                     obs = (yield _b)
-                    _0f = os.environ.get('RCP_INHAND_FIXED', '')
-                    if _0f:
-                        kind, _1f, _2f = _0f.split(':')
-                        fix = np.array([float(_1f), float(_2f), 0.0]) * 0.001 if _vf['part'].startswith(kind) else None
+                    _3f = os.environ.get('RCP_INHAND_FIXED', '')
+                    if _3f:
+                        kind, _4f, _5f = _3f.split(':')
+                        fix = np.array([float(_4f), float(_5f), 0.0]) * 0.001 if _yf['part'].startswith(kind) else None
                     else:
-                        fix = self._inhand_offset(obs, _vf)
+                        fix = self._inhand_offset(obs, _yf)
                         if os.environ.get('RCP_INHAND_MEASURE') == '1':
                             fix = None
                     if fix is not None:
-                        acts, pred = self._shift_rest(acts, pred, i, fix, plan.get('phases'), step0, _vf['part'])
+                        acts, pred = self._shift_rest(acts, pred, i, fix, plan.get('phases'), step0, _yf['part'])
                 n = min(16, len(acts) - i)
                 if guard[i:i + n].any():
                     n = min(n, 4)
-                _fg = [c for c in ih if i < c < i + n]
-                if _fg:
-                    n = min(_fg) - i
-                _gg = [c for c in checks if i < c <= i + n]
-                if _gg:
-                    n = min(_gg) - i
+                _ig = [c for c in ih if i < c < i + n]
+                if _ig:
+                    n = min(_ig) - i
+                _jg = [c for c in checks if i < c <= i + n]
+                if _jg:
+                    n = min(_jg) - i
                 chunk = acts[i:i + n]
                 for d, g in chunk:
                     self.motion._act(self.motion.target + np.asarray(d), g)
@@ -1551,65 +1550,65 @@ class Agent:
                         self.log(f'[agent] tray goal: any firm grasp will do (gripper reads {_rgraw:.3f}, twin {_rgtw:.3f})')
                     if i in checks:
                         self.log(f'[agent] grasp check at plan step {i}: gripper reads {_rgraw:.3f}, taken as {g:.3f} (twin {_rgtw:.3f}), waited {_rgn} steps')
-                _mg, _4f, _qf = pred[i - 1]
-                _tg = 0.06 if i in checks else 0.1
-                _ug = 0.025 if guard[i - 1] else 0.08
-                if i in checks and _tg < abs(g - _4f) <= 0.1 and (g >= 0.12) and (os.environ.get('RCP_NUTTRAY_TOL', '0') == '1') and (not self.robot.real_cam) and (np.max(np.abs(q - _mg)) <= _ug):
+                _qg, _7f, _tf = pred[i - 1]
+                _xg = 0.06 if i in checks else 0.1
+                _yg = 0.025 if guard[i - 1] else 0.08
+                if i in checks and _xg < abs(g - _7f) <= 0.1 and (g >= 0.12) and (os.environ.get('RCP_NUTTRAY_TOL', '0') == '1') and (not self.robot.real_cam) and (np.max(np.abs(q - _qg)) <= _yg):
                     from .twin import safe_name as _sn
                     _cl = [nm[len('close '):] for ps_, nm in plan.get('phases') or [] if nm.startswith('close ') and ps_ - int(step0) < i]
-                    _pf = [n_ for n_, sg_ in plan.get('goals') or () if sg_ == 'tray' and _sn(n_) == (_cl[-1] if _cl else None) and (G.KIT.get(_d(n_), {}).get('shape') == 'nut')]
-                    if _pf:
-                        self.log(f'[agent] nut tray grasp: grip {g:.2f} vs {_4f:.2f} at plan step {i} holds {_pf[0]} (other nut size): carry on')
-                        _tg = 0.1
-                _lagm = abs(g - _4f) > _tg or np.max(np.abs(q - _mg)) > _ug
+                    _sf = [n_ for n_, sg_ in plan.get('goals') or () if sg_ == 'tray' and _sn(n_) == (_cl[-1] if _cl else None) and (G.KIT.get(_d(n_), {}).get('shape') == 'nut')]
+                    if _sf:
+                        self.log(f'[agent] nut tray grasp: grip {g:.2f} vs {_7f:.2f} at plan step {i} holds {_sf[0]} (other nut size): carry on')
+                        _xg = 0.1
+                _lagm = abs(g - _7f) > _xg or np.max(np.abs(q - _qg)) > _yg
                 if _lagm and self.reading_lag:
                     from .lag_reading import matching_age
                     _lage = pred[max(0, i - 1 - self.reading_lag):i - 1]
-                    _lagm = matching_age(_lage, q, g, _ug, float('inf') if _rgany else _tg) is None
+                    _lagm = matching_age(_lage, q, g, _yg, float('inf') if _rgany else _xg) is None
                 if _lagm:
-                    self.log(f'[agent] diverged at plan step {i}: grip {g:.2f} vs {_4f:.2f}, dq {np.max(np.abs(q - _mg)):.3f}')
+                    self.log(f'[agent] diverged at plan step {i}: grip {g:.2f} vs {_7f:.2f}, dq {np.max(np.abs(q - _qg)):.3f}')
                     diverged = True
-                    if _zf is not None:
-                        _zf.divergence(next((sg for _n, sg in (plan.get('goals') or [])[:1]), None), air=bool(i in checks and g < _4f - 0.08))
+                    if _2f is not None:
+                        _2f.divergence(next((sg for _n, sg in (plan.get('goals') or [])[:1]), None), air=bool(i in checks and g < _7f - 0.08))
                     if hasattr(self.perceiver, '_rcache'):
                         self.perceiver._rcache = None
-                    if os.environ.get('RCP_F3', '1') == '1' and i in checks and (g >= 0.12) and (abs(g - _4f) > _tg) and plan.get('ctx'):
+                    if os.environ.get('RCP_F3', '1') == '1' and i in checks and (g >= 0.12) and (abs(g - _7f) > _xg) and plan.get('ctx'):
                         try:
                             self._f3_retype(plan, i, g)
                         except Exception as exc:
                             self.log(f'[agent] grip size check failed: {exc!r}')
-                    if os.environ.get('RCP_EPMEM', '0') == '1' and i in checks and (g < _4f - 0.08) and hasattr(self.perceiver, '_epmem'):
+                    if os.environ.get('RCP_EPMEM', '0') == '1' and i in checks and (g < _7f - 0.08) and hasattr(self.perceiver, '_epmem'):
                         self._grasp_miss(plan, int(step0), i, world)
-                    _rg = (tuple(plan.get('goals') or ()), i, plan.get('checkpoint'))
-                    _xf = self.__dict__.setdefault('_divsig', {})
-                    _xf[self._placed_ep, _rg] = _xf.get((self._placed_ep, _rg), 0) + 1
+                    _wg = (tuple(plan.get('goals') or ()), i, plan.get('checkpoint'))
+                    _0f = self.__dict__.setdefault('_divsig', {})
+                    _0f[self._placed_ep, _wg] = _0f.get((self._placed_ep, _wg), 0) + 1
                     for _n, sg in (plan.get('goals') or [])[:1]:
                         fails[sg] = fails.get(sg, 0) + 1
-                        if _xf[self._placed_ep, _rg] >= 2:
+                        if _0f[self._placed_ep, _wg] >= 2:
                             fails[sg] += 3
-                            _hg = self.__dict__.setdefault('_posealt', {})
-                            _hg[self._placed_ep, sg] = not _hg.get((self._placed_ep, sg), False)
+                            _kg = self.__dict__.setdefault('_posealt', {})
+                            _kg[self._placed_ep, sg] = not _kg.get((self._placed_ep, sg), False)
                             self.log(f'[agent] same divergence twice ({sg} at step {i}): skip that goal this round and measure the bolt with the other pose (standing <-> lying)')
-                        lean_miss = os.environ.get('RCP_LEANSIZE', '0') == '1' and g < 0.12 and (_4f > g + 0.08) and any((_d(n2).startswith('bolt') and world.parts.get(n2) is not None and (world.parts[n2].extra.get('pose') == 'leaning') for n2, _s2 in plan.get('goals') or ()))
+                        lean_miss = os.environ.get('RCP_LEANSIZE', '0') == '1' and g < 0.12 and (_7f > g + 0.08) and any((_d(n2).startswith('bolt') and world.parts.get(n2) is not None and (world.parts[n2].extra.get('pose') == 'leaning') for n2, _s2 in plan.get('goals') or ()))
                         if os.environ.get('RCP_DBGLEAN'):
                             self.log(f'[dbg] lean_miss {lean_miss} goals {plan.get('goals')} poses {[(n2, world.parts[n2].extra.get('pose') if n2 in world.parts else None) for n2, _ in plan.get('goals') or ()]}')
                         if plan.get('checkpoint') == 'bolt laid down' or lean_miss:
-                            _cg = self.__dict__.setdefault('_lay_div', {})
-                            _8f = {sg}
+                            _fg = self.__dict__.setdefault('_lay_div', {})
+                            _bg = {sg}
                             if os.environ.get('RCP_LEANFIT', '1') == '1':
-                                _8f |= {sg2 for n2, sg2 in plan.get('goals') or () if _d(n2).startswith('bolt')}
-                            for _6f in _8f:
-                                _cg[self._placed_ep, _6f] = _cg.get((self._placed_ep, _6f), 0) + 1
+                                _bg |= {sg2 for n2, sg2 in plan.get('goals') or () if _d(n2).startswith('bolt')}
+                            for _9f in _bg:
+                                _fg[self._placed_ep, _9f] = _fg.get((self._placed_ep, _9f), 0) + 1
                     break
-            if _zf is not None and (not diverged) and (plan.get('success') or plan.get('checkpoint')):
-                _zf.placed(int(obs.get('step', 0)))
+            if _2f is not None and (not diverged) and (plan.get('success') or plan.get('checkpoint')):
+                _2f.placed(int(obs.get('step', 0)))
             if os.environ.get('RCP_F1', '1') == '1':
                 if not diverged and plan.get('success') and plan.get('goals') and (os.environ.get('RCP_PLACEDG', '1') == '1') and ({tuple(g_) for g_ in plan['goals']} >= {tuple(g_) for g_ in world.goals}):
                     self.log('[agent] plan covered all goals but the episode continues: no goal counted as placed')
-                    _qg = os.environ.get('RCP_SETTLE_WAIT', '0') == '1' and (not self.robot.real_cam)
+                    _vg = os.environ.get('RCP_SETTLE_WAIT', '0') == '1' and (not self.robot.real_cam)
                     self._trayfix_cov = self._placed_ep
-                    if _zf is not None:
-                        _zf.idle()
+                    if _2f is not None:
+                        _2f.idle()
                 elif not diverged and plan.get('success') and plan.get('goals'):
                     self._placed.update(((sg, _d(n_)) for n_, sg in plan['goals']))
                 elif diverged and plan.get('goals'):
@@ -1623,13 +1622,13 @@ class Agent:
                 self.log('[agent] plan finished but episode continues: re-survey')
             if diverged and os.environ.get('RCP_RESYNC', '1') == '1':
                 yield self.motion.joint_move(np.array(obs['proprio']['joint_pos']), grip=None)
-            p, _of = self.motion.pose()
+            p, _rf = self.motion.pose()
             yield self.motion.hold(4, grip=1.0)
             try:
-                yield self.motion.line(p + np.array([0, 0, 0.1]), _of, vmax=0.3 if diverged else 0.6, grip=1.0)
+                yield self.motion.line(p + np.array([0, 0, 0.1]), _rf, vmax=0.3 if diverged else 0.6, grip=1.0)
             except IKError:
                 pass
-            if _qg:
+            if _vg:
                 self.log('[agent] settle wait before the re-survey')
                 yield self.motion.hold(int(os.environ.get('RCP_SETTLE_N', '16')), grip=1.0)
             obs = (yield _b)
@@ -1637,9 +1636,9 @@ class Agent:
                 for n_, sg in _c(plan, int(step0), len(acts)):
                     self._placed.add((sg, _d(n_)))
             if os.environ.get('RCP_MV2', '0') == '1' and (not diverged) and plan.get('checkpoint') and (self.perceiver is not None):
-                _xg = self._mv2_update(world, plan, int(step0), obs)
-                if _xg is not None:
-                    world = self.world = _xg
+                _1g = self._mv2_update(world, plan, int(step0), obs)
+                if _1g is not None:
+                    world = self.world = _1g
                     continue
             world = (yield from self._init_world(obs))
             self.world = world
@@ -1647,18 +1646,18 @@ class Agent:
     def _mv2_update(self, world, plan, step0: int, obs):
         import copy
         from .twin import safe_name
-        _4g = self.perceiver
-        _8g = getattr(_4g, 'side', None)
-        _2g = plan.get('final_ck') or {}
-        if _8g is None or _8g.ep != obs.get('episode_id') or (not _2g) or (not world.goals):
+        _8g = self.perceiver
+        _ch = getattr(_8g, 'side', None)
+        _6g = plan.get('final_ck') or {}
+        if _ch is None or _ch.ep != obs.get('episode_id') or (not _6g) or (not world.goals):
             return None
         done = _c(plan, step0, len(plan['actions']))
         done_n = {n for n, _s in done}
         moved, ignore = ({}, [])
-        for n, _0g in plan.get('goals') or []:
+        for n, _4g in plan.get('goals') or []:
             if n not in world.parts:
                 continue
-            f = _2g.get(safe_name(n))
+            f = _6g.get(safe_name(n))
             if f is None:
                 return None
             old = np.asarray(world.parts[n].pos, float)
@@ -1668,24 +1667,24 @@ class Agent:
         if not moved:
             return None
         try:
-            _1g = _8g.changes(obs, world.fixture, ignore, robot=self.robot)
+            _5g = _ch.changes(obs, world.fixture, ignore, robot=self.robot)
         except Exception as exc:
             self.log(f'[mv2] side change check failed: {exc!r}')
             return None
-        if _1g is None:
+        if _5g is None:
             self.log('[mv2] side views cannot judge the scene: wrist re-survey')
             return None
-        if _1g:
-            self.log(f'[mv2] side views see unexpected changes {_1g}: wrist re-survey')
+        if _5g:
+            self.log(f'[mv2] side views see unexpected changes {_5g}: wrist re-survey')
             return None
         w = copy.copy(world)
         w.parts = {n: copy.deepcopy(p) for n, p in world.parts.items()}
         w.goals = list(world.goals)
-        for n, _7g in done:
-            if (n, _7g) in w.goals:
-                w.goals.remove((n, _7g))
+        for n, _bh in done:
+            if (n, _bh) in w.goals:
+                w.goals.remove((n, _bh))
             w.parts.pop(n, None)
-            self._placed.add((_7g, _d(n)))
+            self._placed.add((_bh, _d(n)))
         for n, (pos, rot) in moved.items():
             if n in done_n or n not in w.parts:
                 continue
@@ -1696,16 +1695,16 @@ class Agent:
                 p.extra.pop(k, None)
             if p.part_id.startswith('bolt'):
                 p.extra['pose'] = 'lying' if abs(p.rot[2, 0]) < 0.5 else p.extra.get('pose')
-            cache = getattr(_4g, '_rcache', None)
+            cache = getattr(_8g, '_rcache', None)
             if cache is not None:
                 cache[1][:] = [e for e in cache[1] if np.linalg.norm(e[0][:2] - old[:2]) > 0.03]
-            for _3g, _9g in list(getattr(_4g, 'goal_last', {}).items()):
-                if np.linalg.norm(np.asarray(_9g)[:2] - old[:2]) < 0.01:
-                    _4g.goal_last[_3g] = p.pos.copy()
-            for _5g, _6g in getattr(_4g, 'registry', {}).items():
-                if np.linalg.norm(_6g.pos[:2] - old[:2]) < 0.01:
-                    _6g.pos = p.pos.copy()
-        _8g.accept()
+            for _7g, _dh in list(getattr(_8g, 'goal_last', {}).items()):
+                if np.linalg.norm(np.asarray(_dh)[:2] - old[:2]) < 0.01:
+                    _8g.goal_last[_7g] = p.pos.copy()
+            for _9g, _ah in getattr(_8g, 'registry', {}).items():
+                if np.linalg.norm(_ah.pos[:2] - old[:2]) < 0.01:
+                    _ah.pos = p.pos.copy()
+        _ch.accept()
         self.log(f"[mv2] side views: scene as planned after '{plan.get('checkpoint')}': no wrist re-survey; placed {sorted(done_n)}, moved {[(n, np.round(m[0], 3).tolist()) for n, m in moved.items() if n not in done_n]}")
         return w
 
@@ -1718,15 +1717,15 @@ class Agent:
             world = (yield from world)
         self.world = world
         self.log(f'[agent] goals {world.goals}')
-        for _ah, _bh in world.goals:
-            part = world.parts[_ah]
+        for _eh, _fh in world.goals:
+            part = world.parts[_eh]
             if hasattr(self.perceiver, 'refine'):
                 part = (yield from self.perceiver.refine(self, part))
-                world.parts[_ah] = part
-            if _bh not in G.seats(world.fixture):
-                self.log(f'[agent] goal seat {_bh} not supported yet')
+                world.parts[_eh] = part
+            if _fh not in G.seats(world.fixture):
+                self.log(f'[agent] goal seat {_fh} not supported yet')
                 continue
-            seat = G.seats(world.fixture)[_bh]
+            seat = G.seats(world.fixture)[_fh]
             ok = (yield from self.pick(part))
             if not ok:
                 continue
@@ -1734,8 +1733,8 @@ class Agent:
         yield from self.retreat()
 
     def retreat(self):
-        p, _ch = self.motion.pose()
-        yield self.motion.line(p + np.array([0, 0, 0.08]), _ch, vmax=0.6, grip=1.0)
+        p, _gh = self.motion.pose()
+        yield self.motion.line(p + np.array([0, 0, 0.08]), _gh, vmax=0.6, grip=1.0)
 
     def pick(self, part: G.PartState):
         k = G.KIT[part.part_id]
@@ -1748,28 +1747,28 @@ class Agent:
             s = 0.15 * (k['L'] + k['hh'])
             p = part.pos + axis * s
             width = k['d']
-            _eh = np.array([axis[0], axis[1]])
-            _eh /= np.linalg.norm(_eh) + 1e-09
-            yaw = math.atan2(-_eh[0], _eh[1])
-            _fh = TABLE_Z
+            _ih = np.array([axis[0], axis[1]])
+            _ih /= np.linalg.norm(_ih) + 1e-09
+            yaw = math.atan2(-_ih[0], _ih[1])
+            _jh = TABLE_Z
         elif part.shape == 'nut':
             yaw = math.atan2(part.rot[1, 0], part.rot[0, 0])
             width = k['af']
             p = part.pos.copy()
-            _fh = TABLE_Z
+            _jh = TABLE_Z
         else:
             yaw = 0.0
             width = k['od']
             p = part.pos.copy()
-            _fh = TABLE_Z
+            _jh = TABLE_Z
         yaw = self.grip_yaw(yaw)
-        _dh = topdown_R(yaw)
-        _gh = min(1.0, GR.opening_for_gap(width + 0.035))
-        site_z = _fh + GR.pad_bottom(width) + 0.003
+        _hh = topdown_R(yaw)
+        _kh = min(1.0, GR.opening_for_gap(width + 0.035))
+        site_z = _jh + GR.pad_bottom(width) + 0.003
         above = np.array([p[0], p[1], site_z + 0.12])
         try:
-            yield self.motion.line(above, _dh, vmax=0.8, grip=_gh)
-            yield self.motion.line(np.array([p[0], p[1], site_z]), _dh, vmax=0.3, grip=_gh)
+            yield self.motion.line(above, _hh, vmax=0.8, grip=_kh)
+            yield self.motion.line(np.array([p[0], p[1], site_z]), _hh, vmax=0.3, grip=_kh)
         except IKError as exc:
             self.log(f'[agent] pick IK: {exc}')
             return False
@@ -1780,46 +1779,46 @@ class Agent:
         if os.environ.get('RCP_REALGRIP', '0') == '1':
             g = GR.either_scale(g, 0.0, GR.opening_for_gap(width))
         self.log(f'[agent] grasp {part.name}: gripper {g:.3f} (expect gap {width * 1000:.0f} mm)')
-        yield self.motion.line(np.array([p[0], p[1], site_z + 0.15]), _dh, vmax=0.5, grip=0.0)
+        yield self.motion.line(np.array([p[0], p[1], site_z + 0.15]), _hh, vmax=0.5, grip=0.0)
         self.held = dict(part=part, width=width, grasp_p=p, site_z=site_z, yaw=yaw)
         return True
 
     def pick_standing_bolt(self, part):
         k = G.KIT[part.part_id]
-        _jh = k['L'] + k['hh']
-        top = part.pos[2] + 0.5 * _jh
+        _nh = k['L'] + k['hh']
+        top = part.pos[2] + 0.5 * _nh
         width = k['d']
         yaw = self.grip_yaw(math.pi / 2)
-        _hh = topdown_R(yaw)
+        _lh = topdown_R(yaw)
         site_z = top - 0.025 + GR.depth_for_gap(width)
         p = part.pos
-        _ih = GR.opening_for_gap(width + 0.04)
-        yield self.motion.line(np.array([p[0], p[1], site_z + 0.1]), _hh, vmax=0.8, grip=_ih)
-        yield self.motion.line(np.array([p[0], p[1], site_z]), _hh, vmax=0.3, grip=_ih)
+        _mh = GR.opening_for_gap(width + 0.04)
+        yield self.motion.line(np.array([p[0], p[1], site_z + 0.1]), _lh, vmax=0.8, grip=_mh)
+        yield self.motion.line(np.array([p[0], p[1], site_z]), _lh, vmax=0.3, grip=_mh)
         yield from self.settle()
         yield self.motion.hold(max(8, int(os.environ.get('RCP_REALCLOSE', '0') or 0)), grip=0.0)
-        yield self.motion.line(np.array([p[0], p[1], site_z + 0.15]), _hh, vmax=0.5, grip=0.0)
+        yield self.motion.line(np.array([p[0], p[1], site_z + 0.15]), _lh, vmax=0.5, grip=0.0)
         self.held = dict(part=part, width=width, grasp_p=p, site_z=site_z, yaw=yaw, standing=True)
         return True
 
     def pick_leaning_bolt(self, part):
         k = G.KIT[part.part_id]
-        _nh = k['L'] + k['hh']
+        _rh = k['L'] + k['hh']
         a = part.rot[:, 0]
-        down = min(0.045, 0.4 * _nh)
-        g = part.pos + a * (-0.5 * _nh + down)
+        down = min(0.045, 0.4 * _rh)
+        g = part.pos + a * (-0.5 * _rh + down)
         width = k['d']
-        _lh = np.array([a[0], a[1]])
-        _lh /= np.linalg.norm(_lh) + 1e-09
-        yaw = self.grip_yaw(math.atan2(-_lh[0], _lh[1]))
-        _kh = topdown_R(yaw)
+        _ph = np.array([a[0], a[1]])
+        _ph /= np.linalg.norm(_ph) + 1e-09
+        yaw = self.grip_yaw(math.atan2(-_ph[0], _ph[1]))
+        _oh = topdown_R(yaw)
         site_z = g[2] + GR.depth_for_gap(width)
-        _mh = GR.opening_for_gap(width + 0.04)
-        yield self.motion.line(np.array([g[0], g[1], site_z + 0.1]), _kh, vmax=0.8, grip=_mh)
-        yield self.motion.line(np.array([g[0], g[1], site_z]), _kh, vmax=0.3, grip=_mh)
+        _qh = GR.opening_for_gap(width + 0.04)
+        yield self.motion.line(np.array([g[0], g[1], site_z + 0.1]), _oh, vmax=0.8, grip=_qh)
+        yield self.motion.line(np.array([g[0], g[1], site_z]), _oh, vmax=0.3, grip=_qh)
         yield from self.settle()
         yield self.motion.hold(max(8, int(os.environ.get('RCP_REALCLOSE', '0') or 0)), grip=0.0)
-        yield self.motion.line(np.array([g[0], g[1], site_z + 0.15]), _kh, vmax=0.5, grip=0.0)
+        yield self.motion.line(np.array([g[0], g[1], site_z + 0.15]), _oh, vmax=0.5, grip=0.0)
         self.held = dict(part=part, width=width, grasp_p=g, site_z=site_z, yaw=yaw, standing=True)
         return True
 
@@ -1836,11 +1835,11 @@ class Agent:
             yaw = self.grip_yaw(seat.yaw)
         else:
             yaw = h['yaw']
-        _oh = topdown_R(yaw)
+        _sh = topdown_R(yaw)
         c = seat.xy
-        _ph = seat.top_z + 0.03 + (h['site_z'] - TABLE_Z)
-        yield self.motion.line(np.array([c[0], c[1], _ph + 0.05]), _oh, vmax=0.8, grip=0.0)
-        yield self.motion.line(np.array([c[0], c[1], _ph]), _oh, vmax=0.4, grip=0.0)
+        _th = seat.top_z + 0.03 + (h['site_z'] - TABLE_Z)
+        yield self.motion.line(np.array([c[0], c[1], _th + 0.05]), _sh, vmax=0.8, grip=0.0)
+        yield self.motion.line(np.array([c[0], c[1], _th]), _sh, vmax=0.4, grip=0.0)
         yield from self.settle()
         yield self.motion.hold(max(6, int(os.environ.get('RCP_REALOPEN', '0') or 0)), grip=1.0)
-        yield self.motion.line(np.array([c[0], c[1], _ph + 0.1]), _oh, vmax=0.6, grip=1.0)
+        yield self.motion.line(np.array([c[0], c[1], _th + 0.1]), _sh, vmax=0.6, grip=1.0)

@@ -32,12 +32,11 @@ def install(ex, el) -> None:
         if not ctl.goto(high, R_grasp, grip=_b):
             return orig['grasp'](ctl, sc, name, p_grasp, R_grasp, width, pre_open)
         ctl.phase(f'descend {name}')
-        _e = _f('TF_SLOWZ', 0.015)
+        _d = _f('TF_SLOWZ', 0.015)
         early = _f('TF_CLOSE_EARLY', 0) == 1
-        ctl.line(p_grasp + up * _e, R_grasp, vmax=_f('TF_VDOWN', 0.5), grip=_b)
+        ctl.line(p_grasp + up * _d, R_grasp, vmax=_f('TF_VDOWN', 0.5), grip=_b)
         ctl.line(p_grasp, R_grasp, vmax=_f('TF_VTOUCH', 0.15), grip=0.0 if early else _b)
-        _d = _f('RCP_PICK_SETTLE_TOL', 0.0045) if ex._pick_flag('RCP_PICK_SETTLE') else 0.003
-        ctl.settle(tol=_d, max_n=int(_f('TF_SETTLE', 6)), grip=0.0 if early else None)
+        ctl.settle(tol=0.003, max_n=int(_f('TF_SETTLE', 6)), grip=0.0 if early else None)
         ctl.phase(f'close {name}')
         _c, still = (ex.gripper_meas(ctl), 0)
         for i in range(int(_f('TF_CLOSEMAX', 10))):
@@ -58,14 +57,14 @@ def install(ex, el) -> None:
     def transit_to(ctl, p_goal, R_goal, z_travel, grip=None):
         if not state['on']:
             return orig['transit_to'](ctl, p_goal, R_goal, z_travel, grip)
-        p, _g = ctl.cmd_pose()
+        p, _e = ctl.cmd_pose()
         goal = np.asarray(p_goal, float).copy()
-        _h = max(z_travel, goal[2])
-        goal[2] = min(_h, goal[2] + _f('TF_DROP', 1.0))
-        if p[2] < _h - 0.001:
-            ctl.line(np.array([p[0], p[1], _h]), _g, vmax=P.v_free, grip=grip)
-        ctl.line(np.array([goal[0], goal[1], _h]), R_goal, vmax=P.v_free, grip=grip)
-        if goal[2] < _h - 0.001:
+        _g = max(z_travel, goal[2])
+        goal[2] = min(_g, goal[2] + _f('TF_DROP', 1.0))
+        if p[2] < _g - 0.001:
+            ctl.line(np.array([p[0], p[1], _g]), _e, vmax=P.v_free, grip=grip)
+        ctl.line(np.array([goal[0], goal[1], _g]), R_goal, vmax=P.v_free, grip=grip)
+        if goal[2] < _g - 0.001:
             ctl.line(goal, R_goal, vmax=_f('TF_VDESC', 0.5), grip=grip)
 
     def release(ctl, width_open=0.6):
@@ -80,11 +79,11 @@ def install(ex, el) -> None:
     orig_jm, orig_follow = (_a.joint_move, _a._follow)
 
     def flange_speed(kin, q, dq):
-        _j = kin._sd
-        _j.qpos[:6] = q
-        mujoco.mj_kinematics(kin.m, _j)
-        mujoco.mj_comPos(kin.m, _j)
-        mujoco.mj_jacBody(kin.m, _j, kin._jf, None, kin._flange)
+        _h = kin._sd
+        _h.qpos[:6] = q
+        mujoco.mj_kinematics(kin.m, _h)
+        mujoco.mj_comPos(kin.m, _h)
+        mujoco.mj_jacBody(kin.m, _h, kin._jf, None, kin._flange)
         return float(np.linalg.norm(kin._jf[:, kin._dofs] @ dq)) / 0.05
 
     def fast_ok(ctl):
@@ -116,21 +115,21 @@ def install(ex, el) -> None:
             return orig_follow(self, qs, vmax, grip, final_tol, wmax)
         cap = _f('TF_VCAP', 0.45)
         i, n = (-1, len(qs))
-        _k = self.kin.fk(self.env.target)[1]
-        for _l in range(4 * n + 200):
+        _j = self.kin.fk(self.env.target)[1]
+        for _k in range(4 * n + 200):
             cur = self.env.target
             j = i
             while j + 1 < n:
-                _m = qs[j + 1]
-                dq = _m - cur
-                if np.max(np.abs(dq)) > el.STEP_SAFE or flange_speed(self.kin, _m, dq) > cap:
+                _l = qs[j + 1]
+                dq = _l - cur
+                if np.max(np.abs(dq)) > el.STEP_SAFE or flange_speed(self.kin, _l, dq) > cap:
                     break
-                if el.rot_angle(self.kin.fk(_m)[1], _k) > wmax * el.DT:
+                if el.rot_angle(self.kin.fk(_l)[1], _j) > wmax * el.DT:
                     break
                 j += 1
-            _n = qs[min(j + 1, n - 1)] if j == i else qs[j]
-            self.step_to(_n, grip)
-            _k = self.kin.fk(self.env.target)[1]
+            _m = qs[min(j + 1, n - 1)] if j == i else qs[j]
+            self.step_to(_m, grip)
+            _j = self.kin.fk(self.env.target)[1]
             i = j
             if i >= n - 1 and np.max(np.abs(qs[-1] - self.env.target)) <= final_tol:
                 return
