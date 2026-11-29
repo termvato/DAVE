@@ -1,0 +1,69 @@
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index 5007d99..7fd9081 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -198,7 +198,8 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
+     return pg, Rg
+
+
+-def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None) -> None:
++def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None,
++               *, slow_descent: bool = True) -> None:
+     """Up to z_travel, across, down to p_goal (lines)."""
+     p, R = ctl.cmd_pose()
+     if p[2] < z_travel - 1e-3:
+@@ -207,7 +208,10 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
+     ctl.line(np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])]), R_goal, vmax=P.v_free, grip=grip)
+     if p_goal[2] < z_travel - 1e-3:
+         ctl.settle(tol=P.corner_tol, max_n=6)
+-        descend_slow(ctl, p_goal, R_goal, grip)
++        if slow_descent:
++            descend_slow(ctl, p_goal, R_goal, grip)
++        else:
++            ctl.line(p_goal, R_goal, vmax=P.v_near, grip=grip)
+
+
+ def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
+@@ -536,10 +540,23 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+     part = sc.part(name)
+     p_l, R_l = in_hand(ctl, sc, name)
+     target_z = seat.floor_z + 0.5 * part.thickness + 0.002
++    # Changing the release pose affects the next approach. Use the drop to finish the task.
++    gravity = os.environ.get("RC_GRAVITY") == "1" and all(
++        goal.part == name or sc.env._goal_ok(goal) for goal in sc.env.task.goals
++    )
++    if gravity:
++        target_z = seat.top_z + 0.5 * part.thickness + 0.002
++        # The pocket floor is flat. Keep the yaw error within the smallest full-quality band.
++        rough_yaw = math.radians(2.0)
++        _pos, R = sc.pose(name)
++        current_yaw = math.atan2(R[1, 0], R[0, 0])
+     cands = []
+     for k in range(6):
++        yaw = seat.flat_normal_yaw + k * math.pi / 3
++        if gravity:
++            yaw += float(np.clip(wrap(current_yaw - yaw), -rough_yaw, rough_yaw))
+         for flip in (np.eye(3), _FLIP_X):
+-            R_part = Rz(seat.flat_normal_yaw + k * math.pi / 3) @ flip
++            R_part = Rz(yaw) @ flip
+             Rg = R_part @ R_l.T
+             pg = np.array([seat.xy[0], seat.xy[1], target_z]) - Rg @ p_l
+             cands.append((pg, Rg))
+@@ -549,8 +566,16 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+     pg, Rg = cands[i]
+     z_travel = max(pg[2] + 0.04, BLOCK_TOP + P.clear + (pg[2] - target_z) + 0.5 * part.thickness)
+     ctl.phase(f"transit {name}")
+-    transit_to(ctl, pg, Rg, z_travel)
++    transit_to(ctl, pg, Rg, z_travel, slow_descent=not gravity)
+     ctl.settle(tol=0.002, max_n=8)
++    if gravity:
++        pos, _R = sc.pose(name)
++        correction = np.array(seat.xy) - pos[:2]
++        if np.linalg.norm(correction) > 0.00045:
++            pg, Rg = ctl.cmd_pose()
++            pg[:2] += correction
++            ctl.line(pg, Rg, vmax=P.v_near)
++            ctl.settle(tol=0.001, max_n=8)
+     ctl.phase(f"release {name}")
+     release(ctl, 0.75)
+     retreat(ctl, 0.05)
