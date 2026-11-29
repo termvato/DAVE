@@ -14,6 +14,9 @@ policy sees task_id "1".."4" exactly as in judging):
 Sets: "cal" (DEFAULT since 29 Nov) = tracks/D_eval/cal_set.json: bolt to hole and two-part tasks from dev, plus two
       groups of hard-set tasks the rules allow. Chosen because the dev set read 5.6 points above the judged totals of
       sub-10 to sub-22 (too many fast single-placement tasks); this one is within 1.8 (root mean square), no bias.
+      "like" = tracks/D_eval/like_set.json: per judged task, the 1 to 3 tasks of ours whose score history follows
+      it (9 tasks + the 2 public ones). Run it with many seeds (--reps 32) on a judged build and on the candidate,
+      then `python tracks/D_eval/report.py judged` gives the predicted judged total. Not a robustness gate.
       "dev" = tracks/D_eval/packs_dev (built from Track B's and C's task packs, visible to everyone);
       "sealed" = ~/VatoLabs/dave_sealed (outside the repo; only track D runs it; own tasks, own seeds);
       "blind" = ~/VatoLabs/dave_sealed/blind (sealed too): instructions worded outside the public pool (size names,
@@ -129,6 +132,24 @@ dl_image = (  # this module is imported in every container, so each image carrie
     .add_local_file(HERE / "seeds.py", "/root/seeds.py", copy=True)
     .add_local_file(BETA / "vary.json", "/root/tracks/beta/vary.json", copy=True)
 )
+# --images: the same image plus the photoreal viewer (photoreal/closed_loop.py in front of the engine, issue #92);
+# browser set-up as photoreal/remote.py (Chrome on the NVIDIA Vulkan driver through our own ICD file).
+PHOTO = ROOT / "photoreal"
+photo_image = (
+    image.apt_install("curl", "ca-certificates", "libvulkan1", "vulkan-tools", "mesa-vulkan-drivers")
+    .run_commands("curl -fsSL https://deb.nodesource.com/setup_22.x | bash -", "apt-get install -y nodejs",
+                  "mkdir -p /opt/vulkan", """echo '{"file_format_version":"1.0.0","ICD":{"library_path":"libEGL_nvidia.so.0","api_version":"1.3"}}' > /opt/vulkan/nvidia_egl_icd.json""")
+    .env({"NVIDIA_DRIVER_CAPABILITIES": "all", "VK_ICD_FILENAMES": "/opt/vulkan/nvidia_egl_icd.json", "CHROME_ARGS":
+          "--no-sandbox --use-vulkan=native --use-angle=vulkan --disable-vulkan-surface --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan"})
+    .add_local_file(PHOTO / "web" / "package.json", "/photoreal/web/package.json", copy=True)
+    .add_local_file(PHOTO / "web" / "package-lock.json", "/photoreal/web/package-lock.json", copy=True)
+    .run_commands("cd /photoreal/web && npm ci && npx playwright install --with-deps chromium")
+    .add_local_dir(PHOTO / "measured", "/photoreal/measured", copy=True)
+    .add_local_dir(PHOTO / "web", "/photoreal/web", copy=True,
+                   ignore=["node_modules", "out", "**/*.ply", "assets/scene_loop_*", "assets/scene/states_*"])
+    .add_local_file(PHOTO / "closed_loop.py", "/photoreal/closed_loop.py", copy=True)
+    .add_local_file(PHOTO / "export_scene.py", "/photoreal/export_scene.py", copy=True)
+)
 app = modal.App("rc-track-d")
 
 
@@ -202,8 +223,24 @@ def run_batch(jobs: list) -> list:
         return out
 
 
+@app.function(image=photo_image, volumes={"/vol": VOL}, gpu=["A10G", "L4"], cpu=8, memory=32768, timeout=7200)
+def run_photo(jobs: list, photo: dict) -> list:
+    """run_batch with the photoreal viewer's pictures (--images): one browser per job on this GPU."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(len(jobs)) as ex:
+        futs = [ex.submit(_run_task, *j, i, photo) for i, j in enumerate(jobs)]
+        out = []
+        for f in futs:
+            try:
+                out.append(f.result())
+            except Exception as e:  # noqa: BLE001
+                out.append({"error": repr(e)[:500]})
+        return out
+
+
 def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval_seeds: list[int],
-              safety: bool, profile_json: dict, frames: str, noise: dict, slot: int) -> dict:
+              safety: bool, profile_json: dict, frames: str, noise: dict, slot: int, photo: dict | None = None) -> dict:
     """One task, several seeds: engine (+ this task's pack) + the build + the organisers' runner, on slot ports.
     frames: "" or a run name; then every episode's pictures go to /vol/frames/<frames>/ (frame_tap.py)."""
     import shutil
@@ -231,6 +268,9 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
         vlog.unlink(missing_ok=True)
         eng_env.update(DAVE_VARIATION=json.dumps(physical), DAVE_VARIATION_LOG=str(vlog))
         launcher = ["/rc/tracks/beta/vary.py"]
+    if photo:  # the viewer's pictures instead of MuJoCo's; it runs vary.py itself when the variables above are set
+        eng_env.update(DAVE_PHOTOREAL=json.dumps(photo), DAVE_VARY_DIR="/rc/tracks/beta")
+        launcher = ["/photoreal/closed_loop.py"]
     eng = subprocess.Popen([sys.executable, *launcher, "--port", str(ep), "--task-packs", str(packs)],
                            cwd="/pk/engine", env=eng_env, stdout=open(elog, "w"), stderr=subprocess.STDOUT)
     # each slot gets its own writable scratch (policies assemble files under RC_SCRATCH; shared paths collide)
@@ -307,6 +347,8 @@ def _run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eva
     lines = _plines()
     out["policy_log_tail"] = lines[-8:]
     out["policy_log"] = lines[:40]  # load lines; per-episode lines are in each episode's "log"
+    if photo:
+        out["photoreal"] = [ln for ln in Path(elog).read_text(errors="replace").splitlines() if ln.startswith("[photoreal]")]
     return out
 
 
@@ -361,8 +403,8 @@ def _seeds(set_name: str, task_id: str, reps: int, task: dict) -> tuple[list[int
     """Deterministic per-task seeds (like the judged plan: hash of a secret + task id), stratified by start pose
     unless --no-stratified; 1 of every 4 on 'eval'."""
     secret = (SEALED / "SALT").read_text().strip() if (SEALED / "SALT").exists() else "dave-sealed-v1"
-    if set_name == "cal":  # every task keeps the seeds of the set it comes from, so dev and hard runs stay comparable
-        set_name = "hard" if task_id.startswith("hd_") else "dev"
+    if set_name in ("cal", "like"):  # every task keeps the seeds of the set it comes from: runs stay comparable
+        set_name = "hard" if task_id.startswith("hd_") else "sweep" if task_id.startswith("s_") else "dev"
     salt = {"dev": "dave-dev-v1", "sealed": secret, "blind": secret + ":blind",
             "practice": f"dave-practice-r{ROUND}", "hard": "dave-hard-v1", "sweep": "dave-sweep-v1",
             "holdout": "dave-holdout-v1", "mix": f"dave-mix-r{ROUND}"}[set_name]
@@ -402,6 +444,11 @@ def _load_set(set_name: str) -> dict[str, list[tuple[str, dict]]]:
         cal = json.loads((HERE / "cal_set.json").read_text())["groups"]
         return {g: [(t, json.loads((roots[v["set"]] / f"{t}.json").read_text())) for t in v["tasks"]]
                 for g, v in cal.items()}
+    if set_name == "like":  # each judged task's look-alikes among our own tasks (like_set.json; report.py judged)
+        roots = {"hd": HERE / "packs_hard" / "packs", "s": HERE / "packs_sweep" / "packs"}
+        like = json.loads((HERE / "like_set.json").read_text())["groups"]
+        return {g: [(t, json.loads((roots.get(t.split("_")[0], HERE / "packs_dev") / f"{t}.json").read_text()))
+                    for t in ts] for g, ts in like.items()}
     if set_name == "holdout":  # tasks kept out of the trained models' data (tracks/F_train/holdout.json)
         groups = json.loads((ROOT / "tracks" / "F_train" / "holdout.json").read_text())["groups"]
         return {g: [(t, json.loads((TASKS_GEN / f"{t}.json").read_text())) for t in ts] for g, ts in groups.items()}
@@ -474,7 +521,7 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
          post: bool = True, skip_upload: bool = False, per_container: int = 6, cam_jitter: str = "",
          practice_round: int = 0, per_group: int = 4, phrasing_arm: str = "", frames: bool = False,
          stratified: bool = True, noise: str = "", only: str = "", name_tag: str = "", bank: bool = False,
-         wide_extras: bool = True):
+         wide_extras: bool = True, images: str = "", photo_gpu: str = ""):
     build = build or tag or Path(code_dir).resolve().parent.name
     global ROUND, PER_GROUP, STRATIFIED
     ROUND, PER_GROUP, STRATIFIED = practice_round, per_group, stratified
@@ -511,6 +558,11 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     ncfg = noise_config(noise)
     jit += f"_noise{noise}" if ncfg and not noise.lstrip().startswith("{") else ("_noisecustom" if ncfg else "")
     jit += "_bank" if bank else ""
+    # --images photoreal, or JSON for photoreal/closed_loop.py, e.g. '{"hour": 15.5, "real_like": false}': same seeds
+    # and report, pictures from the photoreal viewer. Default: hour 15.75, real-arm conditions on (picture one step
+    # late, gripper open reads 0.80, fixture at its nominal pose). Use --per-container 2 to 4 (one browser per job).
+    photo = {"hour": 15.75, "real_like": True, **(json.loads(images) if images.startswith("{") else {})} if images else None
+    jit += f"_photo{photo['hour']}" if photo else ""
     jit += f"_{name_tag}" if name_tag else ""
     name = f"{build}_{set}_r{reps}{'_safe' if safety else ''}{jit}_{time.strftime('%H%M%S')}"  # result file name
     picks: dict[str, tuple[list[int], list[int]]] = {}  # --only: task -> (public-profile seeds, eval-profile seeds)
@@ -544,9 +596,12 @@ def main(build: str = "", code_dir: str = "", weights_dir: str = "", tag: str = 
     t0 = time.time()
     batches = [jobs[i:i + per_container] for i in range(0, len(jobs), per_container)]
     res = []
-    for bj, b in zip(batches, run_batch.map(batches, return_exceptions=True)):
+    photo_fn = run_photo.with_options(gpu=photo_gpu) if photo_gpu else run_photo  # --photo-gpu H100: speed runs
+    runs = photo_fn.map(batches, kwargs={"photo": photo}, return_exceptions=True) if photo \
+        else run_batch.map(batches, return_exceptions=True)
+    for bj, b in zip(batches, runs):
         res += b if isinstance(b, list) else [b] * len(bj)
-    report = {"build": build, "set": set, "reps": reps, "round": practice_round if set == "practice" else None, "wall_s": round(time.time() - t0), "frames": fr or None, "seeds": "bank" if bank else "only" if only else "stratified" if stratified else "hashed", "noise": ncfg or None,
+    report = {"build": build, "set": set, "reps": reps, "round": practice_round if set == "practice" else None, "wall_s": round(time.time() - t0), "frames": fr or None, "seeds": "bank" if bank else "only" if only else "stratified" if stratified else "hashed", "noise": ncfg or None, "images": photo,
               "variants": {}}
     for safe in ([False, True] if safety else [False]):
         key = "safety_enforce" if safe else "normal"

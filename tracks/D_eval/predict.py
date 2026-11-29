@@ -24,17 +24,7 @@ import statistics
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-JUDGED = {  # judged leaderboard results (STATUS.md / feed): total, public, hidden 1-4
-    "sub-03": {"total": 14.80, "bolt_to_tray": 104.6, "bolt_and_nut_to_fixture": 4.4, "hidden": [0.0, 1.9, 0.0, 4.4]},
-    "sub-04": {"total": 31.06, "bolt_to_tray": 103.5, "bolt_and_nut_to_fixture": 64.4,
-               "hidden": [19.6, 3.7, 24.8, 5.6]},
-    "sub-05": {"total": 52.40, "bolt_to_tray": 104.08, "bolt_and_nut_to_fixture": 62.37,
-               "hidden": [60.44, 3.67, 41.88, 62.52]},
-    "sub-08": {"total": 71.39, "bolt_to_tray": 102.76, "bolt_and_nut_to_fixture": 46.48,
-               "hidden": [81.34, 94.00, 61.24, 44.68]},
-    "sub-10": {"total": 79.89, "bolt_to_tray": 102.76, "bolt_and_nut_to_fixture": 64.31,
-               "hidden": [81.34, 94.00, 61.24, 78.10]},
-}
+JUDGED = {b: j for b, j in json.loads((HERE / "judged.json").read_text())["builds"].items() if j["hidden"] and j["bolt_to_tray"]}
 JUDGED["sub08"] = JUDGED["sub-08"]  # the 8-repetition files of that build are named sub08_*
 S_SUCCESS = 95.0  # typical points of a finished hidden episode (judged q = hidden mean / S_SUCCESS)
 PUBLIC = ("bolt_to_tray", "bolt_and_nut_to_fixture")

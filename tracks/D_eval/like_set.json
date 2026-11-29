@@ -1,0 +1,9 @@
+{
+ "note": "Set 'like': for each judged task, the tasks of our own sets whose score history over our judged builds follows it (issue #46, checked again on 29 Nov 04:00 London over sub-03 to sub-22). Used for the judged-total prediction (report.py judged), with many seeds per task. It ranks our own tasks by agreement with past scores; it does not describe the hidden tasks. Every task keeps the seeds of the set it comes from (hd_ = hard, s_ = sweep, others dev).",
+ "groups": {
+  "H1": ["syn_bolt_nut_big"],
+  "H2": ["hd_bolt_stand_tray", "s_stand_tray_m16", "s_stand_tray_m30"],
+  "H3": ["g_w33_on_b30", "hd_w33_on_b30", "s_w33_on_m24"],
+  "H4": ["g_b30n30_nf", "hd_b30n36_nf"]
+ }
+}

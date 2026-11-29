@@ -1,0 +1,149 @@
+{
+ "note": "Judged leaderboard results of our submissions: total, the two public tasks, hidden 1 to 4. null = not written down in the repo yet. Sources: LEAD_STATE.md, tracks/D_eval/intel/leaderboard_log.md, issue #43.",
+ "builds": {
+  "sub-03": {
+   "total": 14.8,
+   "bolt_to_tray": 104.6,
+   "bolt_and_nut_to_fixture": 4.4,
+   "hidden": [
+    0.0,
+    1.9,
+    0.0,
+    4.4
+   ]
+  },
+  "sub-04": {
+   "total": 31.06,
+   "bolt_to_tray": 103.5,
+   "bolt_and_nut_to_fixture": 64.4,
+   "hidden": [
+    19.6,
+    3.7,
+    24.8,
+    5.6
+   ]
+  },
+  "sub-05": {
+   "total": 52.4,
+   "bolt_to_tray": 104.08,
+   "bolt_and_nut_to_fixture": 62.37,
+   "hidden": [
+    60.44,
+    3.67,
+    41.88,
+    62.52
+   ]
+  },
+  "sub-08": {
+   "total": 71.39,
+   "bolt_to_tray": 102.76,
+   "bolt_and_nut_to_fixture": 46.48,
+   "hidden": [
+    81.34,
+    94.0,
+    61.24,
+    44.68
+   ]
+  },
+  "sub-10": {
+   "total": 79.89,
+   "bolt_to_tray": 102.76,
+   "bolt_and_nut_to_fixture": 64.31,
+   "hidden": [
+    81.34,
+    94.0,
+    61.24,
+    78.1
+   ]
+  },
+  "sub-12": {
+   "total": 81.07,
+   "bolt_to_tray": 102.32,
+   "bolt_and_nut_to_fixture": 64.11,
+   "hidden": [
+    84.3,
+    95.21,
+    64.13,
+    77.76
+   ]
+  },
+  "sub-14": {
+   "total": 82.11,
+   "bolt_to_tray": 102.26,
+   "bolt_and_nut_to_fixture": 67.91,
+   "hidden": [
+    84.3,
+    95.21,
+    64.13,
+    80.81
+   ]
+  },
+  "sub-17": {
+   "total": 84.06,
+   "bolt_to_tray": 102.26,
+   "bolt_and_nut_to_fixture": 84.63,
+   "hidden": [
+    84.3,
+    95.21,
+    64.13,
+    80.08
+   ]
+  },
+  "sub-20": {
+   "total": 84.81,
+   "bolt_to_tray": 102.28,
+   "bolt_and_nut_to_fixture": 86.37,
+   "hidden": [
+    83.41,
+    95.19,
+    65.67,
+    82.29
+   ]
+  },
+  "sub-21": {
+   "total": 84.77,
+   "bolt_to_tray": 102.28,
+   "bolt_and_nut_to_fixture": 86.37,
+   "hidden": [
+    83.41,
+    95.19,
+    65.43,
+    82.29
+   ]
+  },
+  "sub-22": {
+   "total": 84.81,
+   "bolt_to_tray": 102.28,
+   "bolt_and_nut_to_fixture": 86.37,
+   "hidden": [
+    83.41,
+    95.19,
+    65.67,
+    82.29
+   ]
+  },
+  "sub-23": {
+   "total": 85.01,
+   "bolt_to_tray": null,
+   "bolt_and_nut_to_fixture": null,
+   "hidden": [
+    82.34,
+    95.19,
+    65.67,
+    84.42
+   ]
+  },
+  "sub-24": {
+   "total": 92.76,
+   "bolt_to_tray": null,
+   "bolt_and_nut_to_fixture": null,
+   "hidden": null
+  },
+  "sub-25": {
+   "total": 94.87,
+   "bolt_to_tray": null,
+   "bolt_and_nut_to_fixture": null,
+   "hidden": null
+  }
+ }
+}

@@ -37,3 +37,29 @@ def test_stratified_matches_engine_weights(task: dict, task_id: str, reps: int, 
     assert len(set(picked)) == reps
     assert Counter(seeds.signature(task, s) for s in picked) == wanted
     assert picked == seeds.stratified("dave-dev-v1", task_id, task, reps)  # same seeds on every call
+
+
+def _ep(task: str, seed: int, score: float) -> dict:
+    return {"task": task, "seed": seed, "profile": "public", "score": score, "success": score >= 70}
+
+
+@pytest.mark.parametrize("row,change,flips,total", [
+    ("bolt_to_tray", 4.0, 0, 0.5),          # a public task weighs 1/8
+    ("H1", 4.0, 0, 0.75),                   # a hidden one 1.5/8
+    ("H3", 2.0, 0, 0.375),                  # H3 has two tasks here, only one of them moves by 4
+    ("H4", 0.0, -1, 0.0),                   # a lost finish is reported, not averaged into the change
+])
+def test_judged_change(row: str, change: float, flips: int, total: float) -> None:
+    import report
+
+    groups = {"H1": ["a"], "H2": ["b"], "H3": ["c", "d"], "H4": ["e"]}
+    tasks = [*report.PUBLIC, "a", "b", "c", "d", "e"]
+    base = [_ep(t, s, 90.0) for t in tasks for s in (1, 2)]
+    moved = {"bolt_to_tray": "bolt_to_tray", "H1": "a", "H3": "c"}.get(row)
+    cand = [_ep(t, s, 94.0 if t == moved else 90.0) for t in tasks for s in (1, 2)]
+    if row == "H4":
+        cand = [{**e, "score": 3.0, "success": False} if (e["task"], e["seed"]) == ("e", 1) else e for e in cand]
+    out = report.judged_change(base, cand, groups)
+    assert out["rows"][row]["change"] == pytest.approx(change)
+    assert out["rows"][row]["flips"] == flips
+    assert out["total"] == pytest.approx(total)

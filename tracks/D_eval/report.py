@@ -5,6 +5,7 @@
   python tracks/D_eval/report.py pair A.json B.json                    build A against build B on the SAME seeds
   python tracks/D_eval/report.py bank                                  every episode that ever failed -> fail_bank.json
   python tracks/D_eval/report.py cal DEV.json HARD.json                the default 'cal' proxy from older dev + hard runs
+  python tracks/D_eval/report.py judged --base B.json --cand C.json --anchor sub-25    predicted judged total of C
 
 factors  One line per value of a scene factor, worst first. The factors come from the task definition and the seed
          (start poses as the engine draws them, seeds.py): a task average hides that, say, every leaning M16 fails.
@@ -13,6 +14,12 @@ split    Three what-if proxies: every failure finishes like its task's average s
 pair     Episodes are matched on (task, seed, profile). Only the scenes where exactly one build finishes carry
          information; the sign test gives the probability of a split at least this uneven if the builds were equal.
          Also the mean per-scene score difference with a bootstrap interval, and the seeds to open in the viewer.
+judged   The judged total a candidate would get, anchored on a build we have a judged total for: judged(anchor) +
+         the candidate's change against that build on the look-alike tasks of each judged task (like_set.json),
+         weighted like the contest. Both result files should be `--set like` runs of the same seeds (dev, hard and
+         sweep files of one build can be given together instead). The change counts scenes both builds finish,
+         because the 24 judged starts are fixed and we finish all of them since sub-24; a finish won or lost
+         locally is listed apart with what one judged repetition would cost.
 bank     The regression set: (set, task, seed, profile) of every failed episode in every result file (not the
          sealed and blind sets). Replay it for a new build: `modal run tracks/D_eval/dave_eval.py --set SET --bank`.
 """
@@ -231,6 +238,56 @@ def cal(dev_path: str, hard_path: str) -> None:
           + f"  public {statistics.mean(keep[PUBLIC[0]]):.1f} / {statistics.mean(keep[PUBLIC[1]]):.1f}")
 
 
+# -------------------------------------------------------------------------------------------------------- judged
+WEIGHT = {**{t: 1 / 8 for t in PUBLIC}, **{g: 1.5 / 8 for g in GROUPS}}
+
+
+def judged_change(base: list[dict], cand: list[dict], groups: dict[str, list[str]], draws: int = 0) -> dict:
+    """Change of the judged total expected from candidate against base: per judged task (the two public tasks and
+    the look-alike group of each hidden one), the mean score difference over scenes both builds finish (a group =
+    mean of its tasks), times the contest weight. 'flips' = finishes won minus lost. draws > 0 adds a 95 % interval
+    (matched scenes resampled within each task)."""
+    key = lambda e: (e["task"], e["seed"], e["profile"])  # noqa: E731
+    a, b = {key(e): e for e in base}, {key(e): e for e in cand}
+    rows_tasks = {**{t: [t] for t in PUBLIC}, **groups}
+    diffs: dict[str, list[float]] = {}
+    rows = {}
+    for row, tasks in rows_tasks.items():
+        flips = 0
+        for t in tasks:
+            ks = [k for k in a if k in b and k[0] == t]
+            diffs[t] = [b[k]["score"] - a[k]["score"] for k in ks if a[k]["success"] and b[k]["success"]]
+            flips += sum(b[k]["success"] - a[k]["success"] for k in ks)
+            if not diffs[t]:
+                raise SystemExit(f"no scene of {t} finished by both builds on the same seed")
+        rows[row] = {"change": statistics.mean(statistics.mean(diffs[t]) for t in tasks), "flips": flips,
+                     "n": sum(len(diffs[t]) for t in tasks)}
+
+    def total(d: dict[str, list[float]]) -> float:
+        return sum(WEIGHT[row] * statistics.mean(statistics.mean(d[t]) for t in tasks) for row, tasks in rows_tasks.items())
+
+    out = {"rows": rows, "total": total(diffs)}
+    if draws:
+        rng = random.Random(0)
+        boot = sorted(total({t: rng.choices(x, k=len(x)) for t, x in diffs.items()}) for _ in range(draws))
+        out["interval95"] = [boot[int(0.025 * draws)], boot[int(0.975 * draws) - 1]]
+    return out
+
+
+def judged(base: list[str], cand: list[str], anchor: str) -> None:
+    table = json.loads((HERE / "judged.json").read_text())["builds"]
+    groups = json.loads((HERE / "like_set.json").read_text())["groups"]
+    out = judged_change([e for f in base for e in load(f)[1]], [e for f in cand for e in load(f)[1]], groups, draws=4000)
+    j = table[anchor]["total"]
+    lo, hi = out["interval95"]
+    print(f"base = {', '.join(Path(f).name for f in base)} (judged as {anchor}: {j:.2f})\ncand = {', '.join(Path(f).name for f in cand)}")
+    for row, r in out["rows"].items():
+        note = f"   finishes {r['flips']:+d} locally: one judged repetition of this task is worth {WEIGHT[row] * 22:.1f} on the total" if r["flips"] else ""
+        print(f"  {row:24s} {r['change']:+6.2f} points over {r['n']:3d} scenes both finish -> {WEIGHT[row] * r['change']:+.2f} on the total{note}")
+    print(f"predicted judged total {j + out['total']:.2f} [95 % {j + lo:.2f}, {j + hi:.2f}]   change {out['total']:+.2f} "
+          f"[{lo:+.2f}, {hi:+.2f}]\n(local sampling noise only; the fixed judged scenes add their own, see TOOLS.md)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -243,7 +300,13 @@ def main() -> None:
     p = sub.add_parser("cal")
     p.add_argument("dev")
     p.add_argument("hard")
+    p = sub.add_parser("judged")
+    p.add_argument("--base", nargs="+", required=True)
+    p.add_argument("--cand", nargs="+", required=True)
+    p.add_argument("--anchor", required=True, help="the build of judged.json that --base is")
     args = ap.parse_args()
+    if args.cmd == "judged":
+        return judged(args.base, args.cand, args.anchor)
     if args.cmd == "cal":
         return cal(args.dev, args.hard)
     if args.cmd == "factors":
