@@ -1,0 +1,67 @@
+--- vary_ione.py	2026-11-29 11:41:15.934526437 +0000
++++ rc/tracks/beta/vary.py	2026-11-29 10:16:16.365277688 +0000
+@@ -49,7 +49,7 @@
+ PADS = ("gripper/left_pad1", "gripper/right_pad1")
+ # Model arrays changed by the mass and friction axes, directly or through mj_setConst.
+ FIELDS = ("body_mass", "body_inertia", "body_subtreemass", "body_invweight0", "dof_invweight0", "dof_M0",
+-          "actuator_acc0", "geom_friction")
++          "actuator_acc0", "geom_friction", "geom_solref", "actuator_forcerange")
+ KIT_CLUTTER = ("nut_m12", "nut_m16", "nut_m20", "washer_m12", "washer_m16", "washer_m20")
+ # The simulator's gripper: reading (0..1) -> gap between the pads (m). Copied from the policy's own table,
+ # rcpolicy/gripper.py (_O, _GAP, gap_for_opening) of the public build sub-25. Used by the real_grip wire axis.
+@@ -244,12 +244,33 @@
+                     m.geom_friction[(m.geom_bodyid == body) & (m.geom_contype != 0)] *= f
+     if "mass" in CFG:
+         mujoco.mj_setConst(m, scratch)
++    _sim2sim(env, m)
+     if "pad_friction" in CFG:
+         DRAWN["pad_friction"] = float(np.exp(CFG["pad_friction"] * _rng(seed, "pad_friction").standard_normal()))
+         for pad in PADS:
+             m.geom_friction[m.geom(pad).id] *= DRAWN["pad_friction"]
+ 
+ 
++def _sim2sim(env: Any, m: Any) -> None:
++    """mu sim2sim test: fixed changes to the contact model (not drawn per seed), applied after the nominal restore."""
++    opt0 = env.__dict__.setdefault("_vary_opt0", (int(m.opt.cone), float(m.opt.impratio)))
++    m.opt.cone, m.opt.impratio = opt0
++    if CFG.get("p2_cone"):
++        m.opt.cone, m.opt.impratio = 0, 1.0  # pyramidal, as PhysX-style solvers
++    if CFG.get("p2_solref"):
++        m.geom_solref[:, 0] *= CFG["p2_solref"]
++    if CFG.get("p2_grip"):
++        m.actuator_forcerange[m.actuator("gripper/fingers_actuator").id] *= CFG["p2_grip"]
++    if CFG.get("p2_padf"):
++        for pad in PADS:
++            m.geom_friction[m.geom(pad).id] *= CFG["p2_padf"]
++    if CFG.get("p2_partf"):
++        for name in env.part_body:
++            body = env.part_body[name]
++            m.geom_friction[(m.geom_bodyid == body) & (m.geom_contype != 0)] *= CFG["p2_partf"]
++    DRAWN["sim2sim"] = {k: v for k, v in CFG.items() if k.startswith("p2_")} | {"cone": int(m.opt.cone), "impratio": float(m.opt.impratio)}
++
++
+ def _wrist_camera(env: Any, seed: int) -> None:
+     """On top of the engine's own camera poses (it rewrites them from its base at every episode)."""
+     import mujoco
+@@ -354,21 +375,6 @@
+             old.close()
+         return manager_reset(self, body)
+ 
+-    from rc_engine.tasks import variation as V
+-
+-    draw_fixture = V.draw_fixture
+-
+-    def vary_draw_fixture(ep: Any, *args: Any, **kwargs: Any) -> None:
+-        """The engine's own fixture draw, then the fixed shift of the real cell (issue 118). Applied here, before
+-        the layout, so that a part that starts leaning on the fixture leans on the moved one."""
+-        draw_fixture(ep, *args, **kwargs)
+-        back = CFG.get("fixture_back_m", 0.0)
+-        side = CFG.get("fixture_side_m", 0.0) - CFG.get("fixture_left_m", 0.0)
+-        if back or side:
+-            fx = ep.fixture
+-            ep.fixture = type(fx)(fx.x - back, fx.y - side, fx.yaw)
+-
+-    V.draw_fixture = vary_draw_fixture
+     env_cls.reset, env_cls._apply_episode, env_cls._apply_cameras = vary_reset, vary_apply_episode, vary_apply_cameras
+     env_cls._home, env_cls._initial_state, E.EpisodeManager.reset = vary_home, vary_initial_state, vary_manager_reset
+ 

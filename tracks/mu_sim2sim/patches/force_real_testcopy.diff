@@ -1,0 +1,15 @@
+--- s28/dave-policy-sub-28/rcpolicy/robot.py	2026-11-29 09:00:07.000000000 +0000
++++ mu-s29r/repo/rcpolicy/robot.py	2026-11-29 09:56:41.011378350 +0000
+@@ -92,7 +92,7 @@
+     def wrist_cam(self, q) -> tuple[np.ndarray, np.ndarray]:
+         self.fk(q)
+         pos, _l = (self.data.cam_xpos[self.cam].copy(), self.data.cam_xmat[self.cam].reshape(3, 3).copy())
+-        if self.real_cam:
++        if self.real_cam and False:  # mu test copy: simulator wrist camera pose kept (pictures come from the simulator)
+             _m = self.data.xmat[self._tool0].reshape(3, 3)
+             pos, _l = (self.data.xpos[self._tool0] + _m @ self._real_p, _m @ self._real_R)
+         return (pos, _l)
+
+--- agent.py (after tools/port_realarm_all.py), one line
+-        real = obs.get('step', 0) == 0 and 0.5 < _l < REAL_GRIPPER_START_MAX
++        real = obs.get('step', 0) == 0  # mu test copy: real-arm mode forced

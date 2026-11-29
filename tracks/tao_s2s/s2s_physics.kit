@@ -1,0 +1,30 @@
+[package]
+title = "tao s2s: PhysX only, no renderer"
+version = "1.0.0"
+keywords = ["experience", "app", "physics"]
+
+[dependencies]
+"omni.usd" = {}
+"omni.physx" = {}
+"omni.kit.loop-isaac" = {}
+"omni.kit.usd.layers" = {}
+"omni.kit.stage_templates" = {}
+
+[settings.app]
+window.enabled = false
+content.emptyStageOnStart = true
+fastShutdown = true
+
+[settings.app.renderer]
+skipWhileMinimized = true
+sleepMsOnFocus = 0
+sleepMsOutOfFocus = 0
+
+[settings.physics]
+updateToUsd = true
+updateVelocitiesToUsd = false
+outputVelocitiesLocalSpace = false
+useFastCache = false
+
+[settings.app.exts]
+folders.'++' = ["${app}/../exts", "${app}/../extscache", "${app}/../extsPhysics", "${app}/../extsDeprecated"]
