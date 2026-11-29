@@ -17,7 +17,8 @@ fingers cross the pre-open margin in about 2 frames.
 
 ## What follows for a grasp [read, published sub-26 tree]
 The plan closes for `close_steps = 7` frames and then lifts; the grasp check is 8 frames after the close command, after
-one lift step (12.5 mm for bolts at `v_near`, up to the whole 50 mm for nuts and washers at `v_free`). The pre-open is
+one lift step (12.5 mm for bolts at `v_near`; about 26 mm for nuts and washers, which lift at `v_free` and are
+limited by the 0.52 m/s flange cap). The pre-open is
 the part width + 20 to 25 mm in the simulator's gap table, which is 37 to 42 mm on the real gripper (gap = 149.4 mm x
 reading), so the real fingers arrive 8.6 to 10.1 frames after the command. For a lying bolt the pad's lower edge is
 planned 4 mm above the table (`bolt_grasp_pose`), so one lift step puts it above the widest point of the shank.
