@@ -1,0 +1,267 @@
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const slides = $$('.slide');
+let cur = 0, st = 0, cleanT = 0;
+const hooks = {};  // id -> { enter(), step(i), leave() }
+
+function setStep(i) {
+  st = i; const s = slides[cur]; s.dataset.step = i;
+  hooks[s.id]?.step?.(i);
+  location.hash = `${cur}.${st}`;
+  $('#prev').disabled = cur === 0 && st === 0;
+  $('#next').disabled = cur === slides.length - 1 && st === +s.dataset.steps - 1;
+  $('#count').textContent = `${cur + 1} / ${slides.length}`;
+}
+function go(n, step = 0, instant = false) {
+  if (n < 0 || n >= slides.length) return;
+  const old = slides[cur], nu = slides[n];
+  clearTimeout(cleanT);
+  slides.forEach((s) => s.classList.remove('in', 'out', ...[...s.classList].filter((c) => c.startsWith('t-'))));
+  if (old !== nu) {
+    hooks[old.id]?.leave?.();
+    old.classList.remove('on');
+    if (!instant) {
+      const t = 't-fade';
+      old.classList.add('out', t); nu.classList.add('in', t);
+      cleanT = setTimeout(() => { old.classList.remove('out', t); nu.classList.remove('in', t); }, 550);
+    }
+  }
+  nu.classList.add('on'); cur = n;
+  hooks[nu.id]?.enter?.();
+  setStep(step);
+  updateStrip(); manageViewer();
+}
+const next = () => st < +slides[cur].dataset.steps - 1 ? setStep(st + 1) : go(cur + 1);
+const prev = () => st > 0 ? setStep(st - 1) : cur > 0 && go(cur - 1, +slides[cur - 1].dataset.steps - 1);
+$('#next').onclick = next; $('#prev').onclick = prev;
+addEventListener('keydown', (e) => {
+  if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
+});
+const idx = (id) => slides.findIndex((s) => s.id === id);
+
+// ---------- title: flying letters
+const flyers = $$('.fly');
+function layTitle(i) {
+  const root = $('#title');
+  $$('.lay', root).forEach((l) => l.classList.toggle('act', +l.dataset.lay === i));
+  const lay = $(`.lay[data-lay="${i}"]`, root);
+  const first = !root.dataset.laid; root.dataset.laid = 1;  // the first placement is instant: letters never fly in from a corner
+  flyers.forEach((f) => {
+    f.style.transition = first ? 'none' : '';
+    const slot = $(`.slot[data-l="${f.dataset.l}"]`, lay);
+    let x = 0, y = 0;
+    for (let e = slot; e && e !== root; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+    f.textContent = slot.textContent;
+    f.style.fontSize = getComputedStyle(slot).fontSize;
+    f.style.transform = `translate(${x}px, ${y}px)`;
+    f.style.color = i === 2 ? 'var(--accent)' : i === 1 ? 'var(--accent)' : 'var(--fg)';
+  });
+}
+hooks['s-title'] = { step: layTitle };
+addEventListener('resize', () => { if (slides[cur].id === 's-title') layTitle(st); drawTreeLines(); });
+
+// ---------- map (3D scene in map3d.js, HUD in mapui.js)
+window.deck = { setStep, go: (id) => go(idx(id)) };
+hooks['s-map'] = { step: (i) => window.Map3D?.setStep(i) };
+
+// ---------- tech tree
+const NODES = [  // same layout and colours as the poster (design space 1684 x 380)
+  { id: 'comms', slide: 's-comms', name: 'Communication', desc: 'Discord for humans and agents', x: 90, y: 150, c: ['#3d6fc4', '#e3ebf8'], to: ['eval', 'expert', 'sim', 'viz'] },
+  { id: 'eval', slide: 's-eval', name: 'Solid evaluation', desc: 'predict the judges', x: 410, y: 0, c: ['#c2583a', '#f8e6df'], to: ['policy'] },
+  { id: 'sim', slide: 's-sim', name: 'Solid simulation', desc: 'ultisim against MuJoCo', x: 410, y: 200, c: ['#2f7d4f', '#e1f0e6'], to: ['real'] },
+  { id: 'viz', slide: 's-viz', name: 'Solid visualization', desc: 'a photoreal twin of the room', x: 410, y: 300, c: ['#7a5bb5', '#ebe5f6'], to: ['synth', 'real'] },
+  { id: 'expert', slide: 's-expert', name: 'Scripted expert', desc: 'plans every task', x: 410, y: 100, c: ['#8a6a2f', '#f3ead8'], to: ['policy', 'synth'] },
+  { id: 'synth', slide: 's-synth', name: 'Synthetic data', desc: 'expert demos at scale', x: 730, y: 300, c: ['#3f8a5c', '#e1f0e6'], to: ['bets'] },
+  { id: 'bets', slide: 's-bets', name: 'Learned policies', desc: 'dead end', x: 1050, y: 300, c: ['#7d7b74', '#ebe9e2'], to: [], dead: true },
+  { id: 'policy', slide: 's-policy', name: 'The policy', desc: 'MoS: Mixture of Stuff', x: 705, y: 80, w: 290, h: 108, c: ['#b07a1c', '#f6ecd6'], to: ['real'] },
+  { id: 'real', slide: 's-real', name: 'Real-arm readiness', desc: 'calibrated on real frames', x: 1050, y: 200, c: ['#b0487a', '#f6e3ec'], to: ['race'] },
+  { id: 'race', slide: 's-race', name: 'The leaderboard', desc: 'rank 2 of 21', x: 1370, y: 150, c: ['#2b8a94', '#dff0f1'], to: [] },
+];
+const NW = 240, NH = 68, TW = 1684, TH = 368;
+const seen = new Set();
+NODES.forEach((n) => {
+  const b = document.createElement('button'); b.className = 'node' + (n.dead ? ' dead' : '') + (n.w ? ' wide' : ''); b.id = 'node-' + n.id;
+  Object.assign(b.style, { left: `${n.x / TW * 100}%`, top: `${n.y / TH * 100}%`, width: `${(n.w ?? NW) / TW * 100}%`, height: `${(n.h ?? NH) / TH * 100}%`, borderColor: n.c[0], background: n.c[1] });
+  b.innerHTML = `<b>${n.name}</b><span>${n.desc}</span>`;
+  b.onclick = () => go(idx(n.slide));
+  $('#tree').appendChild(b);
+});
+slides.filter((s) => s.dataset.node).forEach((s) => {
+  const n = NODES.find((m) => m.id === s.dataset.node), b = document.createElement('button');
+  b.textContent = n.name; b.dataset.node = n.id; b.onclick = () => go(idx(n.slide)); $('#strip').appendChild(b);
+});
+const treeBtn = document.createElement('button'); treeBtn.textContent = 'Tree'; treeBtn.onclick = () => go(idx('s-tree')); $('#strip').prepend(treeBtn);
+function drawTree() {  // lines are redrawn on each visit so they draw themselves again, leftmost first, each from left to right
+  const L = $('#tree-lines'); L.innerHTML = ''; L.setAttribute('viewBox', `0 0 ${TW} ${TH}`);
+  const edges = NODES.flatMap((n) => n.to.map((t) => [n, NODES.find((k) => k.id === t)])).sort((p, q) => p[0].x - q[0].x || p[1].x - q[1].x);
+  edges.forEach(([n, m], i) => {
+    const nw = n.w ?? NW, ay = n.y + (n.h ?? NH) / 2, by = m.y + (m.h ?? NH) / 2;
+    const d = n.x === m.x ? `M${n.x + NW / 2},${n.y < m.y ? n.y + NH : n.y} V${n.y < m.y ? m.y : m.y + NH}` : `M${n.x + nw},${ay} H${n.x + nw + 16 + Math.round(n.y / 100) * 14} V${by} H${m.x}`;
+    const p = svg('path', { d, pathLength: 1 }, L); p.style.animationDelay = `${0.3 + i * 0.18}s`; p.style.stroke = n.c[0];  // each link takes the colour of the brick it comes from
+  });
+}
+function drawTreeLines() {}
+hooks['s-tree'] = { enter() { drawTree(); NODES.forEach((n) => $('#node-' + n.id).classList.toggle('seen', seen.has(n.id))); } };
+function updateStrip() {
+  const node = slides[cur].dataset.node; if (node) seen.add(node);
+  $('#strip').classList.toggle('show', !!node);
+  $$('#strip button[data-node]').forEach((b) => { b.classList.toggle('cur', b.dataset.node === node); b.classList.toggle('done', seen.has(b.dataset.node) && b.dataset.node !== node); });
+}
+
+// ---------- comms
+function countUp(el, to) { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / 1200); el.textContent = Math.round(to * (1 - (1 - k) ** 3)).toLocaleString('en'); if (k < 1) requestAnimationFrame(f); })(t0); }
+const tweens = {};
+function tween(key, ms, fn) {  // one running tween per key; fn(k) with k eased from 0 to 1
+  cancelAnimationFrame(tweens[key]); const t0 = performance.now();
+  (function f(t) { const u = Math.min(1, (t - t0) / ms); fn(u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2); if (u < 1) tweens[key] = requestAnimationFrame(f); })(t0);
+}
+const INK = '#1F1E1D', SOFT = '#6B6A66';
+function drawDiscord(k) {  // k = 0: humans only, on their own scale; k = 1: agents too, axis grown to fit
+  const D = DATA.discord, c = $('#disc-chart'); c.innerHTML = '';
+  const n = D.agents.length, maxH = Math.max(...D.humans), maxAll = Math.max(...D.agents.map((a, i) => a + D.humans[i]));
+  const max = (maxH * 1.25) * (1 - k) + maxAll * 1.05 * k, W = 560, H = 300, pad = 34, bw = (W - pad) / n, sy = (H - 45) / max, y0 = H - 25;
+  const step = [2, 5, 10, 25, 50].find((s) => max / s <= 6);
+  for (let v = 0; v <= max; v += step) { const y = y0 - v * sy; svg('line', { x1: pad, x2: W, y1: y, y2: y, stroke: INK, 'stroke-opacity': v ? 0.1 : 1 }, c); svg('text', { x: pad - 6, y: y + 3.5, 'font-size': 10, 'text-anchor': 'end' }, c).textContent = v; }
+  D.agents.forEach((a, i) => {
+    const h = D.humans[i], x = pad + i * bw + 1.5, ah = a * k * sy;
+    svg('rect', { x, y: y0 - ah, width: bw - 3, height: ah, fill: 'var(--accent2)' }, c);
+    svg('rect', { x, y: y0 - ah - h * sy, width: bw - 3, height: h * sy, fill: 'var(--accent)' }, c);
+    if (i % 3 === 2 && i < n - 1) svg('text', { x: x + bw / 2, y: H - 9, 'font-size': 10, 'text-anchor': 'middle' }, c).textContent = `${i < 14 ? 'Sat' : 'Sun'} ${String((10 + i) % 24).padStart(2, '0')}h`;
+  });
+}
+hooks['s-comms'] = {
+  enter() {
+    const D = DATA.discord, h = D.humans.reduce((a, b) => a + b, 0);
+    $('#posters').innerHTML = 'Loudest voices: ' + D.top.map(([a, k]) => `<span>${a} <b>${k}</b></span>`).join('');
+    $('#n-humans').textContent = h; $('#n-agents').textContent = (D.total - h).toLocaleString('en'); $('#n-pct').textContent = Math.round((D.total - h) / D.total * 100);
+    this.k = 0; drawDiscord(0);
+  },
+  step(i) { const from = this.k; tween('disc', 1100, (e) => drawDiscord(this.k = from + (i - from) * e)); if (i === 1) countUp($('#n-agents'), DATA.discord.total - DATA.discord.humans.reduce((a, b) => a + b, 0)); },
+};
+
+// ---------- ultibench: the approved chart, redrawn so the curves can arrive in two beats
+const UBC = { ultisim: '#E8603C', MuJoCo: '#6F6E69', 'Isaac Sim': '#1FA67A' };
+function drawUB(k) {  // k = 0: MuJoCo and Isaac Sim on their own axes; k = 1: axes widened, ultisim drawn
+  const c = $('#ub-chart'); c.innerHTML = '';
+  const L = 90, R = 1060, T = 90, B = 520, mix = (a, b) => a + (b - a) * Math.min(1, k * 1.6);
+  const x0 = Math.log10(mix(0.2, 0.08)), x1 = Math.log10(25), ylo = 0, yhi = mix(88, 105);  // the bottom of the axis never moves: only the top grows to fit ultisim
+  const X = (v) => L + (Math.log10(v) - x0) / (x1 - x0) * (R - L), Y = (v) => B - (v - ylo) / (yhi - ylo) * (B - T);
+  svg('rect', { x: 0, y: 0, width: 1100, height: 600, rx: 14, fill: '#FAF9F5' }, c);
+  svg('text', { x: 40, y: 44, 'font-size': 20, 'font-weight': 700, style: `fill:${INK}` }, c).textContent = 'UltiBench';
+  svg('text', { x: 1060, y: 44, 'font-size': 14, 'text-anchor': 'end' }, c).textContent = 'Accuracy vs compute time';
+  for (let v = 0; v <= 100; v += 20) if (v >= ylo && v <= yhi) { svg('line', { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: INK, 'stroke-opacity': 0.08 }, c); svg('text', { x: L - 12, y: Y(v) + 5, 'font-size': 15, 'text-anchor': 'end', style: `fill:${INK}` }, c).textContent = v; }
+  for (const v of [0.1, 1, 10]) if (Math.log10(v) >= x0) { svg('line', { x1: X(v), x2: X(v), y1: B, y2: B + 7, stroke: INK }, c); svg('text', { x: X(v), y: B + 26, 'font-size': 15, 'text-anchor': 'middle', style: `fill:${INK}` }, c).textContent = v; }
+  svg('path', { d: `M${L},${T - 10} V${B} H${R}`, fill: 'none', stroke: INK, 'stroke-width': 1.3 }, c);
+  svg('text', { x: (L + R) / 2, y: 572, 'font-size': 15, 'text-anchor': 'middle' }, c).textContent = 'Time per simulation step (ms, log scale)';
+  svg('text', { x: 30, y: (T + B) / 2, 'font-size': 15, 'text-anchor': 'middle', transform: `rotate(-90 30 ${(T + B) / 2})` }, c).textContent = 'Accuracy against real recordings (%)';
+  const show = k > 0.6 ? (k - 0.6) / 0.4 : 0;  // ultisim is drawn left to right once the axes have moved
+  const sims = ['MuJoCo', 'Isaac Sim', 'ultisim'];
+  sims.forEach((s, si) => {
+    const lx = 400 + si * 130, on = s !== 'ultisim' || show > 0;
+    svg('circle', { cx: lx, cy: 72, r: 6, fill: UBC[s], stroke: INK, 'fill-opacity': on ? 1 : 0.15, 'stroke-opacity': on ? 1 : 0.2 }, c);
+    svg('text', { x: lx + 12, y: 77, 'font-size': 15, 'font-weight': 700, style: `fill:${INK}`, 'fill-opacity': on ? 1 : 0.25 }, c).textContent = s;
+    if (!on) return;
+    const pts = DATA.ultibench[s], reach = s === 'ultisim' ? show * (pts.length - 1) : pts.length;
+    const seg = pts.map(([x, y], i) => { if (i <= reach) return [X(x), Y(y)]; const p = pts[i - 1], f = reach - (i - 1); return f > 0 ? [X(p[0]) + (X(x) - X(p[0])) * f, Y(p[1]) + (Y(y) - Y(p[1])) * f] : null; }).filter(Boolean);
+    svg('polyline', { points: seg.map((p) => p.join(',')).join(' '), fill: 'none', stroke: UBC[s], 'stroke-width': 3.2, 'stroke-linejoin': 'round' }, c);
+    pts.forEach(([x, y, lab], i) => { if (i > reach) return; svg('circle', { cx: X(x), cy: Y(y), r: 8, fill: UBC[s], stroke: INK, 'stroke-width': 1.3 }, c); svg('text', { x: X(x), y: Y(y) + (s === 'MuJoCo' ? 28 : -16), 'font-size': 14, 'text-anchor': 'middle', style: `fill:${INK}` }, c).textContent = lab; });
+  });
+}
+hooks['s-sim'] = { enter() { this.k = 0; drawUB(0); }, step(i) { const from = this.k; tween('ub', 1800, (e) => drawUB(this.k = from + (i - from) * e)); } };
+
+// ---------- eval
+hooks['s-eval'] = {
+  enter() {
+    const c = $('#eval-chart'); c.innerHTML = '';
+    const lo = 80, hi = 99, X = (v) => 45 + (v - lo) / (hi - lo) * 360, Y = (v) => 345 - (v - lo) / (hi - lo) * 330;
+    for (let v = 80; v <= 96; v += 2) { svg('line', { x1: X(v), x2: X(v), y1: Y(lo), y2: Y(hi), stroke: 'currentColor', 'stroke-opacity': 0.08 }, c); svg('line', { x1: X(lo), x2: X(hi), y1: Y(v), y2: Y(v), stroke: 'currentColor', 'stroke-opacity': 0.08 }, c); svg('text', { x: X(v), y: 360, 'font-size': 10, 'text-anchor': 'middle' }, c).textContent = v; svg('text', { x: 38, y: Y(v) + 3, 'font-size': 10, 'text-anchor': 'end' }, c).textContent = v; }
+    svg('line', { x1: X(lo), y1: Y(lo), x2: X(hi), y2: Y(hi), class: 'diag' }, c);
+    svg('text', { x: X(90), y: 376, 'font-size': 11, 'text-anchor': 'middle' }, c).textContent = 'our internal number';
+    svg('text', { x: 12, y: Y(90), 'font-size': 11, 'text-anchor': 'middle', transform: `rotate(-90 12 ${Y(90)})` }, c).textContent = 'judged total';
+    const F = DATA.forecast, fg = svg('g', { id: 'eval-forecast', style: 'opacity:0;transition:opacity .6s' }, c);
+    svg('circle', { cx: X(F.pred), cy: Y(F.judged), r: 9, fill: '#d11f1f', style: 'transition:none' }, fg);
+    svg('text', { x: X(F.pred) - 14, y: Y(F.judged) + 4, 'font-size': 11, 'text-anchor': 'end', style: 'fill:#d11f1f' }, fg).textContent = `${F.build}: forecast ${F.pred}, judged ${F.judged}, error 0.00`;
+    // one label per cluster of builds whose judged totals are within 0.4 points
+    const groups = []; Object.entries(DATA.eval).sort((p, q) => p[1][2] - q[1][2]).forEach(([b, v]) => { const g = groups[groups.length - 1]; if (g && v[2] - g.j[g.j.length - 1] < 0.4) { g.n.push(b.slice(4)); g.j.push(v[2]); } else groups.push({ n: [b.slice(4)], j: [v[2]] }); });
+    for (const g of groups) { const m = g.j.reduce((p, q) => p + q, 0) / g.j.length; svg('text', { x: X(m) + 14, y: Y(m) + 16, 'font-size': 11 }, c).textContent = 'sub-' + g.n.join(', '); }
+    Object.entries(DATA.eval).forEach(([b, [before, after, judged, fit]], i) => {
+      const p = svg('circle', { cx: X(before), cy: Y(judged), r: 7, fill: 'var(--accent)', stroke: 'var(--bg)', 'stroke-width': 1.5 }, c);
+      p.dataset.dx = X(after) - X(before); p.dataset.fit = fit;
+    });
+  },
+  step(i) {
+    $('#eval-forecast').style.opacity = i === 2 ? 1 : 0;
+    $$('#eval-chart > circle').forEach((p, k) => { p.style.transitionDelay = `${k * 0.08}s`; p.style.transform = i ? `translateX(${p.dataset.dx}px)` : 'none'; p.style.fill = i ? (p.dataset.fit === 'true' ? 'var(--accent2)' : 'var(--gold)') : 'var(--accent)'; });
+    const v = Object.values(DATA.eval), gap = (k) => (v.reduce((a, e) => a + Math.abs(e[k] - e[2]), 0) / v.length).toFixed(2);
+    $('#eval-gap').textContent = i ? `calibrated: mean gap ${gap(1)} points` : `plain mean over 32 seeds: mean gap ${gap(0)} points`;
+  },
+};
+
+// ---------- viewer (loaded one slide ahead, dropped when far so the path tracer does not eat the GPU)
+function manageViewer() {
+  const f = $('#viewer'), near = ['s-comms', 's-eval', 's-sim', 's-viz', 's-expert'].includes(slides[cur].id), want = near ? 'viewer/index.html' : 'about:blank';
+  // the path tracer only runs while its slide is on screen and the fade is over: rendering behind other slides made every transition stutter
+  clearTimeout(manageViewer.t); const show = slides[cur].id === 's-viz', setPaused = (v) => { const w = f.contentWindow; if (w) w.simPaused = v; };
+  if (show) manageViewer.t = setTimeout(() => setPaused(false), 700); else setPaused(true);
+  $('#s-viz').classList.toggle('warm', near);  // laid out but invisible while preloading: started at size zero, the renderer never recovers
+  if (f.dataset.src !== want) { f.dataset.src = want; f.src = want; }
+}
+// a still of the same view covers the viewer until its first frame is ready, so the photo is there at once
+let viewerDead = !navigator.gpu;  // the path tracer needs WebGPU: without it the viewer dies silently, so say it on the slide
+setInterval(() => {
+  const w = $('#viewer').contentWindow, ready = !!(w && w.simReady && w.simDrawn > 5 && !w.simPaused);  // the still stays until live frames are actually being drawn
+  $('#viewer-still').classList.toggle('gone', ready);
+  $('#viewer-status').textContent = !ready && viewerDead && $('#s-viz').classList.contains('revealed') ? 'The 3D view needs WebGPU: open this page in Chrome or Edge. Showing a still.' : '';  // nothing while the photo joke is on: any status text would spoil it
+}, 300);
+// the first click or drag on the fake photo reveals the rest of the slide
+$('#viewer').addEventListener('load', (e) => { const w = e.target.contentWindow; w.addEventListener('pointerdown', () => $('#s-viz').classList.add('revealed')); w.simPaused = slides[cur].id !== 's-viz'; w.addEventListener('error', () => { viewerDead = true; }); w.addEventListener('unhandledrejection', () => { viewerDead = true; }); });
+$('#viewer-still').addEventListener('pointerdown', () => $('#s-viz').classList.add('revealed'));
+hooks['s-viz'] = { enter: () => $('#s-viz').classList.remove('revealed') };
+
+// ---------- race
+const R = DATA.race.map((f) => ({ t: Date.parse(f.t), s: f.s }));
+const TEAMS = [...new Set(R.flatMap((f) => Object.keys(f.s)))], ROWS = 12, DUR = 28000;
+let raceRaf = 0;
+const rows = {};
+TEAMS.forEach((name, i) => {
+  const r = document.createElement('div'); r.className = 'bar-row' + (name === 'DAVE' ? ' dave' : '');
+  r.innerHTML = `<div class="bar-name"></div><div class="bar-track"><div class="bar-fill" style="--tc:hsl(${(i * 137) % 360} 42% 52%)"></div></div>`;
+  r.firstChild.textContent = name; $('#race').appendChild(r); rows[name] = r;
+});
+function raceAt(T) {
+  let i = 0; while (i < R.length - 2 && R[i + 1].t <= T) i++;
+  const a = R[i], b = R[i + 1], f = Math.min(1, Math.max(0, (T - a.t) / (b.t - a.t)));
+  const vals = TEAMS.map((n) => [n, a.s[n] === undefined ? (f >= 1 ? b.s[n] : undefined) : a.s[n] + ((b.s[n] ?? a.s[n]) - a.s[n]) * f]).filter((x) => x[1] !== undefined).sort((x, y) => y[1] - x[1]);
+  const h = $('#race').clientHeight / ROWS, rank = new Map(vals.map(([n], k) => [n, k]));
+  for (const n of TEAMS) {
+    const r = rows[n], k = rank.get(n), show = k !== undefined && k < ROWS;
+    r.style.height = h + 'px'; r.style.opacity = show ? 1 : 0; r.style.transform = `translateY(${(show ? k : ROWS) * h}px)`;
+    if (k !== undefined) { const v = vals[k][1], fill = r.lastChild.firstChild; fill.style.width = v + '%'; fill.textContent = v.toFixed(2); }
+  }
+  const d = new Date(T); $('#race-time').textContent = `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+  $('#race-note').textContent = `DAVE: rank ${rank.get('DAVE') + 1} of ${vals.length}, ${vals[rank.get('DAVE')][1].toFixed(2)} points`;
+}
+function playRace() {
+  cancelAnimationFrame(raceRaf); const t0 = performance.now(), A = R.find((f) => Object.keys(f.s).length > 1).t, B = R[R.length - 1].t;  // start when the other teams are on the board
+  (function f(t) { const k = Math.min(1, (t - t0) / DUR); raceAt(A + (B - A) * k); if (k < 1) raceRaf = requestAnimationFrame(f); })(t0);
+}
+hooks['s-race'] = { enter: () => setTimeout(playRace, 900), leave: () => cancelAnimationFrame(raceRaf) };
+$('#race-replay').onclick = playRace;
+
+document.fonts.ready.then(() => { if (slides[cur].id === 's-title') { $('#title').dataset.laid = ''; layTitle(st); } });
+// ---------- start
+const [h0, h1] = location.hash.slice(1).split('.').map(Number);
+slides.forEach((s) => { s.dataset.step = 0; });
+cur = Math.min(slides.length - 1, h0 || 0); go(cur, Math.min(h1 || 0, +slides[cur].dataset.steps - 1), true);
+requestAnimationFrame(() => hooks[slides[cur].id]?.step?.(st));
+
+// live reload while developing locally
+if (['127.0.0.1', 'localhost'].includes(location.hostname)) {
+  let sig = null;
+  setInterval(async () => {
+    const s = (await Promise.all(['index.html', 'style.css', 'app.js', 'mapui.js', 'map3d.js', 'civui.css'].map((f) => fetch(f, { method: 'HEAD', cache: 'no-store' }).then((r) => r.headers.get('Last-Modified'))))).join();
+    if (sig && s !== sig) location.reload(); sig = s;
+  }, 1000);
+}

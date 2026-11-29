@@ -1,0 +1,15 @@
+{
+ "scene": 0.138,
+ "tape and cameras": 0.007,
+ "lights": 0.006,
+ "robot extras": 0.008,
+ "venue: shell": 0.011,
+ "venue: floor": 0.054,
+ "venue: ceiling": 0.009,
+ "venue: exterior": 0.003,
+ "venue: cellTable": 0.012,
+ "venue: cellProps": 0.079,
+ "venue: plants": 0.072,
+ "venue: furniture": 0.05,
+ "shaders": 1.683
+}

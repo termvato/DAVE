@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reality Check cell: photoreal sim</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; font: 12px system-ui, sans-serif; }
+  #view { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+  #progress { position: absolute; left: 50%; top: 50%; width: 320px; height: 6px; margin-left: -160px; background: #333; border-radius: 3px; overflow: hidden; }
+  #bar { width: 0; height: 100%; background: #4da3ff; transition: width 0.15s; }
+  #status { position: absolute; left: 8px; bottom: 8px; color: #ddd; background: #0008; padding: 4px 8px; border-radius: 4px; }
+  .lil-gui, #status { display: none !important; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.webgpu.js",
+  "three/webgpu": "./vendor/three/build/three.webgpu.js",
+  "three/tsl": "./vendor/three/build/three.tsl.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="progress"><div id="bar"></div></div>
+<div id="status">loading</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

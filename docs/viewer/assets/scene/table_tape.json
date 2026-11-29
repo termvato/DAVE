@@ -1,0 +1,157 @@
+{
+ "source": "layout: tape back-projected through the right camera after refitting its pose on the robot outline (audit). layout_lidar carries the LiDAR registration's 1.0842 scale and a y offset, so it is not used; layout_camera used the organisers' unrefined camera pose.",
+ "strips": [
+  {
+   "a": [
+    0.6644,
+    -0.6004
+   ],
+   "b": [
+    0.2411,
+    -0.5828
+   ],
+   "width": 0.05
+  },
+  {
+   "a": [
+    1.0869,
+    0.18
+   ],
+   "b": [
+    1.0968,
+    0.3476
+   ],
+   "width": 0.05
+  },
+  {
+   "a": [
+    0.9511,
+    0.4912
+   ],
+   "b": [
+    0.2252,
+    0.508
+   ],
+   "width": 0.05
+  }
+ ],
+ "layout": [
+  {
+   "a": [
+    0.235,
+    0.494
+   ],
+   "b": [
+    1.036,
+    0.494
+   ],
+   "width": 0.05,
+   "note": "robot-calibrated right camera (research_sim_vs_real_20261128.md item 12)"
+  },
+  {
+   "a": [
+    0.235,
+    -0.595
+   ],
+   "b": [
+    1.036,
+    -0.595
+   ],
+   "width": 0.05,
+   "note": "robot-calibrated right camera"
+  }
+ ],
+ "layout_camera": [
+  {
+   "a": [
+    0.235,
+    -0.592
+   ],
+   "b": [
+    1.09,
+    -0.605
+   ],
+   "width": 0.05,
+   "note": "cross strip, near end measured, far end extended to the far-edge strip"
+  },
+  {
+   "a": [
+    0.225,
+    0.508
+   ],
+   "b": [
+    1.09,
+    0.495
+   ],
+   "width": 0.05,
+   "note": "cross strip, near end measured, far end extended"
+  },
+  {
+   "a": [
+    1.09,
+    -0.63
+   ],
+   "b": [
+    1.096,
+    0.52
+   ],
+   "width": 0.05,
+   "note": "far-edge strip, measured 0.18..0.35, extended between the cross strips (venue video)"
+  }
+ ],
+ "layout_lidar": [
+  {
+   "a": [
+    0.15,
+    0.45
+   ],
+   "b": [
+    1.13,
+    0.45
+   ],
+   "width": 0.05,
+   "note": "LiDAR top view (tmp/lidar_table.png), cross strip"
+  },
+  {
+   "a": [
+    0.15,
+    -0.74
+   ],
+   "b": [
+    1.13,
+    -0.74
+   ],
+   "width": 0.05,
+   "note": "LiDAR top view, cross strip"
+  },
+  {
+   "a": [
+    1.13,
+    -0.765
+   ],
+   "b": [
+    1.13,
+    0.475
+   ],
+   "width": 0.05,
+   "note": "LiDAR top view, far strip"
+  }
+ ],
+ "removed_far_strip": [
+  {
+   "a": [
+    1.036,
+    -0.62
+   ],
+   "b": [
+    1.036,
+    0.519
+   ],
+   "width": 0.05,
+   "note": "robot-calibrated right camera; far strip"
+  },
+  {
+   "reason": "the real far long edge carries black-and-white tape (drawn by venue/cellProps.js); this yellow strip floated 1.7-2.7 cm beyond the table's LiDAR edge"
+  }
+ ]
+}

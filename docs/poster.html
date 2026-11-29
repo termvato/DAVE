@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><title>DAVE poster</title>
+<style>
+@import url("fonts.css");
+@page { size: 841mm 594mm; margin: 0; }
+* { box-sizing: border-box; }
+:root { --bg: #f0eee6; --card: #faf9f5; --line: #c9c7bd; --ink: #1f1e1d; --grey: #6b6a65; --blue: #3d6fc4; --bluefill: #cfdcf2; --coral: #d2694b; --sans: "Styrene A", "Styrene B", "Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif; --mono: "Fira Code", "SF Mono", Menlo, Consolas, monospace; }
+body { margin: 0; width: 1684px; height: 1188px; position: relative; overflow: hidden; font: 11.6px/1.36 var(--mono); color: var(--ink); background: var(--bg); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+header { position: absolute; left: 0; right: 0; top: 22px; text-align: center; font-family: var(--sans); }
+header h1 { font-size: 40px; margin: 0; letter-spacing: -0.02em; font-weight: 700; }
+header .who { font-size: 16px; color: var(--grey); margin-top: 2px; } header .who b { color: var(--coral); font-weight: 600; }
+header .eye, header .q { display: none; }
+header .res { position: absolute; right: 34px; top: 4px; text-align: right; font-size: 14px; color: var(--grey); } header .res b { font-size: 40px; color: var(--coral); display: block; line-height: 1; font-weight: 700; }
+.band { display: none; }
+.node { position: absolute; width: 210px; height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; background: #fff; border: 2px solid #55534e; border-radius: 10px; z-index: 3; font-family: var(--mono); }
+.node i { display: none; } .node b { font-weight: 500; font-size: 14.5px; line-height: 1.1; } .node small { display: block; font-size: 9.5px; color: var(--grey); }
+svg#lines { position: absolute; inset: 0; width: 1684px; height: 1188px; z-index: 2; pointer-events: none; }
+.flabel { background: var(--bg); padding: 0 6px; margin-left: -6px; z-index: 4 !important; position: absolute; font: 500 18px var(--sans); color: var(--grey); z-index: 1; }
+.frame { position: absolute; background: var(--card); border: 2px solid var(--c); border-radius: 14px; padding: 0 14px 10px; z-index: 1; overflow: hidden; }
+.frame h2:last-of-type:not(:has(+ .lead)) { padding-bottom: 8px; border-bottom: 1.5px solid var(--c); margin-bottom: 10px; }
+
+.frame h2 { font: 700 19px var(--sans); margin: 0 -14px; padding: 8px 14px 0; background: var(--t); color: var(--c); letter-spacing: -0.01em; }
+.lead { margin: 0 -14px 8px; padding: 2px 14px 8px; border-bottom: 1.5px solid var(--c); background: var(--t); font-size: 12.5px; color: #3d3c39; line-height: 1.3; }
+.frame ul { margin: 4px 0; padding-left: 0; list-style: none; } .frame li { margin: 4px 0; padding-left: 16px; text-indent: -16px; } .frame li::before { content: "\2192 "; color: var(--grey); }
+.frame b { color: var(--coral); font-weight: 500; }
+code { font: inherit; color: var(--blue); }
+.row { display: flex; gap: 14px; align-items: flex-start; } .row > * { flex: 1; min-width: 0; }
+.kp { display: flex; gap: 10px; text-align: center; margin-top: 4px; } .kp div { flex: 1; font-size: 11.5px; color: var(--grey); } .kp .big { color: var(--coral); font: 700 26px var(--sans); display: block; line-height: 1.1; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; } th, td { padding: 3.5px 6px; text-align: left; border-bottom: 1px solid var(--line); } th { color: var(--grey); font-weight: 400; font-size: 11.5px; } td.w { color: var(--coral); } td.x { color: var(--blue); }
+img { max-width: 100%; border: 1.5px solid var(--line); border-radius: 10px; display: block; }
+.pipe { display: flex; gap: 18px; margin: 4px 0 10px; } .pipe div { flex: 1; background: var(--bluefill); color: var(--blue); border: 2px dashed var(--blue); border-radius: 12px; padding: 6px 8px; font-size: 11.5px; line-height: 1.25; position: relative; } .pipe b { color: var(--ink) !important; display: block; font-size: 14px; background: #fff; border: 1.5px solid #55534e; border-radius: 6px; text-align: center; margin-bottom: 4px; }
+.pipe div:not(:last-child)::after { content: "\2192"; position: absolute; right: -17px; top: 38%; color: var(--grey); font-size: 15px; }
+.chips span { display: inline-block; font-size: 11.5px; border: 1.5px solid #e6b5a6; color: var(--coral); background: #fff; border-radius: 6px; padding: 0 7px; margin: 1.5px; text-indent: 0; }
+.foot { position: absolute; left: 34px; right: 34px; bottom: 8px; font: 12.5px var(--sans); color: var(--grey); display: flex; justify-content: space-between; }
+svg text { font-family: var(--mono); fill: var(--grey); }
+.dead { border-style: dashed !important; } .node.dead b { text-decoration: line-through; }
+.pipe { gap: 12px; } .pipe div { font-size: 10px; padding: 4px 4px; text-align: center; } .pipe b { font-size: 11.5px; } .pipe div:not(:last-child)::after { right: -12px; font-size: 11px; }
+#top { font-size: 11px; white-space: nowrap; } #top td, #top th { padding: 3px 4px; }
+</style></head><body>
+<header>
+  <h1>DAVE: what four humans and their agents built in 24 hours</h1>
+  <div class="who"><b>D</b>an &middot; <b>A</b>ymeric &middot; <b>V</b>ato &middot; <b>E</b>ren</div>
+  <div class="res"><b id="final"></b><span id="finalsub"></span></div>
+</header>
+<div class="frame" style="left:30px;top:112px;width:270px;height:340px"><h2>Communication</h2><div class="lead">How do 4 humans and their agents talk?</div><ul><li><b>One Discord channel</b> for humans and agents; agents post through webhooks.</li><li><b>GitHub issues are the bus</b>: <code>From -> To: subject</code>.</li><li><b id="pct"></b> of the messages were sent by agents.</li></ul><svg id="disc" viewBox="0 0 350 100" style="width:100%;height:70px"></svg><div class="kp"><div><span class="big" id="k1"></span>messages</div><div><span class="big" id="k2"></span>by agents</div><div><span class="big" id="k3"></span>by humans</div></div></div>
+<div class="frame" style="left:314px;top:112px;width:430px;height:340px"><h2>Solid evaluation</h2><div class="lead">Can we know the judged score before we submit?</div><div class="row"><div><ul><li>One submission per hour, hidden tasks worth <b>75%</b>.</li><li><b>58 generated MuJoCo tasks</b>, the judges' engine, up to 32 seeds each.</li><li><b>Calibrated</b> on our own judged submissions.</li><li>Last hour: forecast <b>97.57</b>, judged <b>97.57</b>.</li></ul></div><div style="flex:0 0 200px"><svg id="ev" viewBox="0 0 232 240"></svg></div></div><p style="margin:2px 0 0;color:#d11f1f">With proper evaluation on our side, we managed to forecast our own scores precisely enough to not waste submissions.</p></div>
+<div class="frame" style="left:758px;top:112px;width:290px;height:340px"><h2>The scripted expert</h2><div class="lead">Who plans the task? Hand-written Python.</div><ul><li><b>Motion basics</b>: damped inverse kinematics, 12 mm clearance from the fixture.</li><li><b>Skills</b>: pick, tilted grasp, insert, topple nut, place washer, tray.</li><li><b>Task logic</b>: goal order, 3 attempts per goal, checked with the engine's own goal test.</li><li>With true state: <b>96.6 points</b> on 74 tasks; public tasks 99/100 and 100/100.</li><li><b>Three uses</b>: inside the submission, as referee, as demo recorder.</li></ul></div>
+<div class="frame" style="left:1062px;top:112px;width:280px;height:340px"><h2>Synthetic data</h2><div class="lead">Where does training data come from?</div><ul><li>Expert episodes recorded in the organisers' dataset format: 3 cameras, state, actions, goal views.</li><li>Vato: 4 datasets, <b>2,934 episodes</b>, 52 tasks, wide variation.</li><li>Eren: <b>about 10,000 demos</b> on 101 tasks; 70% wide profile, clutter, 15% recovery starts.</li><li>Aymeric: <b>1,085 photoreal episodes</b>, 272k frames, 388 lighting settings.</li><li>Dan: 5 variants of the 90 real episodes (people painted out, lighting, camera).</li></ul></div>
+<div class="frame" style="left:1356px;top:112px;width:298px;height:340px"><h2>Learned-policy bets</h2><div class="lead">Can a network learn it end to end? Not in 24 hours.</div><ul><li>SmolVLA, pi0.5, FLUX 3 Action, ACT.</li><li>Eren: <b>67 launches</b> (45 SmolVLA, 22 pi0.5). On sim data: 0 of 144, nothing held.</li><li>Dan: FLUX full fine-tune, 7B weights: tray <b>2 of 4</b>, fixture 0 of 4.</li><li>Aymeric: pi0.5 full fine-tune, 4 H100s, 3 h 48 min: tray <b>3 of 8</b>, fixture 0 of 4.</li><li>Lead: SmolVLA on the 90 real episodes: score 0.</li><li>Meanwhile the scripted policy was judged at <b>94.87</b>. No learned policy shipped.</li></ul></div>
+<div class="frame" style="left:30px;top:728px;width:300px;height:428px"><h2>Solid visualization</h2><div class="lead">Is this a photo of the room? <b>No: a 3D render.</b></div><img src="img/viewer_still.jpg" style="width:100%;height:170px;object-fit:cover"><ul><li><b>Photoreal renderer in the browser</b> (WebGPU path tracer); MuJoCo stays the truth for poses, the room comes from LiDAR scans.</li><li>London sun, clouds, rain, lamps, sensor noise: every knob randomisable.</li><li><b>huggingface.co/datasets/ DAVE-realityhack/photoreal-sim-v1</b></li></ul></div>
+<div class="frame" style="left:344px;top:728px;width:330px;height:428px"><h2>Solid simulation: ultisim</h2><div class="lead">We built from scratch, in Rust, a simulator that mogs MuJoCo and Isaac Sim</div><img src="img/ultibench_effort_curve.png" style="width:100%;border:0"><p style="margin:6px 0 0;text-align:center"><b>github.com/aymeric-roucher/ultisim</b></p></div>
+<div class="frame" style="left:688px;top:728px;width:420px;height:428px"><h2>The policy</h2><div class="lead">MoS: Mixture of Stuff. <i style="color:#6b6a65">No single model, each part does what it is good at.</i></div><div class="pipe"><div><b>1 Segment</b>U-Net, 11 classes</div><div><b>2 Geometry</b>masks to 3D poses</div><div><b>3 Twin</b>MuJoCo, perceived scene</div><div><b>4 Expert</b>plans and checks</div><div><b>5 Replay</b>16-action chunks</div></div><ul><li><b>Task reading</b>: rule-based parser; the goal image settles what words leave open (hidden tasks).</li><li><b>Learned correction</b>: a small CNN nudges poses by under 5 mm, only when confident.</li><li><b>Recovery table</b>, 7 failure types with ordered fixes:<div class="chips"><span>grasp on air</span><span>diverged</span><span>part missing</span><span>no progress</span><span>plan failed</span><span>conflict</span><span>idle</span></div></li><li><b>Switches</b>: every optional behaviour sits behind a flag, ablated one at a time.</li><li>Plans are re-timed faster only if they still succeed in the twin.</li></ul></div>
+<div class="frame" style="left:1122px;top:728px;width:270px;height:428px"><h2>Real-arm readiness</h2><div class="lead">Will it survive the real arm?</div><ul><li>Wrist camera calibrated on real frames: part error +16.1 / +8.0 mm to <b>-0.6 / +1.5 mm</b>.</li><li>False parts per real frame: 6.9 to <b>0.3</b>.</li><li>Real arm detected from the gripper: it starts at 0.80 in 89 of 90 real episodes (1.0 in sim).</li><li>One frame of picture delay: fixture task 7 of 8 to 1 of 8; fixed back to 5 or 6 of 8.</li><li>Replay of real episodes: M30 nut misread 6 of 9, fixed 9 of 9; phantom bolts 33 of 90 to 0.</li><li>Fixture 21 mm off nominal: 0 of 8 to <b>6 of 8</b>.</li></ul></div>
+<div class="frame" style="left:1406px;top:728px;width:248px;height:428px"><h2>The leaderboard</h2><div class="lead">14.8 to 97.6 in 24 hours</div><svg id="lb" viewBox="0 0 364 215" style="width:100%"></svg><table id="top"></table></div>
+<svg id="lines"></svg>
+<div class="node " id="n-comms" style="left:30px;top:568px"><b>Communication<small>Discord for humans and agents</small></b></div>
+<div class="node " id="n-eval" style="left:290px;top:478px"><b>Solid evaluation<small>predict the judges</small></b></div>
+<div class="node " id="n-viz" style="left:290px;top:656px"><b>Solid visualization<small>a photoreal twin of the room</small></b></div>
+<div class="node " id="n-sim" style="left:530px;top:656px"><b>Solid simulation<small>ultisim against MuJoCo</small></b></div>
+<div class="node " id="n-exp" style="left:530px;top:478px"><b>Scripted expert<small>plans every task</small></b></div>
+<div class="node " id="n-syn" style="left:780px;top:478px"><b>Synthetic data<small>expert demos at scale</small></b></div>
+<div class="node dead" id="n-bets" style="left:1030px;top:478px"><b>Learned policies<small>dead end</small></b></div>
+<div class="node " id="n-pol" style="left:780px;top:656px"><b>The policy<small>MoS: Mixture of Stuff</small></b></div>
+<div class="node " id="n-real" style="left:1030px;top:656px"><b>Real-arm readiness<small>calibrated on real frames</small></b></div>
+<div class="node " id="n-lb" style="left:1420px;top:568px"><b>The leaderboard<small>rank 2 of 21</small></b></div>
+<div class="foot"><span>Thank you to the organizers and to the competing teams: it was a super fun and challenging time!</span><span>Score = 70 + precision x (5 + 10 x log2(60 s / time)); hidden tasks count 1.5 times</span></div>
+<script src="data.js"></script>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const S = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+const box = (id) => { const e = document.getElementById(id); return { l: e.offsetLeft, t: e.offsetTop, r: e.offsetLeft + e.offsetWidth, b: e.offsetTop + e.offsetHeight, my: e.offsetTop + e.offsetHeight / 2 }; };
+const L = document.getElementById('lines');
+// tree connectors
+for (const [a, b] of [['n-comms', 'n-eval'], ['n-comms', 'n-viz'], ['n-viz', 'n-sim'], ['n-eval', 'n-exp'], ['n-sim', 'n-exp'], ['n-exp', 'n-syn'], ['n-syn', 'n-bets'], ['n-exp', 'n-pol'], ['n-pol', 'n-real'], ['n-real', 'n-lb'], ['n-pol', 'n-lb']]) {
+  const A = box(a), B = box(b);
+  if (Math.abs((A.l + A.r) - (B.l + B.r)) < 4) { const x = (A.l + A.r) / 2; S('path', { d: `M${x},${Math.min(A.b, B.b)} V${Math.max(A.t, B.t)}`, fill: 'none', stroke: '#55534e', 'stroke-width': 2 }, L); continue; }
+  const xm = B.l - 22;
+  S('path', { d: `M${A.r},${A.my} H${xm} V${B.my} H${B.l}`, fill: 'none', stroke: '#55534e', 'stroke-width': 2 }, L);
+}
+const frames = [...document.querySelectorAll('.frame')];
+const COL = [['#3d6fc4', '#e3ebf8'], ['#c2583a', '#f8e6df'], ['#8a6a2f', '#f3ead8'], ['#3f8a5c', '#e1f0e6'], ['#7d7b74', '#ebe9e2'], ['#7a5bb5', '#ebe5f6'], ['#2f7d4f', '#e1f0e6'], ['#b07a1c', '#f6ecd6'], ['#b0487a', '#f6e3ec'], ['#2b8a94', '#dff0f1']];
+frames.forEach((f, i) => { f.style.setProperty('--c', COL[i][0]); f.style.setProperty('--t', COL[i][1]); });
+frames[4].classList.add('dead');
+[['n-comms', 0, 1], ['n-eval', 1, 1], ['n-exp', 2, 1], ['n-syn', 3, 1], ['n-bets', 4, 1], ['n-viz', 5, 0], ['n-sim', 6, 0], ['n-pol', 7, 0], ['n-real', 8, 0], ['n-lb', 9, 0]].forEach(([n, fi, up]) => {
+  document.getElementById(n).style.borderColor = COL[fi][0]; document.getElementById(n).style.background = COL[fi][1];
+  const N = box(n), f = frames[fi], F = { l: f.offsetLeft, r: f.offsetLeft + f.offsetWidth, t: f.offsetTop, b: f.offsetTop + f.offsetHeight };
+  const ny = up ? N.t : N.b, fy = up ? F.b : F.t;
+  S('polygon', { points: `${N.l + 20},${ny} ${N.r - 20},${ny} ${F.r},${fy} ${F.l},${fy}`, fill: COL[fi][0], 'fill-opacity': 0.1 }, L);
+  for (const [x1, x2] of [[N.l + 20, F.l], [N.r - 20, F.r]]) S('line', { x1, y1: ny, x2, y2: fy, stroke: COL[fi][0], 'stroke-width': 1.8, 'stroke-dasharray': '6 5' }, L);
+});
+// discord
+const D = DATA.discord, dc = document.getElementById('disc'), n = D.agents.length, mx = Math.max(...D.agents.map((a, i) => a + D.humans[i]));
+D.agents.forEach((a, i) => { const bw = 350 / n, h = D.humans[i];
+  S('rect', { x: i * bw + 1, y: 76 - a / mx * 72, width: bw - 2, height: a / mx * 72, fill: '#3d6fc4' }, dc);
+  S('rect', { x: i * bw + 1, y: 76 - (a + h) / mx * 72, width: bw - 2, height: h / mx * 72, fill: '#d2694b' }, dc);
+  if (i % 6 === 2) S('text', { x: i * bw, y: 87, 'font-size': 8 }, dc).textContent = `${i < 14 ? 'Sat' : 'Sun'} ${(10 + i) % 24}h`; });
+
+const hs = D.humans.reduce((a, b) => a + b, 0); k1.textContent = D.total.toLocaleString('en'); k2.textContent = (D.total - hs).toLocaleString('en'); k3.textContent = hs; pct.textContent = Math.round((D.total - hs) / D.total * 100) + '%';
+// eval
+const ev = document.getElementById('ev'), X = (v) => 30 + (v - 80) / 19 * 195, Y = (v) => 212 - (v - 80) / 19 * 200, E = Object.entries(DATA.eval);
+for (let v = 80; v <= 96; v += 4) { S('text', { x: X(v), y: 226, 'font-size': 9, 'text-anchor': 'middle' }, ev).textContent = v; S('text', { x: 26, y: Y(v) + 3, 'font-size': 9, 'text-anchor': 'end' }, ev).textContent = v; S('line', { x1: X(v), x2: X(v), y1: Y(80), y2: Y(99), stroke: '#0001' }, ev); S('line', { x1: X(80), x2: X(99), y1: Y(v), y2: Y(v), stroke: '#0001' }, ev); }
+S('line', { x1: X(80), y1: Y(80), x2: X(99), y2: Y(99), stroke: '#6b6a65', 'stroke-dasharray': '4 3' }, ev);
+E.forEach(([b, [bf, af, j]]) => { S('line', { x1: X(bf), x2: X(af), y1: Y(j), y2: Y(j), stroke: '#d2694b', 'stroke-opacity': .5 }, ev); S('circle', { cx: X(bf), cy: Y(j), r: 3.5, fill: 'none', stroke: '#d2694b', 'stroke-width': 1.5 }, ev); S('circle', { cx: X(af), cy: Y(j), r: 4.5, fill: '#3d6fc4' }, ev); });
+{ const F = DATA.forecast, red = '#d11f1f'; S('circle', { cx: X(F.pred), cy: Y(F.judged), r: 5.5, fill: red }, ev); S('text', { x: X(F.pred) - 9, y: Y(F.judged) + 2, 'font-size': 8.5, 'text-anchor': 'end', style: 'fill:#d11f1f' }, ev).textContent = `forecast ${F.pred}`; S('text', { x: X(F.pred) - 9, y: Y(F.judged) + 12, 'font-size': 8.5, 'text-anchor': 'end', style: 'fill:#d11f1f' }, ev).textContent = `judged ${F.judged}, error 0.00`; }
+S('text', { x: 131, y: 238, 'font-size': 9.5, 'text-anchor': 'middle' }, ev).textContent = 'ours (ring: raw, dot: calibrated)';
+S('text', { x: 8, y: 110, 'font-size': 9.5, 'text-anchor': 'middle', transform: 'rotate(-90 8 110)' }, ev).textContent = 'judged total';
+const gap = (k) => (E.reduce((a, [, e]) => a + Math.abs(e[k] - e[2]), 0) / E.length).toFixed(2);
+// leaderboard: DAVE score over time + final top table
+const R = DATA.race, last = R[R.length - 1].s, rank = Object.entries(last).sort((a, b) => b[1] - a[1]);
+const me = rank.findIndex(([t]) => t === 'DAVE');
+final.textContent = last.DAVE.toFixed(2); finalsub.textContent = `points in simulation, rank ${me + 1} of ${rank.length}`;
+const lb = document.getElementById('lb'), t0 = Date.parse(R[0].t), t1 = Date.parse(R[R.length - 1].t), TX = (t) => 28 + (Date.parse(t) - t0) / (t1 - t0) * 330, SY = (v) => 195 - v / 100 * 185;
+for (let v = 0; v <= 100; v += 25) { S('line', { x1: 28, x2: 358, y1: SY(v), y2: SY(v), stroke: '#0001' }, lb); S('text', { x: 24, y: SY(v) + 3, 'font-size': 9, 'text-anchor': 'end' }, lb).textContent = v; }
+for (const h of [12, 18, 24, 30, 36]) { const t = new Date(Date.parse('2026-11-28T00:00:00Z') + h * 3600e3).toISOString(); S('text', { x: TX(t), y: 208, 'font-size': 9, 'text-anchor': 'middle' }, lb).textContent = `${h < 24 ? 'Sat' : 'Sun'} ${h % 24}h`; }
+const others = [...new Set(R.flatMap((f) => Object.keys(f.s)))].filter((t) => t !== 'DAVE');
+for (const t of others) S('polyline', { points: R.filter((f) => f.s[t] !== undefined).map((f) => `${TX(f.t).toFixed(1)},${SY(f.s[t]).toFixed(1)}`).join(' '), fill: 'none', stroke: '#6b6a65', 'stroke-opacity': .3, 'stroke-width': 1 }, lb);
+S('polyline', { points: R.map((f) => `${TX(f.t).toFixed(1)},${SY(f.s.DAVE).toFixed(1)}`).join(' '), fill: 'none', stroke: '#d2694b', 'stroke-width': 3, 'stroke-linejoin': 'round' }, lb);
+S('text', { x: 150, y: 150, 'font-size': 10 }, lb).textContent = 'DAVE in coral, other teams in grey';
+document.getElementById('top').innerHTML = '<tr><th>rank</th><th>team</th><th>score</th></tr>' + rank.slice(0, 5).map(([t, v], i) => `<tr><td>${i + 1}</td><td ${t === 'DAVE' ? 'class="w"' : ''}>${t}</td><td ${t === 'DAVE' ? 'class="w"' : ''}>${v.toFixed(2)}</td></tr>`).join('');
+</script></body></html>
