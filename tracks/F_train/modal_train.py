@@ -67,7 +67,7 @@ DROP = "action.target,action.delta,action.clean,observation.task_id"
 
 def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str,
                   p_goal: float, p_text: float, aug: bool, action_key: str = "action.clean", relative: str = "off",
-                  gpus: int = 1, episodes: str = "", no_goal: bool = False):
+                  gpus: int = 1, episodes: str = "", no_goal: bool = False, init: str = ""):
     """lerobot-train 0.7.0 inside the judged image. data: a dataset folder under /vol or /simvol.
 
     action_key: which dataset column the policy learns as "action". Track B's "action.clean" is the expert's
@@ -104,6 +104,9 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
     out = f"/vol/runs/{run}"
     if Path(out).exists():
         out += "_" + time.strftime("%H%M%S")
+    if init:  # continue from one of our checkpoints (a pretrained_model folder on the volume)
+        shutil.copytree(init, "/tmp/init", dirs_exist_ok=True)
+        base = "/tmp/init"
     info = json.loads((Path(root) / "meta" / "info.json").read_text())
     drop = [x for x in DROP.split(",") if x in info["features"] and x != action_key]
     rename = []
@@ -165,33 +168,37 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
               timeout=12 * 3600)
 def train07_h100(data: str, run: str, policy: str = "smolvla", steps: int = 200, batch: int = 64, workers: int = 12,
                  extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True,
-                 action_key: str = "action.clean", relative: str = "off", episodes: str = "", no_goal: bool = False):
+                 action_key: str = "action.clean", relative: str = "off", episodes: str = "", no_goal: bool = False,
+                 init: str = ""):
     return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
-                         1, episodes, no_goal)
+                         1, episodes, no_goal, init)
 
 
 @app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu="H100:2", cpu=24,
               memory=131072, secrets=[HF], timeout=12 * 3600)
 def train07_x2(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
-               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
+               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool,
+               init: str = ""):
     return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
-                         2, episodes, no_goal)
+                         2, episodes, no_goal, init)
 
 
 @app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu="H100:4", cpu=48,
               memory=262144, secrets=[HF], timeout=12 * 3600)
 def train07_x4(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
-               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
+               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool,
+               init: str = ""):
     return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
-                         4, episodes, no_goal)
+                         4, episodes, no_goal, init)
 
 
 @app.function(image=judged_train, volumes={"/vol": VOL, "/simvol": SIMVOL}, gpu="H100:8", cpu=64,
               memory=262144, secrets=[HF], timeout=12 * 3600)
 def train07_x8(data: str, run: str, policy: str, steps: int, batch: int, workers: int, extra: str, p_goal: float,
-               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool):
+               p_text: float, aug: bool, action_key: str, relative: str, episodes: str, no_goal: bool,
+               init: str = ""):
     return _train07_impl(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
-                         8, episodes, no_goal)
+                         8, episodes, no_goal, init)
 
 
 MULTI = {2: train07_x2, 4: train07_x4, 8: train07_x8}  # H100s in one container (Modal allows at most 8)
@@ -201,12 +208,12 @@ MULTI = {2: train07_x2, 4: train07_x4, 8: train07_x8}  # H100s in one container 
 def train07(data: str, run: str, policy: str = "smolvla", steps: int = 200, batch: int = 64, workers: int = 12,
             extra: str = "", p_goal: float = 0.2, p_text: float = 0.15, aug: bool = True,
             action_key: str = "action.clean", relative: str = "off", gpus: int = 1, episodes: str = "",
-            no_goal: bool = False):
+            no_goal: bool = False, init: str = ""):
     import json
 
     fn = train07_h100 if gpus == 1 else MULTI[gpus]
     r = fn.remote(data, run, policy, steps, batch, workers, extra, p_goal, p_text, aug, action_key, relative,
-                  episodes, no_goal)
+                  episodes, no_goal, init)
     (HERE / "outputs").mkdir(exist_ok=True)
     (HERE / "outputs" / f"{run}_summary.json").write_text(json.dumps(r, indent=1))
 
@@ -318,10 +325,10 @@ def probe_loader(data: str = "eren_t1k", episodes: str = "cyan_episodes.json", n
             ds[k]
         except Exception as e:  # noqa: BLE001 - a probe: every failure is recorded and reported
             fails.append({"row": k, "episode": ep, "frame": frame, "length": lengths[ep], "error": repr(e)[:160]})
-    if chosen:  # the same list without the episodes that have an unreadable frame
-        bad = {f["episode"] for f in fails}
-        (root / "meta" / episodes.replace(".json", "_ok.json")).write_text(json.dumps([e for e in chosen if e not in bad]))
-        VOL.commit()
+    bad = {f["episode"] for f in fails}  # the same list without the episodes that have an unreadable frame
+    keep = [e for e in (chosen or range(ds.meta.total_episodes)) if e not in bad]
+    (root / "meta" / (episodes.replace(".json", "_ok.json") if episodes else "all_episodes_ok.json")).write_text(json.dumps(keep))
+    VOL.commit()
     res = {"rows": len(ds), "episodes": ds.num_episodes, "tried": len(ends) + min(n, len(ds)), "failed": len(fails),
            "fails": fails[:12], "from_end": sorted({f["length"] - 1 - f["frame"] for f in fails})[:12]}
     print(json.dumps(res))

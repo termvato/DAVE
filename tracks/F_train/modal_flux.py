@@ -81,7 +81,11 @@ def _train(run: str, data: str, episodes: str, steps: int, batch: int, workers: 
            f"--batch_size={batch}", f"--num_workers={workers}", "--log_freq=20", *extra.split()]
     if resume:  # carry on from the run's latest checkpoint (weights, optimizer, EMA, step count); settings as saved
         last = max(q for q in Path(out, "checkpoints").iterdir() if q.name.isdigit())
-        cmd = [*head, "/f/flux_train.py", f"--config_path={last}/pretrained_model/train_config.json", "--resume=true"]
+        # the dataset may differ from the first leg (same format, e.g. the photoreal renders): its episode list
+        # replaces the saved one
+        keep = json.loads((root / "meta" / episodes).read_text()) if episodes else list(range(info["total_episodes"]))
+        cmd = [*head, "/f/flux_train.py", f"--config_path={last}/pretrained_model/train_config.json", "--resume=true",
+               f"--dataset.episodes={json.dumps(keep).replace(' ', '')}"]
     print("::", " ".join(cmd), flush=True)
     t1 = time.time()
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
