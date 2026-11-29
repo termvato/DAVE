@@ -58,6 +58,15 @@
    "label": "Reading delay (steps of 50 ms)",
    "basis": "estimate: camera capture plus transport takes 30 to 80 ms on a real cell; not in the realistic preset for now (the judged simulator has none)"
   },
+  "image_delay": {
+   "sd": 1,
+   "max": 3,
+   "where": "wire",
+   "scaled": false,
+   "draws": false,
+   "label": "Picture delay behind the joint readings (steps of 50 ms)",
+   "basis": "measured by Aymeric's photoreal session on the real recordings: the pictures lag the joint state by one 20 Hz frame (issue #50). The joints stay current, only the three pictures are older. Not in any preset: the judged simulator has none"
+  },
   "real_grip": {
    "sd": 0.1494,
    "max": 0.1494,

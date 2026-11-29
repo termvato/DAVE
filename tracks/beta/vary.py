@@ -96,6 +96,7 @@ class Wire:
         self.prev = np.zeros(6)
         self.gains = {c: 1.0 + self.cfg.get("gain", 0.0) * self.rng.standard_normal() for c in CAMS}
         self.line: list[tuple[dict, dict]] = []
+        self.pics: list[dict] = []           # image_delay: the pictures of the last steps
         self.grip_cmd: float | None = None   # real_grip: the last commanded gripper value
         self.grip_seen: float | None = None  # real_grip: the engine's reading in the previous observation
         self.grip_cmds: list[float] = []     # real_grip_rate: the gripper command of every step of the last chunk
@@ -172,6 +173,9 @@ class Wire:
         cfg = self.cfg
         if cfg.get("real_grip"):
             self._real_grip(obs)
+        if cfg.get("image_delay"):  # the pictures are this many steps older than the joint readings
+            self.pics = (self.pics + [obs["images"]])[-(int(cfg["image_delay"]) + 1):]
+            obs["images"] = dict(self.pics[0])
         if cfg.get("delay"):  # the policy reads the cameras and joints of `delay` steps ago
             self.line = (self.line + [(obs["images"], obs["proprio"])])[-(int(cfg["delay"]) + 1):]
             obs["images"], obs["proprio"] = dict(self.line[0][0]), dict(self.line[0][1])
