@@ -127,7 +127,9 @@ def _train07_impl(data: str, run: str, policy: str, steps: int, batch: int, work
     if relative == "native":
         cmd += ["--policy.use_relative_actions=true"]
     if policy == "pi05":
-        cmd += ["--policy.dtype=float32", "--accelerator.mixed_precision=bf16", "--policy.gradient_checkpointing=true",
+        # bfloat16 weights (vision path stays float32 inside LeRobot): with float32, the 4.1 billion weights plus
+        # their gradients and the two Adam buffers take 66 of the card's 80 GB and the run dies in the optimizer.
+        cmd += ["--policy.dtype=bfloat16", "--accelerator.mixed_precision=bf16", "--policy.gradient_checkpointing=true",
                 "--policy.compile_model=false", "--policy.text_tokenizer_name=/paligemma_tok"]
     cmd += [x for x in extra.split() if x]
     print("::", " ".join(cmd), flush=True)
