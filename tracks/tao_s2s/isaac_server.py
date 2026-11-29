@@ -92,7 +92,10 @@ class World:
                 UsdShade.Material.Define(st, path)
                 m = UsdPhysics.MaterialAPI.Apply(st.GetPrimAtPath(path))
                 m.CreateStaticFrictionAttr(mu); m.CreateDynamicFrictionAttr(mu); m.CreateRestitutionAttr(0.0)
-                PhysxSchema.PhysxMaterialAPI.Apply(st.GetPrimAtPath(path)).CreateFrictionCombineModeAttr("max")
+                # "min": the pad-part pair then runs at the pad's 0.70, as in MuJoCo where the pads have priority=1
+                # (Dan's agents, #50). Cost: part-table and part-fixture pairs take the lower value, MuJoCo the higher.
+                PhysxSchema.PhysxMaterialAPI.Apply(st.GetPrimAtPath(path)).CreateFrictionCombineModeAttr(
+                    os.environ.get("COSIM_FRICTION_COMBINE", "min"))
                 mats[mu] = UsdShade.Material(st.GetPrimAtPath(path))
             return mats[mu]
 

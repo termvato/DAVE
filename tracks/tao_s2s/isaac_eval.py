@@ -68,6 +68,8 @@ image = (
     .add_local_dir(PHOTO / "measured", "/photoreal/measured", copy=True)
     .add_local_dir(PHOTO / "web", "/photoreal/web", copy=True,
                    ignore=["node_modules", "out", "**/*.ply", "assets/scene_loop_*", "assets/scene/states_*"])
+    # the page reads assets/scene/table_tape.json (project_table.py output, gitignored); the committed layout instead
+    .add_local_file(PHOTO / "measured" / "table_tape.json", "/photoreal/web/assets/scene/table_tape.json", copy=True)
     .add_local_file(PHOTO / "closed_loop.py", "/photoreal/closed_loop.py", copy=True)
     .add_local_file(PHOTO / "export_scene.py", "/photoreal/export_scene.py", copy=True)
     .add_local_dir(SCR / "sub29", "/sub", copy=True, ignore=[".git"])
