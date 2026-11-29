@@ -1,0 +1,29 @@
+{"decision_observation_frame": null, "wall_s": 10.50577, "message": "[policy] twin ready in 0.1s"}
+{"decision_observation_frame": null, "wall_s": 10.50587, "message": "[policy] loaded in 1.5s (device cuda)"}
+{"decision_observation_frame": 0, "wall_s": 11.86813, "message": "[fix] task bolt_to_tray rep 1: history [], rungs that finished a rep []"}
+{"decision_observation_frame": 0, "wall_s": 11.88001, "message": "[perc] instruction: 'Set the bolt down in the tray.' -> [('bolt', None, 'tray')]"}
+{"decision_observation_frame": 0, "wall_s": 11.89296, "message": "[perc] colour gate: fixture cyan 1.00 parts grey 0.96 -> plain segmenter"}
+{"decision_observation_frame": 0, "wall_s": 11.99824, "message": "[perc] first survey sees every named part: second survey skipped"}
+{"decision_observation_frame": 0, "wall_s": 11.99831, "message": "[perc] home view: fixture iou 0.984, enough: no survey trip"}
+{"decision_observation_frame": 0, "wall_s": 12.27919, "message": "[lc] fixture survey: [0.5598, 0.0186, -1.3395] -> [0.5593, 0.0187, -1.3395] {'n': 6, 'rms_mm': 0.095, 'sigma_mm': 0.083, 'shift_mm': 0.51, 'dyaw_deg': 0.0, 'ok': True, 'strong': True}"}
+{"decision_observation_frame": 0, "wall_s": 12.27952, "message": "[perc] fixture [ 0.5593  0.0187 -1.3395] iou 0.984"}
+{"decision_observation_frame": 0, "wall_s": 12.28656, "message": "[perc] first survey sees every named part: second survey skipped"}
+{"decision_observation_frame": 0, "wall_s": 12.41496, "message": "[side] left camera calibrated on the fixture (plain net): iou 0.749 -> 0.895 shift 8 mm"}
+{"decision_observation_frame": 0, "wall_s": 12.48063, "message": "[side] right camera calibrated on the fixture (plain net): iou 0.697 -> 0.935 shift 3 mm"}
+{"decision_observation_frame": 0, "wall_s": 12.55084, "message": "[goalside] residual [('left', 'missing', 797, [0.594, 0.109], True), ('right', 'extra', 909, [0.551, -0.182], False)]"}
+{"decision_observation_frame": 0, "wall_s": 12.55098, "message": "[goalside] {'bolt_m30x100': 'move'}"}
+{"decision_observation_frame": 0, "wall_s": 12.55102, "message": "[perc] parts [('bolt_m30x100', [0.518, -0.167, -0.124], 'leaning')]"}
+{"decision_observation_frame": 0, "wall_s": 12.55323, "message": "[mv2] side size bolt_m30x100 (bolt_m30x100, leaning):  -> None"}
+{"decision_observation_frame": 0, "wall_s": 12.74845, "message": "[perc] goal view seats ['tray']"}
+{"decision_observation_frame": 0, "wall_s": 12.74863, "message": "[perc] goals [('bolt_m30x100', 'tray')]"}
+{"decision_observation_frame": 0, "wall_s": 14.55815, "message": "[agent] lookyaw plan flip None: 74 steps, success True, checkpoint None, err None, stand False"}
+{"decision_observation_frame": 0, "wall_s": 14.55826, "message": "[agent] lookyaw bolt_m30x100: grasp wrist-3 1.78 (now 0.62, 1.8s)"}
+{"decision_observation_frame": 0, "wall_s": 14.57639, "message": "[perc] lookyaw close view of bolt_m30x100: wrist 3 0.38 -> kept (aim 1.78)"}
+{"decision_observation_frame": 0, "wall_s": 14.57764, "message": "[policy] step 0 act 2.71s"}
+{"decision_observation_frame": 33, "wall_s": 14.68698, "message": "[perc] refine bolt head width 54.4 mm -> bolt_m30x100"}
+{"decision_observation_frame": 33, "wall_s": 14.6892, "message": "[perc] refine bolt_m30x100: inst bolt_m30x100 px 3345 at [320.0, 184.0] cam [0.532, -0.163, 0.177]"}
+{"decision_observation_frame": 33, "wall_s": 14.68924, "message": "[perc] refine bolt_m30x100: [0.518, -0.167, -0.124] -> [0.522, -0.166, -0.124] pose leaning"}
+{"decision_observation_frame": 33, "wall_s": 17.19354, "message": "[agent] twin plan [('bolt_m30x100', 'tray')]: 86 steps, success True, err None, 2.5s, force 7 N"}
+{"decision_observation_frame": 33, "wall_s": 17.68068, "message": "[agent] robustness: plan holds in 3/3 perturbed twins; chosen 3/3 (0.5s)"}
+{"decision_observation_frame": 33, "wall_s": 25.21192, "message": "[agent] retime: no faster plan held (0.0s)"}
+{"decision_observation_frame": 33, "wall_s": 25.38004, "message": "[policy] step 33 act 10.70s"}

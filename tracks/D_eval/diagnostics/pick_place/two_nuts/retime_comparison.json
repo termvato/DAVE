@@ -1,0 +1,138 @@
+{
+  "h2_primary": {
+    "seed": 1604906820,
+    "policy": "b029e8700837d2ba0c1515e8c855fafaf4749e9c",
+    "effective_retime_at_frame_74": "1",
+    "evidence": "accepted retiming in selected plan",
+    "result": {
+      "task": "hd_two_nuts",
+      "seed": 1604906820,
+      "success": true,
+      "score": 95.24247546246677,
+      "steps": 295,
+      "quality": 1.0,
+      "quality_limit": null,
+      "end_reason": null,
+      "failure_code": null,
+      "clamps": {},
+      "held": {},
+      "act": {
+        "calls": 54,
+        "total_s": 11.191,
+        "p50_ms": 3.3,
+        "p95_ms": 374.0
+      },
+      "safety_peaks": {
+        "tcp_force_n": 3.763052050535143,
+        "momentum_kg_m_s": 5.115400206020695,
+        "power_w": 39.22896708127092
+      }
+    },
+    "peak_call_frame": 74,
+    "peak_call_seconds": 9.93928081,
+    "peak_call_logs": [
+      {
+        "seconds_after_request": 0.048038,
+        "message": "[r2c] nut_m30 nut_m30 heur on_edge -> on_edge iou 0.9496 [0.7755, -0.1974, -0.164] -> [0.7754, -0.1979, -0.164] on_edge:0.950"
+      },
+      {
+        "seconds_after_request": 0.059135,
+        "message": "[lc] nut_m30 nut_m30 close: {'sigma_mm': 0.079, 'shift_mm': 0.2, 'pose': 1, 'pose_p': 1.0, 'exp': 1, 'ok': True, 'dyaw_deg': None, 'yaw_ok': True}"
+      },
+      {
+        "seconds_after_request": 0.059312,
+        "message": "[perc] refine nut_m30: inst nut_m30 px 1232 at [305.0, 186.0] cam [0.783, -0.214, 0.173]"
+      },
+      {
+        "seconds_after_request": 0.059387,
+        "message": "[perc] refine nut_m30: [0.776, -0.198, -0.164] -> [0.775, -0.198, -0.164] pose None"
+      },
+      {
+        "seconds_after_request": 1.514377,
+        "message": "[agent] twin plan [('nut_m36', 'hex_m36'), ('nut_m30', 'hex_m30')]: 236 steps, success True, err None, 0.7s, force 3 N"
+      },
+      {
+        "seconds_after_request": 3.179041,
+        "message": "[agent] robustness: plan holds in 3/3 perturbed twins; chosen 3/3 (1.7s)"
+      },
+      {
+        "seconds_after_request": 8.89012,
+        "message": "[agent] retime level 1: 236 -> 221 steps (peak flange 0.50 m/s, final shift 0.34 mm, force 4 N, holds 3/3, 3.7s)"
+      },
+      {
+        "seconds_after_request": 9.938311,
+        "message": "[agent] retarget [('nut_m36', [0.78, -0.23]), ('nut_m30', [0.5, -0.05])]: twin residual max 0.81 -> 0.03 mm, kept (1.0s)"
+      },
+      {
+        "seconds_after_request": 9.939318,
+        "message": "[policy] step 74 act 9.94s"
+      }
+    ]
+  },
+  "h2_no_retime": {
+    "seed": 1604906820,
+    "policy": "b029e8700837d2ba0c1515e8c855fafaf4749e9c",
+    "effective_retime_at_frame_74": "0",
+    "evidence": "RCP_RETIME=0 logged at every scored request",
+    "result": {
+      "task": "hd_two_nuts",
+      "seed": 1604906820,
+      "success": true,
+      "score": 94.52694285221644,
+      "steps": 310,
+      "quality": 1.0,
+      "quality_limit": null,
+      "end_reason": null,
+      "failure_code": null,
+      "clamps": {},
+      "held": {},
+      "act": {
+        "calls": 57,
+        "total_s": 7.807,
+        "p50_ms": 3.3,
+        "p95_ms": 377.1
+      },
+      "safety_peaks": {
+        "tcp_force_n": 3.3764517206338325,
+        "momentum_kg_m_s": 5.115400206020695,
+        "power_w": 39.406895358365134
+      }
+    },
+    "peak_call_frame": 74,
+    "peak_call_seconds": 6.551851810999999,
+    "peak_call_logs": [
+      {
+        "seconds_after_request": 0.048679,
+        "message": "[r2c] nut_m30 nut_m30 heur on_edge -> on_edge iou 0.9496 [0.7755, -0.1974, -0.164] -> [0.7754, -0.1979, -0.164] on_edge:0.950"
+      },
+      {
+        "seconds_after_request": 0.060139,
+        "message": "[lc] nut_m30 nut_m30 close: {'sigma_mm': 0.079, 'shift_mm': 0.2, 'pose': 1, 'pose_p': 1.0, 'exp': 1, 'ok': True, 'dyaw_deg': None, 'yaw_ok': True}"
+      },
+      {
+        "seconds_after_request": 0.060345,
+        "message": "[perc] refine nut_m30: inst nut_m30 px 1232 at [305.0, 186.0] cam [0.783, -0.214, 0.173]"
+      },
+      {
+        "seconds_after_request": 0.060424,
+        "message": "[perc] refine nut_m30: [0.776, -0.198, -0.164] -> [0.775, -0.198, -0.164] pose None"
+      },
+      {
+        "seconds_after_request": 1.579264,
+        "message": "[agent] twin plan [('nut_m36', 'hex_m36'), ('nut_m30', 'hex_m30')]: 236 steps, success True, err None, 0.8s, force 3 N"
+      },
+      {
+        "seconds_after_request": 3.321638,
+        "message": "[agent] robustness: plan holds in 3/3 perturbed twins; chosen 3/3 (1.7s)"
+      },
+      {
+        "seconds_after_request": 6.550906,
+        "message": "[agent] retarget [('nut_m36', [0.68, -0.17])]: twin residual max 0.70 -> 0.19 mm, kept (1.2s)"
+      },
+      {
+        "seconds_after_request": 6.551889,
+        "message": "[policy] step 74 act 6.55s"
+      }
+    ]
+  }
+}

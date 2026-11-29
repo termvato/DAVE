@@ -1,0 +1,20 @@
+{
+  "policy_sha": "b029e8700837d2ba0c1515e8c855fafaf4749e9c",
+  "weights_sha": "d4930d3ae0ba8c452779846079ec851642443f2b",
+  "engine": "policy's bundled rc_engine",
+  "mujoco": "4.0.1",
+  "task": "bolt_to_tray",
+  "seed": 0,
+  "instruction": "Set the bolt down in the tray.",
+  "policy_compute_s": 13.420684830999999,
+  "success": true,
+  "score": 108.9592867633114,
+  "steps": 114,
+  "precision": 1.0,
+  "precision_limit": null,
+  "fps": 20,
+  "timebase": "frame 0 is reset. Row f describes action f-1 to f.",
+  "press_kinds": "bolt_m16x50",
+  "device": "NVIDIA A10G",
+  "warmup": "cold; single in-process episode"
+}

@@ -1,0 +1,13 @@
+episode,source,frame,phase,seat,visible_occupied,survey_occupied,verify_return,verify_used_image,fixture_x_m,fixture_y_m,seat_x_px,seat_y_px,model,tcp_error_mm,rotation_error_deg,part_mask_fraction_in_bore
+45,bolt_to_tray/ep_20261128_085139.json,20,empty_plus_20,bore_m24,0,0,0,1,0.573,0.007,311.37,107.49,robust,250.2,23.5,0.0
+45,bolt_to_tray/ep_20261128_085139.json,242,end_minus_20,bore_m24,1,0,0,1,0.573,0.007,409.22,134.33,robust,160.5,63.2,0.0733
+47,bolt_to_tray/ep_20261128_085334.json,20,empty_plus_20,bore_m24,0,0,0,1,0.573,0.007,358.34,213.52,robust,223.2,15.9,0.0
+47,bolt_to_tray/ep_20261128_085334.json,265,end_minus_20,bore_m24,1,1,1,1,0.573,0.007,348.09,99.06,robust,242.9,58.9,1.0
+49,bolt_to_tray/ep_20261128_085508.json,20,empty_plus_20,bore_m24,0,0,0,1,0.573,0.007,379.64,172.93,robust,208.1,19.6,0.0
+49,bolt_to_tray/ep_20261128_085508.json,229,end_minus_20,bore_m24,1,0,0,1,0.573,0.007,400.05,124.66,robust,222.0,64.0,0.1067
+50,bolt_to_tray/ep_20261128_085545.json,20,empty_plus_20,bore_m24,0,0,0,1,0.573,0.007,321.04,178.51,robust,199.0,18.7,0.0
+50,bolt_to_tray/ep_20261128_085545.json,265,end_minus_20,bore_m24,1,1,0,1,0.573,0.007,385.91,135.9,robust,205.9,62.2,0.7444
+52,bolt_to_tray/ep_20261128_085829.json,20,empty_plus_20,bore_m24,0,0,0,1,0.573,0.007,302.76,121.25,robust,236.1,19.5,0.0
+52,bolt_to_tray/ep_20261128_085829.json,273,end_minus_20,bore_m24,1,0,0,1,0.573,0.007,292.97,118.83,robust,230.6,59.3,0.0
+53,bolt_to_tray/ep_20261128_090046.json,20,empty_plus_20,bore_m24,0,0,0,1,0.573,0.007,307.49,186.07,robust,217.5,20.2,0.0
+53,bolt_to_tray/ep_20261128_090046.json,295,end_minus_20,bore_m24,1,1,1,1,0.573,0.007,269.62,64.05,robust,356.8,59.0,0.97

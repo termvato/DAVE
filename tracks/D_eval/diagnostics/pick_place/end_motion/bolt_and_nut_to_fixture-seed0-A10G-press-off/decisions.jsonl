@@ -1,0 +1,56 @@
+{"observation_frame": 0, "wall_s": 0.13526606399999963, "sim_s": 0.0, "action_frames": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}
+{"observation_frame": 12, "wall_s": 0.39248262999999994, "sim_s": 0.6, "action_frames": [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]}
+{"observation_frame": 26, "wall_s": 0.4860265100000003, "sim_s": 1.3, "action_frames": [27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]}
+{"observation_frame": 42, "wall_s": 0.000785291999999771, "sim_s": 2.1, "action_frames": [43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58]}
+{"observation_frame": 58, "wall_s": 0.0003099040000016373, "sim_s": 2.9, "action_frames": [59, 60, 61, 62]}
+{"observation_frame": 62, "wall_s": 22.558282959, "sim_s": 3.1, "action_frames": [63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78]}
+{"observation_frame": 78, "wall_s": 0.0004999049999980798, "sim_s": 3.9, "action_frames": [79, 80, 81, 82]}
+{"observation_frame": 82, "wall_s": 0.00045025899999728836, "sim_s": 4.1, "action_frames": [83, 84, 85, 86]}
+{"observation_frame": 86, "wall_s": 0.0004392760000015983, "sim_s": 4.3, "action_frames": [87, 88, 89, 90]}
+{"observation_frame": 90, "wall_s": 0.00042618500000202175, "sim_s": 4.5, "action_frames": [91, 92, 93, 94]}
+{"observation_frame": 94, "wall_s": 0.00042214799999840125, "sim_s": 4.7, "action_frames": [95, 96, 97, 98]}
+{"observation_frame": 98, "wall_s": 0.0005487399999992704, "sim_s": 4.9, "action_frames": [99, 100, 101, 102, 103, 104]}
+{"observation_frame": 104, "wall_s": 0.001156428999998127, "sim_s": 5.2, "action_frames": [105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]}
+{"observation_frame": 120, "wall_s": 0.0010872549999945136, "sim_s": 6.0, "action_frames": [121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136]}
+{"observation_frame": 136, "wall_s": 0.00107566299999462, "sim_s": 6.8, "action_frames": [137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152]}
+{"observation_frame": 152, "wall_s": 0.0004360380000036912, "sim_s": 7.6, "action_frames": [153, 154, 155, 156]}
+{"observation_frame": 156, "wall_s": 0.0004301160000039772, "sim_s": 7.8, "action_frames": [157, 158, 159, 160]}
+{"observation_frame": 160, "wall_s": 0.0004233880000015233, "sim_s": 8.0, "action_frames": [161, 162, 163, 164]}
+{"observation_frame": 164, "wall_s": 0.00042416099999798007, "sim_s": 8.2, "action_frames": [165, 166, 167, 168]}
+{"observation_frame": 168, "wall_s": 0.00042726800000281173, "sim_s": 8.4, "action_frames": [169, 170, 171, 172]}
+{"observation_frame": 172, "wall_s": 0.00042000300000211155, "sim_s": 8.6, "action_frames": [173, 174, 175, 176]}
+{"observation_frame": 176, "wall_s": 0.00042143399999616804, "sim_s": 8.8, "action_frames": [177, 178, 179, 180]}
+{"observation_frame": 180, "wall_s": 0.0004187190000024543, "sim_s": 9.0, "action_frames": [181, 182, 183, 184]}
+{"observation_frame": 184, "wall_s": 0.0004166639999994004, "sim_s": 9.2, "action_frames": [185, 186, 187, 188]}
+{"observation_frame": 188, "wall_s": 0.00112717100000026, "sim_s": 9.4, "action_frames": [189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204]}
+{"observation_frame": 204, "wall_s": 0.000425417000002426, "sim_s": 10.2, "action_frames": [205, 206, 207, 208]}
+{"observation_frame": 208, "wall_s": 0.0004235379999997235, "sim_s": 10.4, "action_frames": [209, 210, 211, 212]}
+{"observation_frame": 212, "wall_s": 0.0004146090000034519, "sim_s": 10.6, "action_frames": [213, 214, 215, 216]}
+{"observation_frame": 216, "wall_s": 0.00042967800000326406, "sim_s": 10.8, "action_frames": [217, 218, 219, 220]}
+{"observation_frame": 220, "wall_s": 0.00042019600000031687, "sim_s": 11.0, "action_frames": [221, 222, 223, 224]}
+{"observation_frame": 224, "wall_s": 0.00043121599999551563, "sim_s": 11.2, "action_frames": [225, 226, 227, 228]}
+{"observation_frame": 228, "wall_s": 0.00041433100000176637, "sim_s": 11.4, "action_frames": [229, 230, 231, 232]}
+{"observation_frame": 232, "wall_s": 0.00041463099999816677, "sim_s": 11.6, "action_frames": [233, 234, 235, 236]}
+{"observation_frame": 236, "wall_s": 0.0004622390000008636, "sim_s": 11.8, "action_frames": [237, 238, 239, 240]}
+{"observation_frame": 240, "wall_s": 0.0004536779999995133, "sim_s": 12.0, "action_frames": [241, 242, 243, 244]}
+{"observation_frame": 244, "wall_s": 0.0004592909999985295, "sim_s": 12.2, "action_frames": [245, 246, 247, 248]}
+{"observation_frame": 248, "wall_s": 0.0004686330000041039, "sim_s": 12.4, "action_frames": [249, 250, 251, 252]}
+{"observation_frame": 252, "wall_s": 0.0012058630000026938, "sim_s": 12.6, "action_frames": [253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268]}
+{"observation_frame": 268, "wall_s": 0.0012260749999981613, "sim_s": 13.4, "action_frames": [269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284]}
+{"observation_frame": 284, "wall_s": 0.0004869290000044657, "sim_s": 14.2, "action_frames": [285, 286, 287, 288]}
+{"observation_frame": 288, "wall_s": 0.0004699859999988121, "sim_s": 14.4, "action_frames": [289, 290, 291, 292]}
+{"observation_frame": 292, "wall_s": 0.00047761599999773807, "sim_s": 14.6, "action_frames": [293, 294, 295, 296]}
+{"observation_frame": 296, "wall_s": 0.0005078809999972123, "sim_s": 14.8, "action_frames": [297, 298, 299, 300]}
+{"observation_frame": 300, "wall_s": 0.0004579719999995291, "sim_s": 15.0, "action_frames": [301, 302, 303, 304]}
+{"observation_frame": 304, "wall_s": 0.0004856589999988614, "sim_s": 15.2, "action_frames": [305, 306, 307, 308, 309]}
+{"observation_frame": 309, "wall_s": 0.0004193030000010367, "sim_s": 15.45, "action_frames": [310, 311, 312, 313]}
+{"observation_frame": 313, "wall_s": 0.0004249610000002235, "sim_s": 15.65, "action_frames": [314, 315, 316, 317]}
+{"observation_frame": 317, "wall_s": 0.0004159719999989875, "sim_s": 15.85, "action_frames": [318, 319, 320, 321]}
+{"observation_frame": 321, "wall_s": 0.0004130430000017782, "sim_s": 16.05, "action_frames": [322, 323, 324, 325]}
+{"observation_frame": 325, "wall_s": 0.0004114800000039054, "sim_s": 16.25, "action_frames": [326, 327, 328, 329]}
+{"observation_frame": 329, "wall_s": 0.000440906999997992, "sim_s": 16.45, "action_frames": [330, 331, 332, 333]}
+{"observation_frame": 333, "wall_s": 0.00043776799999761806, "sim_s": 16.65, "action_frames": [334, 335, 336, 337]}
+{"observation_frame": 337, "wall_s": 0.0004334849999949597, "sim_s": 16.85, "action_frames": [338, 339, 340, 341]}
+{"observation_frame": 341, "wall_s": 0.00043302800000333264, "sim_s": 17.05, "action_frames": [342, 343, 344, 345]}
+{"observation_frame": 345, "wall_s": 0.0004155530000033991, "sim_s": 17.25, "action_frames": [346, 347, 348, 349]}
+{"observation_frame": 349, "wall_s": 0.00029410799999851633, "sim_s": 17.45, "action_frames": [350, 351]}

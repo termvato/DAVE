@@ -1,0 +1,129 @@
+{
+  "policy": "b029e8700837d2ba0c1515e8c855fafaf4749e9c",
+  "weights": "d4930d3ae0ba8c452779846079ec851642443f2b",
+  "weight_sha256": {
+    "segnet.safetensors": "53ae06b40c7f87d05855e42c3040c27b74005aa158fc3e2254ac68f6a89a2c05",
+    "segnet_robust.safetensors": "6acdcbfa5e7c97650822b32207aaa64028e2248c25ac84c8d75d534ba4b74a56",
+    "learncorr.safetensors": "ce9808cb68ea576f94e79beb61e2920a4ea45bd87807a810f844d69c69568e93"
+  },
+  "kit": "388469b0c5a4af1a3a5caa9e201ac03e5b634feb",
+  "task": {
+    "task_id": "hd_two_nuts",
+    "kind": "tabletop",
+    "visibility": "hidden",
+    "instructions": [
+      "Place the M36 nut into its hex pocket."
+    ],
+    "clutter": [
+      {
+        "part": "washer_m12"
+      },
+      {
+        "part": "washer_m16"
+      },
+      {
+        "part": "washer_m20"
+      }
+    ],
+    "ordered": false,
+    "description": "track D hard calibration task hd_two_nuts",
+    "parts": [
+      {
+        "id": "n1",
+        "part": "nut_m30",
+        "spawn": {
+          "xy": [
+            0.87,
+            -0.07
+          ],
+          "jitter": [
+            0.03,
+            0.04
+          ],
+          "yaw_deg": 0,
+          "yaw_jitter_deg": 30,
+          "pose": {
+            "lying": 1,
+            "on_edge": 1
+          }
+        }
+      },
+      {
+        "id": "n2",
+        "part": "nut_m36",
+        "spawn": {
+          "xy": [
+            0.86,
+            -0.25
+          ],
+          "jitter": [
+            0.03,
+            0.03
+          ],
+          "yaw_deg": 0,
+          "yaw_jitter_deg": 30,
+          "pose": {
+            "lying": 1,
+            "on_edge": 1
+          }
+        }
+      }
+    ],
+    "goals": [
+      {
+        "part": "n2",
+        "seat": "hex_m36"
+      }
+    ],
+    "wire_id": "2"
+  },
+  "seed": 1604906820,
+  "fps": 20,
+  "camera_order": [
+    "wrist",
+    "left",
+    "right"
+  ],
+  "gpu": "A10G",
+  "result": {
+    "scorer": "engine-v2",
+    "total": 105.689474,
+    "breakdown": {
+      "hd_two_nuts": 105.689474
+    },
+    "episodes": [
+      {
+        "task": "hd_two_nuts",
+        "seed": 1604906820,
+        "success": true,
+        "score": 105.68947353717492,
+        "steps": 143,
+        "quality": 1.0,
+        "quality_limit": null,
+        "end_reason": null,
+        "failure_code": null,
+        "clamps": {},
+        "held": {},
+        "act": {
+          "calls": 23,
+          "total_s": 6.323,
+          "p50_ms": 3.3,
+          "p95_ms": 499.6
+        },
+        "safety_peaks": {
+          "tcp_force_n": 3.3498358911129538,
+          "momentum_kg_m_s": 5.115400206020695,
+          "power_w": 39.22896708127092
+        }
+      }
+    ],
+    "startup": {
+      "readyz_s": 0.01,
+      "warmup_s": 0.21,
+      "warmup_acts": 3
+    },
+    "act_budget_s": 90.0
+  },
+  "frame_convention": "Video frame n is the observation after n applied actions; frame 0 is the reset. Its action_applied moves frame n-1 to n. Decisions keyed to frame n run after this observation and may generate later actions. Each video frame lasts 0.05 s simulated. The HUD retains the most recent decision call until the next.",
+  "phase_convention": "Named phases are predicted absolute steps in the selected twin plan. See commands and observed gripper readings for physical execution."
+}

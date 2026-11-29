@@ -1,0 +1,32 @@
+{"decision_observation_frame": null, "wall_s": 10.26564, "message": "[policy] twin ready in 0.1s"}
+{"decision_observation_frame": null, "wall_s": 10.26571, "message": "[policy] loaded in 1.4s (device cuda)"}
+{"decision_observation_frame": 0, "wall_s": 11.44436, "message": "[fix] task bolt_and_nut_to_fixture rep 1: history [], rungs that finished a rep []"}
+{"decision_observation_frame": 0, "wall_s": 11.45621, "message": "[perc] instruction: 'Seat the smaller bolt in its matching hole and the nut in its matching hex pocket.' -> [('bolt', 'small', 'hole'), ('nut', None, 'pocket')]"}
+{"decision_observation_frame": 0, "wall_s": 11.4696, "message": "[perc] colour gate: fixture cyan 1.00 parts grey 0.34 -> plain segmenter"}
+{"decision_observation_frame": 0, "wall_s": 11.57805, "message": "[perc] home view: fixture iou 0.985, survey needed"}
+{"decision_observation_frame": 12, "wall_s": 11.92456, "message": "[lc] fixture survey: [0.5607, 0.0185, -1.3395] -> [0.5593, 0.0186, -1.3392] {'n': 6, 'rms_mm': 0.205, 'sigma_mm': 0.12, 'shift_mm': 1.45, 'dyaw_deg': 0.02, 'ok': True, 'strong': True}"}
+{"decision_observation_frame": 12, "wall_s": 11.92483, "message": "[perc] fixture [ 0.5593  0.0186 -1.3392] iou 0.983"}
+{"decision_observation_frame": 12, "wall_s": 11.98696, "message": "[lc] bolt_m24x70 bolt_m24x70 survey: {'sigma_mm': 0.149, 'shift_mm': 8.26, 'pose': 0, 'pose_p': 0.997, 'exp': 0, 'ok': True, 'dyaw_deg': -0.03, 'yaw_ok': True}"}
+{"decision_observation_frame": 12, "wall_s": 12.0127, "message": "[lc] nut_m30 nut_m30 survey: {'sigma_mm': 0.095, 'shift_mm': 2.55, 'pose': 0, 'pose_p': 0.999, 'exp': 0, 'ok': True, 'dyaw_deg': 3.09, 'yaw_ok': True}"}
+{"decision_observation_frame": 12, "wall_s": 12.03586, "message": "[lc] bolt_m16x50 bolt_m16x50 survey: {'sigma_mm': 0.175, 'shift_mm': 2.7, 'pose': 0, 'pose_p': 0.999, 'exp': 0, 'ok': True, 'dyaw_deg': None, 'yaw_ok': False}"}
+{"decision_observation_frame": 26, "wall_s": 12.13195, "message": "[perc] drop blob bolt_m16x50 px 114: off the table (0.00 on)"}
+{"decision_observation_frame": 26, "wall_s": 12.21649, "message": "[side] left camera calibrated on the fixture (plain net): iou 0.754 -> 0.916 shift 13 mm"}
+{"decision_observation_frame": 26, "wall_s": 12.27847, "message": "[side] right camera calibrated on the fixture (plain net): iou 0.703 -> 0.942 shift 5 mm"}
+{"decision_observation_frame": 26, "wall_s": 12.3586, "message": "[goalside] residual [('left', 'extra', 368, [0.677, -0.273], False), ('left', 'extra', 1090, [0.831, -0.159], False), ('left', 'missing', 60, [0.046, -0.545], True), ('left', 'missing', 99, [0.112, -0.585], True), ('right', 'extra', 438, [0.686, -0.306], False), ('right', 'extra', 937, [0.842, -0.195], False), ('right', 'missing', 100, [0.445, 0.058], True), ('right', 'missing', 482, [0.574, -0.01], True)]"}
+{"decision_observation_frame": 26, "wall_s": 12.35888, "message": "[goalside] {'bolt_m24x70': 'stay', 'nut_m30': 'move', 'bolt_m16x50': 'move'}"}
+{"decision_observation_frame": 26, "wall_s": 12.35893, "message": "[perc] parts [('bolt_m24x70', [0.589, -0.464, -0.172], 'lying'), ('nut_m30', [0.81, -0.193, -0.174], None), ('bolt_m16x50', [0.645, -0.304, -0.177], 'lying')]"}
+{"decision_observation_frame": 26, "wall_s": 12.36886, "message": "[mv2] side size bolt_m24x70 (bolt_m24x70, lying): left h 23 (raw 30) w 71 d 69 mm, right h 8 (raw 51) w 40 d 100 mm -> lying"}
+{"decision_observation_frame": 26, "wall_s": 12.37896, "message": "[mv2] side size nut_m30 (nut_m30, None): left h 26 (raw 31) w 50 d 33 mm, right h 11 (raw 55) w 50 d 54 mm -> None"}
+{"decision_observation_frame": 26, "wall_s": 12.38835, "message": "[mv2] side size bolt_m16x50 (bolt_m16x50, lying): left h 24 (raw 25) w 59 d 9 mm, right h -0 (raw 32) w 51 d 60 mm -> lying"}
+{"decision_observation_frame": 26, "wall_s": 12.59311, "message": "[perc] goal view seats ['bore_m16', 'hex_m30']"}
+{"decision_observation_frame": 26, "wall_s": 12.59332, "message": "[perc] goals [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]"}
+{"decision_observation_frame": 26, "wall_s": 12.59337, "message": "[lc] fixture: confident from this view, no fixture close look"}
+{"decision_observation_frame": 62, "wall_s": 12.79858, "message": "[perc] refine bolt head width 29.9 mm -> bolt_m16x50"}
+{"decision_observation_frame": 62, "wall_s": 12.83314, "message": "[lc] bolt_m16x50 bolt_m16x50 close: {'sigma_mm': 0.077, 'shift_mm': 0.88, 'pose': 0, 'pose_p': 1.0, 'exp': 0, 'ok': True, 'dyaw_deg': -4.69, 'yaw_ok': False}"}
+{"decision_observation_frame": 62, "wall_s": 12.83322, "message": "[perc] refine bolt_m16x50: inst bolt_m16x50 px 988 at [323.0, 183.0] cam [0.657, -0.302, 0.184]"}
+{"decision_observation_frame": 62, "wall_s": 12.83326, "message": "[perc] refine bolt_m16x50: [0.645, -0.304, -0.177] -> [0.646, -0.304, -0.177] pose lying"}
+{"decision_observation_frame": 62, "wall_s": 12.83333, "message": "[lc] nut_m30: confident from the survey view, no close look"}
+{"decision_observation_frame": 62, "wall_s": 17.62447, "message": "[agent] twin plan [('bolt_m16x50', 'bore_m16'), ('nut_m30', 'hex_m30')]: 305 steps, success True, err None, 4.4s, force 3 N"}
+{"decision_observation_frame": 62, "wall_s": 20.20016, "message": "[agent] robustness: plan holds in 3/3 perturbed twins; chosen 3/3 (2.6s)"}
+{"decision_observation_frame": 62, "wall_s": 34.54563, "message": "[agent] retime level 1: 305 -> 289 steps (peak flange 0.50 m/s, final shift 0.18 mm, force 3 N, holds 3/3, 5.7s)"}
+{"decision_observation_frame": 62, "wall_s": 35.34632, "message": "[policy] step 62 act 22.56s"}
