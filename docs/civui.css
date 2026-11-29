@@ -10,7 +10,7 @@
   --cv-leather: var(--cv-grain), radial-gradient(130% 90% at 50% 0%, #24406a 0%, #142642 45%, #0a1424 100%);
   --cv-display: Baskerville, "Hoefler Text", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
   --cv-body: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --cv-pop: cubic-bezier(.2, 1.5, .4, 1);
+  --cv-pop: cubic-bezier(.4, 0, .2, 1);
   --cv-cityw: min(34em, 40vw);
   --cv-foot: calc(5vh + 2em); --cv-cityfoot: calc(2.5vh + 2.3em);
   font: 400 var(--cv-u)/1.25 var(--cv-body); color: var(--cv-cream); padding: 0;
