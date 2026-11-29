@@ -1138,6 +1138,38 @@ class Agent:
             mem.ghost(p_.part_id, p_.pos, 0)
             self.log(f"[mem] {name} place is a ghost for the rest of the episode")
 
+    def _reopen_pockets(self, world, pockets):
+        recovered = set()
+        seats = G.seats(world.fixture)
+        for seat, pid in sorted(pockets):
+            if seat not in seats or seats[seat].kind != "hex_pocket" or G.KIT.get(pid, {}).get("shape") != "nut":
+                continue
+            if any(s == seat and not n.endswith("@last") for n, s in world.goals):
+                continue
+            self.log(f"[agent] stale seated {seat}: checking for an on-edge {pid}")
+            part = yield from self.perceiver.probe_seat(self, seats[seat], pid)
+            if part is None:
+                continue
+            ghosts = [n for n, s in world.goals if s == seat and n.endswith("@last")]
+            for n in ghosts:
+                world.goals.remove((n, seat))
+                world.parts.pop(n, None)
+            nearby = [n for n, p in world.parts.items() if p.extra.get("on_fixture") and p.part_id == pid
+                      and np.linalg.norm(p.pos[:2] - part.pos[:2]) < 0.025]
+            name = min(nearby, key=lambda n: np.linalg.norm(world.parts[n].pos[:2] - part.pos[:2]),
+                       default=f"{pid}@{seat}")
+            part.name = name
+            world.parts[name] = part
+            world.goals.append((name, seat))
+            self._placed.discard((seat, pid))
+            self._placed.discard(seat)
+            recovered.add((name, seat))
+            self.log(f"[agent] {seat}: on-edge {pid} back to the planner")
+        if recovered and self.perceiver.ordered:
+            order = {s: i for i, (s, _) in enumerate(self.perceiver.goal_spec)}
+            world.goals.sort(key=lambda g: order.get(g[1], len(order)))
+        return recovered
+
     def twin_script(self, obs):
         world = yield from self._init_world(obs)
         self.world = world
@@ -1145,6 +1177,11 @@ class Agent:
         pressed = False
         fails: dict = {}  # seat -> failed attempts (divergence or not placed afterwards)
         fx = self.fixer
+        stale_enabled = (os.environ.get("RCP_STALE_SEATED", "0") == "1"
+                         and hasattr(self.perceiver, "probe_seat"))
+        if stale_enabled:
+            stale_n = max(2, int(os.environ.get("RCP_STALE_N", "2")))
+        ran_plan, previous, same_looks = False, None, 0
         for attempt in range(14 if fx is None or fx.dry else 40):
             if self.budget_left() < 5.0:
                 self.log(f"[agent] /act compute budget used ({self.act_time:.0f} s): holding")
@@ -1175,6 +1212,27 @@ class Agent:
                          and (g[1], _pid(g[0])) in self._placed]
             else:
                 done_ = [g for g in world.goals if g[0].endswith("@last") and g[1] in self._placed and g[1] != "on"]
+            recovered = set()
+            if stale_enabled:
+                checks = self.perceiver.seat_checks
+                pockets = {key for key, value in checks.items() if value is not False}
+                pockets.update((s, _pid(n)) for n, s in done_)
+                done_ = [g for g in done_ if checks.get((g[1], _pid(g[0])), True) is True]
+                if ran_plan:
+                    poses = {n: np.r_[p.pos, p.rot[:, 2] * 0.02] for n, p in world.parts.items()
+                             if not n.endswith("@last") and (p.extra.get("on_fixture") or n in dict(world.goals))}
+                    state = (frozenset(world.goals), frozenset(pockets))
+                    unchanged = (previous is not None and previous[0] == state and poses.keys() == previous[1].keys()
+                                 and all(np.linalg.norm(p - previous[1][n]) < 0.008 for n, p in poses.items()))
+                    same_looks = same_looks + 1 if unchanged else 1
+                    previous = state, poses
+                    if same_looks == stale_n:
+                        recovered = yield from self._reopen_pockets(world, pockets)
+                        if recovered:
+                            done_ = [g for g in done_ if g in world.goals]
+                            for _, seat in recovered:
+                                fails.pop(seat, None)
+                            tried.clear()
             for n_, s_ in done_:
                 world.goals.remove((n_, s_))
                 world.parts.pop(n_, None)
@@ -1199,7 +1257,7 @@ class Agent:
                 continue
             lost_ = []
             for gi, (pname, seat) in enumerate(list(world.goals)):
-                if pname in world.parts and hasattr(self.perceiver, "refine"):
+                if (pname, seat) not in recovered and pname in world.parts and hasattr(self.perceiver, "refine"):
                     lay_div = getattr(self, "_lay_div", {}).get((getattr(self, "_placed_ep", None), seat), 0)
                     kw_h = {"height": float(os.environ["RCP_REFINE_H"])} if os.environ.get("RCP_REFINE_H") else {}
                     leanfit = (os.environ.get("RCP_LEANFIT", "1") == "1" and lay_div >= 1
@@ -1297,6 +1355,7 @@ class Agent:
                 continue
             if os.environ.get("RCP_LIVE", "0") == "1" and plan.get("goals") is not None:
                 res = yield from self._run_live(world, plan["goals"], obs)
+                ran_plan = True
                 if res is None or res.get("diverged") or not res.get("success"):
                     for _n, sg in plan["goals"][:1]:
                         fails[sg] = fails.get(sg, 0) + 1
@@ -1315,6 +1374,7 @@ class Agent:
                 except Exception as exc:  # noqa: BLE001
                     self.log(f"[agent] retarget failed: {exc!r}"[:200])
             acts, pred = plan["actions"], plan["pred"]
+            ran_plan = bool(acts) or ran_plan
             self.FLANGE_CAP = plan.get("fcap", type(self).FLANGE_CAP)
             self._last_plan = (plan, {n_: p_.part_id for n_, p_ in world.parts.items()})
             # contact windows: descents, seating, releases and the end of each transit (where a held part goes

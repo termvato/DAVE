@@ -695,6 +695,9 @@ class Perceiver:
 
     def initial(self, agent, obs):
         from . import task_parse, views
+        stale_seated = os.environ.get("RCP_STALE_SEATED", "0") == "1"
+        if stale_seated:
+            self.seat_checks = {}
         mentions = task_parse.parse(obs.get("instruction", ""))
         self.last_mentions = mentions  # (read by the fixer's goal invariants only)
         self.log(f"[perc] instruction: {obs.get('instruction')!r} -> {[(m['kind'], m['mod'], m['dest']) for m in mentions]}")
@@ -974,6 +977,8 @@ class Perceiver:
                                  f"{parts[n_].extra.get('pose')}) is still on the table: not done")
                 if occupied and not exact:
                     ok = yield from self.verify_seat(agent, seats[seat], pid=pid)
+                    if stale_seated:
+                        self.seat_checks[seat, pid] = ok
                     if ok:
                         self.log(f"[perc] {seat} verified occupied (close look) and no {pid} on the table: goal done")
                         continue
@@ -1303,13 +1308,90 @@ class Perceiver:
                  and g[1] in G.SEAT_PART else 1)
         return out
 
-    def verify_seat(self, agent, seat, height: float = 0.40, pid: str | None = None):
-        """Close top-down look at a seat: is a part sitting in it (stricter than the survey test)?"""
+    def _seat_view(self, agent, seat, height):
         from . import views
-        p, R = views.tcp_for_cam(self.robot, np.array([seat.xy[0], seat.xy[1], TABLE_Z + height]))
-        q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
-        if not ok:
-            return True
+        target = agent.motion.target
+        for h, yaw in ((height, 0.0), (height, math.pi), (height, math.pi / 2), (height, -math.pi / 2),
+                       (0.34, 0.0), (0.45, math.pi), (0.50, 0.0)):
+            pos = np.array([*seat.xy, TABLE_Z + h])
+            p, R = views.tcp_for_cam(self.robot, pos, _yaw_rot(yaw) @ views.DOWN_CAM_R)
+            q, ok = self.robot.ik(p, R, target, iters=300)
+            if ok and _q_safe(q) and _path_in_box(self.robot, target, q):
+                return q
+        return None
+
+    def probe_seat(self, agent, seat, pid):
+        """Recover an on-edge nut from an oblique height check and a top-down pose estimate."""
+        from . import views
+        k = G.KIT[pid]
+        target = agent.motion.target
+        tilt = math.radians(55)
+        c, s = math.cos(tilt), math.sin(tilt)
+        xy = np.asarray(seat.xy)
+        aim = np.array([*xy, seat.floor_z + k["af"] / 2])
+        for yaw in (-math.pi / 2, 0.0, math.pi / 2, math.pi):
+            rot = _yaw_rot(yaw) @ np.array([[0, -c, s], [1, 0, 0], [0, s, c]])
+            p, R = views.tcp_for_cam(self.robot, aim + 0.36 * rot[:, 2], rot)
+            q, ok = self.robot.ik(p, R, target, iters=300)
+            if ok and _q_safe(q) and _path_in_box(self.robot, target, q):
+                break
+        else:
+            return None
+        yield agent.motion.joint_move(q, vfrac=0.9)
+        _, lab, cp, cR = self.look((yield from agent.wait_obs()))
+        K = self.robot.K_wrist
+        radius = k["af"] / math.sqrt(3) + 0.003
+        theta = np.linspace(0, 2 * math.pi, 24, endpoint=False)
+        ring = xy + radius * np.column_stack([np.cos(theta), np.sin(theta)])
+        floor = seat.floor_z
+        flat = project(K, cp, cR, np.column_stack([ring, np.full(len(ring), floor + k["th"] + 0.002)]))
+        edge = project(K, cp, cR, np.column_stack([ring, np.full(len(ring), floor + 2 * radius)]))
+        base = project(K, cp, cR, np.column_stack([ring, np.full(len(ring), floor)]))
+
+        def nut_blob(labels, bounds):
+            lo, hi = bounds.min(0), bounds.max(0)
+            for inst in part_instances(labels, min_px=20):
+                if G.KIT.get(inst["cls"], {}).get("shape") != "nut":
+                    continue
+                ys, xs = np.nonzero(inst["mask"])
+                inside = (xs >= lo[0]) & (xs <= hi[0]) & (ys >= lo[1]) & (ys <= hi[1])
+                if inside.mean() > 0.9:
+                    return inst
+            return None
+
+        blob = nut_blob(lab, np.concatenate([edge, base]))
+        if blob is None or np.percentile(np.nonzero(blob["mask"])[0], 5) >= flat[:, 1].min():
+            return None
+        q = self._seat_view(agent, seat, 0.40)
+        if q is None:
+            return None
+        yield agent.motion.joint_move(q, vfrac=0.9)
+        _, lab, cp, cR = self.look((yield from agent.wait_obs()))
+        bounds = project(K, cp, cR, np.concatenate([
+            np.column_stack([ring, np.full(len(ring), z)]) for z in (floor, floor + 2 * radius)
+        ]))
+        blob = nut_blob(lab, bounds)
+        if blob is None:
+            return None
+        st = estimate_part(dict(blob, cls=pid), K, cp - [0, 0, floor - TABLE_Z], cR)
+        if st is None or not st.extra.get("on_edge"):
+            return None
+        st.pos[2] += floor - TABLE_Z
+        return st
+
+    def verify_seat(self, agent, seat, height: float = 0.40, pid: str | None = None):
+        """Close top-down look at a seat; None means no reachable view with RCP_STALE_SEATED."""
+        from . import views
+        if os.environ.get("RCP_STALE_SEATED", "0") == "1":
+            q = self._seat_view(agent, seat, height)
+            if q is None:
+                self.log(f"[perc] verify {seat.seat_id}: no reachable close view")
+                return None
+        else:
+            p, R = views.tcp_for_cam(self.robot, np.array([seat.xy[0], seat.xy[1], TABLE_Z + height]))
+            q, ok = self.robot.ik(p, R, agent.motion.target, iters=300)
+            if not ok:
+                return True
         yield agent.motion.joint_move(q, vfrac=0.9)
         obs = yield from agent.wait_obs()  # images and joints are captured in the same step: no settle (E6)
         img, lab, cp, cR = self.look(obs)
