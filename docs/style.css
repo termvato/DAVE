@@ -407,3 +407,4 @@ html { font-size: 1.111vw; }
 #s-policy .nn circle { stroke: none; } #s-policy .nn path { fill: none; }
 #s-policy .pp-legend-nn { font: 400 .78rem var(--head); color: var(--dim); margin-left: .9rem; white-space: nowrap; }
 .credits tspan.dim { fill: #6b6a65; }
+.credits-cap { font: 600 1.3rem var(--head); font-style: normal; }
