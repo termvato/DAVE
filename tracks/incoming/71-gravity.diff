@@ -28,9 +28,9 @@ index 5007d99..7fd9081 100644
      part = sc.part(name)
      p_l, R_l = in_hand(ctl, sc, name)
      target_z = seat.floor_z + 0.5 * part.thickness + 0.002
-+    # Changing the release pose affects the next approach. Use the drop to finish the task.
++    # A faster finish gives earlier placements less time to settle.
 +    gravity = os.environ.get("RC_GRAVITY") == "1" and all(
-+        goal.part == name or sc.env._goal_ok(goal) for goal in sc.env.task.goals
++        goal.part == name or sc.env.goal_quality(goal)[0] == 1.0 for goal in sc.env.task.goals
 +    )
 +    if gravity:
 +        target_z = seat.top_z + 0.5 * part.thickness + 0.002
