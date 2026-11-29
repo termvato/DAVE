@@ -198,6 +198,53 @@ def run_transit(ctl: Ctl, plan, rot_step: float) -> None:
             ctl.joint_move(x, step=rot_step)
 
 
+def _placed_nut_in_m30_pair(sc, name):
+    goals = sc.env.task.goals
+    return (len(goals) == 2 and sc.part(name).part_id == "bolt_m30x100"
+            and any(g.part != name and not g.on and g.seat
+                    and sc.part(g.part).shape == "nut" and sc.seat(g.seat).kind == "hex_pocket"
+                    and sc.env._goal_ok(g) for g in goals))
+
+
+def _arced_transit(ctl, name, local, plan, rot_step):
+    q0 = ctl.q
+    q1 = plan[-1][1][-1] if plan[-1][0] == "line" else plan[-1][1]
+    kin = ctl.kin
+    p0, r0 = kin.fk(q0)
+    p1, r1 = kin.fk(q1)
+    old_held, old_strict = kin.held, kin.held_strict
+    kin.held, kin.held_strict = (name, *local), True
+    try:
+        for z in (0.32, 0.36, 0.40):
+            for early, late in ((0.35, 0.75), (0.50, 0.85), (0.25, 0.60)):
+                waypoints = []
+                for t in (early, late):
+                    p = p0 + t * (p1 - p0)
+                    p[2] = max(z, p0[2], p1[2])
+                    waypoints.append(p)
+                try:
+                    a = ctl.plan_line(waypoints[0], r0, q0)
+                    b = ctl.plan_line(waypoints[1], r1, a[-1])
+                    c = ctl.plan_line(p1, r1, b[-1])
+                except ExpertFailure:
+                    continue
+                if np.max(np.abs(c[-1] - q1)) > rot_step:
+                    continue
+                qs = a + b + c[:-1] + [q1]
+                prev = q0
+                for q in qs:
+                    n = max(1, math.ceil(np.max(np.abs(q - prev)) / 0.015))
+                    if any(kin.contacts(prev + t * (q - prev), ignore_parts=False, clearance=True)
+                           for t in np.linspace(0, 1, n + 1)[1:]):
+                        break
+                    prev = q
+                else:
+                    return [("line", qs)]
+    finally:
+        kin.held, kin.held_strict = old_held, old_strict
+    return plan
+
+
 # ----------------------------------------------------------------------------- force-stopped (guarded) seating
 # Uses only what the policy can observe: the commanded joint target and the measured joint positions (lag between
 # the commanded and the measured tool pose). No contact forces, no part poses during the descent.
@@ -349,6 +396,8 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
                 depth_adj = 0.0
     ctl.depth_adj = depth_adj
     ctl.phase(f"transit {name}")
+    if os.environ.get("RC_B30N_FAST") == "1" and not on and _placed_nut_in_m30_pair(sc, name):
+        plan = _arced_transit(ctl, name, local, plan, rot_step)
     run_transit(ctl, plan, rot_step)
     q_high = ctl.q
     ctl.servo(q_high, tol=0.002, max_n=30)
