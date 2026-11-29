@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1084 530" width="1084" height="530" role="img" aria-label="One run inside the DAVE policy: read the task, see the scene, plan in a copy of the simulator, replay the plan while comparing readings with the copy, and look again when they stop matching.">
+<title>One run inside the DAVE policy: read the task, see the scene, plan in a copy of the simulator, replay the plan while comparing readings with the copy, and look again when they stop matching.</title>
+<style>svg{--d-bg:#f4f6f8;--d-panel:#ffffff;--d-panel2:#e7edf3;--d-fg:#18212b;--d-muted:#586675;--d-line:#c0cad5;--d-accent:#bd3f0b;--d-accentsoft:#fde6d8;--d-learn:#0d6b67;--d-learnsoft:#d8f0ed;--d-head:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;--d-body:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;--d-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}@media (prefers-color-scheme:dark){svg{--d-bg:#12161b;--d-panel:#1a2027;--d-panel2:#232c36;--d-fg:#e6ebf0;--d-muted:#9aa7b4;--d-line:#3b4653;--d-accent:#ff9f5a;--d-accentsoft:#4a2a16;--d-learn:#5fd4c8;--d-learnsoft:#143a37}}.d-bg{fill:var(--d-bg)}.d-box{fill:var(--d-panel);stroke:var(--d-line);stroke-width:1.2}.d-eval{fill:var(--d-panel2);stroke:var(--d-line);stroke-width:1.2}.d-bound{fill:none;stroke:var(--d-muted);stroke-width:1.2;stroke-dasharray:6 5}.d-t{fill:var(--d-fg);font-family:var(--d-head);font-size:14px;font-weight:600}.d-n{fill:var(--d-muted);font-family:var(--d-head);font-size:14px;font-weight:600}.d-l{fill:var(--d-fg);font-family:var(--d-body);font-size:11.5px}.d-s{fill:var(--d-muted);font-family:var(--d-body);font-size:11px}.d-m{fill:var(--d-muted);font-family:var(--d-mono);font-size:10.5px}.d-a{fill:none;stroke:var(--d-fg);stroke-width:1.5}.d-ah{fill:var(--d-fg)}.d-dash{fill:none;stroke:var(--d-muted);stroke-width:1.2;stroke-dasharray:3 4}.d-loop{fill:none;stroke:var(--d-accent);stroke-width:2.2}.d-ahl{fill:var(--d-accent)}.d-lt{fill:var(--d-accent);font-family:var(--d-body);font-size:12px;font-weight:600}.d-pill{fill:var(--d-learnsoft);stroke:var(--d-learn);stroke-width:1}.d-pt{fill:var(--d-learn);font-family:var(--d-body);font-size:10.5px;font-weight:600}.d-free{fill:var(--d-panel);stroke:var(--d-line);stroke-width:1.2}.d-guard{fill:var(--d-accentsoft);stroke:var(--d-accent);stroke-width:1.2}.d-tick{stroke:var(--d-fg);stroke-width:1.2}.d-chk{fill:var(--d-accent);stroke:none}</style>
+<rect class="d-bg" x="0" y="0" width="1084" height="530"/>
+<defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-ah" d="M0,0 L10,5 L0,10 z"/></marker><marker id="ah1l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="d-ahl" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<rect class="d-eval" x="22" y="16" width="1040" height="54" rx="8"/>
+<text class="d-t" x="38" y="39">Organisers' evaluator</text>
+<text class="d-s" x="38" y="57">MuJoCo cell, 20 steps a second, 1,200 steps (60 s) per run. It calls /act and applies the moves it gets back.</text>
+<rect class="d-bound" x="8" y="146" width="1068" height="368" rx="10"/>
+<text class="d-s" x="22" y="500">Our submission, rcpolicy/: policy.py passes each /act call to agent.py.</text>
+<line class="d-a" x1="122" y1="70" x2="122" y2="188" marker-end="url(#ah1)"/>
+<line class="d-a" x1="402" y1="70" x2="402" y2="188" marker-end="url(#ah1)"/>
+<line class="d-a" x1="902" y1="70" x2="902" y2="188" marker-end="url(#ah1)"/>
+<line class="d-a" x1="1022" y1="190" x2="1022" y2="72" marker-end="url(#ah1)"/>
+<text class="d-l" x="132" y="100">instruction,</text><text class="d-l" x="132" y="115">goal image</text>
+<text class="d-l" x="412" y="100">wrist, left, right</text><text class="d-l" x="412" y="115">camera images</text>
+<text class="d-l" x="892" y="100" text-anchor="end">joint angles,</text><text class="d-l" x="892" y="115" text-anchor="end">gripper reading</text>
+<text class="d-l" x="1012" y="93" text-anchor="end">up to 16</text><text class="d-l" x="1012" y="108" text-anchor="end">joint moves</text><text class="d-l" x="1012" y="123" text-anchor="end">+ gripper</text>
+<rect class="d-box" x="22" y="190" width="200" height="184" rx="8"/>
+<text x="36" y="217"><tspan class="d-n">1</tspan><tspan class="d-t" dx="7">Read the task</tspan></text>
+<text class="d-m" x="36" y="236">task_parse.py, normalise.py</text>
+<text class="d-l" x="36" y="274">instruction → wanted moves</text>
+<text class="d-s" x="36" y="293">(rules, no language model)</text>
+<text class="d-l" x="36" y="318">goal image → seats to fill</text>
+<rect class="d-box" x="302" y="190" width="200" height="184" rx="8"/>
+<text x="316" y="217"><tspan class="d-n">2</tspan><tspan class="d-t" dx="7">See the scene</tspan></text>
+<text class="d-m" x="316" y="236">segnet.py, perception.py,</text>
+<text class="d-m" x="316" y="250">sidecam.py, r2c.py</text>
+<text class="d-l" x="316" y="278">wrist image → part masks</text>
+<text class="d-l" x="316" y="326">masks + geometry → 3D poses</text>
+<text class="d-l" x="316" y="345">side cameras, mesh fit refine</text><rect class="d-pill" x="316" y="285" width="150" height="19" rx="9.5"/><text class="d-pt" x="391" y="298" text-anchor="middle">learned net, 11 classes</text>
+<rect class="d-box" x="582" y="190" width="200" height="184" rx="8"/>
+<text x="596" y="217"><tspan class="d-n">3</tspan><tspan class="d-t" dx="7">Plan in the twin</tspan></text>
+<text class="d-m" x="596" y="236">twin.py, bexpert/,</text>
+<text class="d-m" x="596" y="250">vendor_engine/</text>
+<text class="d-l" x="596" y="278">twin = our simulator copy,</text>
+<text class="d-l" x="596" y="295">set to the seen world</text>
+<text class="d-l" x="596" y="316">scripted expert does the job</text>
+<text class="d-l" x="596" y="337">tested in 3 shifted twins</text>
+<text class="d-l" x="596" y="358">then retimed for speed</text>
+<rect class="d-box" x="862" y="190" width="200" height="184" rx="8"/>
+<text x="876" y="217"><tspan class="d-n">4</tspan><tspan class="d-t" dx="7">Replay and compare</tspan></text>
+<text class="d-m" x="876" y="236">agent.py, motion.py</text>
+<text class="d-l" x="876" y="274">send the plan in chunks:</text>
+<text class="d-l" x="876" y="291">16 steps, 4 near contact</text>
+<text class="d-l" x="876" y="316">after each chunk: do joints</text>
+<text class="d-l" x="876" y="333">and gripper match the twin?</text>
+<text class="d-l" x="876" y="358">yes → next chunk</text>
+<line class="d-a" x1="222" y1="282" x2="300" y2="282" marker-end="url(#ah1)"/>
+<line class="d-a" x1="502" y1="282" x2="580" y2="282" marker-end="url(#ah1)"/>
+<line class="d-a" x1="782" y1="282" x2="860" y2="282" marker-end="url(#ah1)"/>
+<text class="d-s" x="262" y="254" text-anchor="middle">wanted</text>
+<text class="d-s" x="262" y="268" text-anchor="middle">moves</text>
+<text class="d-s" x="542" y="226" text-anchor="middle">world:</text>
+<text class="d-s" x="542" y="240" text-anchor="middle">fixture,</text>
+<text class="d-s" x="542" y="254" text-anchor="middle">part poses,</text>
+<text class="d-s" x="542" y="268" text-anchor="middle">goals</text>
+<text class="d-s" x="822" y="226" text-anchor="middle">plan:</text>
+<text class="d-s" x="822" y="240" text-anchor="middle">moves +</text>
+<text class="d-s" x="822" y="254" text-anchor="middle">expected</text>
+<text class="d-s" x="822" y="268" text-anchor="middle">readings</text>
+<path class="d-loop" d="M962,374 V424 H402 V377" marker-end="url(#ah1l)"/>
+<text class="d-lt" x="682" y="414" text-anchor="middle">no match, or plan done but the run is not over: lift, look again, re-plan</text>
+<line class="d-dash" x1="682" y1="425" x2="682" y2="444"/>
+<rect class="d-box" x="522" y="444" width="320" height="50" rx="8"/>
+<text x="536" y="464"><tspan class="d-m">fixer.py</tspan><tspan class="d-l" dx="8">counts stalls; after repeated ones it</tspan></text>
+<text class="d-l" x="536" y="481">changes how the next look and read are done</text>
+</svg>
