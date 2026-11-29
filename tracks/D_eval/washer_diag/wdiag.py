@@ -114,6 +114,7 @@ def install(policy) -> None:
                            phases=[[int(a), str(b)] for a, b in (out.get("phases") or [])],
                            fcap=out.get("fcap"), force=out.get("force"),
                            final={k: _r(v) for k, v in (out.get("final") or {}).items() if k != "_seats"},
+                           seats_twin={k: _r(v) for k, v in ((out.get("final") or {}).get("_seats") or {}).items()},
                            trace=[[s, _r(p), _r(R), {n: [_r(a), _r(b)] for n, (a, b) in parts.items()}, round(g, 5),
                                    _r(t), _r(q), touch]
                                   for s, p, R, parts, g, t, q, touch in (out.get("wd_trace") or [])])

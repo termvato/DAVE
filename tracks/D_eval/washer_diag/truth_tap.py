@@ -44,6 +44,10 @@ def install() -> None:
             fp = self.fixture_pose
             write({"reset": int(seed), "options": options, "task": self.task.task_id,
                    "fixture": [float(fp.x), float(fp.y), float(fp.yaw)],
+                   "seats": {k: {"kind": v.kind, "xy": [float(v.xy[0]), float(v.xy[1])],
+                                 "top_z": float(getattr(v, "top_z", 0.0)), "diameter": float(getattr(v, "diameter", 0.0))}
+                             for k, v in self.seats.items()},
+                   "goals": [[g.part, g.seat, g.on, g.pose] for g in self.task.goals],
                    "parts": {n: [self._parts[n].part.part_id, _r(self.part_pose(n)[0]), _r(self.part_pose(n)[1])]
                              for n in names(self)}})
         except Exception as exc:  # noqa: BLE001 - the tap must never break an episode
