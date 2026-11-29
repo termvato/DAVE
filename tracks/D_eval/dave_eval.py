@@ -198,7 +198,7 @@ def _prep_build(build: str) -> None:
         marker.touch()
 
 
-@app.function(image=image, volumes={"/vol": VOL}, gpu=["L40S", "A10G", "L4", "A100-40GB"], cpu=8, memory=32768,
+@app.function(image=image, volumes={"/vol": VOL}, gpu=(os.environ.get("RC_EVAL_GPU") or "L40S,A10G,L4,A100-40GB").split(","), cpu=8, memory=32768,
               timeout=5400)
 def run_task(build: str, task: dict | None, task_id: str, seeds: list[int], eval_seeds: list[int],
              safety: bool, profile_json: dict, frames: str = "", noise: dict | None = None) -> dict:
