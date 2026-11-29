@@ -31,8 +31,9 @@ RENAME = {"observation.images.wrist": "observation.images.wrist_image_left",
           "observation.images.left": "observation.images.exterior_image_1_left",
           "observation.images.right": "observation.images.exterior_image_2_left",
           "action.clean": "action", "action": "action.measured", "action.clean_is_pad": "action_is_pad"}
-UNUSED = ("observation.images.goal_wrist", "observation.images.goal_left", "observation.images.goal_right",
-          "action.target", "action.delta", "observation.task_id", "observation.velocity")
+# goal views: the model has no input for them, and dropping them from the description saves decoding three videos.
+# (Only video features can be dropped this way: the other columns are in the data files and must stay described.)
+UNUSED = ("observation.images.goal_wrist", "observation.images.goal_left", "observation.images.goal_right")
 
 image = (  # the install lines of LeRobot's flux3 doc (torch 2.13 + CUDA 13.0, compiled NATTEN wheel)
     modal.Image.debian_slim(python_version="3.12")
@@ -114,7 +115,7 @@ TRAIN = {1: flux_x1, 4: flux_x4, 8: flux_x8}
 
 
 @app.local_entrypoint()
-def train(run: str, data: str = "eren_t1k", episodes: str = "cyan_episodes.json", steps: int = 10000, batch: int = 2,
+def train(run: str, data: str = "eren_t1k", episodes: str = "cyan_episodes_ok.json", steps: int = 10000, batch: int = 2,
           workers: int = 8, gpus: int = 1, extra: str = ""):
     """The documented budgets: 1 GPU = batch 2, 10,000 steps; 4 GPUs = batch 8, 14,000 steps (the recipe's own
     accumulation of 4 comes from lora.json)."""

@@ -28,8 +28,26 @@ class DroidView(LeRobotDataset):
         return item
 
 
+DROPPED = ("action", "action.target", "action.delta", "observation.task_id", "observation.velocity")
+
+
 def patch() -> None:
+    import dataclasses
+
+    import lerobot.policies.factory as pf
     import lerobot.scripts.lerobot_train as lt
+
+    plain_features = pf.dataset_to_policy_features
+
+    def features(dataset_features: dict) -> dict:
+        """What the policy is told about the data: state and action are 8 wide (to_droid), and the columns we do
+        not train on are not offered (LeRobot sizes the policy's outputs from the dataset, not from the checkpoint)."""
+        out = {k: v for k, v in plain_features(dataset_features).items() if k not in DROPPED}
+        for key in ("observation.state", "action.clean"):
+            out[key] = dataclasses.replace(out[key], shape=(8,))
+        return out
+
+    pf.dataset_to_policy_features = features
 
     plain = lt.make_train_eval_datasets
 
