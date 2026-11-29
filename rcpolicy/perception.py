@@ -565,8 +565,30 @@ class Perceiver:
         self.log(f'[perc] instruction: {obs.get('instruction')!r} -> {[(m['kind'], m['mod'], m['dest']) for m in mentions]}')
         if not mentions:
             self.log('[perc] instruction parsed to no goals: the goal view decides')
-        yield agent.motion.joint_move(views.survey_q(self.robot), grip=1.0)
-        obs = (yield from agent.wait_obs())
+        use_home = False
+        if os.environ.get('RCP_HOMESURVEY', '0') == '1' and obs.get('step', 0) == 0 and (not self.robot.real_cam) and mentions and (not getattr(self, '_want_survey2', False)):
+            try:
+                self.colour_gate(obs)
+                _img, _lab, _cp, _cR = self.look(obs)
+                _K = self.robot.K_wrist
+                _fx, _iou = fit_fixture_any(_img, _lab, _K, _cp, _cR)
+                if _fx is not None and _iou >= float(os.environ.get('RCP_HOMESURVEY_IOU', '0.975')):
+                    from . import plausible as _pl
+                    _ins = relabel_nuts(relabel_bolts(part_instances(_lab), _K, _cp, _cR), _K, _cp, _cR)
+                    _ins = _pl.filter_instances(_ins, _K, _cp, _cR, _fx, log=lambda *a_, **k_: None, lab=_lab)
+                    _parts = {}
+                    for _i, inst in enumerate(sorted(_ins, key=lambda d: -d['px'])):
+                        st = estimate_part(inst, _K, _cp, _cR, _fx)
+                        if st is not None and 0.3 <= st.pos[0] <= 1.02 and (-0.62 <= st.pos[1] <= 0.32):
+                            _parts[f'{inst['cls']}#{_i}'] = st
+                    use_home = self._first_view_enough(mentions, _parts)
+                self.log(f'[perc] home view: fixture iou {_iou:.3f}, ' + ('enough: no survey trip' if use_home else 'survey needed'))
+            except Exception as exc:
+                self.log(f'[perc] home view check failed: {exc!r}'[:160])
+                use_home = False
+        if not use_home:
+            yield agent.motion.joint_move(views.survey_q(self.robot), grip=1.0)
+            obs = (yield from agent.wait_obs())
         self.colour_gate(obs)
         img, lab, cp, cR = self.look(obs)
         K = self.robot.K_wrist
@@ -715,7 +737,11 @@ class Perceiver:
                 self.goal_last = {seat: table[n].pos.copy() for n, seat in goals}
             self.goal_episode = obs.get('episode_id')
         elif self._clear_all(mentions):
-            goals = [(n, 'tray') for n, p in parts.items() if not p.extra.get('on_fixture') and p.part_id in G.TARGET_PARTS]
+            ca0 = getattr(self, '_ca_first', None)
+            if ca0 is None or getattr(self, '_ca_ep', None) != obs.get('episode_id'):
+                ca0 = self._ca_first = [p.pos.copy() for p in parts.values() if not p.extra.get('on_fixture') and p.part_id in G.TARGET_PARTS]
+                self._ca_ep = obs.get('episode_id')
+            goals = [(n, 'tray') for n, p in parts.items() if not p.extra.get('on_fixture') and p.part_id in G.TARGET_PARTS and (not (os.environ.get('RCP_PFIX', '0') == '1' and os.environ.get('RCP_GOALSIDE', '0') == '1' and (p.extra.get('gs') == 'stay') and (not any((np.linalg.norm(p.pos[:2] - q_[:2]) < 0.04 for q_ in ca0)))))]
             goals.sort(key=lambda g: (G.KIT[parts[g[0]].part_id]['shape'] != 'bolt', g[0]))
             self.log(f'[mem] clear-all task: goals re-resolved from the current map')
         else:
@@ -801,7 +827,8 @@ class Perceiver:
         if os.environ.get('RCP_GOALSIDE', '0') == '1' and (not goals) and self.goal_spec and (self.goal_episode == obs.get('episode_id')):
             goals = (yield from self._gs_reopen(agent, parts))
         self.log(f'[perc] goals {goals}')
-        if any((seat != 'tray' for _n, seat in goals)) and (not getattr(self, '_fixture_refined', None) == obs.get('episode_id')):
+        _no_fix = ('tray', 'on') if os.environ.get('RCP_WASHFIX', '0') == '1' and (not self.robot.real_cam) else ('tray',)
+        if any((seat not in _no_fix for _n, seat in goals)) and (not getattr(self, '_fixture_refined', None) == obs.get('episode_id')):
             f0 = fixture
             fixture = (yield from self.refine_fixture(agent, fixture))
             self._fixture_refined = obs.get('episode_id')
@@ -1150,10 +1177,14 @@ class Perceiver:
         K = self.robot.K_wrist
         expect = project(K, cp, cR, part.pos[None])[0]
         best, bd = (None, 1000000000.0)
-        for inst in part_instances(lab):
+        insts = part_instances(lab)
+        pfix = os.environ.get('RCP_PFIX', '0') == '1'
+        gspec = getattr(self, 'goal_spec', None) or []
+        lone = pfix and len(gspec) == 1 and (gspec[0][0] == 'tray') and (sum((1 for i_ in insts if i_['cls'] != 'clutter' and i_['px'] >= 150)) == 1)
+        for inst in insts:
             if inst['cls'] == 'clutter' and part.part_id != 'clutter':
                 continue
-            if part.extra.get('unseen') and os.environ.get('RCP_F1', '1') == '1' and (G.KIT.get(inst['cls'], {}).get('shape') != G.KIT.get(part.part_id, {}).get('shape')):
+            if part.extra.get('unseen') and os.environ.get('RCP_F1', '1') == '1' and (not lone) and (G.KIT.get(inst['cls'], {}).get('shape') != G.KIT.get(part.part_id, {}).get('shape')):
                 continue
             d = np.linalg.norm(inst['centroid'] - expect)
             if inst['cls'] != part.part_id and (not part.extra.get('probe')):
@@ -1172,6 +1203,9 @@ class Perceiver:
                     st = (yield from self.refine(agent, part, height=0.55, force=force))
                     return st
                 part.extra['lost'] = True
+            return part
+        if pfix and best['px'] < int(os.environ.get('RCP_PFIX_MINPX', '150')) and (not part.extra.get('probe')) and (not part.extra.get('unseen')):
+            self.log(f'[perc] refine {part.name}: blob of {best['px']} px too small: survey pose kept')
             return part
         new_id = part.part_id
         if part.extra.get('probe'):

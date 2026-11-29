@@ -241,3 +241,47 @@ def install_centre(ex, el) -> None:
         finally:
             ctx.clear()
     ex.insert_bolt = insert_bolt
+TRAY_END = 0.07
+REAL = False
+
+def install_tray_spread(ex) -> None:
+    if getattr(ex, '_c2_tray_spread', False):
+        return
+    ex._c2_tray_spread = True
+    orig = ex.tray_place
+
+    def tray_place(ctl, sc, name):
+        if os.environ.get('RCP_TRAYFIX', '0') != '1' or REAL or os.environ.get('RCP_TRAYFIX_SPREAD', '1') != '1':
+            return orig(ctl, sc, name)
+        try:
+            import copy
+            import dataclasses
+            tray = sc.seat('tray')
+            part = sc.part(name)
+            if part.shape != 'bolt':
+                return orig(ctl, sc, name)
+            _p_l, R_l = ex.in_hand(ctl, sc, name)
+            hanging = abs(float(R_l[2, 0])) > 0.7
+            fy = tray.yaw + math.pi / 2
+            ld = np.array([math.cos(fy), math.sin(fy)])
+            c = np.asarray(tray.xy, float)[:2]
+            if hanging:
+                r_head = 0.5 * part.across_flats / math.cos(math.pi / 6)
+                end = min(TRAY_END, float(tray.half[1]) - r_head - 0.01)
+                others = [np.asarray(sc.pose(n)[0], float)[:2] for n in sc.env._parts if n != name]
+                off = end
+                if any((np.linalg.norm(o - (c + ld * end)) < 0.05 for o in others)):
+                    off = -end
+                    if any((np.linalg.norm(o - (c + ld * off)) < 0.05 for o in others)):
+                        return orig(ctl, sc, name)
+            elif 0.5 * (part.length + part.head_height) > 0.045:
+                off = -0.02
+            else:
+                return orig(ctl, sc, name)
+            seat2 = dataclasses.replace(tray, xy=type(tray.xy)(c + ld * off) if isinstance(tray.xy, tuple) else c + ld * off)
+            sc2 = copy.copy(sc)
+            sc2.seat = lambda sid, _s=sc.seat: seat2 if sid == 'tray' else _s(sid)
+        except Exception:
+            return orig(ctl, sc, name)
+        return orig(ctl, sc2, name)
+    ex.tray_place = tray_place
