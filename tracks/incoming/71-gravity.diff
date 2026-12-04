@@ -1,0 +1,81 @@
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index 5007d99..ea2bcfb 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -198,7 +198,8 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
+     return pg, Rg
+
+
+-def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None) -> None:
++def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None,
++               *, descent_speed: float | None = None) -> None:
+     """Up to z_travel, across, down to p_goal (lines)."""
+     p, R = ctl.cmd_pose()
+     if p[2] < z_travel - 1e-3:
+@@ -207,7 +208,10 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
+     ctl.line(np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])]), R_goal, vmax=P.v_free, grip=grip)
+     if p_goal[2] < z_travel - 1e-3:
+         ctl.settle(tol=P.corner_tol, max_n=6)
+-        descend_slow(ctl, p_goal, R_goal, grip)
++        if descent_speed is None:
++            descend_slow(ctl, p_goal, R_goal, grip)
++        else:
++            ctl.line(p_goal, R_goal, vmax=descent_speed, grip=grip)
+
+
+ def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:
+@@ -536,10 +540,24 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+     part = sc.part(name)
+     p_l, R_l = in_hand(ctl, sc, name)
+     target_z = seat.floor_z + 0.5 * part.thickness + 0.002
++    gravity = os.environ.get("RC_GRAVITY") == "1"
++    yaws = [seat.flat_normal_yaw + k * math.pi / 3 for k in range(6)]
++    if gravity:
++        target_z = seat.top_z + 0.5 * part.thickness + 0.002
++        _pos, R = sc.pose(name)
++        current_yaw = math.atan2(R[1, 0], R[0, 0])
++        yaws = [min(yaws, key=lambda yaw: abs(wrap(current_yaw - yaw)))]
++        yaw_limit = math.radians({"nut_m24": 4.8, "nut_m30": 3.1, "nut_m36": 2.5}.get(part.part_id, 2.0))
++        drop_tilt = axis_angle_R(np.array([0.0, 1.0, 0.0]), math.radians(1.0))
+     cands = []
+-    for k in range(6):
++    for yaw in yaws:
++        target_yaw = yaw
++        if gravity:
++            target_yaw += float(np.clip(wrap(current_yaw - yaw), -yaw_limit, yaw_limit))
+         for flip in (np.eye(3), _FLIP_X):
+-            R_part = Rz(seat.flat_normal_yaw + k * math.pi / 3) @ flip
++            R_part = Rz(target_yaw) @ flip
++            if gravity:
++                R_part = R_part @ drop_tilt
+             Rg = R_part @ R_l.T
+             pg = np.array([seat.xy[0], seat.xy[1], target_z]) - Rg @ p_l
+             cands.append((pg, Rg))
+@@ -549,11 +567,25 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
+     pg, Rg = cands[i]
+     z_travel = max(pg[2] + 0.04, BLOCK_TOP + P.clear + (pg[2] - target_z) + 0.5 * part.thickness)
+     ctl.phase(f"transit {name}")
+-    transit_to(ctl, pg, Rg, z_travel)
++    transit_to(ctl, pg, Rg, z_travel, descent_speed=0.40 if gravity else None)
+     ctl.settle(tol=0.002, max_n=8)
++    if gravity:
++        pos, _R = sc.pose(name)
++        correction = np.array(seat.xy) - pos[:2]
++        if np.linalg.norm(correction) > 0.00025:
++            pg, Rg = ctl.cmd_pose()
++            pg[:2] += correction
++            ctl.line(pg, Rg, vmax=P.v_near)
++            ctl.settle(tol=0.001, max_n=8)
+     ctl.phase(f"release {name}")
+     release(ctl, 0.75)
+-    retreat(ctl, 0.05)
++    if gravity:
++        p, _R = ctl.cmd_pose()
++        flip = np.eye(3) if i == 0 else _FLIP_X
++        Rg = Rz(yaws[0]) @ flip @ R_l.T
++        ctl.line(p + np.array([0, 0, 0.05]), Rg, vmax=P.v_free)
++    else:
++        retreat(ctl, 0.05)
+
+
+ def lay_down_leaning_bolt(ctl: Ctl, sc: Scene, name: str) -> None:
