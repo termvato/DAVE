@@ -9,7 +9,7 @@ arm replays that plan while checking every reading against what the copy predict
 
 ![Judged score of each new best submission, and the forecast for the last run](assets/readme_climb.png)
 
-- **Final result: second in simulation, third on the real arm, and the judges' award for best technology.**
+- **Final result: 🥈 second in simulation, 🥉 third on the real arm, 🏆 the judges' award for best technology.**
 - **Best official simulation score: 97.57** (submission `sub-35`, scored Sunday 29 November, 12:57 London).
   - Public tasks: tray 114.13, fixture 90.76.
   - Hidden tasks 1 to 4: 88.96 / 101.43 / 105.25 / 88.13.
