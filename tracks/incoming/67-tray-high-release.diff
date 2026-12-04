@@ -1,0 +1,7 @@
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -314,2 +314,4 @@
+         drop = 0.008
++    if os.environ.get('RC_TRAY_HIGHREL') == '1':
++        drop += 0.012
+     drop += _real_extra('RCP_TRAYDROP')

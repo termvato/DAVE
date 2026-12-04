@@ -1,0 +1,17 @@
+# RC_TRAY_DONEFIX is off by default and does not meet the steps gate on unshifted public runs.
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -302,6 +302,13 @@
+         if best is None or cost < best[0]:
+             best = (cost, yaw, _4c, _2c)
+     _5c, yaw, _4c, _2c = best
++    if part.part_id == 'bolt_m30x100' and not _8c and os.environ.get('RC_TRAY_DONEFIX') == '1':
++        axis_xy = _2c[:2, 0]
++        axis_yaw = math.atan2(axis_xy[1], axis_xy[0])
++        turn = (_bd - axis_yaw + math.pi / 2) % math.pi - math.pi / 2
++        if abs(turn) > math.radians(40):
++            _4c = topdown_R(yaw + turn)
++            _2c = _4c @ _0c
+     drop = _ps(ctl, 'tray_drop_w', 0.025) if part.shape == 'washer' else _ps(ctl, 'tray_drop', 0.012)
+     if part.shape == 'bolt' and _8c:
+         _9c = _1c @ _0c[:, 0]
