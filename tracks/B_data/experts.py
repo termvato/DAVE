@@ -11,6 +11,7 @@ import sys
 
 import numpy as np
 
+import expert_lib as L  # noqa: E402
 from expert_lib import (Ctl, EpisodeDone, ExpertFailure, axis_angle_R, rot_angle, topdown_R, wrap)
 
 TABLE_Z = 0.0
@@ -129,6 +130,8 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
         high[2] = max(p_target[2] + 0.03, z_clear)
     else:
         high[2] = p_target[2] + 0.03
+    if L.STREAM and _stream_approach(ctl, sc, p_now, _R, high, p_target, R, grip):
+        return
     if p_now[2] < high[2] - 0.01 and _near_fixture(sc, p_now, p_now):
         ctl.line(np.array([p_now[0], p_now[1], high[2]]), _R, vmax=P.v_free, grip=grip)
     if not ctl.goto(high, R, grip=grip):
@@ -138,6 +141,46 @@ def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray
     if _near_fixture(sc, high, high, 0.03):
         ctl.settle(tol=P.corner_tol, max_n=8)  # no corner cutting down onto the block edge
     ctl.line(p_target, R, vmax=P.v_free, grip=grip)
+
+
+def stream_clear(ctl: Ctl, name: str | None = None):
+    """Clearance test for rounded transit corners: the robot keeps the fixture clearance; a held part (named, or
+    whatever the closed gripper touches) is carried rigidly and must clear fixture, table and the other parts."""
+    if name is None:
+        held = [n for n in ctl.env._contact_parts()] if gripper_meas(ctl) > 0.08 and ctl.grip < 0.5 else []
+        name = held[0] if len(held) == 1 else None
+    local = in_hand(ctl, Scene(ctl.env), name) if name is not None else None
+
+    def ok(q):
+        kin = ctl.kin
+        prev = (kin.held, kin.held_strict)
+        kin.held, kin.held_strict = ((name, *local) if local is not None else None), True
+        try:
+            return not kin.contacts(q, ignore_parts=local is None, clearance=True)
+        finally:
+            kin.held, kin.held_strict = prev
+    return ok
+
+
+def _stream_approach(ctl: Ctl, sc: Scene, p_now, R_now, high, p_target, R, grip) -> bool:
+    """approach_from_above as one stream: (up out of the fixture zone) + joint move to `high` + line down."""
+    segs, q0 = [], ctl.q
+    try:
+        if p_now[2] < high[2] - 0.01 and _near_fixture(sc, p_now, p_now):
+            up = ctl.plan_line(np.array([p_now[0], p_now[1], high[2]]), R_now)
+            segs.append(up)
+            q0 = up[-1]
+        q_high = ctl.plan_goto(high, R, q0=q0)  # the joint move starts at the top of the lift
+        if q_high is None:
+            return False
+        segs.append([q_high])
+        segs.append(ctl.plan_line(p_target, R, q0=q_high))
+    except ExpertFailure:
+        return False
+    if not ctl.stream(segs, grip=grip, clear=stream_clear(ctl)):
+        return False
+    ctl.last_goto = q_high.copy()
+    return True
 
 
 def descend_slow(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, grip: float | None = None) -> None:
@@ -201,6 +244,25 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
 def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None) -> None:
     """Up to z_travel, across, down to p_goal (lines)."""
     p, R = ctl.cmd_pose()
+    if L.STREAM:
+        try:
+            segs, q = [], ctl.q
+            if p[2] < z_travel - 1e-3:
+                segs.append(ctl.plan_line(np.array([p[0], p[1], z_travel]), R, q0=q))
+                q = segs[-1][-1]
+            top = np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])])
+            segs.append(ctl.plan_line(top, R_goal, q0=q))
+            q = segs[-1][-1]
+            d = p_goal - top
+            Ld = float(np.linalg.norm(d))
+            if Ld > P.slow_zone:
+                segs.append(ctl.plan_line(p_goal - d / Ld * P.slow_zone, R_goal, q0=q))
+        except ExpertFailure:
+            segs = None
+        if segs is not None and ctl.stream(segs, grip=grip, clear=stream_clear(ctl)):
+            if Ld > 1e-4:
+                ctl.line(p_goal, R_goal, vmax=P.v_contact, grip=grip)
+            return
     if p[2] < z_travel - 1e-3:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free, grip=grip)
         ctl.settle(tol=P.corner_tol, max_n=6)  # no corner cutting over the block edge

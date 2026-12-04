@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import math
+import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,6 +23,7 @@ if str(ENGINE) not in sys.path:
 import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 
+from rc_engine.arm_limits import JOINT_RANGES  # noqa: E402
 from rc_engine.embodiment import HOME_Q  # noqa: E402
 from rc_engine.schema import JointDelta  # noqa: E402
 from rc_engine.tasks.tabletop import TabletopEnv  # noqa: E402
@@ -30,6 +32,19 @@ DT = 0.05
 FIXTURE_CLEARANCE = 0.012  # m: planned robot poses keep ~1 cm off the fixture (touching it costs >150 N)
 STEP_MAX = 0.05  # rad per control step (API clamp)
 STEP_SAFE = 0.049  # stay just under the clamp
+
+# Continuous transits (RC_STREAM=1, default off): an up-across-down move runs as one joint path with rounded
+# corners, resampled at the cap time of every piece (joint step, flange speed), and stops only at its end.
+STREAM = os.environ.get("RC_STREAM", "0") == "1"
+STREAM_JSTEP = float(os.environ.get("RC_STREAM_JSTEP", "0.045"))  # rad per step, fastest joint
+STREAM_VFL = float(os.environ.get("RC_STREAM_VFL", "0.445"))  # m/s at the flange (tool0; stop at 0.6)
+STREAM_R = float(os.environ.get("RC_STREAM_R", "0.04"))  # m of gripper path cut off each side of a corner
+STREAM_ACC = float(os.environ.get("RC_STREAM_ACC", "0.25"))  # end ramp: speed fraction lost per step
+STREAM_VC = float(os.environ.get("RC_STREAM_VC", "0.2"))  # speed fraction through a rounded corner (servo lag)
+STREAM_CACC = float(os.environ.get("RC_STREAM_CACC", "0.08"))  # gentler ramp into corners: the servo overshoots
+STREAM_LAG = float(os.environ.get("RC_STREAM_LAG", "0.03"))  # m: the measured tool cuts corners this much wider
+STREAM_ALPHA = float(os.environ.get("RC_STREAM_ALPHA", "0.4"))  # servo modelled as a first-order lag per step
+STREAM_JMARGIN = math.radians(0.5)
 
 
 class EpisodeDone(Exception):
@@ -127,6 +142,7 @@ class Kin:
         self.pad_geoms = {g for g in range(m.ngeom) if m.geom(g).name.endswith("pad1")}
         self.gripper_geom = np.array([(m.body(m.geom_bodyid[g]).name or "").startswith("gripper/")
                                       for g in range(m.ngeom)])
+        self.flange = m.body("tool0").id
         self.jacp = np.zeros((3, m.nv))
         self.jacr = np.zeros((3, m.nv))
         self.held = None  # (part name, p_local, R_local) while carrying a part (see contacts)
@@ -143,6 +159,13 @@ class Kin:
         self.d.qpos[:6] = q
         mujoco.mj_kinematics(self.m, self.d)
         return self.d.site_xpos[self.site].copy(), self.d.site_xmat[self.site].reshape(3, 3).copy()
+
+    def fk_flange(self, q: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """(gripperframe position, gripperframe rotation, flange position) at q."""
+        self.d.qpos[:6] = q
+        mujoco.mj_kinematics(self.m, self.d)
+        return (self.d.site_xpos[self.site].copy(), self.d.site_xmat[self.site].reshape(3, 3).copy(),
+                self.d.xpos[self.flange].copy())
 
     def ik(self, p: np.ndarray, R: np.ndarray, q0: np.ndarray, iters: int = 60, tol: float = 1e-4,
            w_rot: float = 0.3) -> tuple[np.ndarray, float]:
@@ -372,11 +395,179 @@ class Ctl:
         qs = self.plan_line(np.asarray(p1, float), R1)
         self.follow(qs, vmax, grip, wmax=wmax)
 
-    def goto(self, p: np.ndarray, R: np.ndarray, grip=None, check_parts: bool = True, n_check: int = 10,
-             ignore: tuple = (), step: float = STEP_SAFE) -> bool:
-        """Joint-space move (fastest) to an IK solution of (p, R): several IK seeds, the collision-free one
-        nearest the current target, path sampled for collisions. Returns False (no motion) if none found."""
+    # -- continuous transits (STREAM)
+    def stream(self, segs: list, grip=None, clear=None, step: float = STREAM_JSTEP, wmax: float = 3.0,
+               final_tol: float = 1e-4, vmax: list | None = None) -> bool:
+        """Run joint-space pieces (each a list of waypoints; a one-point piece is a straight joint move) as one
+        path from the current target: corners between pieces rounded (blend checked with `clear(q)`, shrunk if
+        it fails; a corner that cannot be rounded stays sharp with a settle), resampled at continuous cap time
+        and slowed only into the end. `vmax`: optional flange speed cap per piece (None: STREAM_VFL).
+        Returns False without moving if the predicted path fails clearance."""
         q0 = self.env.target.copy()
+        pts, corners, vl = [q0], [], [STREAM_VFL]
+        for k, seg in enumerate(segs):
+            v_seg = min(STREAM_VFL, vmax[k] or STREAM_VFL) if vmax else STREAM_VFL
+            seg = [np.asarray(q, float) for q in seg]
+            if not seg:
+                continue
+            if corners or len(pts) > 1:
+                corners.append(len(pts) - 1)
+            for q in seg:
+                a = pts[-1]
+                n = max(1, int(math.ceil(float(np.max(np.abs(q - a))) / 0.01)))
+                pts.extend(a + (q - a) * (i / n) for i in range(1, n + 1))
+                vl.extend([v_seg] * n)
+        if len(pts) < 2:
+            return True
+        pts, stops, apex, vl = self._round_corners(pts, corners, clear, vl)
+        for _name, (j, (lo, hi)) in JOINT_RANGES.items():  # the box's joint limits stop the arm: keep off them
+            for q in pts:
+                q[j] = min(max(q[j], lo + STREAM_JMARGIN), hi - STREAM_JMARGIN)
+        pieces, lo = [], 0
+        qa = self.env.data.qpos[:6].copy() if clear is not None else None
+        for hi in stops + [len(pts) - 1]:
+            rounded = [(i - lo, tight) for i, tight in apex if lo < i < hi]
+            planned = self._plan_piece(pts[lo:hi + 1], min(step, STEP_SAFE), wmax,
+                                       rounded, vl[lo:hi + 1], qa, clear=clear)
+            if planned is None:
+                return False
+            targets, qa = planned
+            sharp = hi < len(pts) - 1
+            if sharp and clear is not None:
+                for _ in range(6):
+                    if np.max(np.abs(qa - pts[hi])) < 0.03:
+                        break
+                    qa = qa + STREAM_ALPHA * (pts[hi] - qa)
+                    if not clear(qa):
+                        return False
+            pieces.append((targets, sharp))
+            lo = hi
+        self.noise_active = True
+        try:
+            for targets, sharp in pieces:
+                for q in targets:
+                    self.step_to(q, grip)
+                if sharp:
+                    self.settle(tol=0.03, max_n=6, grip=grip)
+            for _ in range(4):
+                if np.max(np.abs(pts[-1] - self.env.target)) <= final_tol:
+                    break
+                self.step_to(pts[-1], grip)
+        finally:
+            self.noise_active = False
+        return True
+
+    def _round_corners(self, pts, corners, clear, vl):
+        pos = [self.kin.fk(q)[0] for q in pts]
+        s = np.concatenate([[0.0], np.cumsum([np.linalg.norm(pos[i + 1] - pos[i]) for i in range(len(pts) - 1)])])
+        out, stops, last, apex, vout = [], [], 0, [], []
+        bounds = [0] + corners + [len(pts) - 1]
+        for k, c in enumerate(corners):
+            a_lim, b_lim = (bounds[k] + c) // 2 if k else bounds[k], (c + bounds[k + 2]) // 2
+            a_lim = max(a_lim, last)
+            din, dout = pts[c] - pts[max(a_lim, c - 1)], pts[min(b_lim, c + 1)] - pts[c]
+            ni, no = np.linalg.norm(din), np.linalg.norm(dout)
+            if ni < 1e-9 or no < 1e-9 or float(din @ dout) / (ni * no) > math.cos(0.15):
+                continue  # straight through: no corner
+            def span(r):
+                a = c
+                while a > a_lim and s[c] - s[a] < r:
+                    a -= 1
+                b = c
+                while b < b_lim and s[b] - s[c] < r:
+                    b += 1
+                return a, b
+
+            def bez(a, b):
+                m = max(4, b - a)
+                return [(1 - t) ** 2 * pts[a] + 2 * t * (1 - t) * pts[c] + t ** 2 * pts[b]
+                        for t in np.linspace(0, 1, m + 1)[1:-1]]
+
+            blend = None
+            r = STREAM_R
+            while r >= 0.005 and blend is None:
+                a, b = span(r)
+                if a == c or b == c:
+                    break
+                cand = bez(a, b)
+                # the servo lag widens the cut: check the wider blend the measured tool will follow
+                chk = cand + bez(*span(r + STREAM_LAG)) if STREAM_LAG > 0 else cand
+                if clear is None or all(clear(q) for q in chk):
+                    blend = (a, b, cand)
+                    tight = r < STREAM_R
+                r *= 0.5
+            if blend is None:
+                out.extend(pts[last:c])
+                vout.extend(vl[last:c])
+                stops.append(len(out))
+                last = c
+                continue
+            a, b, cand = blend
+            out.extend(pts[last:a + 1])
+            vout.extend(vl[last:a + 1])
+            apex.append((len(out) + len(cand) // 2, tight))
+            out.extend(cand)
+            vout.extend([min(vl[a], vl[b])] * len(cand))
+            last = b
+        out.extend(pts[last:])
+        vout.extend(vl[last:])
+        return out, stops, apex, vout
+
+    def _plan_piece(self, pts, step, wmax, apex, vl, start, *, clear=None):
+        """Resample a dense joint path at cap time: each step advances as far as the joint step, the flange
+        speed and the tool turn rate allow, at full speed except a ramp down into the end and through the
+        rounded corners (`apex`: point indices, at STREAM_VC)."""
+        fk = [self.kin.fk_flange(q) for q in pts]
+        cost = [0.0]
+        for i in range(len(pts) - 1):
+            c = max(float(np.max(np.abs(pts[i + 1] - pts[i]))) / step,
+                    float(np.linalg.norm(fk[i + 1][2] - fk[i][2])) / ((min(vl[i], vl[i + 1]) if vl else STREAM_VFL) * DT),
+                    rot_angle(fk[i + 1][1], fk[i][1]) / (wmax * DT))
+            cost.append(cost[-1] + c)
+        tau = np.array(cost)
+        T = float(tau[-1])
+        if T < 1e-9:
+            return [], start
+        Q = np.array(pts)
+        t_apex = [float(tau[i]) for i, _ in apex]
+        slow = {k for k, (_, tight) in enumerate(apex) if tight}
+
+        def plan():
+            out, t = [], 0.0
+            while t < T - 1e-9:
+                v = min(1.0, math.sqrt(2 * STREAM_ACC * max(0.0, T - t)) + 0.15)
+                for k in slow:
+                    v = min(v, math.sqrt(STREAM_VC ** 2 + 2 * STREAM_CACC * abs(t_apex[k] - t)))
+                t = min(T, t + v)
+                j = int(np.searchsorted(tau, t))
+                j = min(max(j, 1), len(tau) - 1)
+                f = (t - tau[j - 1]) / max(1e-12, tau[j] - tau[j - 1])
+                out.append((t, Q[j - 1] + f * (Q[j] - Q[j - 1])))
+            return out
+
+        while True:
+            steps = plan()
+            if clear is None:
+                return [q for _, q in steps], start
+            # the measured arm trails the target and cuts corners: where that lagged path loses the clearance the
+            # target keeps, slow through the nearest rounded corner and plan again
+            qa = start
+            for t, q in steps:
+                qa = qa + STREAM_ALPHA * (q - qa)
+                if not clear(qa):
+                    break
+            else:
+                return [q for _, q in steps], qa
+            if len(slow) == len(apex):
+                return None
+            k = min((k for k in range(len(apex)) if k not in slow), key=lambda k: abs(t_apex[k] - t))
+            slow.add(k)
+
+    def plan_goto(self, p: np.ndarray, R: np.ndarray, check_parts: bool = True, n_check: int = 10,
+                  ignore: tuple = (), q0: np.ndarray | None = None):
+        """goto's target (an IK solution with a clear straight joint path from q0, default the current target)
+        or None."""
+        q0 = self.env.target.copy() if q0 is None else np.asarray(q0, float).copy()
         seeds = [q0, np.array(HOME_Q)]
         if self.last_goto is not None:
             seeds.append(self.last_goto)
@@ -391,14 +582,23 @@ class Ctl:
             if cost < best_cost and not self.collides(q, check_parts, ignore):
                 best, best_cost = q, cost
         if best is None:
-            return False
+            return None
         self.kin.held_strict = True
         try:
             for t in np.linspace(0, 1, max(n_check, 16))[1:-1]:  # free-space path: keep a clearance to the fixture
                 if self.collides(q0 + t * (best - q0), check_parts, ignore, clearance=True):
-                    return False
+                    return None
         finally:
             self.kin.held_strict = False
+        return best
+
+    def goto(self, p: np.ndarray, R: np.ndarray, grip=None, check_parts: bool = True, n_check: int = 10,
+             ignore: tuple = (), step: float = STEP_SAFE) -> bool:
+        """Joint-space move (fastest) to an IK solution of (p, R): several IK seeds, the collision-free one
+        nearest the current target, path sampled for collisions. Returns False (no motion) if none found."""
+        best = self.plan_goto(p, R, check_parts, n_check, ignore)
+        if best is None:
+            return False
         self.last_goto = best.copy()
         self.joint_move(best, grip, step)
         return True
@@ -410,6 +610,9 @@ class Ctl:
 
     def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE) -> None:
         """Straight line in joint space at `step` rad per control step on the fastest joint."""
+        if STREAM:  # same straight line, retimed under the flange cap (no clearance test: it cannot refuse)
+            self.stream([[q1]], grip, step=min(step, STREAM_JSTEP))
+            return
         q0 = self.env.target.copy()
         d = q1 - q0
         n = max(1, int(math.ceil(np.max(np.abs(d)) / min(step, STEP_SAFE))))
