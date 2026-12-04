@@ -162,10 +162,26 @@ def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarr
     descend_slow(ctl, p_grasp, R_grasp, g_open)
     ctl.settle(tol=0.003, max_n=6)
     ctl.phase(f"close {name}")
-    ctl.hold(P.close_steps, grip=0.0)
+    close_grip(ctl)
     g_meas = ctl.env._obs().gripper if False else gripper_meas(ctl)
     if g_meas < 0.08:
         raise ExpertFailure(f"empty grasp on {name} (gripper {g_meas:.3f})")
+
+
+def close_grip(ctl: Ctl) -> None:
+    """Close for P.close_steps; with RC_GRIP_STABLE=1, stop early once the measured opening stops changing."""
+    if os.environ.get("RC_GRIP_STABLE", "0") != "1":
+        ctl.hold(P.close_steps, grip=0.0)
+        return
+    tol = float(os.environ.get("RC_GRIP_TOL", "0.002"))
+    n_min = int(os.environ.get("RC_GRIP_MIN", "2"))
+    g_prev = gripper_meas(ctl)
+    for k in range(P.close_steps):
+        ctl.hold(1, grip=0.0)
+        g = gripper_meas(ctl)
+        if k + 1 >= n_min and abs(g - g_prev) < tol:
+            return
+        g_prev = g
 
 
 def gripper_meas(ctl: Ctl) -> float:
@@ -198,7 +214,8 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
     return pg, Rg
 
 
-def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None) -> None:
+def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None,
+               settle_down: bool = True) -> None:
     """Up to z_travel, across, down to p_goal (lines)."""
     p, R = ctl.cmd_pose()
     if p[2] < z_travel - 1e-3:
@@ -206,7 +223,8 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
         ctl.settle(tol=P.corner_tol, max_n=6)  # no corner cutting over the block edge
     ctl.line(np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])]), R_goal, vmax=P.v_free, grip=grip)
     if p_goal[2] < z_travel - 1e-3:
-        ctl.settle(tol=P.corner_tol, max_n=6)
+        if settle_down:
+            ctl.settle(tol=P.corner_tol, max_n=6)
         descend_slow(ctl, p_goal, R_goal, grip)
 
 
@@ -360,7 +378,7 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
     pg[2] = tray.floor_z + drop - low
     z_travel = BLOCK_TOP + P.clear - low
     ctl.phase(f"transit {name}")
-    transit_to(ctl, pg, Rg, z_travel)
+    transit_to(ctl, pg, Rg, z_travel, settle_down=os.environ.get("RC_TRAY_NOSETTLE", "0") != "1")
     ctl.phase(f"release {name}")
     release(ctl)
 
@@ -985,7 +1003,8 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
         ctl.line(high, Rg, vmax=P.v_near)
     ctl.settle(tol=0.003, max_n=12)
     descend_slow(ctl, pg, Rg)
-    ctl.settle(tol=0.002, max_n=10)
+    if os.environ.get("RC_TRAY_NOSETTLE", "0") != "1":
+        ctl.settle(tol=0.002, max_n=10)
     ctl.kin.held = None
     ctl.phase(f"release {name}")
     release(ctl, 0.6)
