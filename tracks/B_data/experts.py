@@ -11,7 +11,7 @@ import sys
 
 import numpy as np
 
-from expert_lib import (Ctl, EpisodeDone, ExpertFailure, axis_angle_R, rot_angle, topdown_R, wrap)
+from expert_lib import (Ctl, EpisodeDone, ExpertFailure, axis_angle_R, rot_angle, stream_on, topdown_R, wrap)
 
 TABLE_Z = 0.0
 BLOCK_TOP = 0.115
@@ -200,6 +200,11 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
 
 def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None) -> None:
     """Up to z_travel, across, down to p_goal (lines)."""
+    if stream_on():
+        try:
+            return transit_stream(ctl, p_goal, R_goal, z_travel, grip)
+        except ExpertFailure:
+            pass  # no IK along the rounded path: the plain lines below
     p, R = ctl.cmd_pose()
     if p[2] < z_travel - 1e-3:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free, grip=grip)
@@ -208,6 +213,34 @@ def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float
     if p_goal[2] < z_travel - 1e-3:
         ctl.settle(tol=P.corner_tol, max_n=6)
         descend_slow(ctl, p_goal, R_goal, grip)
+
+
+def transit_stream(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None) -> None:
+    """transit_to as one continuous path: up, across at z_travel, down to `slow_zone` above p_goal, one speed
+    profile, no stop until the end; the last `slow_zone` at v_contact. The up/across corner is rounded (radius at
+    most 0.6 x P.clear, so the part keeps P.clear - r over the block top); the across/down corner stays sharp
+    (the descent is vertical, as in the plain lines) and is passed at RC_TS_VCORNER of the cap so the servo lag does
+    not cut it. Plans fully before moving (ExpertFailure before any motion means no IK)."""
+    p, R = ctl.cmd_pose()
+    corners = [(p, R)]
+    rs = []
+    if p[2] < z_travel - 1e-3:
+        corners.append((np.array([p[0], p[1], z_travel]), R))
+    top = np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])])
+    corners.append((top, R_goal))
+    down = p_goal[2] < z_travel - 1e-3
+    if down and float(top[2] - p_goal[2]) > P.slow_zone:
+        corners.append((np.array([p_goal[0], p_goal[1], p_goal[2] + P.slow_zone]), R_goal))
+    r = min(float(os.environ.get("RC_TS_ROUND", "0.03")), 0.6 * P.clear)
+    rs = [0.0 if np.allclose(c, top) else r for c, _R in corners[1:-1]]
+    qs = ctl.plan_rounded(corners, rs)
+    vc = float(os.environ.get("RC_TS_VCORNER", "0.5"))
+    sharp = [c for (c, _R), ri in zip(corners[1:-1], rs) if ri == 0.0]
+    vcap = [vc if any(np.linalg.norm(ctl.kin.fk(q)[0] - c) < 0.02 for c in sharp) else 1.0 for q in qs]
+    ctl.stream(qs, grip=grip, vcap=vcap)
+    if down:
+        ctl.settle(tol=P.corner_tol, max_n=6)
+        ctl.line(p_goal, R_goal, vmax=P.v_contact, grip=grip)
 
 
 def safe_retreat(ctl: Ctl, z: float = 0.30) -> None:

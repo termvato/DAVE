@@ -35,7 +35,7 @@ if str(BDATA) not in sys.path:
 import numpy as np  # noqa: E402
 
 import experts as X  # noqa: E402
-from expert_lib import Ctl, ExpertFailure, axis_angle_R  # noqa: E402
+from expert_lib import Ctl, ExpertFailure, axis_angle_R, round_joint_path, stream_on  # noqa: E402
 
 
 def _f(name: str, default: float) -> float:
@@ -189,13 +189,35 @@ def plan_transit(ctl: Ctl, name: str, local, p_high, Rg, z_ups=(0.32, 0.40, 0.48
     return None
 
 
-def run_transit(ctl: Ctl, plan, rot_step: float) -> None:
+def run_transit(ctl: Ctl, plan, rot_step: float, name: str | None = None, local=None) -> None:
+    if stream_on():
+        return run_transit_stream(ctl, plan, rot_step, name, local)
     for kind, x in plan:
         if kind == "line":
             ctl.follow(x, vmax=X.P.v_free)
             ctl.settle(tol=X.P.corner_tol, max_n=6)
         else:
             ctl.joint_move(x, step=rot_step)
+
+
+def run_transit_stream(ctl: Ctl, plan, rot_step: float, name: str | None = None, local=None) -> None:
+    """The plan as one continuous joint path: joint moves densified, junctions rounded in joint space
+    (RC_TS_JROUND rad), one speed profile (Ctl.stream), stop only at the end. The rounded path is swept with
+    the held part like plan_transit's; if it is not clear, the same legs are streamed with sharp junctions."""
+    legs, q = [], ctl.q
+    for kind, x in plan:
+        if kind == "line":
+            leg = list(x)
+        else:
+            n = max(1, int(math.ceil(float(np.max(np.abs(x - q))) / 0.01)))
+            leg = [q + (x - q) * k / n for k in range(1, n + 1)]
+        legs.append([q] + leg)
+        q = leg[-1]
+    path = round_joint_path(legs, _f("RC_TS_JROUND", 0.15))
+    if name is None or not path_clear(ctl, name, local, path[1:], path[0]):
+        path = [legs[0][0]] + [p for leg in legs for p in leg[1:]]
+    joint = any(kind == "joint" for kind, _x in plan)
+    ctl.stream(path[1:], step=min(_f("RC_TS_STEP", 0.045), rot_step) if joint else None)
 
 
 # ----------------------------------------------------------------------------- force-stopped (guarded) seating
@@ -349,7 +371,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
                 depth_adj = 0.0
     ctl.depth_adj = depth_adj
     ctl.phase(f"transit {name}")
-    run_transit(ctl, plan, rot_step)
+    run_transit(ctl, plan, rot_step, name, local)
     q_high = ctl.q
     ctl.servo(q_high, tol=0.002, max_n=30)
     for _ in range(2):

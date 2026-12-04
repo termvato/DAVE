@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import math
+import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,6 +31,15 @@ DT = 0.05
 FIXTURE_CLEARANCE = 0.012  # m: planned robot poses keep ~1 cm off the fixture (touching it costs >150 N)
 STEP_MAX = 0.05  # rad per control step (API clamp)
 STEP_SAFE = 0.049  # stay just under the clamp
+
+
+def stream_on() -> bool:
+    """RC_TRANSIT_STREAM=1: transits are one continuous retimed path (Ctl.stream), default off."""
+    return os.environ.get("RC_TRANSIT_STREAM", "0") == "1"
+
+
+def _ts(name: str, default: float) -> float:
+    return float(os.environ.get(name, default))
 
 
 class EpisodeDone(Exception):
@@ -131,6 +141,7 @@ class Kin:
         self.jacr = np.zeros((3, m.nv))
         self.held = None  # (part name, p_local, R_local) while carrying a part (see contacts)
         self.held_ok: set = set()
+        self.flange = m.body("tool0").id
         self.held_strict = False  # True on free-space paths: the held part must clear the fixture and table too  # bodies the held part may touch (e.g. the washer a bolt goes through)
 
     def sync(self) -> None:
@@ -143,6 +154,11 @@ class Kin:
         self.d.qpos[:6] = q
         mujoco.mj_kinematics(self.m, self.d)
         return self.d.site_xpos[self.site].copy(), self.d.site_xmat[self.site].reshape(3, 3).copy()
+
+    def flange_pos(self, q: np.ndarray) -> np.ndarray:
+        self.d.qpos[:6] = q
+        mujoco.mj_kinematics(self.m, self.d)
+        return self.d.xpos[self.flange].copy()
 
     def ik(self, p: np.ndarray, R: np.ndarray, q0: np.ndarray, iters: int = 60, tol: float = 1e-4,
            w_rot: float = 0.3) -> tuple[np.ndarray, float]:
@@ -419,3 +435,187 @@ class Ctl:
                 self.step_to(q0 + d * k / n, grip)
         finally:
             self.noise_active = False
+
+    def plan_poses(self, poses: list[tuple[np.ndarray, np.ndarray]], q0: np.ndarray | None = None
+                   ) -> list[np.ndarray]:
+        """Sequential IK along dense Cartesian samples (p, R)."""
+        q = self.q if q0 is None else q0
+        qs = []
+        for p, R in poses:
+            q, err = self.kin.ik(p, R, q)
+            if err > 0.005:
+                raise ExpertFailure(f"IK failed on streamed transit: err {err:.4f}")
+            qs.append(q)
+        return qs
+
+    def plan_rounded(self, corners: list[tuple[np.ndarray, np.ndarray]], r, res_lin: float = 0.004,
+                     res_ang: float = 0.03) -> list[np.ndarray]:
+        """Joint path along the polyline through corner poses [(p, R)], corners rounded with radius r; the
+        orientation follows the original polyline's arc length (slerp per leg)."""
+        pts = [np.asarray(p, float) for p, _R in corners]
+        S = np.concatenate([[0.0], np.cumsum([np.linalg.norm(pts[i + 1] - pts[i]) for i in range(len(pts) - 1)])])
+        res = res_lin
+        for i in range(len(corners) - 1):  # fine enough that no sample turns more than res_ang
+            a = rot_angle(corners[i + 1][1], corners[i][1])
+            if a > 1e-9:
+                res = min(res, (S[i + 1] - S[i]) * res_ang / a)
+        res = max(res, 0.0005)
+        poses = []
+        for p, s in round_polyline(pts, r, res)[1:]:
+            i = int(np.clip(np.searchsorted(S, s, side="right") - 1, 0, len(S) - 2))
+            t = 0.0 if S[i + 1] - S[i] < 1e-9 else float(np.clip((s - S[i]) / (S[i + 1] - S[i]), 0, 1))
+            poses.append((p, slerp_R(corners[i][1], corners[i + 1][1], t)))
+        return self.plan_poses(poses)
+
+    def stream(self, qs: list[np.ndarray], grip: float | None = None, step: float | None = None,
+               vfl: float | None = None, ramp: float | None = None, lead: float | None = None,
+               vcap: list[float] | None = None) -> None:
+        """Follow a dense joint path continuously, resampled at continuous cap time: every step moves the joints at
+        most `step` rad and the flange at most vfl * DT. One speed profile over the whole path (accelerate over
+        `ramp` steps, brake so the speed reaches 0 at the end), stopping only at the end. The command stays on the
+        path and never leads the measured flange by more than `lead` m (the servo catches up faster than commanded,
+        and the safety stop is on the measured speed). vcap: per sample of qs, a speed limit as a fraction of the cap
+        (corners: the servo lag cuts a corner by about lag x speed), braked for ahead of time, still no stop."""
+        step = _ts("RC_TS_STEP", 0.045) if step is None else step
+        vfl = _ts("RC_TS_VFL", 0.445) if vfl is None else vfl
+        ramp = max(_ts("RC_TS_RAMP", 3) if ramp is None else ramp, 1.0)
+        lead = _ts("RC_TS_LEAD", 0.04) if lead is None else lead
+        path = [self.env.target.copy()] + [np.asarray(q, float) for q in qs]
+        fl = [self.kin.flange_pos(q) for q in path]
+        cost = [0.0]
+        for k in range(1, len(path)):
+            c = max(float(np.max(np.abs(path[k] - path[k - 1]))) / step,
+                    float(np.linalg.norm(fl[k] - fl[k - 1])) / (vfl * DT))
+            cost.append(cost[-1] + c)
+        C = np.array(cost)
+        T = float(C[-1])
+        J = np.array(path)
+        dJ = np.diff(J, axis=0)
+        nrm = np.linalg.norm(dJ, axis=1)
+        knots = [C[k] for k in range(1, len(path) - 1)  # sharp junctions (> 10 deg in joint space): land on them
+                 if nrm[k - 1] > 1e-9 and nrm[k] > 1e-9 and dJ[k - 1] @ dJ[k] < math.cos(math.radians(10)) * nrm[k - 1] * nrm[k]]
+
+        def at(s: float) -> np.ndarray:
+            k = int(np.clip(np.searchsorted(C, s, side="right") - 1, 0, len(path) - 2))
+            seg = C[k + 1] - C[k]
+            t = 1.0 if seg < 1e-12 else float(np.clip((s - C[k]) / seg, 0, 1))
+            return path[k] + t * (path[k + 1] - path[k])
+
+        a = 1.0 / ramp
+        V = np.array([1.0] + ([1.0] * len(qs) if vcap is None else [float(x) for x in vcap]))
+        slow = V < 1.0
+        s = v = 0.0
+        self.noise_active = True
+        try:
+            for _ in range(int(3 * T / max(float(V.min()), 0.05) + 4 * ramp) + 20):  # budget scales with vcap
+                if s >= T - 1e-9 or self.done:
+                    break
+                v = min(1.0, v + a, math.sqrt(2 * a * max(T - s, 0.0)) + 0.5 * a)  # in cap units per step
+                if slow.any():  # brake for the slow samples ahead (and hold their limit while on them)
+                    ahead = slow & (C >= s - 1.0)
+                    if ahead.any():
+                        v = min(v, float(np.min(np.sqrt(V[ahead] ** 2 + 2 * a * np.maximum(C[ahead] - s, 0.0)))))
+                    cross = slow & (C > s) & (C <= s + v)  # the step that enters a slow zone obeys its limit
+                    if cross.any():
+                        v = min(v, float(np.min(V[cross])))
+                s1 = min(T, s + v)
+                kn = [c for c in knots if s + 1e-9 < c < s1]
+                if kn:  # no step cuts a sharp corner of the planned (collision-checked) path
+                    s1 = kn[0]
+                meas = self.kin.flange_pos(self.env.data.qpos[:6].copy())
+                if np.linalg.norm(self.kin.flange_pos(at(s1)) - meas) > lead:
+                    lo, hi = s, s1  # largest progress on the path whose flange stays within `lead`
+                    for _b in range(12):
+                        mid = 0.5 * (lo + hi)
+                        if np.linalg.norm(self.kin.flange_pos(at(mid)) - meas) > lead:
+                            hi = mid
+                        else:
+                            lo = mid
+                    s1 = lo
+                v = s1 - s
+                s = s1
+                self.step_to(at(s), grip)
+            if s < T - 1e-9 and not self.done:
+                raise ExpertFailure("streamed transit did not reach its end")
+        finally:
+            self.noise_active = False
+
+
+# ----------------------------------------------------------------------------- continuous transits (RC_TRANSIT_STREAM)
+
+def _bezier(a: np.ndarray, c: np.ndarray, b: np.ndarray, n: int) -> list[np.ndarray]:
+    return [(1 - t) ** 2 * a + 2 * t * (1 - t) * c + t ** 2 * b for t in np.linspace(0, 1, n + 1)[1:]]
+
+
+def round_polyline(pts: list[np.ndarray], r, res: float) -> list[tuple[np.ndarray, float]]:
+    """Dense samples (point, polyline arc length) along pts with every interior corner replaced by a quadratic
+    Bezier from r before to r after it (r capped at 0.4 of either leg). The curve stays inside the corner's
+    two legs, within r of the corner; the arc length lets callers interpolate along the original polyline.
+    r may be one radius per interior corner (0 = sharp)."""
+    pts = [np.asarray(p, float) for p in pts]
+    rs = list(r) if np.ndim(r) else [float(r)] * max(len(pts) - 2, 0)
+    rs = [0.0] + rs + [0.0]
+    keep, rk = [pts[0]], [0.0]
+    for p, ri in zip(pts[1:], rs[1:]):
+        if np.linalg.norm(p - keep[-1]) > 1e-6:
+            keep.append(p)
+            rk.append(ri)
+    pts, rk = keep, rk[:-1] + [0.0]
+    L = [float(np.linalg.norm(pts[i + 1] - pts[i])) for i in range(len(pts) - 1)]
+    S = np.concatenate([[0.0], np.cumsum(L)])
+    rr = [0.0] + [min(rk[i], 0.4 * L[i - 1], 0.4 * L[i]) for i in range(1, len(pts) - 1)] + [0.0]
+    out = [(pts[0], 0.0)]
+    for i in range(len(pts) - 1):
+        u = (pts[i + 1] - pts[i]) / L[i]
+        s0, s1 = rr[i], L[i] - rr[i + 1]
+        n = max(1, int(math.ceil((s1 - s0) / res)))
+        for t in np.linspace(s0, s1, n + 1)[1:]:
+            out.append((pts[i] + u * t, S[i] + t))
+        if i + 1 < len(pts) - 1 and rr[i + 1] > 0:
+            c, rb = pts[i + 1], rr[i + 1]
+            u2 = (pts[i + 2] - c) / L[i + 1]
+            n = max(2, int(math.ceil(2 * rb / res)))
+            for k, q in enumerate(_bezier(c - u * rb, c, c + u2 * rb, n)):
+                out.append((q, S[i + 1] - rb + 2 * rb * (k + 1) / n))
+    return out
+
+
+def round_joint_path(legs: list[list[np.ndarray]], r: float, res: float = 0.01) -> list[np.ndarray]:
+    """Joint legs (each a dense list, leg k+1 starting where leg k ends) joined into one path, with each junction
+    replaced by a quadratic Bezier in joint space from r rad (joint-space arc) before to r after it."""
+    legs = [[np.asarray(q, float) for q in leg] for leg in legs if len(leg)]
+    if not legs:
+        return []
+
+    def cut(leg, d, from_end):  # point at arc distance d from one end, and the rest of the leg
+        seq = leg[::-1] if from_end else leg
+        acc = 0.0
+        for k in range(1, len(seq)):
+            seg = float(np.linalg.norm(seq[k] - seq[k - 1]))
+            if acc + seg >= d and seg > 0:
+                p = seq[k - 1] + (seq[k] - seq[k - 1]) * (d - acc) / seg
+                rest = seq[k:]
+                return p, (rest[::-1] if from_end else rest)
+            acc += seg
+        return seq[-1], []
+
+    def length(leg):
+        return float(sum(np.linalg.norm(leg[k] - leg[k - 1]) for k in range(1, len(leg))))
+
+    out: list[np.ndarray] = []
+    cur = legs[0]
+    for nxt in legs[1:]:
+        c = cur[-1]
+        rb = min(r, 0.4 * length(cur), 0.4 * length(nxt))
+        if rb < 1e-4:
+            out += cur
+            cur = nxt
+            continue
+        a, before = cut(cur, rb, True)   # before: cur without its last rb
+        b, after = cut(nxt, rb, False)
+        n = max(2, int(math.ceil(2 * rb / res)))
+        out += before[:-1] if before and np.allclose(before[-1], c) else before
+        out += [a] + _bezier(a, c, b, n)
+        cur = after
+    out += cur
+    return out
