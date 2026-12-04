@@ -1,0 +1,48 @@
+diff --git a/rcpolicy/perception.py b/rcpolicy/perception.py
+index ba06abf..3dcdc48 100644
+--- a/rcpolicy/perception.py
++++ b/rcpolicy/perception.py
+@@ -799,6 +799,8 @@ class Perceiver:
+                 p.extra["on_fixture"] = True
+         if os.environ.get("RCP_MV2", "0") == "1" and getattr(self, "side", None) is not None:
+             self._side_sizes(obs, fixture, parts)
++            if os.environ.get("RCP_TALLNUT", "0") == "1" and any(m.get("kind") == "bolt" for m in mentions):
++                self._tall_nuts(parts)
+         if os.environ.get("RCP_EPMEM", "0") == "1":
+             mem = self._epmem(obs.get("episode_id"))
+             self._step = int(obs.get("step", 0))
+@@ -1080,6 +1082,34 @@ class Perceiver:
+                      + ", ".join(f"{c} h {1000 * v['h']:.0f} (raw {1000 * v['h0']:.0f}) w {1000 * v['w']:.0f} d {1000 * v['depth']:.0f} mm" for c, v in r.items())
+                      + f" -> {p.extra.get('side_pose')}")
+ 
++    def _tall_nuts(self, parts) -> None:
++        """RCP_TALLNUT (issue #38): from above, a bolt standing on its head shows a hex outline and is read as a
++        nut. A nut is at most 66 mm tall even on edge; the side views measure these 86-110 mm tall and about head
++        wide (sub-21 hard misses; a real M36 nut on edge read 81 x 44 mm). A 'nut' at least 85 mm tall and 2.1x
++        taller than wide in a view whose depth fit is within 7 cm is a standing bolt, sized by that width (heads
++        24 / 36 / 46 mm) and only if its height fits that bolt (60 / 85 / 119 mm, within 32 mm)."""
++        for n, p in parts.items():
++            r = p.extra.get("side")
++            if not r or p.part_id not in G.KIT or G.KIT[p.part_id]["shape"] != "nut":
++                continue
++            v = [(c, x) for c, x in r.items() if x["depth"] < 0.07 and x["h"] > 0.0]
++            if not v:
++                continue
++            c, x = max(v, key=lambda cx: cx[1]["h"])
++            if x["h"] < 0.085 or x["h"] < 2.1 * x["w"]:
++                continue
++            pid = "bolt_m16x50" if x["w"] < 0.030 else ("bolt_m24x70" if x["w"] < 0.041 else "bolt_m30x100")
++            tot = G.bolt_total(pid)
++            if abs(x["h"] - tot) > 0.032:
++                continue  # height does not fit that bolt (a nut seen edge-on reads tall and as narrow as its thickness)
++            self.log(f"[perc] tall nut: {n} ({p.part_id}) is {1000 * x['h']:.0f} mm tall and {1000 * x['w']:.0f} mm "
++                     f"wide in the {c} view: a standing {pid}")
++            p.part_id = pid
++            p.pos = np.array([p.pos[0], p.pos[1], TABLE_Z + 0.5 * tot])
++            p.rot = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])  # body +x (head) pointing down
++            p.extra["pose"] = "standing"
++            p.extra["side_pose"] = "standing"
++
+     def _clear_all(self, mentions) -> bool:
+         """RCP_EPMEM: every goal of the episode is a tray goal and the text says all parts ('everything')."""
+         if os.environ.get("RCP_EPMEM", "0") != "1" or not self.goal_spec:

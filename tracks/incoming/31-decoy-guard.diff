@@ -1,0 +1,151 @@
+diff -ru a/rcpolicy/agent.py b/rcpolicy/agent.py
+--- a/rcpolicy/agent.py	2026-11-29 01:57:03.445081029 +0000
++++ b/rcpolicy/agent.py	2026-11-29 02:33:11.183168072 +0000
+@@ -1072,7 +1072,7 @@
+                 world = yield from self._init_world((yield OBS))
+                 self.world = world
+                 continue
+-            lost_ = []
++            lost_, decoy_ = [], []
+             for gi, (pname, seat) in enumerate(list(world.goals)):
+                 if pname in world.parts and hasattr(self.perceiver, "refine"):
+                     lay_div = getattr(self, "_lay_div", {}).get((getattr(self, "_placed_ep", None), seat), 0)
+@@ -1105,6 +1105,17 @@
+                     if st.extra.get("lost") and os.environ.get("RCP_F2", "1") == "1":
+                         lost_.append((pname, seat))
+                     gvf = getattr(self.perceiver, "goal_view_filled", set())
++                    if (os.environ.get("RCP_DECOYGUARD", "0") == "1" and st.extra.get("retyped_from")
++                            and seat in G.SEAT_PART and seat in gvf and G.PART_SEAT.get(st.part_id) not in gvf
++                            and hasattr(self.perceiver, "mark_decoy")):
++                        # RCP_DECOYGUARD (#38): the goal view shows this seat filled and the measured size's seat
++                        # empty: the part is a decoy the goal view retyped (the survey missed the goal part).
++                        # Re-targeting it to its own seat breaks "leave the other one": set the goal aside instead
++                        self.perceiver.mark_decoy(st, seat, st.extra.pop("retyped_from"))
++                        decoy_.append((pname, seat))
++                        self.log(f"[decoy] {pname} measures {st.part_id}, the goal view fills {seat} and not "
++                                 f"{G.PART_SEAT.get(st.part_id)}: a decoy, never planned; {seat} set aside, look again")
++                        continue
+                     if (fx is not None and st.extra.get("retyped_from") and seat in G.SEAT_PART and seat in gvf
+                             and G.PART_SEAT.get(st.part_id) not in gvf):
+                         if fx.has("gvtrust"):
+@@ -1118,6 +1129,14 @@
+                     if st.extra.get("retyped_from") and seat in G.SEAT_PART:
+                         world.goals[gi] = (pname, G.PART_SEAT[st.part_id])
+                         self.log(f"[agent] goal re-targeted: {pname} is {st.part_id} -> {G.PART_SEAT[st.part_id]}")
++            for g_ in decoy_:
++                if g_ in world.goals:
++                    world.goals.remove(g_)
++            if decoy_ and not world.goals:
++                yield self.motion.hold(16 * 2, grip=1.0)
++                world = yield from self._init_world((yield OBS))
++                self.world = world
++                continue
+             for g_ in lost_:
+                 # F2: not on the table where it was last seen, even from a close look: do not grasp at a stale pose
+                 # while other goals remain; alone, it is set aside twice, then the stale pose is tried again
+diff -ru a/rcpolicy/perception.py b/rcpolicy/perception.py
+--- a/rcpolicy/perception.py	2026-11-29 01:57:03.446123394 +0000
++++ b/rcpolicy/perception.py	2026-11-29 02:33:11.183283809 +0000
+@@ -860,7 +860,16 @@
+                 table = [n for n, p in parts.items() if not p.extra.get("on_fixture") and n not in used
+                          and p.part_id in G.KIT and G.KIT[p.part_id]["shape"] == G.KIT[pid]["shape"]
+                          and not (os.environ.get("RCP_GOALSIDE", "0") == "1" and p.extra.get("gs") == "stay")]
++                dg = (os.environ.get("RCP_DECOYGUARD", "0") == "1"
++                      and seat in self.__dict__.get("_decoy_seats", {}).get(self.goal_episode, ()))
++                if dg:
++                    table = [n for n in table if not self._is_decoy(parts[n])]
+                 exact = [n for n in table if parts[n].part_id == pid]
++                if dg and not exact:
++                    # after a decoy, a part of exactly the goal's size counts even if the side views say it stays
++                    # (the decoy was the one meant to stay; a leaning bolt behind it reads as unchanged)
++                    exact = [n for n, p in parts.items() if p.part_id == pid and not p.extra.get("on_fixture")
++                             and n not in used and not self._is_decoy(p)]
+                 last = self.goal_last.get(lk)
+                 placed_ = (os.environ.get("RCP_MV2", "0") == "1"
+                            and (seat, pid) in (getattr(agent, "_placed", None) or set()))
+@@ -930,6 +939,11 @@
+                             exact = [n]
+                             self.log(f"[perc] close look: {n} is {pid}")
+                             break
++                if not exact and dg:
++                    n = yield from self._probe_extras(agent, parts, G.KIT[pid]["shape"])
++                    if n is not None and (parts[n].part_id == pid or G.KIT[pid]["shape"] == "bolt"):
++                        # (a bolt: the seat fixes its size; the probe's survey-height size is a guess)
++                        exact = [n]
+                 if not exact and last is not None:
+                     # not seen: keep the goal, look where it was last (refine searches around there)
+                     n = f"{pid}@last"
+@@ -960,6 +974,63 @@
+         self.debug.update(survey=(img, lab), fixture=fixture, parts=parts)
+         return G.World(fixture, parts, goals)
+ 
++    def mark_decoy(self, st, seat, was) -> None:
++        """RCP_DECOYGUARD (#38): remember a part measured as a decoy for this episode (never a goal part again),
++        undo the goal re-target its close look made (refine retypes goal_spec) and forget the goal's last place
++        (that place was the decoy's)."""
++        ep = self.goal_episode
++        if self.goal_spec:
++            self.goal_spec = [((seat, was) if (s_, p_) == (G.PART_SEAT.get(st.part_id), st.part_id) else (s_, p_))
++                              for s_, p_ in self.goal_spec]
++        dec = self.__dict__.setdefault("_decoys", {})
++        dec.setdefault(ep, []).append((st.pos[:2].copy(), st.part_id))
++        self.__dict__.setdefault("_decoy_seats", {}).setdefault(ep, set()).add(seat)
++        for k_, (s_, _p) in enumerate(self.goal_spec or []):
++            if s_ == seat:
++                self.goal_last.pop(k_, None)
++                self.goal_last.pop(s_, None)
++
++    def _is_decoy(self, p) -> bool:
++        for xy, pid in self.__dict__.get("_decoys", {}).get(self.goal_episode, []):
++            if (np.linalg.norm(p.pos[:2] - xy) < 0.04 and p.part_id in G.KIT and pid in G.KIT
++                    and G.KIT[p.part_id]["shape"] == G.KIT[pid]["shape"]):
++                return True
++        return False
++
++    def _probe_extras(self, agent, parts, shape):
++        """RCP_DECOYGUARD: the goal part was not in the survey. A side-view 'extra' blob (there now, gone in the goal
++        frame) that no wrist part explains is where it is: close look there (at most 3 per episode)."""
++        res = getattr(self, "goalres", None) or []
++        pr = self.__dict__.setdefault("_dprobes", {}).setdefault(self.goal_episode, [])
++        known = [p.pos[:2] for p in parts.values() if p.part_id in G.KIT and p.part_id != "clutter"]
++        for r in sorted((r for r in res if r["kind"] == "extra" and not r["on_fixture"]), key=lambda r: -r["px"]):
++            xy = np.asarray(r["xy"], float)
++            if len(pr) >= 3:
++                break
++            if any(np.linalg.norm(xy - k) < 0.05 for k in known) or any(np.linalg.norm(xy - q) < 0.04 for q in pr):
++                continue
++            pr.append(xy)
++            self.log(f"[decoy] side views show a change at {np.round(xy, 3).tolist()} ({r['cam']}, {r['px']} px) "
++                     f"that no wrist part explains: close look for the {shape}")
++            probe = G.PartState("probe", "probe", np.array([xy[0], xy[1], TABLE_Z + 0.01]), np.eye(3),
++                                extra={"probe": True})
++            st = yield from self._refine(agent, probe)
++            if st is probe or G.KIT.get(st.part_id, {}).get("shape") != shape or self._is_decoy(st):
++                self.log("[decoy] close look: not it")
++                continue
++            for m in [m for m, q in parts.items() if np.linalg.norm(q.pos[:2] - st.pos[:2]) < 0.04]:
++                del parts[m]  # the clutter / other-kind reading of the same blob
++            name, i = st.part_id, 1
++            while name in parts:
++                i += 1
++                name = f"{st.part_id}#{i}"
++            st.name = name
++            st.extra.pop("retyped_from", None)
++            parts[name] = st
++            self.log(f"[decoy] close look found {name} at {np.round(st.pos, 3).tolist()}")
++            return name
++        return None
++
+     def _goalside(self, obs, fixture, parts) -> None:
+         """GOALSIDE: current vs goal side views. Logs the residual; marks wrist parts at an 'extra' blob
+         (present now, not in the goal: still to move) and keeps the residual for the done checks."""
+@@ -1027,7 +1098,8 @@
+         ep = self.goal_episode
+         if n_.get(ep, 0) >= 2:
+             return []
+-        movers = [m for m, q in parts.items() if q.extra.get("gs") == "move" and not q.extra.get("on_fixture")]
++        movers = [m for m, q in parts.items() if q.extra.get("gs") == "move" and not q.extra.get("on_fixture")
++                  and not (os.environ.get("RCP_DECOYGUARD", "0") == "1" and self._is_decoy(q))]
+         for m in movers:
+             st = yield from self.refine(agent, parts[m])
+             if st.part_id not in G.KIT or st.extra.get("lost"):
