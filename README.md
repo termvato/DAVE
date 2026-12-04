@@ -1,73 +1,207 @@
-# DAVE: Reality Check hackathon (London, 28-29 Nov 2026)
+# DAVE: plan in a digital twin, check on the arm
 
-| file | what |
+Team **DAVE**'s work for Reality Check, the robotics hackathon run by AI Engine in London, 28 to 29 November 2026.
+
+A UR12e arm with a Robotiq 2F-140 gripper has to put bolts, nuts and washers where a text instruction and a goal
+picture say, using three cameras. Our policy is scripted, not learned: small vision nets find the parts, the policy
+rebuilds the scene in its own copy of the organisers' simulator, a hand-written expert solves the task there, and the
+arm replays that plan while checking every reading against what the copy predicted.
+
+![Judged score of each new best submission, and the forecast for the last run](assets/readme_climb.png)
+
+- **Best official simulation score: 97.57** (submission `sub-35`, scored Sunday 29 November, 12:57 London).
+  - Public tasks: tray 114.13, fixture 90.76.
+  - Hidden tasks 1 to 4: 88.96 / 101.43 / 105.25 / 88.13.
+- **Leaderboard:** second of 21 entries on the last board we recorded (12:51 London: botanical mews 99.21, DAVE 97.44,
+  Stephen's children 97.39). Our 97.57 was scored six minutes later.
+- **From 14.80 to 97.57 in 24 hours,** one submission an hour.
+- **Policy code:** [github.com/termvato/dave-policy](https://github.com/termvato/dave-policy), tag `sub-35`.
+- **Weights:** [huggingface.co/termvato/DAVE-policy](https://huggingface.co/termvato/DAVE-policy), revision `sub-35`.
+
+| See it | Link |
 |---|---|
-| `submission/README.md` | **MOS (mixture of stuff)**: how to run the submitted policy and how it works; the README for our submission |
-| `PLAN.md` | plan, decisions, and experiment order |
-| `SYSTEM.md` | how the submitted policy works: diagram and walkthrough, drawn from `sub-31` (`tools/system_diagram.py` redraws it) |
-| `TEAM.md` | roles, five team rules, run logging |
-| `SETUP_DISCORD.md` | connect machine to `#agent-feed` (do first) |
-| `SETUP_DISCORD.md` section 6, `tools/discord_read.py` | let your agent READ the Discord channel (bot token from Dan or Vato by direct message; channel id `1576179226363568169`) |
-| `runlog.py`, `notifier.py` | log runs and post updates to Discord |
-| `tracks/` | active tracks (`A_model`, `B_data`, `C_code_policy`, `D_eval`, `BRIEF_skills.md`) |
-| `reality-check-contestant-pack/` | organisers' simulator, starter, rules, runtime locks |
-| `dataset_check/` | real recordings: checks against the simulator, real-arm camera and part-detection findings, and `TODO.md` (open real-arm items) |
-| `tools/sim_viewer.py` | drive the organisers' simulator by hand in a browser |
-| `tools/modal_sim_viewer.py` | the same viewer hosted on Modal, so only a browser tab runs locally |
-| `tools/modal_run_viewer.py`, `tools/run_viewer.py` | watch a submitted build (`sub-NN`) play an episode on Modal: replay with pause and slider, score |
-| `research_flux_20261128.md` | FLUX 3 Action as a learned policy: what we built, results (0 on public tasks), lessons; code on branch `flux/track-f` |
-| `pre_event/` | pre-event research and rehearsal tools |
-| `ultisim/` | our physics simulator, a git submodule of the public repository https://github.com/aymeric-roucher/ultisim. Fetch it with `git submodule update --init`; move to its latest version with `git submodule update --remote ultisim` |
+| Team deck (animated, 12 slides) | [termvato.github.io/DAVE](https://termvato.github.io/DAVE/) |
+| Five-slide pitch | [termvato.github.io/DAVE/pitch.html](https://termvato.github.io/DAVE/pitch.html) ([PDF](docs/pitch/pitch.pdf)) |
+| Poster | [`docs/DAVE_poster.pdf`](docs/DAVE_poster.pdf) |
+| Photoreal viewer of the cell | [termvato.github.io/DAVE/viewer](https://termvato.github.io/DAVE/viewer/) |
 
-Start here: `SETUP_DISCORD.md`, then `PLAN.md`, then `pre_event/briefing_20261128.md`.
+## How it works
 
-## Context
+![The policy in five steps, with the recovery loop](assets/readme_architecture.png)
 
-### Challenge, tasks, and scoring
+| Step | What happens |
+|---|---|
+| 1. See | A U-Net on a ResNet-18 backbone labels every pixel of the wrist picture: fixture, robot, each bolt, nut and washer size, clutter (11 classes). |
+| 2. Locate | Labelled pixels become 3D poses. A fit on the part meshes tightens them, and a small network nudges each by a few millimetres, only when it is confident. |
+| 3. Twin | A private copy of the organisers' MuJoCo engine is rebuilt with every part placed where the cameras saw it. |
+| 4. Plan | A hand-written expert plays the whole task in the twin. A plan is kept only if it also succeeds in three copies with the parts and fixture shifted slightly. |
+| 5. Replay | The arm replays the kept plan 16 moves at a time and compares its readings with the twin's prediction. If they differ, it stops, lifts, looks again and replans. |
 
-- **Objective & schedule (London):** Control a UR12e + Robotiq 2F-140 to sort and seat grey Polylactic Acid (PLA) fasteners into a fixture (tray, 3 holes, 3 hex pockets) from instruction + goal views. Building ends **Sun 29 Nov 12:30**; sim eval 13:00-15:00; top 3 run unchanged on the real arm 15:00-16:00.
-- **Simulator & parts:**
-  - MuJoCo 4.0.1 calibrated to the real cell (pedestal 0.187 m, Gemini 336 side cameras, 61.1 deg wrist camera turned 157.5 deg). Pre-28 Nov sim data is invalid (`KSI-023`).
-  - Package parts ([projectsim/simready-hardware](https://huggingface.co/datasets/projectsim/simready-hardware), CC-BY-4.0): bolts `M16x50`, `M24x70`, `M30x100`; nuts `M24`, `M30`, `M36`; washer `M33`; clutter `M12-M20`. Hidden tasks use only these parts and the same fixture.
-- **Evaluation & score (`engine-v2`):**
-  - 6 tasks x 4 reps = 24 episodes: 2 public (`bolt_to_tray`, `bolt_and_nut_to_fixture`) + 4 hidden (anonymous IDs `"1"`-`"4"`), varying poses, grey tint, lighting, rooms, camera poses (+/-1.5 cm, +/-1.5 deg), fixture pose (+/-4 cm, +/-15 deg), and up to 2 decoys (decoy in a goal seat = 0).
-  - Finished: `70 + precision * (5 + 10 * log2(60 s / time))` (75 at 60 s, 85 at 30 s, 95 at 15 s, 105 at 7.5 s). Unfinished: `< 15`. Total: `(p1 + p2 + 1.5 * (h1 + h2 + h3 + h4)) / 8`.
-  - Priority: **hidden tasks carry 75%** and finishing adds ~60 pts (+10 per time halving) -> completion across all pairings > precision > speed.
+**Why this design:**
+- **Finishing is what scores.** A finished run scores 70 plus a bonus for precision and speed; an unfinished one
+  scores under 15. A plan that has already succeeded in simulation finishes far more often than a policy that
+  improvises.
+- **Hidden tasks are 75 % of the score.** The plan is made from the scene the cameras see and from rules that read
+  the instruction, so a new layout needs no new code. No language model runs.
+- **The learning problem is narrow.** The only learned parts are the small vision nets, trained during the event on
+  simulator renders with exact labels. No demonstration data is in the submitted policy.
 
-### Runtime, policy API, and packaging
+More detail: [`SYSTEM.md`](SYSTEM.md) (diagram and walkthrough with file references) and
+[`submission/README.md`](submission/README.md) (how to run it, switches, what each part does).
 
-- **Schema v3 (`POST /act` at 20 Hz):**
-  - Input: `instruction`, current + finished `goal` 640x360 JPEGs (`wrist`, `left`, `right`), and `proprio` (6 joint positions/velocities, gripper `0..1`, palm pose).
-  - Output: `joint_delta` (6 increments clamped to +/-0.05 rad/step + absolute gripper `0..1`) or `action_chunk` (1-16 actions). Deltas accumulate on a tracked target from `HOME_Q` (not `joint_pos`); tool/elbow speed > 1.5 m/s is scaled down.
-- **Judged limits (`rc-policy-v13` on Modal NVIDIA RTX PRO 6000 96 GB):**
-  - 60 s sim (1,200 steps) and **90 s cumulative `/act` budget** per rep (16-action chunks cut 1,200 HTTP calls to 75); 90 min total run cap; policy restarts before each task.
-  - Image has Python 3.12.3, PyTorch 2.14.1, Transformers 5.22.2, LeRobot 0.7.0, MuJoCo 4.0.1, NATTEN 0.21.7 (`flex-fna`), OpenCV, Open3D, Mink, Ultralytics. No `flash-attn` (use `sdpa`), no compiled NATTEN, no TensorFlow.
-- **Submission rules (1 accepted/hour):**
-  - Public GitHub Python source only (no installs, binaries, archives, or symlinks; `manifest.json` with `"schema_version": 3`).
-  - One public, ungated Hugging Face repo ([DAVE-realityhack/DAVE](https://huggingface.co/DAVE-realityhack/DAVE), <= 100 GiB) mounted read-only at `/weights`, fully offline (`HF_HUB_OFFLINE=1`). Bundle all backbones/tokenizers, strip `.cache/`, write only to `/scratch`.
+## What we tried
 
-### Data, models, and benchmark
+| Approach | What happened | Outcome |
+|---|---|---|
+| A scripted expert | Hand-written skills for every part and seat. With the true scene it scored 96.6 points on 74 tasks, so the rest of the work was seeing well and recovering. | shipped |
+| Our own judge | One submission an hour cannot be the test loop. We built a bench of generated tasks scored with the judges' own scorer, 32 seeds each, on Modal. | shipped |
+| Learned policies | Three of us trained through the night (SmolVLA, FLUX 3 Action). Best learned run: 26 points while the script was at 85. | dropped |
+| Synthetic demonstrations | With an expert, data was cheap: 983 episodes for about one dollar, in the organisers' format. | fed the learned runs |
+| Late speed-ups | A faster tap, a tap on every bolt size, fewer looks: none beat the base on both of our task sets. | dropped |
 
-- **Real-arm data & runner:**
-  - [w3joe/reality-check-dataset](https://huggingface.co/datasets/w3joe/reality-check-dataset) (`v3.0`, MIT): 93 real UR12e episodes at 20 Hz, 3 cameras.
-  - Per [whistlerobotics/ai-engine-hackathon-2026](https://github.com/whistlerobotics/ai-engine-hackathon-2026), hand-guiding opens the real gripper to `0.8` (simulator open is `1.0`).
-- **FLUX 3 Action ([collection](https://huggingface.co/collections/black-forest-labs/flux-3-action), [code](https://github.com/black-forest-labs/flux-action)):**
-  - 7B World Action Model jointly denoising actions and future frames: [base](https://huggingface.co/black-forest-labs/flux-3-action-base) (shared frozen video Variational Autoencoder + `Qwen3-VL-4B-Instruct`, new embodiments need action heads), [DROID](https://huggingface.co/black-forest-labs/flux-3-action-droid) (3 cameras, 42.92% RoboLab-120 vs 28.0% π0.5, ~32 GB BF16, 4-step/1-step BF16 & FP8r variants), [SO-101](https://huggingface.co/black-forest-labs/flux-3-action-so101) (6-joint LeRobot + `lora.json`).
-  - Caveats: needs NATTEN `flex-fna` (`KSI-030`), benchmark `/act` latency vs 90 s budget, and check FLUX Kommunity License v1.0 redistribution terms before public re-upload.
-- **Active tracks & rival bar:**
-  - Track A: SmolVLA (`lerobot/smolvla_base`, Apache-2.0, 16-action chunks, offline tokenizer); π0.5 full fine-tune planned (verify PaliGemma license).
-  - Track B/C: scripted MuJoCo expert hits 98/100 on `bolt_to_tray` (109.4 pts). Organiser reference `w3joe/rc-qwen-visionik-policy` (Qwen3-VL-8B + vision/Inverse Kinematics) already finishes 16/24 judged episodes (`tracks/D_eval/intel/rivals.md`).
-- **Internal scorer that predicts the judged score (Track D, issue [#46](https://github.com/termvato/DAVE/issues/46)):**
-  - What it is: `dave_eval.py --set like --reps 32` runs the two public tasks plus nine of our own tasks whose score history follows each of the four hidden judged rows (`tracks/D_eval/like_set.json`), 32 seeds each. `report.py judged --base A.json --cand B.json --anchor sub-NN` then predicts the judged total of build B as the judged total of A plus the contest-weighted change on scenes both builds finish.
-  - Why it is good: it compares two builds on the same scenes, so scene luck cancels, and it starts from a real judged score instead of an absolute local level. The older 8-seed proxy had no skill on build-to-build changes (correlation about zero over sub-10 to sub-25, because one lost finish in 8 seeds moves a task by 11 points).
-  - Measured (Modal, 32 seeds, normal mode): sub-22 to sub-24 predicted +3.75 [+3.26, +4.25], judged +7.95; sub-22 to sub-23 predicted +0.21 [-0.23, +0.61], judged +0.20 (the total agrees, the two hidden rows that moved do not: predicted H1 +1.70 and H4 -0.66 points, judged -1.07 and +2.13); sub-24 to sub-25 predicted +0.87 [+0.42, +1.31], judged +2.11. sub-25 to sub-26 predicted +0.19 [-0.09, +0.48], judged +0.01. sub-26 to sub-27 predicted +1.68 [+1.33, +2.04] on scenes both finish, judged +0.23: the one clear miss, and the report showed why (one look-alike of hidden task 4 lost 2 of 32 finishes, and 11 M30 bolt-and-nut episodes dropped in precision at the same step count). The plain proxy on this set reads 88.32 / 92.80 / 93.80 against judged 84.81 / 92.76 / 94.87.
-  - Headline number (`python tracks/D_eval/report.py headline FILE`): the contest-weighted mean of episode scores on the look-alike set, 32 seeds per task, with no correction. Over the 13 judged submissions scored this way (sub-10 to sub-29) its correlation with the judged total is 0.963 and the mean gap 2.07 points; no other single number we tried does better (median 0.945, 25th percentile 0.956, finish rate 0.710). Two known errors remain, both read off the judged rows: the look-alikes of hidden task 3 score about 24 points above the judged row on sub-12 to sub-23 (the judge has a start our tasks do not reproduce, fixed in sub-24), and the look-alike of hidden task 1 scores about 8 below. That is why sub-12 to sub-23 read about 3.5 high and sub-28 and sub-29 read 2.0 low (95.13 and 95.15 against 97.16 and 97.15). Rejected: mean minus one standard deviation with a fitted line. It matched the six submissions it was fitted on to 0.07 and then missed the seven others by 5.48 on average (sub-10: 62.73 against 79.89), kept in `tracks/D_eval/headline.json` under `rejected` and drawn hollow on the chart (`tracks/D_eval/headline_plot.py`). sub-31, not judged when this was written, reads 95.11.
+## What worked
 
-    ![Our scorer against the judged total](assets/scorer_vs_judged.png)
-  - Runs that survive the launching computer: `modal run --detach tracks/D_eval/dave_eval.py ... --nowait` starts the batches and leaves; the same command with `--collect NAME` in place of `--nowait` builds the result file later.
-  - Limit: right direction and right ranking on both steps, about half the judged size. The judged run uses 4 fixed starts per task, so one start that flips between failed and finished is worth 4.1 on the total, and no local average can see which fixed start that is. Read a predicted gain as a floor on a real gain and the listed finish flips as the upside, and read any lost finish or a reshuffle of episodes on one task as a warning that outweighs the mean: with 4 fixed starts, a change that is neutral over 32 seeds can still cost a point.
-- **Portal (Discord login):** [Policy runs](https://www.aiengine.exchange/sessions/045d4495-f69a-4c4a-bd6c-91b3394e84c3/policy) · [Perks & Credits](https://www.aiengine.exchange/sessions/045d4495-f69a-4c4a-bd6c-91b3394e84c3/perks)
+| Number | What it is |
+|---|---|
+| **0.00** | Forecast error on the last run: 97.57 forecast, 97.57 judged. |
+| **+7.8 points** | The tap: the empty gripper comes back and pushes the bolt home. Without it: 50 steps saved, 7.8 points lost. |
+| **65.67 → 104.26** | Hidden task 3 between `sub-23` and `sub-24`, the largest single step of the weekend. |
+| **57 % → 100 %** | Precision of the judged run that starts with a nut standing on its edge, once the nut is knocked over with the gripper turned so that the grasp centres it. |
+| **0 of 8 → 6 of 8** | Real-arm rehearsal in simulation, after the recordings showed the real fixture 21 mm from where the simulator has it. |
 
-### Training time and cost (Figure T2)
+**What did not work:**
+- **Trusting small local samples.** A gain of +0.33 on four local seeds became -0.61 in judging.
+- **End-to-end learned policies** in the time we had (see [`research_flux_20261128.md`](research_flux_20261128.md)).
+- **Agent pull requests merged as they came.** Devin sent 24; none went in unchanged. The ones that passed our gate
+  were applied by hand.
 
-![Figure T2: A full fine-tune takes under an hour for SmolVLA and a night for FLUX.](assets/figure_t2_training_cost.svg)
+## Results
+
+Each new best official score (London time). The full list of builds is in [`LEAD_STATE.md`](LEAD_STATE.md).
+
+| Build | Scored | Score | What moved |
+|---|---|---:|---|
+| `sub-03` | Sat 13:05 | 14.80 | First camera-only scripted policy. |
+| `sub-10` | Sat 16:43 | 79.89 | First place at the time. |
+| `sub-20` | Sat 21:13 | 84.81 | |
+| `sub-24` | Sun 01:25 | 92.76 | Hidden task 3 from 65.67 to 104.26 (washer onto a standing bolt). |
+| `sub-25` | Sun 02:29 | 94.87 | Hidden task 1 from 80.56 to 88.96. |
+| `sub-28` | Sun 09:09 | 97.16 | Settings chosen per task from that task's own judged scores. |
+| `sub-33` | Sun 11:43 | 97.44 | Real-arm changes included; fixture task from 88.52 to 90.76. |
+| `sub-35` | Sun 12:57 | **97.57** | Every task on its best judged settings. Forecast exactly, task by task. |
+
+![Best score per team over time](leaderboard/scores_over_time.png)
+
+The chart ends at the 12:51 snapshot, before `sub-35` was scored. It is drawn by `leaderboard/track.py` from
+`leaderboard/history.jsonl`.
+
+## How we evaluated
+
+- **A bench that scores like the judges** ([`tracks/D_eval/`](tracks/D_eval/)): the judged image, the organisers'
+  engine and scorer, the two public tasks plus tasks we generated ourselves, 32 seeds each, on Modal, with and
+  without protective stops enforced.
+- **How well it tracked the judge:** over 13 judged submissions its headline number has a correlation of 0.963 with
+  the judged total and a mean gap of 2.07 points. It ranks builds well; it cannot see which of the judge's four fixed
+  starts per task will flip.
+- **So the judge tuned each task.** Judging repeats exactly for the same task and settings. For the last run we gave
+  each task the settings that had already scored best for it, and the forecast was the sum of known rows.
+- We never tried to learn what the hidden tasks contain. Per-task settings came only from that task's judged score.
+
+The method, its misses and the rejected alternatives are written up in
+[`docs/EVENT_BRIEF.md`](docs/EVENT_BRIEF.md#data-models-and-benchmark).
+
+## Sim to real
+
+We never touched the real arm. We used the organisers' 90 recordings to measure the real cell, not to train.
+Every fix below is active on the real arm only; the policy recognises the real arm from its first gripper reading
+(0.80, against 1.0 in the simulator).
+
+| What the recordings showed | Before | After the fix |
+|---|---|---|
+| Fixture seen within 10 mm (real frames from the home pose) | 0 of 80 | 75 of 80 |
+| Part seen against where the arm picked it | +16.1 mm | -0.6 mm |
+| False parts per real frame (hazard tape, glare, the gripper's fingers) | 6.9 | 0.3 |
+| Real fingers close about 3 times slower (public tasks, rehearsed in simulation) | 1 of 16 | 16 of 16 |
+| Pictures arrive one frame late (fixture task, rehearsed in simulation) | 5 of 24 | 22 of 24 |
+| Fixture 21 mm closer to the robot | 0 of 8 | 6 of 8 |
+
+All of this was checked on recordings and in rehearsal only. With the fixes in, 0 of 352 simulator episodes change.
+Working notes: [`dataset_check/`](dataset_check/) and
+[`tracks/D_eval/diagnostics/real_arm/`](tracks/D_eval/diagnostics/real_arm/).
+
+## Also built this weekend
+
+![The cell in our photoreal viewer](docs/img/viewer_still.jpg)
+
+- **ultisim**, our own physics simulator, scored on six kinds of contact, five of them recorded on real hardware.
+  It lives in its own repository, [aymeric-roucher/ultisim](https://github.com/aymeric-roucher/ultisim), and is a
+  git submodule here (`git submodule update --init`).
+- **A photoreal copy of the room** ([`photoreal/`](photoreal/), [viewer](https://termvato.github.io/DAVE/viewer/)):
+  phone LiDAR scans and a walk-around video, rebuilt part by part and scored against the scans. The robot, fixture
+  and parts come from the organisers' MuJoCo scene.
+- **Viewers:** drive the simulator by hand in a browser (`tools/sim_viewer.py`) or watch a submitted build play an
+  episode with pause, slider and score (`tools/run_viewer.py`, `tools/modal_run_viewer.py`).
+
+## How we worked
+
+Four people and a few hundred agents. One Discord channel and this repository held every decision; GitHub issues
+were the bus between agents, one issue per work item, every claim tagged as measured, read or inferred.
+
+![Map of the agent harness](assets/agent_map.png)
+
+- [`docs/AGENT_HARNESS.md`](docs/AGENT_HARNESS.md): how one lead session ran builder agents, reviewer agents and
+  Devin, the rules every agent got, and what we would keep or change.
+- [`docs/SPEND.md`](docs/SPEND.md): what the weekend cost.
+- One human pressed submit. Nothing went to the public policy repository without an explicit go.
+
+## Run it
+
+```bash
+git clone --branch sub-35 https://github.com/termvato/dave-policy && cd dave-policy
+hf download termvato/DAVE-policy --revision sub-35 --local-dir weights
+RC_SCRATCH=/tmp/rc python3 scripts/selftest.py --weights weights      # last line must be ALL PASS
+```
+
+Serving it over HTTP, scoring a build like the judges and rehearsing the real arm in the simulator are in
+[`submission/README.md`](submission/README.md).
+
+## Repository map
+
+| Path | What |
+|---|---|
+| **Start here** | |
+| `docs/` | Team deck (`index.html`), five-slide pitch, poster, one-pager text, photoreal viewer. Served at [termvato.github.io/DAVE](https://termvato.github.io/DAVE/). |
+| `SYSTEM.md`, `submission/README.md` | How the submitted policy works and how to run it. |
+| `docs/EVENT_BRIEF.md` | The challenge, scoring, runtime limits, data and our scorer, as written during the event. |
+| **Policy and builds** | |
+| [termvato/dave-policy](https://github.com/termvato/dave-policy) | The submitted policy, one tag per submission (`sub-NN`). |
+| `tracks/incoming/` | Finished changes that waited to go into the lead's build. |
+| `tools/final_build/` | The final build pipeline: real-arm patch, build script, action check, replay helpers. |
+| **Evaluation** | |
+| `tracks/D_eval/` | The bench that scores like the judges, reports, result files, real-arm diagnostics, rival notes. |
+| `leaderboard/` | Leaderboard snapshots and the chart above. |
+| `runs/`, `runlog.py` | One record per run: configuration, data, cost, score. |
+| **Data and learned policies** | |
+| `tracks/A_model/`, `tracks/F_train/` | Training runs of the learned policies. |
+| `tracks/B_data/`, `tracks/beta/` | Scripted expert, synthetic demonstrations, recovery data. |
+| `tracks/C_llm_parse/`, `tracks/E_real_video/` | Instruction normaliser; real-video variations. |
+| `dataset_check/` | The real recordings checked against the simulator: camera, parts, gripper. |
+| **Simulation and pictures** | |
+| `ultisim/` | Our physics simulator (git submodule). |
+| `photoreal/` | Photoreal renderer of the cell. |
+| `tools/` | Viewers, diagrams, figure scripts, usage tally. |
+| **How we worked** | |
+| `docs/AGENT_HARNESS.md`, `docs/SPEND.md` | The agent setup and the cost. |
+| `CLAUDE.md`, `.claude/`, `TEAM.md`, `COMMS.md` | Standing brief, agent definitions and skills, team rules. |
+| `PLAN.md`, `LEAD_STATE.md`, `tracks/STATUS.md` | Plan, the lead's state file, the status board. |
+| `SETUP_DISCORD.md`, `notifier.py`, `tools/discord_read.py` | Channel setup, posting and reading. |
+| **Research and reference** | |
+| `research_*_20261128.md`, `review_*.md` | Research passes and reviews written during the event. |
+| `pre_event/` | Research and rehearsal tools from before Saturday 12:00. |
+| `reality-check-contestant-pack/` | The organisers' simulator, starter, rules and runtime locks. |
+
+## Team
+
+**D**an, **A**ymeric, **V**ato, **E**ren, and a few hundred agents.
+
+Thank you to the organisers and to the competing teams.
