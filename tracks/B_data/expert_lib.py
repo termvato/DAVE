@@ -249,6 +249,7 @@ class Ctl:
         self.noise_active = False  # noise only in free-space moves (fast lines, joint moves)
         self.noise_rng = np.random.default_rng(0)
         self.last_clean = None
+        self.flange_cap = None
 
     # -- state
     @property
@@ -267,6 +268,21 @@ class Ctl:
 
     # -- one step
     def step_to(self, q_des: np.ndarray, grip: float | None = None) -> None:
+        if self.flange_cap is not None:
+            q0 = self.q
+            delta = np.clip(np.asarray(q_des) - q0, -STEP_SAFE, STEP_SAFE)
+            self.kin.d.qpos[:6] = q0 + delta
+            mujoco.mj_kinematics(self.kin.m, self.kin.d)
+            mujoco.mj_comPos(self.kin.m, self.kin.d)
+            mujoco.mj_jacBody(self.kin.m, self.kin.d, self.kin.jacp, None, self.kin.m.body("tool0").id)
+            speed = np.linalg.norm(self.kin.jacp[:, :6] @ delta) / DT
+            n = max(1, math.ceil(speed / self.flange_cap))
+            for i in range(1, n + 1):
+                self._step_to(q0 + delta * (i / n), grip)
+            return
+        self._step_to(q_des, grip)
+
+    def _step_to(self, q_des: np.ndarray, grip: float | None) -> None:
         if grip is not None:
             self.grip = float(np.clip(grip, 0.0, 1.0))
         delta = np.clip(np.asarray(q_des) - self.env.target, -STEP_SAFE, STEP_SAFE)
