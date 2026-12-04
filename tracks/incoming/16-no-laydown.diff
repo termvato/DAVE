@@ -1,0 +1,185 @@
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+index 5007d99..a729739 100644
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -454,6 +454,71 @@ def feasible(ctl: Ctl, pg: np.ndarray, Rg: np.ndarray, q_seed: np.ndarray | None
+     return q
+
+
++def pick_heavy_side(ctl: Ctl, sc: Scene, name: str) -> bool:
++    part = sc.part(name)
++    pos, rot = sc.pose(name)
++    axis = rot[:, 0]
++    centre = pos + axis * (part.under_head_x - 0.35 * part.diameter)
++    fixture = sc.env.fixture_pose
++    candidates = []
++    for angle, yaw in ((angle, yaw) for angle in (-10, 0, 15, 25) for yaw in np.arange(12) * math.pi / 6):
++        tilt = math.radians(angle)
++        approach = np.array([math.cos(tilt) * math.cos(yaw), math.cos(tilt) * math.sin(yaw), -math.sin(tilt)])
++        if axis @ approach > 0.10:
++            continue
++        if fixture.distance(centre[:2] - 0.10 * approach[:2]) <= fixture.distance(centre[:2]):
++            continue
++        closing = np.cross(axis, approach)
++        norm = np.linalg.norm(closing)
++        if norm < 1e-8:
++            continue
++        closing /= norm
++        pg = centre - approach * (tip_depth(g_for_gap(part.diameter)) - 0.010)
++        pre = pg - approach * P.approach_h
++        for y in (closing, -closing):
++            tool = np.column_stack((np.cross(y, approach), y, approach))
++            q0 = feasible(ctl, pre, tool)
++            if q0 is not None and feasible(ctl, pg, tool, q0) is not None:
++                candidates.append((float(np.max(np.abs(q0 - ctl.q)) + 2 * (axis @ approach)), pg, tool))
++    if not candidates:
++        return False
++    _, pg, tool = min(candidates, key=lambda c: c[0])
++    ctl.phase(f"no-lay grasp {name}")
++    grasp(ctl, sc, name, pg, tool, part.diameter, pre_open=0.02)
++    ctl.line(pg - tool[:, 2] * 0.035 + np.array([0., 0., 0.02]), tool, vmax=P.v_contact)
++    lift(ctl, 0.04, v=P.v_near)
++    if not holding(ctl, name):
++        raise ExpertFailure(f"side grip lost {name}")
++    return True
++
++
++def try_heavy_side_insert(ctl: Ctl, sc: Scene, goal) -> bool:
++    name = goal.part
++    part = sc.part(name)
++    if goal.pose or not goal.seat or part.shape != "bolt" or part.diameter <= 0.0161:
++        return False
++    if sc.seat(goal.seat).kind != "hole_vertical":
++        return False
++    _p, R = sc.pose(name)
++    if R[2, 0] >= -math.sin(math.radians(45)):
++        return False
++    try:
++        if pick_heavy_side(ctl, sc, name):
++            ctl.phase(f"no-lay direct {name}")
++            ctl.no_lay_grip = True
++            try:
++                insert_bolt(ctl, sc, name, goal.seat, on=goal.on)
++            finally:
++                ctl.no_lay_grip = False
++            return True
++    except ExpertFailure as exc:
++        ctl.phase(f"no-lay failure {name}: {exc}")
++        ctl.hold(2, grip=1.0)
++        safe_retreat(ctl)
++    ctl.phase(f"no-lay fallback {name}")
++    return False
++
++
+ def choose_tool(ctl: Ctl, candidates: list[tuple[np.ndarray, np.ndarray]], check_also=None, by_joint: bool = False):
+     """Among (pg, Rg) candidates, the feasible one needing the least tool rotation from now
+     (by_joint: the least joint motion from the current target)."""
+@@ -1125,3 +1190,11 @@ if not os.environ.get("RC_NO_SKILLS"):
+     except ImportError:  # a package without skills.py keeps the pre-merge expert: say so loudly
+         print("[experts] WARNING: skills.py not found next to experts.py; running the pre-merge expert",
+               file=sys.stderr, flush=True)
++
++
++if os.environ.get("RC_NOLAY") == "1":
++    def do_goal_with_heavy_side(ctl: Ctl, sc: Scene, goal) -> None:
++        if not try_heavy_side_insert(ctl, sc, goal):
++            _do_goal(ctl, sc, goal)
++
++    do_goal = do_goal_with_heavy_side
+diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
+index 5d4c8d6..3e7cda4 100644
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -280,7 +280,7 @@ def guarded_seat(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, top_drop: float, f
+ def soft_release(ctl: Ctl, g_final: float = 0.5) -> None:
+     """Open slowly through the contact width, so the grip force fades and the part slides down guided by the
+     pads instead of being kicked by them (an instant open knocked the M30 bolt 2-3 mm off the hole axis)."""
+-    n = int(_f("SK_RELN", 0))
++    n = int(_f("SK_RELN", 12 if getattr(ctl, "no_lay_grip", False) else 0))
+     if n <= 0:
+         X.release(ctl, g_final)
+         return
+@@ -301,11 +301,13 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+     p_l, R_l = X.in_hand(ctl, sc, name)
+     local = (p_l, R_l)
+     lift_on = sc.part(on).thickness if on else 0.0
++    side_grip = getattr(ctl, "no_lay_grip", False)
++    d0 = 0.008 if side_grip else X.bolt_tip_depth(part)
+     cands, pres = [], []
+     for k in range(24):
+         R_part = X.Rz(k * math.pi / 12) @ X._HEAD_UP
+         Rg = R_part @ R_l.T
+-        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - X.bolt_tip_depth(part)])
++        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - d0])
+         p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
+         pg = p_part - Rg @ p_l
+         cands.append((pg, Rg))
+@@ -340,12 +342,15 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+         if q_ins is not None:
+             clr = _f("SK_HANDCLR", 0.004)
+             room = hand_low_z(ctl, q_ins) - (seat.top_z + lift_on + clr)
+-            d0 = X.bolt_tip_depth(part)
+             dmax = _f("SK_DMAX", 0.75) * part.length
+             depth_adj = float(np.clip(room, X.BOLT_TIP_DEPTH - d0, dmax - d0))
+-            pg = pg - np.array([0, 0, depth_adj])
+-            if X.feasible(ctl, pg, Rg, q_ins) is None:
+-                pg = pg + np.array([0, 0, depth_adj])
++            for scale in ((1.0, 0.75, 0.5, 0.25) if side_grip else (1.0,)):
++                pg_deep = pg - np.array([0, 0, depth_adj * scale])
++                if X.feasible(ctl, pg_deep, Rg, q_ins) is not None:
++                    pg = pg_deep
++                    depth_adj *= scale
++                    break
++            else:
+                 depth_adj = 0.0
+     ctl.depth_adj = depth_adj
+     ctl.phase(f"transit {name}")
+@@ -364,7 +369,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+         _pn, Rn = ctl.kin.fk(q_high)
+         Rg2 = axis_angle_R(axis / np.linalg.norm(axis), ang) @ Rn
+         R_part = Rg2 @ R_l
+-        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - X.bolt_tip_depth(part) - depth_adj])
++        tip_t = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - d0 - depth_adj])
+         p_part = tip_t - R_part @ np.array([part.tip_x, 0, 0])
+         pg2 = p_part - Rg2 @ p_l
+         pre2 = pg2 + np.array([0, 0, X.P.bolt_pre_h + depth_adj])
+@@ -388,6 +393,30 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+     err = np.array([seat.xy[0] - tip_now[0], seat.xy[1] - tip_now[1], 0.0])
+     if np.linalg.norm(err) > 0.012:
+         err *= 0.012 / np.linalg.norm(err)
++    if side_grip:
++        tip_local = p_l2 + R_l2[:, 0] * part.tip_x
++        axis = Rg @ R_l2[:, 0]
++        cross = np.cross(axis, [0., 0., 1.])
++        sin_angle = np.linalg.norm(cross)
++        if sin_angle > 1e-6:
++            Rg = axis_angle_R(cross / sin_angle, math.atan2(sin_angle, axis[2])) @ Rg
++        tip_target = np.array([seat.xy[0], seat.xy[1], seat.top_z + lift_on - d0 - depth_adj])
++        pg = tip_target - Rg @ tip_local
++        pre = pg + np.array([0, 0, X.P.bolt_pre_h + depth_adj])
++        ctl.phase(f"no-lay centre {name}")
++        q_centred = X.feasible(ctl, pre, Rg)
++        if q_centred is None:
++            raise ExpertFailure(f"no feasible centred side-grip pose for {name}")
++        ctl.line(pre, Rg, vmax=0.05, wmax=0.4)
++        ctl.servo(q_centred, tol=0.0008, max_n=12)
++        if not X.holding(ctl, name):
++            raise ExpertFailure(f"{name} dropped while centring")
++        q_pre = q_centred
++        err = np.zeros(3)
++        if getattr(X, "_c2_centre", False) and not on and os.environ.get("RCP_CENTRE", "1") == "1":
++            kinds = os.environ.get("RCP_PRELOWER_KINDS", "bolt_m24x70,bolt_m30x100").split(",")
++            if part.part_id in kinds or "all" in kinds:
++                pg[2] += max(0.0, _f("RCP_PRELOWER_MM", 1.5)) * 1e-3
+     ctl.phase(f"insert {name}")
+     if os.environ.get("SK_GUARD", "1") == "1":
+         guarded_seat(ctl, pg + err, Rg, top_drop=X.P.bolt_pre_h + depth_adj,
+@@ -407,7 +436,7 @@ def insert_bolt(ctl: Ctl, sc, name: str, seat_id: str, on: str = "") -> None:
+             ctl.line(pc + np.array([e[0], e[1], 0.0]), Rc, vmax=0.03)
+             ctl.servo(ctl.q, tol=0.0008, max_n=10)
+     ctl.phase(f"release {name}")
+-    soft_release(ctl, 0.5)
++    soft_release(ctl, 0.65 if side_grip else 0.5)
+     ctl.hold(2)
+     p, R = ctl.cmd_pose()
+     try:
