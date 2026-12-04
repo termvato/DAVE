@@ -1,0 +1,59 @@
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -164,6 +164,8 @@
+                 os.environ[k] = v
+             self._real_off = {kv.partition('=')[0] for kv in os.environ.get('RCP_REALFLAGS', self.REAL_FLAGS_DEFAULT).split('+') if kv}
+             self.log(f'[agent] real arm switches {os.environ.get('RCP_REALFLAGS', self.REAL_FLAGS_DEFAULT)}')
++        lag_setting = os.environ.get('RCP_LAGTOL', '0') if real else '0'
++        self._configured_reading_lag = {'1': 1, '2': 2}.get(lag_setting, 0)
+         from . import memory as _mem
+         if self.memory is None and _mem.enabled():
+             self.memory = _mem.TaskMemory(log=self.log)
+@@ -179,6 +181,10 @@
+         self.buf, self.waiting, self.finished = ([], False, False)
+         self.gen = self._safe_script(obs)
+         self._primed = False
++
++    @property
++    def reading_lag(self) -> int:
++        return self._configured_reading_lag if self.robot.real_cam else 0
+
+     def _advance(self, value) -> None:
+         try:
+@@ -1276,7 +1282,8 @@
+                 world = (yield from self._init_world((yield OBS)))
+                 self.world = world
+                 continue
+-            if os.environ.get('RCP_LIVE', '0') == '1' and plan.get('goals') is not None:
++            # The live synchronizer writes observed joints into its current state and needs a fresh pose.
++            if not self.reading_lag and os.environ.get('RCP_LIVE', '0') == '1' and plan.get('goals') is not None:
+                 res = (yield from self._run_live(world, plan['goals'], obs))
+                 if res is None or res.get('diverged') or (not res.get('success')):
+                     for _n, sg in plan['goals'][:1]:
+@@ -1353,7 +1360,12 @@
+                 qp, gp, _t = pred[i - 1]
+                 tol_g = 0.06 if i in checks else 0.1
+                 tol_q = 0.025 if guard[i - 1] else 0.08
+-                if abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > tol_q:
++                mismatch = abs(g - gp) > tol_g or np.max(np.abs(q - qp)) > tol_q
++                if mismatch and self.reading_lag:
++                    from .lag_reading import matching_age
++                    earlier = pred[max(0, i - 1 - self.reading_lag):i - 1]
++                    mismatch = matching_age(earlier, q, g, tol_q, tol_g) is None
++                if mismatch:
+                     self.log(f'[agent] diverged at plan step {i}: grip {g:.2f} vs {gp:.2f}, dq {np.max(np.abs(q - qp)):.3f}')
+                     diverged = True
+                     if fx is not None:
+--- /dev/null
++++ b/rcpolicy/lag_reading.py
+@@ -0,0 +1,10 @@
++import numpy as np
++
++
++def matching_age(samples, q, grip, joint_tolerance, grip_tolerance):
++    """Return the age of the first earlier pose that agrees on every joint and the gripper."""
++    for age, (earlier_q, earlier_grip, _) in enumerate(reversed(samples), start=1):
++        if (abs(grip - earlier_grip) <= grip_tolerance and
++                np.max(np.abs(q - earlier_q)) <= joint_tolerance):
++            return age
++    return None
