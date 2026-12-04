@@ -1,0 +1,188 @@
+diff --git a/rcpolicy/agent.py b/rcpolicy/agent.py
+index ad94d7e..59d5d04 100644
+--- a/rcpolicy/agent.py
++++ b/rcpolicy/agent.py
+@@ -154,4 +154,6 @@ class Agent:
+         real = obs.get('step', 0) == 0 and 0.5 < g0 < REAL_GRIPPER_START_MAX
+         self.robot.set_real_camera(real)
++        self._paint_home = obs if not real and obs.get('step', 0) == 0 and os.environ.get('RCP_PAINT_SUPPORT') == '1' else None
++        self._paint_pixels = None
+         self._real_off = set()
+         from . import c2plan as _c2
+@@ -252,4 +254,13 @@ class Agent:
+         if bolts:
+             b = max(bolts, key=lambda n: G.KIT[world.parts[n].part_id]['L'])
++            painted = None
++            if len(bolts) > 1 and os.environ.get('RCP_PAINT_SUPPORT') == '1':
++                from .paint_binding import bind
++                mention = next((m for m in getattr(self.perceiver, 'last_mentions', []) or [] if m.get('dest') == 'on'), {})
++                if mention.get('on_mod') in (None, 'standing'):
++                    painted = bind(self, world, bolts)
++                if painted is not None:
++                    b = painted
++                    self.log(f'[paint] support {b}')
+             st = (yield from self.perceiver.refine(self, world.parts[b], force='standing'))
+             k = G.KIT[st.part_id]
+@@ -278,4 +289,8 @@ class Agent:
+             st.extra['pose'] = 'standing'
+             world.parts[b] = st
++            if painted is not None:
++                for candidate in world.parts.values():
++                    candidate.extra.pop('paint_selected', None)
++                st.extra['paint_selected'] = True
+         for pname, seat in list(world.goals):
+             if pname in world.parts:
+@@ -1250,4 +1265,13 @@ class Agent:
+                 if bolts:
+                     b = max(bolts, key=lambda n: G.KIT[world.parts[n].part_id]['L'])
++                    painted = None
++                    if len(bolts) > 1 and os.environ.get('RCP_PAINT_SUPPORT') == '1':
++                        from .paint_binding import bind
++                        mention = next((m for m in getattr(self.perceiver, 'last_mentions', []) or [] if m.get('dest') == 'on'), {})
++                        if mention.get('on_mod') in (None, 'standing'):
++                            painted = bind(self, world, bolts)
++                        if painted is not None:
++                            b = painted
++                            self.log(f'[paint] support {b}')
+                     st = (yield from self.perceiver.refine(self, world.parts[b], force='standing'))
+                     st = (yield from self.perceiver.refine(self, st, force='standing'))
+@@ -1258,4 +1282,8 @@ class Agent:
+                     st.extra['pose'] = 'standing'
+                     world.parts[b] = st
++                    if painted is not None:
++                        for candidate in world.parts.values():
++                            candidate.extra.pop('paint_selected', None)
++                        st.extra['paint_selected'] = True
+             obs = (yield OBS)
+             step0 = obs.get('step', 0)
+diff --git a/rcpolicy/paint_binding.py b/rcpolicy/paint_binding.py
+new file mode 100644
+index 0000000..9a30329
+--- /dev/null
++++ b/rcpolicy/paint_binding.py
+@@ -0,0 +1,55 @@
++import numpy as np
++
++from . import sidecam
++from .geometry import KIT
++from .paint_residual import residual
++from .perception import get_image
++from .robot import TABLE_Z, project
++
++
++def read_support(obs):
++    if not isinstance(obs.get("goal"), dict):
++        return {}
++    result = {}
++    saw_departure = False
++    for cam in ("left", "right"):
++        if cam not in obs["goal"]:
++            continue
++        a, b = get_image(obs, cam), get_image(obs, cam, goal=True)
++        if a.shape != b.shape:
++            continue
++        source, support = residual({cam: (a, b)}, True)
++        saw_departure |= source is not None
++        if support is not None:
++            _, _, _, mask = support
++            y, x = np.where(mask)
++            result[cam] = np.array([np.median(x), np.median(y)])
++    return result if saw_departure else {}
++
++
++def bind(agent, world, bolts):
++    home = agent._paint_home
++    if home is None:
++        return None
++    if agent._paint_pixels is None:
++        agent._paint_pixels = read_support(home)
++    cameras = sidecam.nominal_cams()
++    votes = []
++    for cam, uv in agent._paint_pixels.items():
++        calibrated = getattr(getattr(agent.perceiver, "side", None), "cal", {}).get(cam)
++        cp, rot = calibrated[:2] if calibrated is not None else cameras[cam]
++        scores = []
++        for name in bolts:
++            part = world.parts[name]
++            xy = part.pos[:2]
++            kit = KIT[part.part_id]
++            heights = TABLE_Z + np.linspace(0, kit["L"] + kit["hh"], 12)
++            axis = np.column_stack([np.full(12, xy[0]), np.full(12, xy[1]), heights])
++            projection = project(sidecam.K(cam), cp, rot, axis)
++            scores.append((float(np.min(np.linalg.norm(projection - uv, axis=1))), name))
++        scores.sort()
++        if scores[0][0] < 35 and scores[1][0] - scores[0][0] > 18:
++            votes.append(scores[0][1])
++    if votes and len(set(votes)) == 1:
++        return votes[0]
++    return None
+diff --git a/rcpolicy/paint_residual.py b/rcpolicy/paint_residual.py
+new file mode 100644
+index 0000000..224438a
+--- /dev/null
++++ b/rcpolicy/paint_residual.py
+@@ -0,0 +1,51 @@
++"""Locate changes in the segmented material between two static-camera frames at episode start."""
++
++import cv2
++import numpy as np
++from rcpolicy.perception import part_mask
++
++
++def components(m, lower=12, upper=4500):
++    count, lab, stats, _ = cv2.connectedComponentsWithStats(m.astype("uint8"), connectivity=8)
++    for n in range(1, count):
++        area = int(stats[n, cv2.CC_STAT_AREA])
++        if lower <= area <= upper:
++            yield lab == n, area
++
++
++def residual(rgb, support):
++    removed = []
++    added = []
++    bolts = []
++    kernel = np.ones((3, 3), np.uint8)
++    for cam, (a, b) in rgb.items():
++        m0 = part_mask(a).astype(bool)
++        m1 = part_mask(b).astype(bool)
++        changed = np.max(np.abs(a.astype("int16") - b.astype("int16")), axis=-1) > 20
++        disappeared = changed & m0 & ~m1
++        appeared = changed & m1 & ~m0
++        for maskset, changes, options in [(m0, disappeared, removed), (m1, appeared, added)]:
++            # Join the narrow gaps that lighting leaves in a bolt silhouette.
++            full = cv2.morphologyEx(maskset.astype("uint8"), cv2.MORPH_CLOSE, kernel)
++            for mask, area in components(full):
++                matched = np.count_nonzero(mask & changes)
++                fraction = matched / area
++                if matched < 12 or fraction < 0.15:
++                    continue
++                score = matched**0.65 * fraction
++                options.append((score, area, cam, mask))
++        if support:
++            bright = cv2.morphologyEx(m0.astype("uint8"), cv2.MORPH_CLOSE, kernel)
++            for mask, area in components(bright, 50):
++                near = cv2.dilate(mask.astype("uint8"), np.ones((15, 15), np.uint8)).astype(bool)
++                arrival = np.count_nonzero(near & appeared)
++                departure = np.count_nonzero(mask & disappeared) / area
++                if arrival < 10 or departure > 0.30:
++                    continue
++                score = arrival * (1.0 - departure)
++                bolts.append((score, area, cam, mask))
++
++    def best(options):
++        return max(options, key=lambda o: o[:2]) if options else None
++
++    return best(removed), best(bolts if support else added)
+diff --git a/rcpolicy/twin.py b/rcpolicy/twin.py
+index 9d9374b..788352b 100644
+--- a/rcpolicy/twin.py
++++ b/rcpolicy/twin.py
+@@ -100,5 +100,7 @@ class Twin:
+                     goals.append({'part': names[pn], 'seat': bore, 'on': w})
+             elif seat == 'on':
+-                b = next((names[n] for n, p in world.parts.items() if n in names and p.part_id.startswith('bolt') and (p.extra.get('pose') == 'standing')), None)
++                b = next((names[n] for n, p in world.parts.items() if n in names and p.extra.get('paint_selected')), None) if os.environ.get('RCP_PAINT_SUPPORT') == '1' else None
++                if b is None:
++                    b = next((names[n] for n, p in world.parts.items() if n in names and p.part_id.startswith('bolt') and (p.extra.get('pose') == 'standing')), None)
+                 if b:
+                     goals.append({'part': names[pn], 'on': b})
