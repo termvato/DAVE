@@ -1,0 +1,275 @@
+diff --git a/rcpolicy/bexpert/expert_lib.py b/rcpolicy/bexpert/expert_lib.py
+--- a/rcpolicy/bexpert/expert_lib.py
++++ b/rcpolicy/bexpert/expert_lib.py
+@@ -188,6 +188,18 @@
+
+ class Ctl:
+
++    def b1_preview(self, on_step):
++        env = copy.copy(self.env)
++        env.__dict__.pop('step', None)
++        env.data = copy.copy(env.data)
++        env._first_met = env._first_met.copy()
++        env.safety_peaks = env.safety_peaks.copy()
++        env.render = False
++        preview = Ctl(env, on_step=on_step, max_steps=self.max_steps)
++        preview.grip = self.grip
++        preview.last_goto = self.last_goto
++        return preview
++
+     def __init__(self, env: TabletopEnv, on_step=None, max_steps: int=1200):
+         self.env = env
+         self.kin = Kin(env)
+diff --git a/rcpolicy/bexpert/experts.py b/rcpolicy/bexpert/experts.py
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -940,6 +940,140 @@
+         raise ExpertFailure(f'side grip lost {name}')
+     return True
+
++def pick_b1_side(ctl, sc, name, candidate):
++    pg, tool, extract = candidate
++    part = sc.part(name)
++    grasp(ctl, sc, name, pg, tool, part.diameter, pre_open=0.02)
++    ctl.line(pg + extract, tool, vmax=P.v_near)
++    if not holding(ctl, name):
++        raise ExpertFailure(f'{name} dropped on direct lift')
++
++def b1_grasps(ctl, sc, goal):
++    name = goal.part
++    part = sc.part(name)
++    pos, rot = sc.pose(name)
++    axis = rot[:, 0]
++    seat = sc.seat(goal.seat)
++    up = np.array([0., 0., 1.])
++    candidates = []
++    for fraction in (0.55, 0.72, 0.36):
++        centre = pos + axis * (part.under_head_x + fraction * (part.tip_x - part.under_head_x))
++        for tilt in (25, 10, 40, 55):
++            angle = math.radians(tilt)
++            for yaw in np.arange(12) * math.pi / 6:
++                approach = np.array([math.cos(angle) * math.cos(yaw), math.cos(angle) * math.sin(yaw), -math.sin(angle)])
++                closing = np.cross(axis, approach)
++                n = np.linalg.norm(closing)
++                if n < 0.53 or axis @ approach < -0.55:
++                    continue
++                closing /= n
++                pg = centre - approach * (tip_depth(g_for_gap(part.diameter)) - 0.010)
++                extract = -0.04 * approach + 0.035 * up
++                pre = pg - P.approach_h * approach
++                for y in (closing, -closing):
++                    tool = np.column_stack((np.cross(y, approach), y, approach))
++                    qp = feasible(ctl, pre, tool)
++                    if qp is None:
++                        continue
++                    q = feasible(ctl, pg, tool, qp)
++                    q_lift = feasible(ctl, pg + extract, tool, q) if q is not None else None
++                    if q_lift is None:
++                        continue
++                    local_tip = tool.T @ (pos + axis * part.tip_x - pg)
++                    tip_pre = np.array([*seat.xy, seat.top_z + 0.04])
++                    insert_cost = math.inf
++                    for k in range(8):
++                        head_up = Rz(k * math.pi / 4) @ _HEAD_UP
++                        rg = head_up @ rot.T @ tool
++                        dest = feasible(ctl, tip_pre - rg @ local_tip, rg, q_lift)
++                        if dest is not None:
++                            delta = dest - q_lift
++                            delta[5] = wrap(delta[5])
++                            insert_cost = min(insert_cost, np.max(np.abs(delta)))
++                    if math.isfinite(insert_cost):
++                        approach_cost = np.max(np.abs(qp - ctl.q))
++                        candidates.append((approach_cost + insert_cost, pg, tool, extract))
++    candidates.sort(key=lambda c: c[0])
++    return [c[1:] for c in candidates]
++
++def b1_motion(ctl, sc, goal, side=None, flip=None, fast=False):
++    ctl.b1_fast = fast
++    ctl.b1_direct = side is not None
++    try:
++        if side is None:
++            pick_bolt_tilted(ctl, sc, goal.part, flip=flip)
++        else:
++            pick_b1_side(ctl, sc, goal.part, side)
++        insert_bolt(ctl, sc, goal.part, goal.seat, on=goal.on)
++    finally:
++        ctl.b1_fast = False
++        ctl.b1_direct = False
++
++def b1_check(ctl, goal, **route):
++    wrist_turn = 0.0
++
++    def count_turn(kind, action):
++        nonlocal wrist_turn
++        if kind == 'pre' and not any(p.startswith('release ') for _, p in preview.log.phases):
++            wrist_turn += abs(action.values[5])
++
++    preview = ctl.b1_preview(count_turn)
++    try:
++        b1_motion(preview, Scene(preview.env), goal, **route)
++        preview.hold(16 if len(preview.env.task.goals) == 1 else 6)
++    except ExpertFailure:
++        return None
++    except EpisodeDone:
++        pass
++    finally:
++        preview.on_step = None
++    env = preview.env
++    if env.protective_stop or env.safety_peaks['tcp_force_n'] >= 135:
++        return None
++    if len(env.task.goals) == 1:
++        return (preview.last.quality, env.step_count, wrist_turn) if preview.last and preview.last.success else None
++    state = next(s for s in env.last_eval.goals if s.goal == goal)
++    return (state.quality, env.step_count, wrist_turn) if state.met else None
++
++def try_b1_direct(ctl, sc, goal):
++    best = None
++    for choice in b1_grasps(ctl, sc, goal)[:4]:
++        result = b1_check(ctl, goal, side=choice, fast=True)
++        if result and result[0] == 1 and result[1] - ctl.env.step_count <= 275:
++            cost = (result[2], result[1])
++            if best is None or cost < best[0]:
++                best = (cost, choice)
++    if best is None:
++        return False
++    b1_motion(ctl, sc, goal, side=best[1], fast=True)
++    return True
++
++def try_b1_flat(ctl, sc, goal):
++    baseline = b1_check(ctl, goal)
++    if not baseline:
++        return False
++    baseline_q, baseline_steps, _ = baseline
++    best = None
++    for flip in (None, 0, 1):
++        result = b1_check(ctl, goal, flip=flip, fast=True)
++        if result and result[0] >= baseline_q and result[1] < baseline_steps:
++            cost = (result[2], result[1])
++            if best is None or cost < best[0]:
++                best = (cost, flip)
++    if best is None:
++        return False
++    b1_motion(ctl, sc, goal, flip=best[1], fast=True)
++    return True
++
++def b1_task_supported(sc, goal):
++    task = sc.env.task
++    if len(task.goals) == 1:
++        return True
++    if task.ordered or len(task.goals) != 2 or goal.seat != 'bore_m16':
++        return False
++    other = next(g for g in task.goals if g != goal)
++    return other.seat == 'hex_m30' and not other.on and sc.part(other.part).shape == 'nut'
++
+ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
+     name = goal.part
+     part = sc.part(name)
+@@ -975,13 +1109,19 @@
+         retreat(ctl)
+     elif seat.kind == 'hole_vertical' and part.shape == 'bolt':
+         _og, _ng = sc.pose(name)
++        fast = os.environ.get('RC_B1_FAST') == '1' and not goal.on and b1_task_supported(sc, goal)
++        upright = abs(_ng[2, 0]) > math.sin(math.radians(45))
++        if fast and _ng[2, 0] < -math.sin(math.radians(45)) and try_b1_direct(ctl, sc, goal):
++            return
+         side = False
+-        if abs(_ng[2, 0]) > math.sin(math.radians(45)):
++        if upright:
+             if getattr(ctl, 'try_side_grasp', False) and part.diameter <= 0.0161:
+                 side = _v(ctl, sc, name)
+             if not side:
+                 lay_down_leaning_bolt(ctl, sc, name)
+         if not side:
++            if fast and try_b1_flat(ctl, sc, goal):
++                return
+             pick_bolt_tilted(ctl, sc, name)
+         insert_bolt(ctl, sc, name, goal.seat, on=goal.on)
+     elif seat.kind == 'hole_vertical' and part.shape == 'washer':
+diff --git a/rcpolicy/bexpert/skills.py b/rcpolicy/bexpert/skills.py
+--- a/rcpolicy/bexpert/skills.py
++++ b/rcpolicy/bexpert/skills.py
+@@ -219,11 +219,15 @@
+     _hc, _wb = X.in_hand(ctl, sc, name)
+     local = (_hc, _wb)
+     _gc = sc.part(on).thickness if on else 0.0
++    fast = getattr(ctl, 'b1_fast', False)
++    direct = getattr(ctl, 'b1_direct', False)
++    depth = 0.008 if direct else X.bolt_tip_depth(part)
++    high_h = 0.045 if fast else X.P.bolt_high_h
+     _9b, _oc = ([], [])
+     for k in range(24):
+         _yb = X.Rz(k * math.pi / 12) @ X._HEAD_UP
+         _0b = _yb @ _wb.T
+-        _vc = np.array([seat.xy[0], seat.xy[1], seat.top_z + _gc - X.bolt_tip_depth(part)])
++        _vc = np.array([seat.xy[0], seat.xy[1], seat.top_z + _gc - depth])
+         _jc = _vc - _yb @ np.array([part.tip_x, 0, 0])
+         _lc = _jc - _0b @ _hc
+         _9b.append((_lc, _0b))
+@@ -239,8 +243,11 @@
+     _tc.sort()
+     plan, i = (None, None)
+     for _4b, j in _tc[:int(_f('SK_NCAND', 10))]:
+-        high = _oc[j] + np.array([0, 0, X.P.bolt_high_h])
+-        plan = _v(ctl, name, local, high, _9b[j][1])
++        high = _oc[j] + np.array([0, 0, high_h])
++        if fast:
++            plan = _v(ctl, name, local, high, _9b[j][1], z_ups=(0.27, 0.30, 0.32, 0.4, 0.48))
++        else:
++            plan = _v(ctl, name, local, high, _9b[j][1])
+         if plan is not None:
+             i = j
+             break
+@@ -250,14 +257,14 @@
+         raise ExpertFailure('no clear transit to the insertion pose')
+     _lc, _0b = _9b[i]
+     pre = _oc[i]
+-    high = pre + np.array([0, 0, X.P.bolt_high_h])
++    high = pre + np.array([0, 0, high_h])
+     _cc = 0.0
+     if os.environ.get('SK_AUTODEPTH', '1') == '1':
+         _qc = X.feasible(ctl, _lc, _0b)
+         if _qc is not None:
+             _ac = _f('SK_HANDCLR', 0.004)
+             room = _q(ctl, _qc) - (seat.top_z + _gc + _ac)
+-            _bc = X.bolt_tip_depth(part)
++            _bc = depth
+             _dc = _f('SK_DMAX', 0.75) * part.length
+             _cc = float(np.clip(room, X.BOLT_TIP_DEPTH - _bc, _dc - _bc))
+             _lc = _lc - np.array([0, 0, _cc])
+@@ -268,7 +275,7 @@
+     ctl.phase(f'transit {name}')
+     _x(ctl, plan, _sc)
+     _pc = ctl.q
+-    ctl.servo(_pc, tol=0.002, max_n=30)
++    ctl.servo(_pc, tol=0.002, max_n=16 if fast else 30)
+     for _ in range(2):
+         _hc, _wb = X.in_hand(ctl, sc, name)
+         _6b, _3b = ctl.tcp()
+@@ -281,23 +288,23 @@
+         _5b, _2b = ctl.kin.fk(_pc)
+         _1b = axis_angle_R(axis / np.linalg.norm(axis), _8b) @ _2b
+         _yb = _1b @ _wb
+-        _vc = np.array([seat.xy[0], seat.xy[1], seat.top_z + _gc - X.bolt_tip_depth(part) - _cc])
++        _vc = np.array([seat.xy[0], seat.xy[1], seat.top_z + _gc - depth - _cc])
+         _jc = _vc - _yb @ np.array([part.tip_x, 0, 0])
+         _mc = _jc - _1b @ _hc
+         _nc = _mc + np.array([0, 0, X.P.bolt_pre_h + _cc])
+-        _fc = _nc + np.array([0, 0, X.P.bolt_high_h])
++        _fc = _nc + np.array([0, 0, high_h])
+         if X.feasible(ctl, _fc, _1b, _pc) is None or X.feasible(ctl, _nc, _1b, _pc) is None:
+             break
+         _lc, pre, high, _0b = (_mc, _nc, _fc, _1b)
+         ctl.phase(f'straighten {name}')
+         ctl.line(high, _0b, vmax=X.P.v_near, wmax=0.6)
+         _pc = ctl.q
+-        ctl.servo(_pc, tol=0.002, max_n=30)
++        ctl.servo(_pc, tol=0.002, max_n=16 if fast else 30)
+     off = ctl.env.target - _pc
+     qs = ctl.plan_line(pre, _0b, q0=_pc)
+     ctl.follow([q + off for q in qs], vmax=X.P.v_near)
+     _rc = qs[-1]
+-    ctl.servo(_rc, tol=0.001, max_n=40)
++    ctl.servo(_rc, tol=0.001, max_n=24 if fast else 40)
+     if not X.holding(ctl, name):
+         raise ExpertFailure(f'{name} dropped in transit')
+     _ic, _xb = X.in_hand(ctl, sc, name)
