@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import math
+import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,6 +31,28 @@ DT = 0.05
 FIXTURE_CLEARANCE = 0.012  # m: planned robot poses keep ~1 cm off the fixture (touching it costs >150 N)
 STEP_MAX = 0.05  # rad per control step (API clamp)
 STEP_SAFE = 0.049  # stay just under the clamp
+
+SWEEP_BEST = {
+    "P.z_safe": 0.4,
+    "generic.part_settle_n": 19,
+    "stand.high_h": 0.03,
+    "stand.high_n": 6,
+    "stand.high_tol": 0.0045,
+    "stand.release_n": 5,
+    "stand.release_tol": 0.003,
+    "stand.top_step": 0.03,
+    "washer.guide_h": 0.005,
+    "washer.guide_tol": 0.0015,
+}
+_KN_OVERRIDE = {}
+
+
+def kn(name, default):
+    if name in _KN_OVERRIDE:
+        return _KN_OVERRIDE[name]
+    if os.environ.get("RC_SWEEP_BEST") == "1" and name in SWEEP_BEST:
+        return SWEEP_BEST[name]
+    return default
 
 
 class EpisodeDone(Exception):
@@ -335,7 +358,7 @@ class Ctl:
         return qs
 
     def follow(self, qs: list[np.ndarray], vmax: float = 0.5, grip: float | None = None,
-               final_tol: float = 1e-4, wmax: float = 3.0) -> None:
+               final_tol: float = 1e-4, wmax: float | None = None) -> None:
         """Retime a dense joint path: per step, the farthest waypoint within the joint clamp and vmax."""
         if not qs:
             return
@@ -343,7 +366,7 @@ class Ctl:
         if self.noise_active and self.noise_std > 0:
             final_tol = max(final_tol, 0.02)
         try:
-            self._follow(qs, vmax, grip, final_tol, wmax)
+            self._follow(qs, vmax, grip, final_tol, kn("follow.wmax", 3.0) if wmax is None else wmax)
         finally:
             self.noise_active = False
 
@@ -368,12 +391,12 @@ class Ctl:
             if i >= n - 1 and np.max(np.abs(qs[-1] - self.env.target)) <= final_tol:
                 return
 
-    def line(self, p1, R1, vmax=0.5, grip=None, wmax=3.0) -> None:
+    def line(self, p1, R1, vmax=0.5, grip=None, wmax=None) -> None:
         qs = self.plan_line(np.asarray(p1, float), R1)
         self.follow(qs, vmax, grip, wmax=wmax)
 
     def goto(self, p: np.ndarray, R: np.ndarray, grip=None, check_parts: bool = True, n_check: int = 10,
-             ignore: tuple = (), step: float = STEP_SAFE) -> bool:
+             ignore: tuple = (), step: float | None = None) -> bool:
         """Joint-space move (fastest) to an IK solution of (p, R): several IK seeds, the collision-free one
         nearest the current target, path sampled for collisions. Returns False (no motion) if none found."""
         q0 = self.env.target.copy()
@@ -408,8 +431,10 @@ class Ctl:
         hits = [h for h in hits if not any(n in h[0] or n in h[1] for n in ignore)]
         return bool(hits)
 
-    def joint_move(self, q1: np.ndarray, grip=None, step: float = STEP_SAFE) -> None:
+    def joint_move(self, q1: np.ndarray, grip=None, step: float | None = None) -> None:
         """Straight line in joint space at `step` rad per control step on the fastest joint."""
+        if step is None:
+            step = kn("joint.step", 0.049)
         q0 = self.env.target.copy()
         d = q1 - q0
         n = max(1, int(math.ceil(np.max(np.abs(d)) / min(step, STEP_SAFE))))
