@@ -37,7 +37,7 @@ Every message is also written to `runs/feed.log`, even when Discord is unreachab
 ## 4. Tell your Claude Code how to use it
 Paste this into your Claude Code session once:
 
-> Read TEAM.md and SETUP_DISCORD.md. Log every run that costs compute or produces a number through runlog.py
+> Read docs/team/TEAM.md and docs/team/SETUP_DISCORD.md. Log every run that costs compute or produces a number through runlog.py
 > (start, update, finish/fail), with track <A/B/C/D>, owner <p1-p4>, device, GPU-hours, cost, data version and
 > the score on the shared eval bank. Starts and results post to #agent-feed automatically. Use
 > `runlog.py approval` to ask the humans before any submission or any spend above your track budget. Never print,

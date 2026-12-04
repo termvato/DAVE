@@ -1,6 +1,6 @@
 # Harsh review of sub-12: scripts, patches and reviewer reports (Daniel's session, Sat 28 Nov 2026)
 
-The write-up is `review_20261128_1900_harsh.md` at the repo root; the ranked items H1 to H12 are in
+The write-up is `docs/reviews/review_20261128_1900_harsh.md`; the ranked items H1 to H12 are in
 `tracks/PLAN_EXEC.md`. Everything here reads result files of `tracks/D_eval/dave_eval.py`; nothing needs the
 simulator or a GPU.
 

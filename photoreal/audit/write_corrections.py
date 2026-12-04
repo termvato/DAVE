@@ -25,7 +25,7 @@ w_nom = json.loads((TMP / "calib_wrist.json").read_text())
 w_sh = json.loads((TMP / "calib_wrist_shifted.json").read_text())
 out = {
     "description": "Proposed corrections to the organisers' cell (rc_engine/assets/cell/cell.json, embodiment.py), from "
-                   "the sim-vs-real audit of 28 Nov 2026 (research_sim_vs_real_20261128.md). Frame: robot base "
+                   "the sim-vs-real audit of 28 Nov 2026 (docs/research/research_sim_vs_real_20261128.md). Frame: robot base "
                    "(UR base_link), metres, as cell.json. Each entry has its evidence and confidence.",
     "side_cameras": side,
     "fixture": {

@@ -9,11 +9,12 @@ arm replays that plan while checking every reading against what the copy predict
 
 ![Judged score of each new best submission, and the forecast for the last run](assets/readme_climb.png)
 
+- **Final result: second in simulation, third on the real arm, and the judges' award for best technology.**
 - **Best official simulation score: 97.57** (submission `sub-35`, scored Sunday 29 November, 12:57 London).
   - Public tasks: tray 114.13, fixture 90.76.
   - Hidden tasks 1 to 4: 88.96 / 101.43 / 105.25 / 88.13.
-- **Leaderboard:** second of 21 entries on the last board we recorded (12:51 London: botanical mews 99.21, DAVE 97.44,
-  Stephen's children 97.39). Our 97.57 was scored six minutes later.
+- **Leaderboard:** second of 21 entries. The last board we recorded (12:51 London) had botanical mews 99.21, DAVE 97.44
+  and Stephen's children 97.39; our 97.57 was scored six minutes later.
 - **From 14.80 to 97.57 in 24 hours,** one submission an hour.
 - **Policy code:** [github.com/termvato/dave-policy](https://github.com/termvato/dave-policy), tag `sub-35`.
 - **Weights:** [huggingface.co/termvato/DAVE-policy](https://huggingface.co/termvato/DAVE-policy), revision `sub-35`.
@@ -71,7 +72,7 @@ More detail: [`SYSTEM.md`](SYSTEM.md) (diagram and walkthrough with file referen
 
 **What did not work:**
 - **Trusting small local samples.** A gain of +0.33 on four local seeds became -0.61 in judging.
-- **End-to-end learned policies** in the time we had (see [`research_flux_20261128.md`](research_flux_20261128.md)).
+- **End-to-end learned policies** in the time we had (see [`docs/research/research_flux_20261128.md`](docs/research/research_flux_20261128.md)).
 - **Agent pull requests merged as they came.** Devin sent 24; none went in unchanged. The ones that passed our gate
   were applied by hand.
 
@@ -112,7 +113,8 @@ The method, its misses and the rejected alternatives are written up in
 
 ## Sim to real
 
-We never touched the real arm. We used the organisers' 90 recordings to measure the real cell, not to train.
+We never touched the real arm before the final. We used the organisers' 90 recordings to measure the real cell, not to
+train. The top three teams by simulation score ran once on the real arm, and we came third there.
 Every fix below is active on the real arm only; the policy recognises the real arm from its first gripper reading
 (0.80, against 1.0 in the simulator).
 
@@ -125,7 +127,7 @@ Every fix below is active on the real arm only; the policy recognises the real a
 | Pictures arrive one frame late (fixture task, rehearsed in simulation) | 5 of 24 | 22 of 24 |
 | Fixture 21 mm closer to the robot | 0 of 8 | 6 of 8 |
 
-All of this was checked on recordings and in rehearsal only. With the fixes in, 0 of 352 simulator episodes change.
+Before the final run all of this was checked on recordings and in rehearsal only. With the fixes in, 0 of 352 simulator episodes change.
 Working notes: [`dataset_check/`](dataset_check/) and
 [`tracks/D_eval/diagnostics/real_arm/`](tracks/D_eval/diagnostics/real_arm/).
 
@@ -178,7 +180,7 @@ Serving it over HTTP, scoring a build like the judges and rehearsing the real ar
 | `tracks/incoming/` | Finished changes that waited to go into the lead's build. |
 | `tools/final_build/` | The final build pipeline: real-arm patch, build script, action check, replay helpers. |
 | **Evaluation** | |
-| `tracks/D_eval/` | The bench that scores like the judges, reports, result files, real-arm diagnostics, rival notes. |
+| `tracks/D_eval/` | The bench that scores like the judges, reports, result files, real-arm diagnostics, rival notes and watchers (`intel/`). |
 | `leaderboard/` | Leaderboard snapshots and the chart above. |
 | `runs/`, `runlog.py` | One record per run: configuration, data, cost, score. |
 | **Data and learned policies** | |
@@ -191,12 +193,13 @@ Serving it over HTTP, scoring a build like the judges and rehearsing the real ar
 | `photoreal/` | Photoreal renderer of the cell. |
 | `tools/` | Viewers, diagrams, figure scripts, usage tally. |
 | **How we worked** | |
-| `docs/AGENT_HARNESS.md`, `docs/SPEND.md` | The agent setup and the cost. |
-| `CLAUDE.md`, `.claude/`, `TEAM.md`, `COMMS.md` | Standing brief, agent definitions and skills, team rules. |
+| `docs/AGENT_HARNESS.md`, `docs/SPEND.md`, `docs/spend/` | The agent setup, the cost, and a Modal billing export. |
+| `CLAUDE.md`, `.claude/` | Standing brief, agent definitions and skills. |
+| `docs/team/` | Team rules (`TEAM.md`), who talks where (`COMMS.md`), tool list (`TOOLS.md`), channel setup (`SETUP_DISCORD.md`). |
 | `PLAN.md`, `LEAD_STATE.md`, `tracks/STATUS.md` | Plan, the lead's state file, the status board. |
-| `SETUP_DISCORD.md`, `notifier.py`, `tools/discord_read.py` | Channel setup, posting and reading. |
+| `notifier.py`, `tools/discord_read.py` | Posting to and reading the team channel. |
 | **Research and reference** | |
-| `research_*_20261128.md`, `review_*.md` | Research passes and reviews written during the event. |
+| `docs/research/`, `docs/reviews/` | Research passes and reviews written during the event. |
 | `pre_event/` | Research and rehearsal tools from before Saturday 12:00. |
 | `reality-check-contestant-pack/` | The organisers' simulator, starter, rules and runtime locks. |
 

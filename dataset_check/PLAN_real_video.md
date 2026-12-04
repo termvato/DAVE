@@ -1,6 +1,6 @@
 # Real recordings: clean-up and variations (Dan, Sat 28 Nov 2026)
 
-Owner: Dan. Role line in TEAM.md: "real-video variations (SAM 3 masks, backgrounds, props) for the real-arm final".
+Owner: Dan. Role line in docs/team/TEAM.md: "real-video variations (SAM 3 masks, backgrounds, props) for the real-arm final".
 Status at 13:50 UK: stages 0 to 4 DONE, datasets are on Hugging Face. Stage 5 (training check) dropped: this
 track makes datasets only. The plan below is kept as written; what was actually built differs as follows.
 
@@ -36,7 +36,7 @@ Code: `tracks/E_real_video/modal_real.py` and `rv_lib.py`. Data also on Modal vo
 
 ## What this is for, and what it is not
 - The real dataset (`w3joe/reality-check-dataset@v3.0`, 90 episodes) mainly helps the **real-arm final**. The team
-  research (`research_synthetic_20261128.md`, rows 9 and 10) expects only a small effect on the sim score and says
+  research (`docs/research/research_synthetic_20261128.md`, rows 9 and 10) expects only a small effect on the sim score and says
   real frames should be at most about 10 % of training, ideally 1-5 %.
 - So this track is time-boxed, and every stage ends in something usable. It never blocks Track A or B.
 

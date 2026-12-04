@@ -3,7 +3,7 @@
 Reads public listings only: no login, no downloads of weights. Prints what is new or changed since the last run
 and appends a snapshot line to runs/competitors.jsonl.
 
-    cd photoreal && uv run python -I ../competitor_watch.py
+    cd photoreal && uv run python -I ../tracks/D_eval/intel/competitor_watch.py
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from huggingface_hub import HfApi
 QUERIES = ["reality-check", "reality_check", "realitycheck", "ur12e", "rc-policy", "aiengine", "bolt_to_tray", "2f140"]
 SINCE = datetime.datetime(2026, 11, 27, tzinfo=datetime.timezone.utc)
 OURS = ("termvato/",)
-LOG = Path(__file__).resolve().parent / "runs" / "competitors.jsonl"
+LOG = Path(__file__).resolve().parents[3] / "runs" / "competitors.jsonl"
 
 
 def main() -> None:

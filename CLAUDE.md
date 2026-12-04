@@ -2,7 +2,7 @@
 
 Read `README.md`, `PLAN.md`, `pre_event/HANDOFF.md` and `pre_event/briefing_20261128.md` first (everything built before Sat 12:00 lives in `pre_event/`). They hold the event brief, the decisions, the
 tools already built and what is untested. Update `PLAN.md` when the plan changes and keep a dated research file per
-research pass (`research_<topic>_<date>.md`).
+research pass (`docs/research/research_<topic>_<date>.md`).
 
 ## Owner and style
 - Vato (Vakhtang) Inasaridze. Be concise, plain language, no em dashes, no filler. Lead with good news, limits after.

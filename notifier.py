@@ -130,7 +130,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     if a.test:
         if not webhook_url():
-            raise SystemExit("No DISCORD_WEBHOOK_URL in the environment or in .env; see TEAM.md 'Discord setup'.")
+            raise SystemExit("No DISCORD_WEBHOOK_URL in the environment or in .env; see docs/team/TEAM.md 'Discord setup'.")
         ok = notify("Test from the Reality Check notifier. If you can read this, the webhook works.",
                     status="info", title="setup check")
         raise SystemExit(0 if ok else "Sending failed; see the message above.")
@@ -138,5 +138,5 @@ if __name__ == "__main__":
         ap.error("give a summary or --test")
     if not webhook_url():
         print("[notify] no DISCORD_WEBHOOK_URL in the environment or in .env next to notifier.py; "
-              "message kept in feed.log only (see SETUP_DISCORD.md)", flush=True)
+              "message kept in feed.log only (see docs/team/SETUP_DISCORD.md)", flush=True)
     raise SystemExit(0 if notify(a.summary, a.status, a.title, who=a.who) else 1)

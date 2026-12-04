@@ -6,7 +6,7 @@ never actually tested, and the M30 precision loss has a concrete cause.
 
 Limits: step savings are estimates from code and phase logs, not runs. The logs are build 6 (O) and the first
 sub-12 dev run of the review (X). Daniel's main session re-read the three top claims in code and counted the
-safety-plane detours on the sub-12 stratified runs (see `review_20261128_1900_harsh.md`, section 3).
+safety-plane detours on the sub-12 stratified runs (see `docs/reviews/review_20261128_1900_harsh.md`, section 3).
 
 **Tags:** `[c file:line]` read in code, `[m log]` measured in log, `[i]` inference.
 

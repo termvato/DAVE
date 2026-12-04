@@ -21,7 +21,7 @@ In code:
       run.set(gpu_hours=6.1, cost_usd=24.0, checkpoint="008000")
   An exception inside the block marks the run failed and posts it, then re-raises.
 
-Schema rules (see TEAM.md): only ADD optional fields, never rename or remove; readers ignore unknown fields.
+Schema rules (see docs/team/TEAM.md): only ADD optional fields, never rename or remove; readers ignore unknown fields.
 """
 from __future__ import annotations
 

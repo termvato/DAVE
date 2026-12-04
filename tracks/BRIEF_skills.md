@@ -12,7 +12,7 @@ washer flat), is ready for hidden tasks by construction.
 
 ## Read first
 Repo root `/home/termvato/VatoLabs/reality-check-hack` (or your clone of github.com/termvato/DAVE):
-CLAUDE.md, TEAM.md, PLAN.md, then the organisers' pack `reality-check-contestant-pack/reality-check-practice/`:
+CLAUDE.md, docs/team/TEAM.md, PLAN.md, then the organisers' pack `reality-check-contestant-pack/reality-check-practice/`:
 AGENTS.md, contestants/RULES.md, docs/api.md (esp. "How actions move the arm" and the IK notes), engine source
 `engine/rc_engine/` (tasks/, embodiment.py, assets/fixture, assets/fasteners, assets/variation/public.json).
 Run the engine natively: `cd .../engine && uv sync && MUJOCO_GL=egl .venv/bin/python -m rc_engine` (use a port
@@ -34,5 +34,5 @@ other than 8090-8092 if on the lead laptop).
 - Run python with `env -u PYTHONPATH` on the lead laptop. Stop processes by PID. Commit plain messages with
   no AI attribution lines. Branch `track/B-skills`; open no PRs without telling the team.
 - Log runs with `runlog.py` (track B, owner = your name); post milestones to Discord with
-  `python3 notifier.py "..." --who <name>` (setup: SETUP_DISCORD.md). Never share .env or tokens.
+  `python3 notifier.py "..." --who <name>` (setup: docs/team/SETUP_DISCORD.md). Never share .env or tokens.
 - Do not try to learn hidden task names or contents (organisers' rule). Build for every pairing instead.

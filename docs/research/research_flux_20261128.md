@@ -142,4 +142,4 @@ Samples are small, so differences of a few thousandths are noise.
 - Checkpoints and logs: Modal volume `rc-flux` (workspace `danielbryars`), `/runs/<run>/checkpoints/`, `/logs/`.
 - Packaged builds: volume `rc-track-d`, `builds/flux-*` (26 GB each; safe to delete).
 - Evaluator results: `tracks/D_eval/results/flux-*.json` in the `DAVE-flux` worktree (not committed).
-- Earlier feasibility notes: `research_synthetic_20261128.md` (verdict section) and `tracks/A_model/flux_check/`.
+- Earlier feasibility notes: `docs/research/research_synthetic_20261128.md` (verdict section) and `tracks/A_model/flux_check/`.

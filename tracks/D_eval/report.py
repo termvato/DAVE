@@ -285,7 +285,7 @@ def judged(base: list[str], cand: list[str], anchor: str) -> None:
         note = f"   finishes {r['flips']:+d} locally: one judged repetition of this task is worth {WEIGHT[row] * 22:.1f} on the total" if r["flips"] else ""
         print(f"  {row:24s} {r['change']:+6.2f} points over {r['n']:3d} scenes both finish -> {WEIGHT[row] * r['change']:+.2f} on the total{note}")
     print(f"predicted judged total {j + out['total']:.2f} [95 % {j + lo:.2f}, {j + hi:.2f}]   change {out['total']:+.2f} "
-          f"[{lo:+.2f}, {hi:+.2f}]\n(local sampling noise only; the fixed judged scenes add their own, see TOOLS.md)")
+          f"[{lo:+.2f}, {hi:+.2f}]\n(local sampling noise only; the fixed judged scenes add their own, see docs/team/TOOLS.md)")
 
 
 def headline(eps: list[dict], groups: dict[str, list[str]], cal: dict) -> float:

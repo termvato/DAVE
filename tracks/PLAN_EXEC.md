@@ -2,7 +2,7 @@
 Goal: highest contest total by Sun 12:30 London, with a build that also survives the real arm.
 Total = (pub1 + pub2 + 1.5 x (h1+h2+h3+h4)) / 8. One more solved hidden task = about +13 on the total.
 Protocols (skills in .claude/skills): rc-sync (every work item), rc-gate (every build), rc-package (lead only).
-Evidence: review_20261128_1430.md, research_opensource_20261128.md, research_synthetic_20261128.md, tracks/D_eval/intel/rivals.md.
+Evidence: docs/reviews/review_20261128_1430.md, docs/research/research_opensource_20261128.md, docs/research/research_synthetic_20261128.md, tracks/D_eval/intel/rivals.md.
 
 ## Work items, in order of expected points (owner; done = the stated check passes in rc-gate)
 | # | item | owner | done when | est. gain |
@@ -20,7 +20,7 @@ Evidence: review_20261128_1430.md, research_opensource_20261128.md, research_syn
 Stopped: pi0.5, ACT, FLUX 3 Action, public robot datasets, tuning tray speed, self-scored submissions.
 
 ## Additions from the harsh review of sub-12 (Daniel's session, Sat 28 Nov 19:30 London)
-Evidence, code lines and the experiments: `review_20261128_1900_harsh.md`; scripts, patches and three reviewer reports in
+Evidence, code lines and the experiments: `docs/reviews/review_20261128_1900_harsh.md`; scripts, patches and three reviewer reports in
 `tracks/D_eval/harsh_review/`. Measured on sub-12 with the stratified dev + hard seeds: 261 of 288 finished. A scene
 with every part lying is solved 142 of 143 times; 26 of the 27 failures start with a leaning or standing bolt or a
 nut on edge, and each ran the full 1,200 steps repeating one thing. Ten of the 27 are in the two three-placement

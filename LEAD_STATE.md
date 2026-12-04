@@ -125,7 +125,7 @@ Rank #2: botanical mews 89.10, DAVE 81.07 (sub-12), Stephen's children 79.78, Te
 - C3 ab97445e03c15bd46 (rc-C3): taxonomy of build 11 failures, fix top cause (branch explore/C3b).
 - Rep3 investigator acac3bb501cc03737: lean tilt measurement after empty close + false-done fix (patch in scratchpad/rep3).
 - R2C a82fdc96c26d5fd3c (rc-R2C, explore/R2C from 1067001): PARADIGM BET render-and-compare pose fitting (silhouette, twin renders) for refine + after divergence. Target <0.5 mm, tilt <1 deg.
-- Research notes: research_runtime_compute_20261128.md.
+- Research notes: docs/research/research_runtime_compute_20261128.md.
 ## Pending for Vato
 - Push agent branches to private repo: ! for d in rc-trackC rc-C2 rc-C3 rc-speedC; do git -C ~/VatoLabs/$d push origin HEAD; done (classifier blocks the lead).
 - Discord bot token into .env (DISCORD_BOT_TOKEN, DISCORD_CHANNEL_ID); reader tools/discord_read.py ready. Reset the token after the hack (it was seen in context).
@@ -177,7 +177,7 @@ Rank #2: botanical mews 89.10, DAVE 81.07 (sub-12), Stephen's children 79.78, Te
 
 
 Last updated: Sat 28 Nov 15:02 CET (14:02 London). Event: building ends Sun 29 Nov 12:30 London. Laptop clock is CET.
-Read with: tracks/STATUS.md (team board), tracks/PLAN_EXEC.md (ranked work), TOOLS.md, .claude/skills/rc-*.
+Read with: tracks/STATUS.md (team board), tracks/PLAN_EXEC.md (ranked work), docs/team/TOOLS.md, .claude/skills/rc-*.
 
 ## Score and submissions
 | sub | what | git (github.com/termvato/dave-policy) | HF (termvato/DAVE-policy) | local | judged |
@@ -231,7 +231,7 @@ Finished: Track A agent (a2f99474a5a5ccd05, context full; handed D over), resear
 Background jobs: rival watcher (tracks/D_eval/intel/watch_rivals.py --loop 900), dave_eval re-runs of sub-03/sub-04.
 
 ## Key findings (sources in repo)
-- review_20261128_1430.md: parser/ordering/re-survey bugs; forces; harness crash (fixed).
+- docs/reviews/review_20261128_1430.md: parser/ordering/re-survey bugs; forces; harness crash (fixed).
 - research_opensource / research_architecture / research_synthetic (all 20261128): size by joint assignment + render-and-compare; verify+retry; force-stopped seat + spiral; skip VLA/LLM at inference except one VLM call per episode.
 - Real frames: fixture found but ~48 mm off (camera model/FK, the real fixture IS at nominal per cell scan); segnet 36 false parts/frame (tape, reflections). Cell scan: real cyan HSV, tape positions.
 - Track B expert with true state: bolt+nut 96/100 (85 pts), tray 100/100, 59 pairings mean 85.

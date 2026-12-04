@@ -19,6 +19,6 @@
 | Real cell measurements (fixture pose, colours, frames) | cell scan | `tracks/D_eval/cell_scan/REPORT.md`, `frames/` |
 | Organisers' practice runner + engine | pack | `reality-check-contestant-pack/reality-check-practice/contestants/PRACTICE.md` |
 | Starter self-test (must say ALL PASS) | pack | `RC_SCRATCH=/tmp/x python CODE/scripts/selftest.py --weights W` |
-| Log a run / post to Discord | shared | `runlog.py start/update/finish`, `notifier.py "msg" --who NAME` (SETUP_DISCORD.md) |
+| Log a run / post to Discord | shared | `runlog.py start/update/finish`, `notifier.py "msg" --who NAME` (docs/team/SETUP_DISCORD.md) |
 | Rivals | intel | `tracks/D_eval/intel/rivals.md`; watcher `tracks/D_eval/intel/watch_rivals.py --loop 900` |
 | How to work, gate, package | Claude Code skills | `/rc-sync`, `/rc-gate`, `/rc-package` (`.claude/skills/`); plan `tracks/PLAN_EXEC.md`; board `tracks/STATUS.md` |

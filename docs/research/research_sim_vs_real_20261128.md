@@ -112,7 +112,7 @@ the real finger length, the board solve itself.
 
 ## Files
 
-- Report: `research_sim_vs_real_20261128.md` (this file). Corrections: `photoreal/corrections.json`.
+- Report: `docs/research/research_sim_vs_real_20261128.md` (this file). Corrections: `photoreal/corrections.json`.
 - Scripts (`photoreal/audit/`, run from `photoreal/` with `uv run --with opencv-python python audit/<x>.py`):
   `common.py`, `calib_side.py`, `calib_side_joint.py`, `calib_wrist.py`, `fit_fixture.py`, `fixture_masks.py`,
   `pick_wrist_frames.py`, `release_points.py`, `release_overlay.py`, `release_points_img.py`, `lag_test.py`,
