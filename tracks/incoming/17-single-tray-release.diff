@@ -1,0 +1,11 @@
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -297,2 +297,7 @@
+-    pg[2] = tray.floor_z + drop - low
++    if (os.environ.get("RC_TRAY_SINGLE_HIGH", "0") == "1"
++            and len(sc.env.task.goals) == 1
++            and sc.env.task.goals[0].part == name and sc.env.task.goals[0].seat == "tray"
++            and not sc.env.task.goals[0].pose and not (part.shape == "bolt" and a_vert)):
++        drop += 0.012
++    pg[2] = tray.floor_z + drop - low
+     z_travel = BLOCK_TOP + P.clear - low

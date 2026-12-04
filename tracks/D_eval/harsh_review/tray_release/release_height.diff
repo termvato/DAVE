@@ -1,0 +1,14 @@
+--- a/rcpolicy/bexpert/experts.py
++++ b/rcpolicy/bexpert/experts.py
+@@ -349,6 +349,11 @@
+         Rg = Rfix @ R_now
+         R_part = Rg @ R_l
+         drop = 0.008
++    # Ordinary tray goals can release above the floor. Keep the head-down set-down of hanging bolts.
++    if (not (part.shape == "bolt" and a_vert)
++            and any(g.part == name and g.seat == "tray" and not g.pose for g in sc.env.task.goals)):
++        extra = float(os.environ.get("RC_TRAY_EXTRA_DROP_MM", "0"))
++        drop += max(0.0, min(extra, 25.0)) * 1e-3
+     # part centre over the tray centre, lowest point ~8 mm above the floor
+     centre_l = p_l
+     if part.shape == "bolt":
