@@ -119,24 +119,31 @@ def _near_fixture(sc: Scene, p0: np.ndarray, p1: np.ndarray, margin: float = 0.0
     return any(fp.distance(p0[:2] + t * (p1[:2] - p0[:2])) < margin for t in np.linspace(0, 1, 9))
 
 
+def _ps(ctl: Ctl, key: str, default):
+    ps = getattr(ctl, "_ps", None)
+    return default if ps is None else ps.get(key, default)
+
+
 def approach_from_above(ctl: Ctl, sc: Scene, p_target: np.ndarray, R: np.ndarray, grip: float) -> None:
     """Free move to p_target, coming down vertically; over or near the fixture the pads first clear its top
     (contact with the block edge costs hundreds of newtons of TCP force)."""
     p_now, _R = ctl.cmd_pose()
     z_clear = BLOCK_TOP + P.pad_clear + tip_depth(grip)
+    above_dz = _ps(ctl, "approach_above_dz", 0.03)
     high = p_target.copy()
     if _near_fixture(sc, p_now, p_target):
-        high[2] = max(p_target[2] + 0.03, z_clear)
+        high[2] = max(p_target[2] + above_dz, z_clear)
     else:
-        high[2] = p_target[2] + 0.03
+        high[2] = p_target[2] + above_dz
     if p_now[2] < high[2] - 0.01 and _near_fixture(sc, p_now, p_now):
         ctl.line(np.array([p_now[0], p_now[1], high[2]]), _R, vmax=P.v_free, grip=grip)
     if not ctl.goto(high, R, grip=grip):
         safe_retreat(ctl, max(0.30, high[2]))
         if not ctl.goto(high, R, grip=grip):
             ctl.line(high, R, vmax=P.v_free, grip=grip)
-    if _near_fixture(sc, high, high, 0.03):
-        ctl.settle(tol=P.corner_tol, max_n=8)  # no corner cutting down onto the block edge
+    cn = int(_ps(ctl, "corner_max_n", 8))
+    if cn > 0 and _near_fixture(sc, high, high, 0.03):
+        ctl.settle(tol=P.corner_tol, max_n=cn)  # no corner cutting down onto the block edge
     ctl.line(p_target, R, vmax=P.v_free, grip=grip)
 
 
@@ -153,14 +160,16 @@ def descend_slow(ctl: Ctl, p_goal: np.ndarray, R: np.ndarray, grip: float | None
 def grasp(ctl: Ctl, sc: Scene, name: str, p_grasp: np.ndarray, R_grasp: np.ndarray, width: float,
           pre_open: float = 0.025) -> None:
     """Pre-shape, approach from above along the tool axis, descend, close, check."""
-    g_open = min(1.0, g_for_gap(width + pre_open))
+    g_open = min(1.0, g_for_gap(width + pre_open * _ps(ctl, "pre_open_scale", 1.0)))
     approach = R_grasp[:, 2]
     p_pre = p_grasp - approach * P.approach_h
     ctl.phase(f"approach {name}")
     approach_from_above(ctl, sc, p_pre, R_grasp, g_open)
     ctl.phase(f"descend {name}")
     descend_slow(ctl, p_grasp, R_grasp, g_open)
-    ctl.settle(tol=0.003, max_n=6)
+    gs = int(_ps(ctl, "grasp_settle", 6))
+    if gs > 0:
+        ctl.settle(tol=0.003, max_n=gs)
     ctl.phase(f"close {name}")
     ctl.hold(P.close_steps, grip=0.0)
     g_meas = ctl.env._obs().gripper if False else gripper_meas(ctl)
@@ -201,12 +210,15 @@ def gf_for_part(p_part_target: np.ndarray, R_part_target: np.ndarray, local: tup
 def transit_to(ctl: Ctl, p_goal: np.ndarray, R_goal: np.ndarray, z_travel: float, grip=None) -> None:
     """Up to z_travel, across, down to p_goal (lines)."""
     p, R = ctl.cmd_pose()
+    cn = int(_ps(ctl, "corner_max_n", 6))
     if p[2] < z_travel - 1e-3:
         ctl.line(np.array([p[0], p[1], z_travel]), R, vmax=P.v_free, grip=grip)
-        ctl.settle(tol=P.corner_tol, max_n=6)  # no corner cutting over the block edge
+        if cn > 0:
+            ctl.settle(tol=P.corner_tol, max_n=cn)  # no corner cutting over the block edge
     ctl.line(np.array([p_goal[0], p_goal[1], max(z_travel, p_goal[2])]), R_goal, vmax=P.v_free, grip=grip)
     if p_goal[2] < z_travel - 1e-3:
-        ctl.settle(tol=P.corner_tol, max_n=6)
+        if cn > 0:
+            ctl.settle(tol=P.corner_tol, max_n=cn)
         descend_slow(ctl, p_goal, R_goal, grip)
 
 
@@ -227,6 +239,7 @@ def release(ctl: Ctl, width_open: float = 0.6) -> None:
 
 def retreat(ctl: Ctl, dz: float = 0.06) -> None:
     p, R = ctl.cmd_pose()
+    dz = _ps(ctl, "retreat_dz", dz)
     ctl.line(p + np.array([0, 0, dz]), R, vmax=P.v_free)
 
 
@@ -337,7 +350,7 @@ def tray_place(ctl: Ctl, sc: Scene, name: str) -> None:
         if best is None or cost < best[0]:
             best = (cost, yaw, Rg, R_part)
     _c, yaw, Rg, R_part = best
-    drop = 0.025 if part.shape == "washer" else 0.012
+    drop = _ps(ctl, "tray_drop_w", 0.025) if part.shape == "washer" else _ps(ctl, "tray_drop", 0.012)
     if part.shape == "bolt" and a_vert:
         # carried hanging (standing or leaning start): tilt the tool so the bolt hangs plumb, head down,
         # and set it down on its head (stable) instead of letting it topple over a tray wall.
@@ -526,7 +539,7 @@ def pick_nut(ctl: Ctl, sc: Scene, name: str) -> None:
     tip_z = top - 0.011
     p = np.array([pos[0], pos[1], tip_z + tip_depth(g)])
     grasp(ctl, sc, name, p, topdown_R(yaw), part.across_flats, pre_open=0.022)
-    lift(ctl, 0.05, v=P.v_free)
+    lift(ctl, _ps(ctl, "lift_nut", 0.05), v=P.v_free)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped on lift")
 
@@ -535,7 +548,7 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     seat = sc.seat(seat_id)
     part = sc.part(name)
     p_l, R_l = in_hand(ctl, sc, name)
-    target_z = seat.floor_z + 0.5 * part.thickness + 0.002
+    target_z = seat.floor_z + 0.5 * part.thickness + _ps(ctl, "nut_release_z", 0.002)
     cands = []
     for k in range(6):
         for flip in (np.eye(3), _FLIP_X):
@@ -547,10 +560,12 @@ def place_nut(ctl: Ctl, sc: Scene, name: str, seat_id: str) -> None:
     if i is None:
         raise ExpertFailure("no feasible nut placement")
     pg, Rg = cands[i]
-    z_travel = max(pg[2] + 0.04, BLOCK_TOP + P.clear + (pg[2] - target_z) + 0.5 * part.thickness)
+    z_travel = max(pg[2] + _ps(ctl, "nut_z_pad", 0.04), BLOCK_TOP + P.clear + (pg[2] - target_z) + 0.5 * part.thickness)
     ctl.phase(f"transit {name}")
     transit_to(ctl, pg, Rg, z_travel)
-    ctl.settle(tol=0.002, max_n=8)
+    ns = int(_ps(ctl, "nut_settle", 8))
+    if ns > 0:
+        ctl.settle(tol=0.002, max_n=ns)
     ctl.phase(f"release {name}")
     release(ctl, 0.75)
     retreat(ctl, 0.05)
@@ -726,7 +741,7 @@ def pick_bolt_tilted(ctl: Ctl, sc: Scene, name: str, phi: float = None, corner_s
     pg, Rg = cands[i]
     grasp(ctl, sc, name, pg, Rg, part.diameter, pre_open=0.02)
     p, Rn = ctl.cmd_pose()
-    ctl.line(p + np.array([0, 0, 0.05]), Rn, vmax=P.v_near)
+    ctl.line(p + np.array([0, 0, _ps(ctl, "lift_bolt", 0.05)]), Rn, vmax=P.v_near)
     if not holding(ctl, name):
         raise ExpertFailure(f"{name} dropped on lift")
 
@@ -997,24 +1012,21 @@ def stand_bolt_in_tray(ctl: Ctl, sc: Scene, name: str) -> None:
     safe_retreat(ctl, 0.25)
 
 
-def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
-    """One goal of any task: part -> seat, for the seat kinds the expert knows."""
+def _pick_goal(ctl: Ctl, sc: Scene, goal) -> bool:
+    """Pick phase of a goal. Returns True if `_place_goal` should run next, False if the goal is already complete."""
     name = goal.part
     part = sc.part(name)
     seat = sc.seat(goal.seat) if goal.seat else None
     if goal.pose == "standing" and seat is not None and seat.kind == "tray" and part.shape == "bolt":
         stand_bolt_in_tray(ctl, sc, name)
-        return
+        return False
     if goal.pose:
         raise ExpertFailure(f"goal kind not supported: {goal}")
-    if seat is None:  # a washer onto a standing bolt
+    if seat is None:
         if part.shape != "washer" or not goal.on:
             raise ExpertFailure(f"goal kind not supported: {goal}")
         pick_washer(ctl, sc, name)
-        pts = sc.env.bolt_points(goal.on)
-        c = pts["under_head"] + np.array([0, 0, 0.5 * part.thickness + 0.006])
-        place_washer(ctl, sc, name, c, guide_top=float(pts["tip"][2]))
-        return
+        return True
     if part.shape == "nut" and is_on_edge(sc, name):
         topple_nut(ctl, sc, name)
     if seat.kind == "tray":
@@ -1024,22 +1036,46 @@ def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
             pick_washer(ctl, sc, name)
         else:
             pick_nut(ctl, sc, name)
-        tray_place(ctl, sc, name)
-        retreat(ctl)
     elif seat.kind == "hole_vertical" and part.shape == "bolt":
         _p, R = sc.pose(name)
         if abs(R[2, 0]) > math.sin(math.radians(45)):
             lay_down_leaning_bolt(ctl, sc, name)
         pick_bolt_tilted(ctl, sc, name)
-        insert_bolt(ctl, sc, name, goal.seat, on=goal.on)
     elif seat.kind == "hole_vertical" and part.shape == "washer":
         pick_washer(ctl, sc, name)
-        place_washer(ctl, sc, name, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.5 * part.thickness + P.washer_drop]))
     elif seat.kind == "hex_pocket" and part.shape == "nut":
         pick_nut(ctl, sc, name)
+    else:
+        raise ExpertFailure(f"no skill for {part.shape} -> {seat.kind}")
+    return True
+
+
+def _place_goal(ctl: Ctl, sc: Scene, goal) -> None:
+    """Place/insert phase of a goal (called after `_pick_goal` returned True)."""
+    name = goal.part
+    part = sc.part(name)
+    seat = sc.seat(goal.seat) if goal.seat else None
+    if seat is None:
+        pts = sc.env.bolt_points(goal.on)
+        c = pts["under_head"] + np.array([0, 0, 0.5 * part.thickness + 0.006])
+        place_washer(ctl, sc, name, c, guide_top=float(pts["tip"][2]))
+    elif seat.kind == "tray":
+        tray_place(ctl, sc, name)
+        retreat(ctl)
+    elif seat.kind == "hole_vertical" and part.shape == "bolt":
+        insert_bolt(ctl, sc, name, goal.seat, on=goal.on)
+    elif seat.kind == "hole_vertical" and part.shape == "washer":
+        place_washer(ctl, sc, name, np.array([seat.xy[0], seat.xy[1], seat.top_z + 0.5 * part.thickness + P.washer_drop]))
+    elif seat.kind == "hex_pocket" and part.shape == "nut":
         place_nut(ctl, sc, name, goal.seat)
     else:
         raise ExpertFailure(f"no skill for {part.shape} -> {seat.kind}")
+
+
+def do_goal(ctl: Ctl, sc: Scene, goal) -> None:
+    """One goal of any task: part -> seat, for the seat kinds the expert knows."""
+    if _pick_goal(ctl, sc, goal):
+        _place_goal(ctl, sc, goal)
 
 
 def default_goal_rank(env, sc: Scene, g) -> tuple:
@@ -1051,11 +1087,560 @@ def default_goal_rank(env, sc: Scene, g) -> tuple:
     return (rank, bool(g.on), sc.part(g.part).shape != "washer")
 
 
+# ----------------------------------------------------------------------------- mid-task phase search (RC_PHASE_SEARCH)
+
+_PS_PRESETS = (
+    ("clean_fast", dict(
+        v_free=0.52, v_near=0.45, w_bolt=1.8, topple_v=0.14,
+        approach_h=0.035, approach_above_dz=0.015, lift_h=0.045, lift_nut=0.035, lift_bolt=0.040,
+        clear=0.025, pad_clear=0.020, bolt_pre_h=0.018, bolt_high_h=0.035,
+        z_ups=(0.28, 0.36, 0.44),
+        open_steps=2, corner_tol=0.05, corner_max_n=2,
+        rel_hold=1, back_out=0.030, retreat_dz=0.035, retreat_z=0.20,
+        goal_settle=4, end_hold=1, top_hold=4, box_safe=True,
+    )),
+    ("speed_only", dict(
+        v_free=0.54, v_near=0.48, w_bolt=2.0, topple_v=0.16,
+        open_steps=2, corner_tol=0.06, corner_max_n=1,
+        rel_hold=1, goal_settle=3, end_hold=1, top_hold=3, box_safe=True,
+    )),
+    ("fast_prec", dict(
+        v_free=0.52, v_near=0.45, w_bolt=1.8, topple_v=0.14,
+        approach_h=0.035, approach_above_dz=0.015, lift_h=0.045, lift_nut=0.035, lift_bolt=0.040,
+        clear=0.025, pad_clear=0.020, bolt_pre_h=0.018, bolt_high_h=0.035,
+        z_ups=(0.28, 0.36, 0.44),
+        open_steps=2, corner_tol=0.05, corner_max_n=2, sk_final=4, sk_settle=10,
+        rel_hold=1, back_out=0.030, retreat_dz=0.035, retreat_z=0.20,
+        goal_settle=4, end_hold=1, top_hold=4, box_safe=True, recentre=True, rec_tol=0.0003, rec_fine=0.00012, rec_drop=0.0005,
+    )),
+    ("safe_prec", dict(
+        v_free=0.50, v_near=0.40, w_bolt=1.5, sk_final=4, sk_settle=10,
+        open_steps=2, corner_max_n=2, rel_hold=1, end_hold=1, goal_settle=6,
+        box_safe=True, recentre=True, rec_tol=0.0003, rec_fine=0.00012, rec_drop=0.0005,
+    )),
+    ("gentle_tray", dict(
+        v_free=0.52, v_near=0.40, v_contact=0.10, v_seat=0.08,
+        tray_drop=0.012, tray_drop_w=0.018,
+        open_steps=2, corner_max_n=2, goal_settle=4, end_hold=1, box_safe=True,
+    )),
+)
+_PS_BY_NAME = dict(_PS_PRESETS)
+
+
+def _phase_search_enabled() -> bool:
+    return os.environ.get("RC_PHASE_SEARCH", "0") == "1"
+
+
+class _UseParams:
+    def __init__(self, ctl: Ctl, params: dict | None):
+        self.ctl = ctl
+        self.params = params
+        self._saved_p = {}
+        self._saved_ps = None
+
+    def __enter__(self):
+        self._saved_ps = getattr(self.ctl, "_ps", None)
+        self.ctl._ps = self.params
+        if self.params:
+            for k, v in self.params.items():
+                if hasattr(P, k):
+                    self._saved_p[k] = getattr(P, k)
+                    setattr(P, k, v)
+        return self
+
+    def __exit__(self, *exc):
+        self.ctl._ps = self._saved_ps
+        for k, v in self._saved_p.items():
+            setattr(P, k, v)
+
+
+def _get_shadow_env(ctl: Ctl):
+    env = ctl.env
+    sim = getattr(ctl, "_search_env", None)
+    if sim is not None:
+        if getattr(env, "variant", 0) != getattr(sim, "variant", 0):
+            sim._use_variant(env.variant)
+        return sim
+    from rc_engine.tasks.tabletop import TabletopEnv
+    sim = TabletopEnv(env.task_def)
+    sim.render = False
+    sim.profile = env.profile
+    if getattr(env, "variant", 0) != getattr(sim, "variant", 0):
+        sim._use_variant(env.variant)
+    sim.reset(0)
+    sim.enforce_safety_stop = True
+    ctl._search_env = sim
+    return sim
+
+
+def _quat_mul_z(quat: np.ndarray, dyaw: float) -> np.ndarray:
+    c, s = math.cos(0.5 * dyaw), math.sin(0.5 * dyaw)
+    w, x, y, z = quat
+    return np.array([c * w - s * z, c * x - s * y, c * y + s * x, c * z + s * w], dtype=float)
+
+
+def _copy_state_to_sim(env, sim, perturb_rng=None, held_part: str | None = None) -> None:
+    import mujoco
+    from rc_engine.tasks.fixture import FIXTURE_SPEC, FixturePose, seats_for
+
+    sim.episode = env.episode
+    sim.fixture_pose = env.fixture_pose
+    sim.seats = env.seats
+    sim.active_clutter = env.active_clutter
+    sim._clutter_decoys = env._clutter_decoys
+    sim.model.body_mass[:] = env.model.body_mass
+    sim.model.geom_friction[:] = env.model.geom_friction
+
+    d_src, d_dst = env.data, sim.data
+    mujoco.mj_resetData(sim.model, d_dst)
+    spec = mujoco.mjtState.mjSTATE_FULLPHYSICS
+    buf = np.empty(mujoco.mj_stateSize(env.model, spec))
+    mujoco.mj_getState(env.model, d_src, buf, spec)
+    mujoco.mj_setState(sim.model, d_dst, buf, spec)
+    d_dst.ctrl[:] = d_src.ctrl
+    d_dst.mocap_pos[:] = d_src.mocap_pos
+    d_dst.mocap_quat[:] = d_src.mocap_quat
+
+    sim.target = env.target.copy()
+    sim.q_cmd = env.q_cmd.copy()
+    sim.step_count = int(env.step_count)
+    sim.hold = int(env.hold)
+    sim.hold_quality = float(env.hold_quality)
+    sim.hold_quality_limit = env.hold_quality_limit
+    sim.safety_peaks = dict.fromkeys(sim.safety_peaks, 0.0)
+    sim.protective_stop = None
+    sim._first_met = list(env._first_met)
+    sim._start_xy = {k: v.copy() for k, v in env._start_xy.items()}
+    sim._start_dist = list(env._start_dist)
+    sim.last_eval = None
+    sim.enforce_safety_stop = True
+
+    if perturb_rng is not None:
+        fp = env.fixture_pose
+        dx = float(np.clip(perturb_rng.normal(0.0, 0.0007), -0.0012, 0.0012))
+        dy = float(np.clip(perturb_rng.normal(0.0, 0.0007), -0.0012, 0.0012))
+        dyaw = float(np.clip(perturb_rng.normal(0.0, math.radians(0.8)), -math.radians(1.5), math.radians(1.5)))
+        nfp = FixturePose(fp.x + dx, fp.y + dy, fp.yaw + dyaw)
+        sim.fixture_pose = nfp
+        sim.seats = seats_for(sim.task.fixture_spec or FIXTURE_SPEC, nfp)
+        d_dst.mocap_pos[sim.fixture_mocap] = [nfp.x, nfp.y, 0.0]
+        d_dst.mocap_quat[sim.fixture_mocap] = nfp.quat()
+        seated = {g.part for g in env.task.goals if env._goal_ok(g)}
+        c_dy, s_dy = math.cos(dyaw), math.sin(dyaw)
+        for name, adr in sim.part_qpos.items():
+            if name.startswith("clutter") or name == held_part:
+                continue
+            if name in seated:
+                px, py = d_dst.qpos[adr] - fp.x, d_dst.qpos[adr + 1] - fp.y
+                d_dst.qpos[adr] = nfp.x + c_dy * px - s_dy * py
+                d_dst.qpos[adr + 1] = nfp.y + s_dy * px + c_dy * py
+                d_dst.qpos[adr + 3:adr + 7] = _quat_mul_z(d_dst.qpos[adr + 3:adr + 7], dyaw)
+            else:
+                pdx = float(np.clip(perturb_rng.normal(0.0, 0.001), -0.0015, 0.0015))
+                pdy = float(np.clip(perturb_rng.normal(0.0, 0.001), -0.0015, 0.0015))
+                pdyaw = float(np.clip(perturb_rng.normal(0.0, math.radians(1.0)), -math.radians(1.8), math.radians(1.8)))
+                d_dst.qpos[adr] += pdx
+                d_dst.qpos[adr + 1] += pdy
+                d_dst.qpos[adr + 3:adr + 7] = _quat_mul_z(d_dst.qpos[adr + 3:adr + 7], pdyaw)
+
+    mujoco.mj_forward(sim.model, d_dst)
+    sim._refresh_scene_kinematics()
+
+
+def _run_remaining_in_ctl(ctl: Ctl, sc: Scene, mode: str, cur_goal, rest_goals: list) -> None:
+    env = ctl.env
+    gs_max = int(_ps(ctl, "goal_settle", 25))
+    if mode == "place" and cur_goal is not None:
+        _place_goal(ctl, sc, cur_goal)
+        b = env.part_body[cur_goal.part]
+        for _ in range(gs_max):
+            if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
+                break
+            ctl.hold(1)
+    for goal in rest_goals:
+        for _attempt in range(2):
+            if env._goal_ok(goal):
+                break
+            try:
+                do_goal(ctl, sc, goal)
+                b = env.part_body[goal.part]
+                for _ in range(gs_max):
+                    if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
+                        break
+                    ctl.hold(1)
+                seat = env.seats.get(goal.seat) if goal.seat else None
+                if env._goal_ok(goal) or (seat is not None and env._occupies(goal.part, seat)):
+                    break
+                safe_retreat(ctl)
+            except ExpertFailure:
+                ctl.hold(2, grip=1.0)
+                safe_retreat(ctl)
+    end_h = int(_ps(ctl, "end_hold", 10))
+    ctl.hold(end_h)
+    while True:
+        ctl.hold(1)
+
+
+def _eval_remaining(ctl: Ctl, sim, mode: str, cur_goal, rest_goals: list, params: dict | None,
+                    max_steps: int, perturb_rng=None, held_part: str | None = None,
+                    deadline: float | None = None) -> dict:
+    import time as _t
+    if deadline is not None and _t.perf_counter() >= deadline:
+        return dict(ok=False, steps=max_steps, quality=0.0, peak_force=999.0, peak_flange=9.9, timed_out=True)
+    _copy_state_to_sim(ctl.env, sim, perturb_rng=perturb_rng, held_part=held_part)
+    orig_step = sim.step
+    orig_speed = sim._box.speed
+    peak_v = [0.0]
+    timed_out = [False]
+
+    def _tracked_speed(data):
+        v = orig_speed(data)
+        if v > peak_v[0]:
+            peak_v[0] = v
+        return v
+
+    def _step(action):
+        if deadline is not None and _t.perf_counter() >= deadline:
+            timed_out[0] = True
+            raise EpisodeDone()
+        res = orig_step(action)
+        v = orig_speed(sim.data)
+        if v > peak_v[0]:
+            peak_v[0] = v
+        if (not res.done and (sim.step_count >= max_steps or peak_v[0] >= 0.52
+                              or sim.safety_peaks.get("tcp_force_n", 0.0) >= 135.0)):
+            raise EpisodeDone()
+        return res
+
+    sim._box.speed = _tracked_speed
+    sim.step = _step
+    sim_ctl = Ctl(sim, max_steps=max_steps)
+    sim_ctl.grip = ctl.grip
+    sim_ctl._in_search = True
+    sim_ctl._deadline = deadline
+    had_cp = "_c_checkpoints" in globals()
+    saved_cp = globals().get("_c_checkpoints", True)
+    globals()["_c_checkpoints"] = False
+    try:
+        with _UseParams(sim_ctl, params):
+            _run_remaining_in_ctl(sim_ctl, Scene(sim), mode, cur_goal, rest_goals)
+    except EpisodeDone:
+        pass
+    except Exception:
+        pass
+    finally:
+        if had_cp:
+            globals()["_c_checkpoints"] = saved_cp
+        else:
+            globals().pop("_c_checkpoints", None)
+        sim.__dict__.pop("step", None)
+        sim._box.__dict__.pop("speed", None)
+    res = sim_ctl.last
+    stop = (getattr(res, "limits", None) or {}).get("protective_stop") if res is not None else None
+    ok = bool(not timed_out[0] and res is not None and res.success and stop is None)
+    return dict(
+        ok=ok,
+        steps=int(sim.step_count),
+        quality=float(res.quality) if res is not None else 0.0,
+        peak_force=float(sim.safety_peaks.get("tcp_force_n", 0.0)),
+        peak_flange=float(peak_v[0]),
+        timed_out=timed_out[0],
+    )
+
+
+def _valid_order(sc: Scene, order: list) -> bool:
+    seen = set()
+    for g in order:
+        if g.on and g.on not in seen and any(x.part == g.on for x in order):
+            return False
+        if g.seat and sc.part(g.part).shape == "bolt":
+            if any(x.seat == g.seat and sc.part(x.part).shape == "washer" and x.part not in seen for x in order):
+                return False
+        seen.add(g.part)
+    return True
+
+
+def _candidate_orders(ctl: Ctl, sc: Scene, rem_goals: list, ordered: bool) -> list[list]:
+    import itertools
+    if ordered or len(rem_goals) <= 1:
+        return [list(rem_goals)]
+    if len(rem_goals) == 2:
+        orders = [list(rem_goals), [rem_goals[1], rem_goals[0]]]
+        return [o for o in orders if _valid_order(sc, o)]
+    tcp_xy = ctl.cmd_pose()[0][:2]
+    part_xy = {g.part: sc.pose(g.part)[0][:2] for g in rem_goals}
+    seat_xy = {}
+    for g in rem_goals:
+        if g.seat and g.seat in sc.env.seats:
+            seat_xy[g.part] = np.array(sc.seat(g.seat).xy, float)
+        elif g.on:
+            seat_xy[g.part] = sc.pose(g.on)[0][:2]
+        else:
+            seat_xy[g.part] = part_xy[g.part]
+    scored = []
+    for perm in itertools.permutations(rem_goals):
+        if not _valid_order(sc, perm):
+            continue
+        cur = tcp_xy
+        dist = 0.0
+        for g in perm:
+            p = part_xy[g.part]
+            s = seat_xy[g.part]
+            dist += float(np.linalg.norm(p - cur) + np.linalg.norm(s - p))
+            cur = s
+        scored.append((dist, list(perm)))
+    scored.sort(key=lambda x: x[0])
+    out = []
+    seen_keys = set()
+    for _d, perm in scored[:2]:
+        k = tuple(g.part for g in perm)
+        if k not in seen_keys:
+            seen_keys.add(k)
+            out.append(perm)
+    dk = tuple(g.part for g in rem_goals)
+    if dk not in seen_keys:
+        out.append(list(rem_goals))
+    return out
+
+
+def _passes(r: dict, q_req: float) -> bool:
+    return (r["ok"] and r["quality"] >= q_req and r["peak_force"] < 135.0 and r["peak_flange"] < 0.52)
+
+
+def _verify_candidate(ctl: Ctl, sim, mode: str, cur_goal, rest_goals: list, params: dict | None,
+                      best_steps: int, q_req: float, held_part: str | None, deadline: float) -> dict | None:
+    import time as _t
+    if _t.perf_counter() >= deadline:
+        return None
+    nom = _eval_remaining(ctl, sim, mode, cur_goal, rest_goals, params,
+                          max_steps=min(1200, best_steps), perturb_rng=None, held_part=held_part,
+                          deadline=deadline)
+    if not _passes(nom, q_req) or nom["steps"] >= best_steps:
+        return None
+    step_cap = min(1200, max(nom["steps"] + 60, best_steps + 30))
+    base_seed = 1009 + int(ctl.env.step_count) * 31
+    for k in range(3):
+        if _t.perf_counter() >= deadline:
+            return None
+        rng = np.random.default_rng(base_seed + k * 7)
+        pr = _eval_remaining(ctl, sim, mode, cur_goal, rest_goals, params,
+                             max_steps=step_cap, perturb_rng=rng, held_part=held_part,
+                             deadline=deadline)
+        if not _passes(pr, q_req):
+            return None
+    return nom
+
+
+_PS_TWIN_STATE = {"last_step": -1, "used": 0.0}
+
+
+def _search_boundary(ctl: Ctl, sc: Scene, mode: str, cur_goal, rem_goals: list, ordered: bool,
+                     cur_params: dict | None, rem_boundaries: int) -> tuple[list, dict | None]:
+    import time as _t
+    budget_total = float(os.environ.get("RC_PHASE_SEARCH_BUDGET", "26.0"))
+    call_cap = getattr(ctl, "_ps_call_cap", None)
+    if call_cap is not None:
+        budget_total = min(budget_total, float(call_cap))
+    used = float(getattr(ctl, "search_time_s", 0.0))
+    left = budget_total - used
+    if left < 1.5:
+        return list(rem_goals), cur_params
+    t0 = _t.perf_counter()
+    global_deadline = t0 + left
+    if ctl.env.step_count == 0:
+        b_budget = min(left, 16.0)
+    else:
+        b_budget = min(left, max(5.5, left / max(1, rem_boundaries) * 1.8))
+    deadline = t0 + b_budget
+    try:
+        sim = _get_shadow_env(ctl)
+        held_part = cur_goal.part if mode == "place" and cur_goal is not None else None
+        if _t.perf_counter() >= deadline:
+            return list(rem_goals), cur_params
+        # Baseline check with current params from current true state
+        base = _eval_remaining(ctl, sim, mode, cur_goal, rem_goals, cur_params,
+                               max_steps=1200, perturb_rng=None, held_part=held_part,
+                               deadline=deadline)
+        if base.get("timed_out"):
+            return list(rem_goals), cur_params
+        q_req = 0.999
+        base_ok = _passes(base, q_req)
+        best_order = list(rem_goals)
+        best_params = cur_params
+        best_steps = base["steps"] if base_ok else 1200
+
+        if mode == "full":
+            orders = _candidate_orders(ctl, sc, rem_goals, ordered)
+            if base_ok:
+                preset_names = ("clean_fast", "speed_only", "fast_prec")
+            elif base["ok"] and base["quality"] < q_req:
+                # Succeeded with low precision (e.g. M30 bolt off-axis): prioritize recentre presets
+                preset_names = ("fast_prec", "safe_prec", "speed_only", "clean_fast")
+            else:
+                # Failed or exceeded force/speed: prioritize box-safe / low-force recovery + fast_prec
+                preset_names = ("fast_prec", "speed_only", "gentle_tray", "safe_prec", "clean_fast")
+
+            for pname in preset_names:
+                if _t.perf_counter() >= deadline:
+                    break
+                pdict = _PS_BY_NAME[pname]
+                if cur_params is pdict and len(orders) <= 1:
+                    continue
+                best_ord_nom = None
+                for ord_c in orders:
+                    if _t.perf_counter() >= deadline:
+                        break
+                    cap = best_steps if best_ord_nom is None else min(best_steps, best_ord_nom[0]["steps"])
+                    nom = _eval_remaining(ctl, sim, "full", None, ord_c, pdict,
+                                          max_steps=min(1200, cap), perturb_rng=None, held_part=None,
+                                          deadline=deadline)
+                    if _passes(nom, q_req) and nom["steps"] < cap:
+                        best_ord_nom = (nom, ord_c)
+                if best_ord_nom is not None:
+                    nom, ord_c = best_ord_nom
+                    step_cap = min(1200, max(nom["steps"] + 60, best_steps + 30))
+                    base_seed = 1009 + int(ctl.env.step_count) * 31
+                    all_ok = True
+                    # Once nominal passes, allow up to global_deadline to finish the 3 perturbed copies
+                    for k in range(3):
+                        if _t.perf_counter() >= global_deadline:
+                            all_ok = False
+                            break
+                        rng = np.random.default_rng(base_seed + k * 7)
+                        pr = _eval_remaining(ctl, sim, "full", None, ord_c, pdict,
+                                             max_steps=step_cap, perturb_rng=rng, held_part=None,
+                                             deadline=global_deadline)
+                        if not _passes(pr, q_req):
+                            all_ok = False
+                            break
+                    if all_ok:
+                        best_steps = nom["steps"]
+                        best_order = ord_c
+                        best_params = pdict
+                        break
+        else:
+            # After-grasp boundary: search placement parameters for the held part + remaining skills
+            cands = []
+            base_p = dict(cur_params) if cur_params else dict(_PS_BY_NAME["speed_only"])
+            part = sc.part(cur_goal.part)
+            seat = sc.seat(cur_goal.seat) if cur_goal.seat else None
+            if seat is not None and seat.kind == "hole_vertical" and part.shape == "bolt":
+                if base_ok:
+                    cands.append(dict(base_p, v_free=0.54, v_near=0.48, w_bolt=2.0,
+                                      bolt_high_h=0.025, bolt_pre_h=0.015,
+                                      z_ups=(0.24, 0.30, 0.38, 0.46),
+                                      open_steps=1, rel_hold=0, back_out=0.025, retreat_z=0.18,
+                                      goal_settle=2, box_safe=True))
+                else:
+                    cands.append(dict(base_p, recentre=True, rec_tol=0.0003, box_safe=True,
+                                      z_ups=(0.28, 0.36, 0.44, 0.50), goal_settle=4))
+                    cands.append(_PS_BY_NAME["safe_prec"])
+            elif seat is not None and seat.kind == "hex_pocket":
+                cands.append(dict(base_p, clear=0.016, v_near=0.52, v_contact=0.20, slow_zone=0.006,
+                                  nut_release_z=0.005, nut_z_pad=0.018, nut_settle=2, corner_max_n=0,
+                                  open_steps=1, retreat_dz=0.025, goal_settle=2, box_safe=True))
+            elif seat is not None and seat.kind == "tray":
+                if base_ok:
+                    cands.append(dict(base_p, v_free=0.54, v_near=0.50, v_contact=0.20,
+                                      tray_drop=0.020, tray_drop_w=0.024, corner_max_n=0,
+                                      open_steps=1, retreat_dz=0.025, goal_settle=2, box_safe=True))
+                else:
+                    cands.append(_PS_BY_NAME["gentle_tray"])
+            if not base_ok:
+                for pn in ("fast_prec", "speed_only", "safe_prec", "gentle_tray", "clean_fast"):
+                    cands.append(_PS_BY_NAME[pn])
+            for pdict in cands:
+                if _t.perf_counter() >= deadline:
+                    break
+                res = _verify_candidate(ctl, sim, "place", cur_goal, rem_goals, pdict,
+                                        best_steps, q_req, held_part, global_deadline)
+                if res is not None:
+                    best_steps = res["steps"]
+                    best_params = pdict
+                    break
+        return best_order, best_params
+    finally:
+        ctl.search_time_s = float(getattr(ctl, "search_time_s", 0.0)) + (_t.perf_counter() - t0)
+        if getattr(ctl.env.task, "task_id", None) == "twin":
+            _PS_TWIN_STATE["used"] = ctl.search_time_s
+
+
+def _expert_phase_search(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] | None = None) -> None:
+    env = ctl.env
+    sc = Scene(env)
+    goals = list(env.task.goals)
+    ordered = env.task.ordered if ordered is None else ordered
+    if goal_order:
+        rank = {n: i for i, n in enumerate(goal_order)}
+        goals.sort(key=lambda g: rank.get(g.part, len(rank)))
+    elif not ordered:
+        goals.sort(key=lambda g: default_goal_rank(env, sc, g))
+
+    if getattr(env.task, "task_id", None) == "twin":
+        if env.step_count < _PS_TWIN_STATE["last_step"]:
+            _PS_TWIN_STATE["used"] = 0.0
+        _PS_TWIN_STATE["last_step"] = env.step_count
+        ctl.search_time_s = _PS_TWIN_STATE["used"]
+        ctl._ps_call_cap = ctl.search_time_s + 5.0
+    else:
+        ctl.search_time_s = 0.0
+    rem = [g for g in goals if not env._goal_ok(g)]
+    cur_params = None
+    rem, cur_params = _search_boundary(ctl, sc, "full", None, rem, ordered, cur_params, max(1, 2 * len(rem)))
+
+    while rem:
+        goal = rem.pop(0)
+        for _attempt in range(3):
+            if env._goal_ok(goal):
+                break
+            try:
+                with _UseParams(ctl, cur_params):
+                    needs_place = _pick_goal(ctl, sc, goal)
+                if needs_place:
+                    # After-grasp phase boundary
+                    _, cur_params = _search_boundary(
+                        ctl, sc, "place", goal, rem, ordered, cur_params, max(1, 2 * len(rem) + 1))
+                    with _UseParams(ctl, cur_params):
+                        _place_goal(ctl, sc, goal)
+                        gs_max = int(_ps(ctl, "goal_settle", 25))
+                        b = env.part_body[goal.part]
+                        for _ in range(gs_max):
+                            if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
+                                break
+                            ctl.hold(1)
+                else:
+                    b = env.part_body[goal.part]
+                    for _ in range(25):
+                        if np.linalg.norm(env.data.cvel[b][3:]) < 0.01:
+                            break
+                        ctl.hold(1)
+                seat = env.seats.get(goal.seat) if goal.seat else None
+                if env._goal_ok(goal) or (seat is not None and env._occupies(goal.part, seat)):
+                    break
+                ctl.phase(f"retry {goal.part} after: goal not met")
+                safe_retreat(ctl)
+            except ExpertFailure as exc:
+                ctl.phase(f"retry {goal.part} after: {exc}")
+                ctl.hold(2, grip=1.0)
+                safe_retreat(ctl)
+        rem = [g for g in rem if not env._goal_ok(g)]
+        if rem:
+            # After-placement phase boundary
+            rem, cur_params = _search_boundary(
+                ctl, sc, "full", None, rem, ordered, cur_params, max(1, 2 * len(rem)))
+
+    end_h = int(cur_params.get("end_hold", 10)) if cur_params else 10
+    ctl.hold(end_h)
+
+
 def expert_generic(ctl: Ctl, ordered: bool | None = None, goal_order: list[str] | None = None) -> None:
     """Goal-driven expert for any engine task (public or generated), up to 3 attempts per goal.
 
     Order: `goal_order` (part names, e.g. from the instruction) if given; else the task's goal order when
     `ordered` (default: the task's own `ordered` flag); else default_goal_rank (holes, pockets, tray, stacks)."""
+    if _phase_search_enabled() and not getattr(ctl, "_in_search", False):
+        _expert_phase_search(ctl, ordered=ordered, goal_order=goal_order)
+        return
     env = ctl.env
     sc = Scene(env)
     goals = list(env.task.goals)
@@ -1095,7 +1680,7 @@ EXPERTS = {"bolt_to_tray": expert_bolt_to_tray, "bolt_and_nut_to_fixture": exper
 
 def run_expert(ctl: Ctl) -> dict:
     task_id = ctl.env.task.task_id
-    fn = EXPERTS.get(task_id, expert_generic)
+    fn = expert_generic if (_phase_search_enabled() and not getattr(ctl, "_in_search", False)) else EXPERTS.get(task_id, expert_generic)
     err = None
     try:
         fn(ctl)
